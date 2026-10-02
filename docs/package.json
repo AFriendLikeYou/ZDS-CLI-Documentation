@@ -1,0 +1,26 @@
+{
+	"name": "zds-cli-version-site",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"description": "Website der CLI-Version — ein Konsument des Pakets, liest nur dist/manifest.json.",
+	"scripts": {
+		"predev": "npm --prefix .. run build",
+		"dev": "vite dev",
+		"prebuild": "npm --prefix .. run build",
+		"build": "vite build",
+		"preview": "vite preview"
+	},
+	"dependencies": {
+		"@zeitonline/zds": "file:..",
+		"yaml": "^2.9.1"
+	},
+	"devDependencies": {
+		"@sveltejs/adapter-static": "^3.0.10",
+		"@sveltejs/kit": "^2.70.3",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"marked": "^18.0.14",
+		"svelte": "^5.57.1",
+		"vite": "^8.3.2"
+	}
+}

@@ -1,0 +1,34 @@
+{
+	"name": "@zeitonline/zds",
+	"version": "0.1.0",
+	"private": true,
+	"description": "CLI-Version (Variante C): ZEIT-Designsystem als installierbares Paket — eine Definition je Komponente, daraus Doku, CLI, MCP, Code Connect und Checks.",
+	"type": "module",
+	"bin": {
+		"zds": "./src/cli/zds.js"
+	},
+	"exports": {
+		".": "./src/core/api.js",
+		"./api": "./src/core/api.js",
+		"./instantiate": "./src/core/instantiate.js",
+		"./components/*": "./src/components/*",
+		"./dist/*": "./dist/*"
+	},
+	"scripts": {
+		"prepare": "node scripts/build.js",
+		"build": "node scripts/build.js",
+		"test": "node --test \"test/*.test.js\"",
+		"zds": "node src/cli/zds.js",
+		"docs:dev": "npm --prefix docs run dev",
+		"docs:build": "npm --prefix docs run build",
+		"figma:pull": "node scripts/figma-pull.js"
+	},
+	"engines": {
+		"node": ">=22"
+	},
+	"dependencies": {
+		"@zeitonline/design-system": "0.3.4",
+		"node-html-parser": "^9.0.4",
+		"yaml": "^2.9.1"
+	}
+}

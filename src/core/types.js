@@ -1,0 +1,117 @@
+// @ts-check
+/**
+ * Typen der Komponenten-Definition. Eine `<slug>.def.js` ist die EINZIGE Quelle
+ * für alles Maschinelle an einer Komponente: Doku-Seite, Playground-Regler,
+ * CLI-Ausgabe, MCP, Code Connect, Vorschau und Markup-Check leiten sich daraus ab.
+ * Redaktioneller Text (Zweck ausführlich, FAQ) steht daneben in `<slug>.md`.
+ */
+
+/**
+ * @typedef {object} EnumOption
+ * @property {string} label    Anzeigename (auch der Figma-Wert, wenn `figma` fehlt)
+ * @property {string} [class]  CSS-Klasse, die diese Option setzt
+ * @property {string} [figma]  Wert der Figma-Property, falls abweichend vom Label
+ */
+
+/**
+ * @typedef {object} EnumProp
+ * @property {'enum'} type
+ * @property {string} default
+ * @property {Record<string, EnumOption>} options
+ * @property {string} description
+ * @property {string} [figma]   Name der Figma-Property
+ */
+
+/**
+ * @typedef {object} BoolProp
+ * @property {'boolean'} type
+ * @property {boolean} default
+ * @property {string} description
+ * @property {string} [class]   Klasse, wenn wahr
+ * @property {string} [attr]    HTML-Attribut, wenn wahr
+ * @property {Record<string, [string, string]>} [vars]  Platzhalter → [Wert bei falsch, Wert bei wahr]
+ * @property {string} [figma]
+ */
+
+/**
+ * @typedef {object} TextProp
+ * @property {'text'} type
+ * @property {string} default
+ * @property {string} description
+ * @property {boolean} [internal]  Technischer Wert (z. B. id), kein Regler
+ * @property {string} [figma]
+ */
+
+/** @typedef {EnumProp | BoolProp | TextProp} PropDef */
+
+/**
+ * @typedef {object} StateDef
+ * @property {string} label
+ * @property {boolean} implemented   Steht der Zustand im CSS? (false = behauptet, nicht umgesetzt)
+ * @property {string[]} [force]      Pseudoklassen, die die Vorschau erzwingen kann
+ * @property {string} [class]        Zustandsklasse im CSS (z. B. 'z-text-button--active')
+ * @property {string} [target]       Klasse des Elements, das die Pseudoklasse trägt (Default: Wurzel)
+ * @property {Record<string, string|number|boolean>} [values]  Zustand über Props (z. B. disabled)
+ * @property {string} [figma]        Ausprägung der Figma-Zustands-Property (z. B. 'Hover')
+ * @property {string} [note]
+ */
+
+/**
+ * @typedef {object} Finding
+ * @property {string} rule
+ * @property {'error'|'warn'} level
+ * @property {string} message
+ * @property {number} [line]
+ * @property {string} [suggestion]
+ */
+
+/**
+ * @typedef {object} RuleDef
+ * @property {string} id
+ * @property {'error'|'warn'} level
+ * @property {string} text   Die Regel in einem Satz — für Menschen UND Agenten
+ * @property {(ctx: import('./check.js').CheckContext) => Finding[]} [check]
+ */
+
+/**
+ * @typedef {object} ComponentDef
+ * @property {string} slug
+ * @property {string} name
+ * @property {string} category
+ * @property {'draft'|'ready'|'deprecated'} status
+ * @property {string} summary         Zweck in einem Satz
+ * @property {string} root            Wurzel-Klasse, z. B. 'z-button'
+ * @property {string[]} [extraClasses] Weitere erlaubte Klassen des Blocks (Elemente, Zustandsklassen)
+ * @property {{ css: string, js?: string }} files
+ * @property {string} template        HTML mit {classes} {attrs} {<prop>} {<var>}
+ * @property {'center'|'fill'} [preview] Vorschau: Objekt zentriert oder Ausschnitt über die volle Breite
+ * @property {Record<string, PropDef>} props
+ * @property {Record<string, StateDef>} states
+ * @property {RuleDef[]} rules
+ * @property {{ topic: string, text: string }[]} a11y
+ * @property {string[]} related
+ * @property {{ url: string, stateProp?: string }} [figma]  Ob die Verknüpfung stimmt, berechnet src/core/figma.js
+ * @property {{ values?: Record<string, string|number|boolean>, parts: AnatomyPart[] }} [anatomy]
+ * @property {{ source: string, measured?: string }} provenance
+ */
+
+/**
+ * @typedef {object} AnatomyPart
+ * @property {string} selector        Element im gerenderten Markup
+ * @property {'element'|'text'} [target]  'text' = der Textinhalt des Elements
+ * @property {string} label
+ * @property {string} text
+ * @property {string} [css]           Selektor im CSS, falls abweichend
+ * @property {string[]} [properties]  Welche Deklarationen gezeigt werden
+ */
+
+/**
+ * @typedef {object} TemplateDef
+ * @property {string} name
+ * @property {string} title
+ * @property {string} description
+ * @property {string[]} uses
+ * @property {(api: { render: (slug: string, values?: Record<string, string|number|boolean>) => string }) => string} build
+ */
+
+export {};

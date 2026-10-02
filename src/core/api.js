@@ -1,0 +1,211 @@
+// @ts-check
+/**
+ * Programmatische API — die gemeinsame Grundlage von CLI, MCP-Server, Build
+ * und Doku-Site. Was hier nicht steht, kann keine Oberfläche anbieten.
+ *
+ *   import { component, render, check } from '@zeitonline/zds/api';
+ */
+import { COMMANDS, ERROR_CODES, GLOBAL_OPTIONS } from '../cli/commands.js';
+import { anatomy } from './anatomy.js';
+import { checkMarkup } from './check.js';
+import { figmaDiff, normalizeSnapshot } from './figma.js';
+import { ZdsError, similar } from './errors.js';
+import { examples, instantiate, instantiateState, matrix } from './instantiate.js';
+import { componentMarkdown } from './markdown.js';
+import { COMPONENTS, DOCS, PACKAGE, TEMPLATES } from './registry.js';
+
+export { ZdsError };
+
+const DETAILS = ['brief', 'compact', 'full'];
+
+/** @param {string} slug */
+export function entry(slug) {
+	const e = COMPONENTS.get(String(slug ?? '').toLowerCase());
+	if (!e)
+		throw new ZdsError('ERR_UNKNOWN_COMPONENT', `Keine Komponente „${slug}“.`, similar(String(slug ?? ''), [...COMPONENTS.keys()]));
+	return e;
+}
+
+/** @param {string} detail */
+function assertDetail(detail) {
+	if (!DETAILS.includes(detail))
+		throw new ZdsError('ERR_INVALID_DETAIL', `Detailstufe „${detail}“ gibt es nicht (${DETAILS.join(', ')}).`, similar(detail, DETAILS));
+	return /** @type {'brief'|'compact'|'full'} */ (detail);
+}
+
+export function listComponents() {
+	return [...COMPONENTS.values()].map(({ def }) => ({
+		slug: def.slug,
+		name: def.name,
+		category: def.category,
+		status: def.status,
+		summary: def.summary,
+		missingStates: Object.values(def.states).filter((s) => !s.implemented).map((s) => s.label)
+	}));
+}
+
+/**
+ * Komponente als Daten (für --json, MCP structuredContent und manifest.json).
+ * @param {string} slug
+ * @param {{ detail?: string }} [opts]
+ */
+export function component(slug, { detail = 'full' } = {}) {
+	const level = assertDetail(detail);
+	const e = entry(slug);
+	const { def } = e;
+	/** @type {Record<string, unknown>} */
+	const data = {
+		slug: def.slug,
+		name: def.name,
+		category: def.category,
+		status: def.status,
+		summary: def.summary,
+		props: def.props,
+		files: {
+			css: `dist/components/${def.slug}/${def.files.css}`,
+			...(def.files.js ? { js: `dist/components/${def.slug}/${def.files.js}` } : {})
+		},
+		provenance: def.provenance
+	};
+	if (level === 'brief') return data;
+	const list = examples(def);
+	data.examples = level === 'full' ? list : list.slice(0, 2);
+	data.rules = def.rules.map(({ id, level: l, text }) => ({ id, level: l, text }));
+	if (level === 'compact') return data;
+	return {
+		...data,
+		root: def.root,
+		preview: def.preview ?? 'center',
+		template: def.template,
+		states: def.states,
+		a11y: def.a11y,
+		related: def.related,
+		anatomy: anatomy(def, e.css),
+		figma: figmaInfo(e),
+		guidance: e.md,
+		css: e.css
+	};
+}
+
+/**
+ * Figma-Verknüpfung samt berechnetem Abgleich (null ohne Figma-Gegenstück).
+ * @param {import('./registry.js').Entry} e
+ */
+function figmaInfo(e) {
+	const { def } = e;
+	if (!def.figma) return null;
+	const snapshot = e.figmaSnapshot ? normalizeSnapshot(e.figmaSnapshot) : null;
+	return {
+		url: def.figma.url,
+		stateProp: def.figma.stateProp ?? null,
+		snapshot: snapshot ? { fetchedAt: snapshot.meta.fetchedAt ?? null, set: snapshot.set, props: snapshot.props } : null,
+		diff: snapshot ? figmaDiff(def, snapshot) : null
+	};
+}
+
+/** @param {string} slug */
+export function figma(slug) {
+	const e = entry(slug);
+	const info = figmaInfo(e);
+	if (!info) throw new ZdsError('ERR_NO_FIGMA', `${e.def.name} hat kein Figma-Gegenstück (figma.url fehlt in der Definition).`);
+	return info;
+}
+
+/**
+ * @param {string} slug
+ * @param {{ detail?: string }} [opts]
+ */
+export function componentDoc(slug, { detail = 'full' } = {}) {
+	return componentMarkdown(entry(slug), assertDetail(detail));
+}
+
+/**
+ * @param {string} slug
+ * @param {Record<string, string|number|boolean>} [values]
+ * @param {{ state?: string }} [opts]
+ */
+export function render(slug, values = {}, { state } = {}) {
+	const { def } = entry(slug);
+	return state ? instantiateState(def, state, values).replace(/ zds-force-\w+/g, '') : instantiate(def, values);
+}
+
+/** @param {string} slug */
+export function variantMatrix(slug) {
+	return matrix(entry(slug).def);
+}
+
+/**
+ * @param {string} query
+ * @param {{ limit?: number }} [opts]
+ */
+export function search(query, { limit = 10 } = {}) {
+	const q = String(query ?? '').toLowerCase().trim();
+	if (!q) throw new ZdsError('ERR_NO_INPUT', 'Suchbegriff fehlt.');
+	/** @param {string} text @param {number} weight */
+	const hit = (text, weight) => (text.toLowerCase().includes(q) ? weight : 0);
+	const results = [];
+	for (const { def, md } of COMPONENTS.values()) {
+		const score =
+			(def.slug === q || def.name.toLowerCase() === q ? 100 : 0) +
+			hit(def.name, 50) +
+			hit(def.category, 15) +
+			hit(def.summary, 20) +
+			hit(Object.keys(def.props).join(' '), 15) +
+			hit(JSON.stringify(Object.values(def.props).map((p) => (p.type === 'enum' ? Object.keys(p.options) : []))), 15) +
+			hit(def.rules.map((r) => r.text).join(' '), 10) +
+			hit(md, 5);
+		if (score) results.push({ kind: 'component', name: def.slug, title: def.name, summary: def.summary, score });
+	}
+	for (const d of DOCS.values()) {
+		const score = (d.slug === q ? 100 : 0) + hit(d.title, 50) + hit(d.summary, 20) + hit(d.body, 5);
+		if (score) results.push({ kind: 'doc', name: d.slug, title: d.title, summary: d.summary, score });
+	}
+	for (const t of TEMPLATES.values()) {
+		const score = (t.name === q ? 100 : 0) + hit(t.title, 50) + hit(t.description, 20) + hit(t.uses.join(' '), 10);
+		if (score) results.push({ kind: 'template', name: t.name, title: t.title, summary: t.description, score });
+	}
+	return results.sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.min(50, limit)));
+}
+
+/** Leitfäden — redaktionelle Seiten, die nicht an einer Komponente hängen (wie `astryx docs`). */
+export function listDocs() {
+	return [...DOCS.values()].map(({ body, ...meta }) => meta);
+}
+
+/** @param {string} slug */
+export function docs(slug) {
+	const d = DOCS.get(String(slug ?? ''));
+	if (!d) throw new ZdsError('ERR_UNKNOWN_DOC', `Kein Leitfaden „${slug}“.`, similar(String(slug ?? ''), [...DOCS.keys()]));
+	return d;
+}
+
+export function listTemplates() {
+	return [...TEMPLATES.values()].map(({ name, title, description, uses }) => ({ name, title, description, uses }));
+}
+
+/** @param {string} name */
+export function template(name) {
+	const t = TEMPLATES.get(String(name ?? ''));
+	if (!t) throw new ZdsError('ERR_UNKNOWN_TEMPLATE', `Kein Template „${name}“.`, similar(String(name ?? ''), [...TEMPLATES.keys()]));
+	const html = t.build({ render: (slug, values) => render(slug, values) });
+	return { name: t.name, title: t.title, description: t.description, uses: t.uses, html };
+}
+
+/** @param {string} html */
+export function check(html) {
+	return checkMarkup(String(html ?? ''), [...COMPONENTS.values()].map((e) => e.def));
+}
+
+export function manifest() {
+	return {
+		apiVersion: 1,
+		name: 'zds',
+		package: PACKAGE.name,
+		version: PACKAGE.version,
+		description: 'CLI des ZEIT-Designsystems. Jede Ausgabe gibt es mit --json als { type, data }; Fehler als { error, code, suggestions }.',
+		globalOptions: GLOBAL_OPTIONS,
+		commands: COMMANDS,
+		errorCodes: ERROR_CODES,
+		responseTypes: [...new Set(COMMANDS.map((c) => c.responseType).filter(Boolean))]
+	};
+}

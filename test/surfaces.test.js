@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { handle } from '../src/mcp/server.js';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const CLI = join(ROOT, 'src', 'cli', 'zds.js');
+const zds = (/** @type {string[]} */ args, input) => execFileSync('node', [CLI, ...args], { encoding: 'utf8', input });
+
+test('CLI: JSON-Umschlag { type, data } und Fehler-Umschlag', () => {
+	const ok = JSON.parse(zds(['component', 'button', '--detail', 'brief', '--json']));
+	assert.equal(ok.type, 'component');
+	assert.equal(ok.data.slug, 'button');
+	try {
+		zds(['component', 'buton', '--json']);
+		assert.fail('hätte scheitern müssen');
+	} catch (err) {
+		const body = JSON.parse(err.stdout);
+		assert.equal(err.status, 1);
+		assert.equal(body.code, 'ERR_UNKNOWN_COMPONENT');
+		assert.equal(body.suggestions[0].name, 'button');
+	}
+});
+
+test('CLI: render mit --set und --state', () => {
+	assert.equal(
+		zds(['render', 'button', '--set', 'variant=zplus', '--set', 'label=Z+ lesen']).trim(),
+		'<button type="button" class="z-button z-button--zplus">Z+ lesen</button>'
+	);
+	assert.match(zds(['render', 'accordion', '--state', 'auf']), /aria-expanded="true"/);
+});
+
+test('CLI: check über stdin, Exit-Code 1 bei Fehlern', () => {
+	assert.match(zds(['check', '-'], '<button type="button" class="z-button">ok</button>'), /ok/);
+	try {
+		zds(['check', '-'], '<a class="z-button" href="#" disabled>x</a>');
+		assert.fail('hätte scheitern müssen');
+	} catch (err) {
+		assert.equal(err.status, 1);
+		assert.match(err.stdout, /button\/link-disabled/);
+	}
+});
+
+test('CLI: add kopiert und überschreibt nicht ungefragt', () => {
+	const dir = mkdtempSync(join(tmpdir(), 'zds-add-'));
+	try {
+		zds(['add', 'accordion', '--dir', dir]);
+		assert.ok(existsSync(join(dir, 'accordion', 'accordion.css')));
+		assert.ok(existsSync(join(dir, 'accordion', 'accordion.js')));
+		assert.throws(() => zds(['add', 'accordion', '--dir', dir, '--json']), (err) => JSON.parse(err.stdout).code === 'ERR_FILE_EXISTS');
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('MCP: handle() — initialize, tools/list, tools/call, Fehler als isError', () => {
+	const init = handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } });
+	assert.equal(init.result.serverInfo.name, 'zds');
+	assert.equal(handle({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
+	const list = handle({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
+	assert.deepEqual(list.result.tools.map((t) => t.name), ['zds_search', 'zds_component', 'zds_render', 'zds_docs', 'zds_template', 'zds_check']);
+	const call = handle({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'zds_render', arguments: { slug: 'button', values: { variant: 'primary' } } } });
+	assert.match(call.result.content[0].text, /z-button--primary/);
+	const bad = handle({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'zds_component', arguments: { slug: 'akkordeon' } } });
+	assert.equal(bad.result.isError, true);
+	assert.equal(bad.result.structuredContent.code, 'ERR_UNKNOWN_COMPONENT');
+});
+
+test('CLI und MCP: Leitfäden der Redaktion', () => {
+	assert.match(zds(['docs', '--list']), /a11y-basics/);
+	assert.match(zds(['docs', 'a11y-basics']), /^# Accessibility Basics/);
+	const doc = handle({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'zds_docs', arguments: { slug: 'a11y-basics' } } });
+	assert.match(doc.result.content[0].text, /Die 5 Grundfragen/);
+	const bad = handle({ jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'zds_docs', arguments: { slug: 'a11y' } } });
+	assert.equal(bad.result.structuredContent.code, 'ERR_UNKNOWN_DOC');
+	assert.equal(bad.result.structuredContent.suggestions[0].name, 'a11y-basics');
+});
+
+test('MCP: echter stdio-Durchlauf über `zds mcp`', async () => {
+	const child = spawn('node', [CLI, 'mcp'], { stdio: ['pipe', 'pipe', 'inherit'] });
+	const lines = [];
+	child.stdout.setEncoding('utf8').on('data', (chunk) => lines.push(...chunk.split('\n').filter(Boolean)));
+	child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })}\n`);
+	child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'zds_check', arguments: { html: '<form><button class="z-button">x</button></form>' } } })}\n`);
+	await new Promise((resolve) => setTimeout(resolve, 600));
+	child.kill();
+	const replies = lines.map((l) => JSON.parse(l));
+	assert.equal(replies[0].result.serverInfo.name, 'zds');
+	assert.match(replies[1].result.content[0].text, /button\/type/);
+});
+
+test('Build: alle Artefakte aus den Definitionen', () => {
+	const out = mkdtempSync(join(tmpdir(), 'zds-build-'));
+	try {
+		execFileSync('node', [join(ROOT, 'scripts', 'build.js'), out]);
+		for (const f of ['tokens.css', 'zds.css', 'zds-forced-states.css', 'stage-themes.css', 'behaviors.js', 'manifest.json', 'llms.txt', 'AGENTS.md', 'md/button.md', 'figma/button.figma.js'])
+			assert.ok(existsSync(join(out, f)), `fehlt: ${f}`);
+		assert.ok(!existsSync(join(out, 'figma', 'accordion.figma.js')), 'Accordion hat kein Figma-Gegenstück');
+		const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
+		assert.equal(manifest.components.length, 4);
+		assert.ok(manifest.components.every((c) => c.doc.startsWith(`# ${c.name}`)));
+		const connect = readFileSync(join(out, 'figma', 'button.figma.js'), 'utf8');
+		assert.match(connect, /figma\.enum\("Type", \{ "Secondary": "", "Primary": " z-button--primary", "Premium": " z-button--zplus" \}\)/);
+		assert.match(connect, /figma\.string\("Button Text"\)/);
+		// Platzhalter einmal ersetzt — kein „z-button$default“ mehr.
+		assert.ok(connect.includes('class="z-button${variant}">${label}</button>'), connect);
+		assert.match(connect, /Geprüft gegen die Figma-Momentaufnahme vom 2026-07-25/);
+	} finally {
+		rmSync(out, { recursive: true, force: true });
+	}
+});

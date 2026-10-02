@@ -1,0 +1,183 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as api from '../src/core/api.js';
+import { forcedStatesCss, topLevelRules } from '../src/core/forced-states.js';
+import { examples, instantiate, instantiateState, matrix } from '../src/core/instantiate.js';
+import { COMPONENTS, TEMPLATES } from '../src/core/registry.js';
+
+const button = COMPONENTS.get('button').def;
+const accordion = COMPONENTS.get('accordion').def;
+
+test('Registry findet jede Komponente über ihren Ordner', () => {
+	assert.deepEqual([...COMPONENTS.keys()], ['accordion', 'button', 'text-button', 'topic']);
+	assert.deepEqual([...TEMPLATES.keys()], ['faq']);
+});
+
+test('instantiate: Default, Varianten, Attribute', () => {
+	assert.equal(instantiate(button), '<button type="button" class="z-button">Speichern</button>');
+	assert.equal(
+		instantiate(button, { variant: 'primary', fullwidth: true, disabled: true }),
+		'<button type="button" class="z-button z-button--primary z-button--fullwidth" disabled>Speichern</button>'
+	);
+});
+
+test('instantiate maskiert Text und setzt keine Platzhalter aus Eingaben ein', () => {
+	const html = instantiate(button, { label: '<img src=x onerror=alert(1)> {classes}' });
+	assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt; \{classes\}/);
+	assert.doesNotMatch(html, /<img/);
+});
+
+test('instantiate: Boolean mit Variablen hält Klasse und ARIA gemeinsam', () => {
+	const open = instantiate(accordion, { offen: true });
+	assert.match(open, /class="z-accordion is-active"/);
+	assert.match(open, /aria-expanded="true"/);
+	assert.match(instantiate(accordion), /aria-expanded="false"/);
+});
+
+test('Fehler tragen stabile Codes und Vorschläge', () => {
+	assert.throws(() => api.component('buton'), (e) => e.code === 'ERR_UNKNOWN_COMPONENT' && e.suggestions[0].name === 'button');
+	assert.throws(() => instantiate(button, { variant: 'primay' }), (e) => e.code === 'ERR_INVALID_VALUE' && e.suggestions[0].name === 'primary');
+	assert.throws(() => instantiate(button, { farbe: 'rot' }), (e) => e.code === 'ERR_UNKNOWN_PROP');
+	assert.throws(() => api.component('button', { detail: 'kurz' }), (e) => e.code === 'ERR_INVALID_DETAIL');
+});
+
+test('Erzwungene Zustände: Klasse am Zielelement, CSS aus dem Original geklont', () => {
+	assert.match(instantiateState(button, 'hover'), /class="z-button zds-force-hover"/);
+	assert.match(instantiateState(accordion, 'focus'), /class="z-accordion__button zds-force-focus"/);
+	const css = forcedStatesCss(COMPONENTS.get('button').css, button);
+	assert.match(css, /\.z-button--primary\.zds-force-hover/);
+	assert.match(css, /\.z-button\.zds-force-focus/);
+	assert.doesNotMatch(css, /:hover/);
+});
+
+test('topLevelRules überspringt At-Rules', () => {
+	const rules = topLevelRules('.a:hover{color:red}@media (x){.b:hover{color:blue}}.c{x:1}');
+	assert.deepEqual(rules.map((r) => r.selectors[0]), ['.a:hover', '.c']);
+});
+
+test('Raster: Enum-Achse × umgesetzte Zustände, Fehlendes benannt', () => {
+	const m = matrix(button);
+	assert.deepEqual(m.rows.map((r) => r.label), ['Default', 'Primary', 'Z+']);
+	assert.deepEqual(m.columns.map((c) => c.key), ['ruhe', 'hover', 'focus', 'disabled']);
+	assert.deepEqual(m.missing.map((s) => s.key), ['active', 'loading']);
+});
+
+test('INVARIANTE: Jedes abgeleitete Beispiel und jedes Template besteht den eigenen Check', () => {
+	for (const { def } of COMPONENTS.values())
+		for (const ex of examples(def)) {
+			const result = api.check(ex.html);
+			assert.equal(result.findings.length, 0, `${def.slug}/${ex.title}: ${JSON.stringify(result.findings)}`);
+		}
+	for (const t of api.listTemplates()) assert.equal(api.check(api.template(t.name).html).findings.length, 0, t.name);
+});
+
+test('check findet die typischen Fehler — mit Zeile und Vorschlag', () => {
+	const html = [
+		'<form>',
+		'  <button class="z-button z-button--primery">A</button>',
+		'  <button type="button" class="z-button z-button--primary">B</button>',
+		'  <button type="button" class="z-button z-button--primary">C</button>',
+		'  <a class="z-button" href="/x" disabled>D</a>',
+		'</form>',
+		'<section class="z-accordion is-active"><div class="z-accordion__title"><button class="z-accordion__button" aria-expanded="false" aria-controls="weg">T</button></div><div class="z-accordion__content" id="da"></div></section>'
+	].join('\n');
+	const { ok, findings } = api.check(html);
+	const rules = findings.map((f) => f.rule);
+	assert.equal(ok, false);
+	for (const r of [
+		'button/unknown-class',
+		'button/type',
+		'button/one-primary',
+		'button/link-disabled',
+		'accordion/expanded-sync',
+		'accordion/controls-target',
+		'accordion/heading'
+	])
+		assert.ok(rules.includes(r), `fehlt: ${r} in ${rules.join(', ')}`);
+	const typo = findings.find((f) => f.rule === 'button/unknown-class');
+	assert.equal(typo.line, 2);
+	assert.match(typo.suggestion, /z-button--primary/);
+});
+
+test('search rankt Name vor Beschreibung und findet Templates', () => {
+	assert.equal(api.search('button')[0].name, 'button');
+	assert.ok(api.search('faq').some((r) => r.kind === 'template'));
+	assert.throws(() => api.search('  '), (e) => e.code === 'ERR_NO_INPUT');
+});
+
+test('manifest beschreibt jedes Kommando und jeden Fehlercode', () => {
+	const m = api.manifest();
+	assert.ok(m.commands.some((c) => c.name === 'check'));
+	assert.ok('ERR_UNKNOWN_COMPONENT' in m.errorCodes);
+	assert.ok(m.responseTypes.includes('component'));
+});
+
+test('Figma-Abgleich: Zuordnung aus der Momentaufnahme belegt, Lücken benannt', () => {
+	const info = api.figma('button');
+	const variant = info.diff.props.find((p) => p.code === 'variant');
+	assert.equal(variant.status, 'ok');
+	assert.deepEqual(variant.options.map((o) => `${o.code}=${o.figma}`), ['default=Secondary', 'primary=Primary', 'zplus=Premium']);
+	assert.equal(info.diff.props.find((p) => p.code === 'label').figma, 'Button Text');
+	assert.equal(info.diff.props.find((p) => p.code === 'disabled').status, 'ok');
+	const onlyFigma = info.diff.props.filter((p) => p.status === 'nur-figma').map((p) => p.figma);
+	assert.ok(onlyFigma.includes('Leading Icon') && onlyFigma.includes('Trailing Icon'));
+	const state = (/** @type {string} */ label) => info.diff.states.find((s) => s.label === label).status;
+	assert.equal(state('Hover'), 'ok');
+	assert.equal(state('Focus'), 'nur-code');
+	assert.equal(state('Active'), 'weder');
+	// Jede der 9 Figma-Varianten lässt sich auf Code-Werte abbilden.
+	assert.equal(info.diff.variants.length, 9);
+	assert.ok(info.diff.variants.every((v) => v.code));
+	assert.deepEqual(info.diff.variants.find((v) => v.name.includes('Premium') && v.name.includes('Hover')).code, { values: { variant: 'zplus' }, state: 'hover' });
+	assert.throws(() => api.figma('accordion'), (e) => e.code === 'ERR_NO_FIGMA');
+});
+
+test('Anatomie: Deklarationen kommen aus dem Pattern-CSS', () => {
+	const a = api.component('button').anatomy;
+	assert.deepEqual(a.parts.map((p) => p.label), ['Fläche', 'Beschriftung']);
+	const flaeche = a.parts[0].declarations;
+	assert.deepEqual(flaeche.find((d) => d.prop === 'background-color'), { prop: 'background-color', value: 'var(--z-ds-color-background-10)', token: true });
+	const acc = api.component('accordion').anatomy;
+	assert.deepEqual(acc.values, { offen: true });
+	assert.equal(acc.parts.length, 4);
+	assert.ok(acc.parts.every((p) => p.declarations.length > 0), 'jedes Bauteil hat mindestens eine Deklaration');
+});
+
+test('Redaktion im Frontmatter überschreibt die Definition, Text bleibt getrennt', () => {
+	const e = COMPONENTS.get('button');
+	assert.equal(e.def.status, 'ready');
+	assert.match(e.def.summary, /^Löst eine Aktion aus/);
+	assert.equal(e.def.a11y[0].topic, 'Rolle');
+	assert.doesNotMatch(e.md, /^---/, 'Frontmatter gehört nicht in den Redaktionstext');
+	assert.match(e.md, /^## Wann verwenden/);
+});
+
+test('Leitfäden: geladen, gesucht, im Manifest', () => {
+	assert.equal(api.docs('a11y-basics').title, 'Accessibility Basics');
+	assert.ok(api.search('barrieren').some((r) => r.kind === 'doc' && r.name === 'a11y-basics'));
+	assert.throws(() => api.docs('a11y'), (e) => e.code === 'ERR_UNKNOWN_DOC');
+});
+
+test('Zustand über Klasse (Text-Button aktiv) und zwei Figma-Achsen', () => {
+	const tb = COMPONENTS.get('text-button').def;
+	assert.match(instantiateState(tb, 'aktiv'), /class="z-text-button z-text-button--active"/);
+	const v = api.figma('text-button').diff.variants.find((x) => x.name === 'State=Hover, Size=Large, Weight=Bold');
+	assert.deepEqual(v.code, { values: { size: 'large', weight: 'bold' }, state: 'hover' });
+	const size = api.figma('text-button').diff.props.find((p) => p.code === 'size');
+	assert.equal(size.options.find((o) => o.code === 'slim').status, 'fehlt', 'Slim gibt es nur im Code');
+});
+
+test('Topic: Regeln greifen bei falschem Element und fehlendem rel', () => {
+	const rules = api.check('<span class="z-topic">A</span><a class="z-topic" href="/x">B</a>').findings.map((f) => f.rule);
+	assert.deepEqual(rules, ['topic/link', 'topic/rel']);
+});
+
+test('Keine Fehlalarme: Klasse im Link, Label mit Feld, Button außerhalb eines Formulars', () => {
+	const html = [
+		'<a href="/abo"><span class="z-button z-button--primary">Abo</span></a>',
+		'<label class="z-text-button" for="x">Merken</label><input id="x" type="checkbox">',
+		'<div><button class="z-text-button">Teilen</button></div>'
+	].join('\n');
+	assert.deepEqual(api.check(html).findings, []);
+	assert.equal(api.check('<span class="z-text-button">Nur Optik</span>').findings[0].rule, 'text-button/element');
+});

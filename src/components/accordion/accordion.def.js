@@ -1,0 +1,180 @@
+// @ts-check
+const ARROW =
+	'<svg class="z-accordion__arrow" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m13 4-6 6-6-6"></path></svg>';
+
+/** @type {import('../../core/types.js').ComponentDef} */
+export default {
+	slug: 'accordion',
+	name: 'Accordion',
+	category: 'Inhalt',
+	root: 'z-accordion',
+	extraClasses: [
+		'z-accordion__title',
+		'z-accordion__button',
+		'z-accordion__arrow',
+		'z-accordion__content',
+		'is-active'
+	],
+	files: { css: 'accordion.css', js: 'accordion.js' },
+	preview: 'fill',
+	template: [
+		'<section class="z-accordion{classes}">',
+		'\t<h2 class="z-accordion__title">',
+		'\t\t<button class="z-accordion__button" type="button" aria-expanded="{expanded}" aria-controls="{panelId}">',
+		`\t\t\t{titel}${ARROW}`,
+		'\t\t</button>',
+		'\t</h2>',
+		'\t<div class="z-accordion__content" id="{panelId}">',
+		'\t\t<p>{inhalt}</p>',
+		'\t</div>',
+		'</section>'
+	].join('\n'),
+	props: {
+		offen: {
+			type: 'boolean',
+			default: false,
+			description: 'Startet geöffnet. Setzt is-active und aria-expanded gemeinsam.',
+			class: 'is-active',
+			vars: { expanded: ['false', 'true'] }
+		},
+		titel: {
+			type: 'text',
+			default: 'Wie kündige ich mein Abo?',
+			description: 'Muss den Inhalt verraten — zugeklappt ist er das Einzige, was man sieht.'
+		},
+		inhalt: {
+			type: 'text',
+			default:
+				'Schreiben Sie an abo@zeit.de oder nutzen Sie das Kündigungsformular in Ihrem Kundenkonto.',
+			description: 'Der aufklappbare Inhalt.'
+		},
+		panelId: {
+			type: 'text',
+			default: 'z-accordion-panel-1',
+			description: 'id der Inhaltsfläche, auf die aria-controls zeigt. Je Seite eindeutig.',
+			internal: true
+		}
+	},
+	states: {
+		zu: { label: 'Zu', implemented: true },
+		auf: { label: 'Auf', implemented: true, values: { offen: true } },
+		hover: {
+			label: 'Hover',
+			implemented: true,
+			force: [':hover'],
+			target: 'z-accordion__button'
+		},
+		focus: {
+			label: 'Focus',
+			implemented: true,
+			force: [':focus-visible'],
+			target: 'z-accordion__button'
+		}
+	},
+	rules: [
+		{
+			id: 'accordion/expanded-sync',
+			level: 'error',
+			text: 'is-active an der Sektion und aria-expanded am Auslöser müssen dasselbe sagen.',
+			check: ({ byClass, line }) =>
+				byClass('z-accordion').flatMap((section) => {
+					const button = section.querySelector('.z-accordion__button');
+					if (!button) return [];
+					const open = section.classList.contains('is-active');
+					const expanded = button.getAttribute('aria-expanded') === 'true';
+					return open === expanded
+						? []
+						: [
+								{
+									rule: 'accordion/expanded-sync',
+									level: /** @type {const} */ ('error'),
+									line: line(section),
+									message: `is-active ist ${open ? 'gesetzt' : 'nicht gesetzt'}, aria-expanded sagt "${expanded}". Sehende und Screenreader erleben verschiedene Zustände.`,
+									suggestion: 'Beides gemeinsam setzen — offen: is-active + aria-expanded="true".'
+								}
+							];
+				})
+		},
+		{
+			id: 'accordion/controls-target',
+			level: 'error',
+			text: 'aria-controls muss auf die id einer vorhandenen Inhaltsfläche zeigen.',
+			check: ({ byClass, line, root }) =>
+				byClass('z-accordion__button').flatMap((button) => {
+					const target = button.getAttribute('aria-controls');
+					if (!target)
+						return [
+							{
+								rule: 'accordion/controls-target',
+								level: /** @type {const} */ ('warn'),
+								line: line(button),
+								message: 'Auslöser ohne aria-controls (das Skript ergänzt es, das Markup sollte es mitbringen).',
+								suggestion: 'aria-controls="<id der .z-accordion__content>" setzen.'
+							}
+						];
+					return root.querySelector(`#${CSS_escape(target)}`)
+						? []
+						: [
+								{
+									rule: 'accordion/controls-target',
+									level: /** @type {const} */ ('error'),
+									line: line(button),
+									message: `aria-controls="${target}" zeigt ins Leere.`,
+									suggestion: 'Die id der Inhaltsfläche angleichen; ids je Seite eindeutig halten.'
+								}
+							];
+				})
+		},
+		{
+			id: 'accordion/heading',
+			level: 'warn',
+			text: 'Der Titel ist eine Überschrift (h2–h6), damit die Überschriften-Navigation ihn findet.',
+			check: ({ byClass, line }) =>
+				byClass('z-accordion__title')
+					.filter((el) => !/^h[2-6]$/i.test(el.tagName))
+					.map((el) => ({
+						rule: 'accordion/heading',
+						level: 'warn',
+						line: line(el),
+						message: `.z-accordion__title auf <${el.tagName.toLowerCase()}>.`,
+						suggestion: 'Eine Überschrift passender Ebene verwenden (in der Produktion <h2>).'
+					}))
+		}
+	],
+	anatomy: {
+		values: { offen: true },
+		parts: [
+			{
+				selector: '.z-accordion__title',
+				label: 'Titel',
+				text: 'Überschrift (h2) mit Trennlinie oben — gehört zur Dokumentgliederung.',
+				properties: ['border-top', 'font-size', 'font-weight', 'line-height']
+			},
+			{
+				selector: '.z-accordion__button',
+				label: 'Auslöser',
+				text: 'Natives <button> über die volle Breite; die ganze Zeile ist klickbar.',
+				properties: ['padding', 'gap', 'justify-content']
+			},
+			{
+				selector: '.z-accordion__arrow',
+				label: 'Pfeil',
+				text: 'Dreht sich, sobald aria-expanded="true" — Anzeige und Ansage hängen am selben Attribut.',
+				properties: ['color']
+			},
+			{
+				selector: '.z-accordion__content',
+				label: 'Inhalt',
+				text: 'Klappt über grid-template-rows auf; zugeklappt aus Tab-Reihenfolge und Vorlesepfad genommen.',
+				properties: ['overflow', 'opacity', 'visibility', 'transition']
+			}
+		]
+	},
+	related: ['button'],
+	provenance: { source: 'zeit.de (rekonstruiert am gerenderten Element)', measured: '2026-07-27' }
+};
+
+/** Minimales CSS.escape-Äquivalent für ids in Selektoren (Node hat kein CSS.escape). */
+function CSS_escape(id) {
+	return id.replace(/([^a-zA-Z0-9_-])/g, '\\$1');
+}

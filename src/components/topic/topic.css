@@ -1,0 +1,23 @@
+/* z-topic — wörtlich aus dem Produktions-Stylesheet von zeit.de übernommen
+   (static.zeit.de/p/zeit.web/css/web.core/base/base.a702532f91bd8430c09194f206d9523a.css, abgerufen 2026-10-02).
+   Nur umformatiert; Werte und Reihenfolge unverändert. */
+.z-topic {
+	border: 1px solid var(--z-ds-color-border-70);
+	border-radius: var(--z-ds-border-radius-4);
+	color: var(--z-ds-color-text-55);
+	display: inline-block;
+	font-size: var(--z-ds-fontsize-14);
+	line-height: 1rem;
+	padding: var(--z-ds-space-4) var(--z-ds-space-8);
+	white-space: nowrap;
+}
+a.z-topic:hover,
+a.z-topic:focus {
+	color: var(--z-ds-color-text-100);
+}
+a.z-topic:hover {
+	background-color: var(--z-ds-color-background-10);
+}
+a.z-topic:focus-visible {
+	outline: 2px solid var(--z-ds-color-focus-100);
+}

@@ -1,0 +1,1536 @@
+{
+	"meta": {
+		"fetchedAt": "2026-07-25",
+		"fileKey": "noSbKhOFRaqQh8eyCEqgim",
+		"source": "Figma REST /v1/files/:key/nodes (Momentaufnahme aus designsystem-dokumentation übernommen)"
+	},
+	"set": {
+		"id": "1429:3708",
+		"name": "Text Button"
+	},
+	"props": {
+		"↪️ Lead Icon": {
+			"type": "INSTANCE_SWAP",
+			"default": "215:333"
+		},
+		"↪️ Trail Icon": {
+			"type": "INSTANCE_SWAP",
+			"default": "215:54"
+		},
+		"Leading Icon": {
+			"type": "BOOLEAN",
+			"default": false
+		},
+		"Trailing Icon": {
+			"type": "BOOLEAN",
+			"default": false
+		},
+		"Button Text": {
+			"type": "TEXT",
+			"default": "Link Label"
+		},
+		"State": {
+			"type": "VARIANT",
+			"default": "Default",
+			"options": [
+				"Default",
+				"Hover",
+				"Disabled"
+			]
+		},
+		"Size": {
+			"type": "VARIANT",
+			"default": "Default",
+			"options": [
+				"Default",
+				"Large"
+			]
+		},
+		"Weight": {
+			"type": "VARIANT",
+			"default": "Regular",
+			"options": [
+				"Regular",
+				"Bold"
+			]
+		}
+	},
+	"variantCount": 12,
+	"variants": [
+		{
+			"name": "State=Default, Size=Default, Weight=Regular",
+			"type": "COMPONENT",
+			"w": 62,
+			"h": 18,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 4,
+				"pad": [
+					0,
+					0,
+					0,
+					0
+				],
+				"gapToken": "XXXS"
+			},
+			"children": [
+				{
+					"name": "0 Placeholder",
+					"type": "INSTANCE",
+					"w": 18,
+					"h": 18,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 14,
+							"h": 14,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 14,
+									"h": 14,
+									"radius": 4,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "INSIDE"
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Title",
+					"type": "TEXT",
+					"w": 62,
+					"h": 14,
+					"fills": [
+						{
+							"hex": "#444444",
+							"token": "Text/70"
+						}
+					],
+					"text": {
+						"size": 14,
+						"font": "Tablet Gothic Regular",
+						"weight": 400,
+						"lineHeight": "100%"
+					}
+				},
+				{
+					"name": "Chevrons / Right",
+					"type": "INSTANCE",
+					"w": 14,
+					"h": 14,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 7.59,
+							"h": 13.06,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 6,
+									"h": 12,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "CENTER"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Default, Size=Default, Weight=Bold",
+			"type": "COMPONENT",
+			"w": 65,
+			"h": 18,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 4,
+				"pad": [
+					0,
+					0,
+					0,
+					0
+				],
+				"gapToken": "XXXS"
+			},
+			"children": [
+				{
+					"name": "0 Placeholder",
+					"type": "INSTANCE",
+					"w": 18,
+					"h": 18,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 14,
+							"h": 14,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 14,
+									"h": 14,
+									"radius": 4,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "INSIDE"
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Title",
+					"type": "TEXT",
+					"w": 65,
+					"h": 14,
+					"fills": [
+						{
+							"hex": "#444444",
+							"token": "Text/70"
+						}
+					],
+					"text": {
+						"size": 14,
+						"font": "Tablet Gothic Bold",
+						"weight": 700,
+						"lineHeight": "100%"
+					}
+				},
+				{
+					"name": "Chevrons / Right",
+					"type": "INSTANCE",
+					"w": 14,
+					"h": 14,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 7.59,
+							"h": 13.06,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 6,
+									"h": 12,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "CENTER"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Default, Size=Large, Weight=Regular",
+			"type": "COMPONENT",
+			"w": 71,
+			"h": 18,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 4,
+				"pad": [
+					0,
+					0,
+					0,
+					0
+				],
+				"gapToken": "XXXS"
+			},
+			"children": [
+				{
+					"name": "0 Placeholder",
+					"type": "INSTANCE",
+					"w": 18,
+					"h": 18,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 14,
+							"h": 14,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 14,
+									"h": 14,
+									"radius": 4,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "INSIDE"
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Title",
+					"type": "TEXT",
+					"w": 71,
+					"h": 16,
+					"fills": [
+						{
+							"hex": "#444444",
+							"token": "Text/70"
+						}
+					],
+					"text": {
+						"size": 16,
+						"font": "Tablet Gothic Regular",
+						"weight": 400,
+						"lineHeight": "100%"
+					}
+				},
+				{
+					"name": "Chevrons / Right",
+					"type": "INSTANCE",
+					"w": 14,
+					"h": 14,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 7.59,
+							"h": 13.06,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 6,
+									"h": 12,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "CENTER"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Default, Size=Large, Weight=Bold",
+			"type": "COMPONENT",
+			"w": 74,
+			"h": 18,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 4,
+				"pad": [
+					0,
+					0,
+					0,
+					0
+				],
+				"gapToken": "XXXS"
+			},
+			"children": [
+				{
+					"name": "0 Placeholder",
+					"type": "INSTANCE",
+					"w": 18,
+					"h": 18,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 14,
+							"h": 14,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 14,
+									"h": 14,
+									"radius": 4,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "INSIDE"
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Title",
+					"type": "TEXT",
+					"w": 74,
+					"h": 16,
+					"fills": [
+						{
+							"hex": "#444444",
+							"token": "Text/70"
+						}
+					],
+					"text": {
+						"size": 16,
+						"font": "Tablet Gothic Bold",
+						"weight": 700,
+						"lineHeight": "100%"
+					}
+				},
+				{
+					"name": "Chevrons / Right",
+					"type": "INSTANCE",
+					"w": 14,
+					"h": 14,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 7.59,
+							"h": 13.06,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 6,
+									"h": 12,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "CENTER"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Disabled, Size=Default, Weight=Regular",
+			"type": "COMPONENT",
+			"w": 62,
+			"h": 18,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 4,
+				"pad": [
+					0,
+					0,
+					0,
+					0
+				],
+				"gapToken": "XXXS"
+			},
+			"children": [
+				{
+					"name": "0 Placeholder",
+					"type": "INSTANCE",
+					"w": 18,
+					"h": 18,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 14,
+							"h": 14,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 14,
+									"h": 14,
+									"radius": 4,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "INSIDE"
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Title",
+					"type": "TEXT",
+					"w": 62,
+					"h": 14,
+					"fills": [
+						{
+							"hex": "#69696c",
+							"token": "Text/55"
+						}
+					],
+					"text": {
+						"size": 14,
+						"font": "Tablet Gothic Regular",
+						"weight": 400,
+						"lineHeight": "100%"
+					}
+				},
+				{
+					"name": "Chevrons / Right",
+					"type": "INSTANCE",
+					"w": 14,
+					"h": 14,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 7.59,
+							"h": 13.06,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 6,
+									"h": 12,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "CENTER"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Disabled, Size=Default, Weight=Bold",
+			"type": "COMPONENT",
+			"w": 65,
+			"h": 18,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 4,
+				"pad": [
+					0,
+					0,
+					0,
+					0
+				],
+				"gapToken": "XXXS"
+			},
+			"children": [
+				{
+					"name": "0 Placeholder",
+					"type": "INSTANCE",
+					"w": 18,
+					"h": 18,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 14,
+							"h": 14,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 14,
+									"h": 14,
+									"radius": 4,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "INSIDE"
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Title",
+					"type": "TEXT",
+					"w": 65,
+					"h": 14,
+					"fills": [
+						{
+							"hex": "#69696c",
+							"token": "Text/55"
+						}
+					],
+					"text": {
+						"size": 14,
+						"font": "Tablet Gothic Bold",
+						"weight": 700,
+						"lineHeight": "100%"
+					}
+				},
+				{
+					"name": "Chevrons / Right",
+					"type": "INSTANCE",
+					"w": 14,
+					"h": 14,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 7.59,
+							"h": 13.06,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 6,
+									"h": 12,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "CENTER"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Disabled, Size=Large, Weight=Regular",
+			"type": "COMPONENT",
+			"w": 71,
+			"h": 18,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 4,
+				"pad": [
+					0,
+					0,
+					0,
+					0
+				],
+				"gapToken": "XXXS"
+			},
+			"children": [
+				{
+					"name": "0 Placeholder",
+					"type": "INSTANCE",
+					"w": 18,
+					"h": 18,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 14,
+							"h": 14,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 14,
+									"h": 14,
+									"radius": 4,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "INSIDE"
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Title",
+					"type": "TEXT",
+					"w": 71,
+					"h": 16,
+					"fills": [
+						{
+							"hex": "#69696c",
+							"token": "Text/55"
+						}
+					],
+					"text": {
+						"size": 16,
+						"font": "Tablet Gothic Regular",
+						"weight": 400,
+						"lineHeight": "100%"
+					}
+				},
+				{
+					"name": "Chevrons / Right",
+					"type": "INSTANCE",
+					"w": 14,
+					"h": 14,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 7.59,
+							"h": 13.06,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 6,
+									"h": 12,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "CENTER"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Disabled, Size=Large, Weight=Bold",
+			"type": "COMPONENT",
+			"w": 74,
+			"h": 18,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 4,
+				"pad": [
+					0,
+					0,
+					0,
+					0
+				],
+				"gapToken": "XXXS"
+			},
+			"children": [
+				{
+					"name": "0 Placeholder",
+					"type": "INSTANCE",
+					"w": 18,
+					"h": 18,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 14,
+							"h": 14,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 14,
+									"h": 14,
+									"radius": 4,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "INSIDE"
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Title",
+					"type": "TEXT",
+					"w": 74,
+					"h": 16,
+					"fills": [
+						{
+							"hex": "#69696c",
+							"token": "Text/55"
+						}
+					],
+					"text": {
+						"size": 16,
+						"font": "Tablet Gothic Bold",
+						"weight": 700,
+						"lineHeight": "100%"
+					}
+				},
+				{
+					"name": "Chevrons / Right",
+					"type": "INSTANCE",
+					"w": 14,
+					"h": 14,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 7.59,
+							"h": 13.06,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 6,
+									"h": 12,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "CENTER"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Hover, Size=Default, Weight=Regular",
+			"type": "COMPONENT",
+			"w": 62,
+			"h": 18,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 4,
+				"pad": [
+					0,
+					0,
+					0,
+					0
+				],
+				"gapToken": "XXXS",
+				"padToken": "None"
+			},
+			"radius": 4,
+			"radiusToken": "Border Radius Medium",
+			"children": [
+				{
+					"name": "Hover BG",
+					"type": "RECTANGLE",
+					"w": 78,
+					"h": 30,
+					"radius": 4,
+					"radiusToken": "Border Radius Medium",
+					"fills": [
+						{
+							"hex": "#eeeeee",
+							"token": "Background/10"
+						}
+					]
+				},
+				{
+					"name": "0 Placeholder",
+					"type": "INSTANCE",
+					"w": 18,
+					"h": 18,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 14,
+							"h": 14,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 14,
+									"h": 14,
+									"radius": 4,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "INSIDE"
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Title",
+					"type": "TEXT",
+					"w": 62,
+					"h": 14,
+					"fills": [
+						{
+							"hex": "#252525",
+							"token": "Text/100"
+						}
+					],
+					"text": {
+						"size": 14,
+						"font": "Tablet Gothic Regular",
+						"weight": 400,
+						"lineHeight": "100%"
+					}
+				},
+				{
+					"name": "Chevrons / Right",
+					"type": "INSTANCE",
+					"w": 14,
+					"h": 14,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 7.59,
+							"h": 13.06,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 6,
+									"h": 12,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "CENTER"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Hover, Size=Default, Weight=Bold",
+			"type": "COMPONENT",
+			"w": 65,
+			"h": 18,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 4,
+				"pad": [
+					0,
+					0,
+					0,
+					0
+				],
+				"gapToken": "XXXS",
+				"padToken": "None"
+			},
+			"radius": 4,
+			"radiusToken": "Border Radius Medium",
+			"children": [
+				{
+					"name": "Hover BG",
+					"type": "RECTANGLE",
+					"w": 81,
+					"h": 30,
+					"radius": 4,
+					"radiusToken": "Border Radius Medium",
+					"fills": [
+						{
+							"hex": "#eeeeee",
+							"token": "Background/10"
+						}
+					]
+				},
+				{
+					"name": "0 Placeholder",
+					"type": "INSTANCE",
+					"w": 18,
+					"h": 18,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 14,
+							"h": 14,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 14,
+									"h": 14,
+									"radius": 4,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "INSIDE"
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Title",
+					"type": "TEXT",
+					"w": 65,
+					"h": 14,
+					"fills": [
+						{
+							"hex": "#252525",
+							"token": "Text/100"
+						}
+					],
+					"text": {
+						"size": 14,
+						"font": "Tablet Gothic Bold",
+						"weight": 700,
+						"lineHeight": "100%"
+					}
+				},
+				{
+					"name": "Chevrons / Right",
+					"type": "INSTANCE",
+					"w": 14,
+					"h": 14,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 7.59,
+							"h": 13.06,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 6,
+									"h": 12,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "CENTER"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Hover, Size=Large, Weight=Regular",
+			"type": "COMPONENT",
+			"w": 71,
+			"h": 18,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 4,
+				"pad": [
+					0,
+					0,
+					0,
+					0
+				],
+				"gapToken": "XXXS",
+				"padToken": "None"
+			},
+			"radius": 4,
+			"radiusToken": "Border Radius Medium",
+			"children": [
+				{
+					"name": "Hover BG",
+					"type": "RECTANGLE",
+					"w": 87,
+					"h": 30,
+					"radius": 4,
+					"radiusToken": "Border Radius Medium",
+					"fills": [
+						{
+							"hex": "#eeeeee",
+							"token": "Background/10"
+						}
+					]
+				},
+				{
+					"name": "0 Placeholder",
+					"type": "INSTANCE",
+					"w": 18,
+					"h": 18,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 14,
+							"h": 14,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 14,
+									"h": 14,
+									"radius": 4,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "INSIDE"
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Title",
+					"type": "TEXT",
+					"w": 71,
+					"h": 16,
+					"fills": [
+						{
+							"hex": "#252525",
+							"token": "Text/100"
+						}
+					],
+					"text": {
+						"size": 16,
+						"font": "Tablet Gothic Regular",
+						"weight": 400,
+						"lineHeight": "100%"
+					}
+				},
+				{
+					"name": "Chevrons / Right",
+					"type": "INSTANCE",
+					"w": 14,
+					"h": 14,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 7.59,
+							"h": 13.06,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 6,
+									"h": 12,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "CENTER"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Hover, Size=Large, Weight=Bold",
+			"type": "COMPONENT",
+			"w": 74,
+			"h": 18,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 4,
+				"pad": [
+					0,
+					0,
+					0,
+					0
+				],
+				"gapToken": "XXXS",
+				"padToken": "None"
+			},
+			"radius": 4,
+			"radiusToken": "Border Radius Medium",
+			"children": [
+				{
+					"name": "Hover BG",
+					"type": "RECTANGLE",
+					"w": 90,
+					"h": 30,
+					"radius": 4,
+					"radiusToken": "Border Radius Medium",
+					"fills": [
+						{
+							"hex": "#eeeeee",
+							"token": "Background/10"
+						}
+					]
+				},
+				{
+					"name": "0 Placeholder",
+					"type": "INSTANCE",
+					"w": 18,
+					"h": 18,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 14,
+							"h": 14,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 14,
+									"h": 14,
+									"radius": 4,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "INSIDE"
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Title",
+					"type": "TEXT",
+					"w": 74,
+					"h": 16,
+					"fills": [
+						{
+							"hex": "#252525",
+							"token": "Text/100"
+						}
+					],
+					"text": {
+						"size": 16,
+						"font": "Tablet Gothic Bold",
+						"weight": 700,
+						"lineHeight": "100%"
+					}
+				},
+				{
+					"name": "Chevrons / Right",
+					"type": "INSTANCE",
+					"w": 14,
+					"h": 14,
+					"hidden": true,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 7.59,
+							"h": 13.06,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 6,
+									"h": 12,
+									"strokes": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"strokeW": 1.5,
+									"strokeAlign": "CENTER"
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	],
+	"unbound": [
+		{
+			"where": "Vector",
+			"prop": "radius",
+			"value": 4
+		},
+		{
+			"where": "Vector",
+			"prop": "radius",
+			"value": 4
+		},
+		{
+			"where": "Vector",
+			"prop": "radius",
+			"value": 4
+		},
+		{
+			"where": "Vector",
+			"prop": "radius",
+			"value": 4
+		},
+		{
+			"where": "Vector",
+			"prop": "radius",
+			"value": 4
+		},
+		{
+			"where": "Vector",
+			"prop": "radius",
+			"value": 4
+		},
+		{
+			"where": "Vector",
+			"prop": "radius",
+			"value": 4
+		},
+		{
+			"where": "Vector",
+			"prop": "radius",
+			"value": 4
+		},
+		{
+			"where": "Vector",
+			"prop": "radius",
+			"value": 4
+		},
+		{
+			"where": "Vector",
+			"prop": "radius",
+			"value": 4
+		},
+		{
+			"where": "Vector",
+			"prop": "radius",
+			"value": 4
+		},
+		{
+			"where": "Vector",
+			"prop": "radius",
+			"value": 4
+		}
+	],
+	"mutations": "KEINE (read-only)"
+}

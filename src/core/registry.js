@@ -1,0 +1,95 @@
+// @ts-check
+/**
+ * Registry: findet jede Komponente über ihre `<slug>.def.js` — eine neue
+ * Komponente ist ein neuer Ordner, kein Eintrag in einer Liste.
+ */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { EDITORIAL_FIELDS, splitFrontmatter } from './frontmatter.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+export const ROOT = join(here, '..', '..');
+export const COMPONENTS_DIR = join(ROOT, 'src', 'components');
+export const TEMPLATES_DIR = join(ROOT, 'src', 'templates');
+export const DOCS_DIR = join(ROOT, 'src', 'docs');
+
+/**
+ * @typedef {object} Entry
+ * @property {import('./types.js').ComponentDef} def
+ * @property {string} dir
+ * @property {string} css      Inhalt der Pattern-CSS
+ * @property {string} [js]     Inhalt der Verhaltensdatei
+ * @property {string} md       Redaktion (Markdown)
+ * @property {any} [figmaSnapshot]  <slug>.figma.json (Figma-Momentaufnahme), falls vorhanden
+ */
+
+/** @returns {Promise<Map<string, Entry>>} */
+async function loadComponents() {
+	const map = new Map();
+	for (const slug of readdirSync(COMPONENTS_DIR).sort()) {
+		const dir = join(COMPONENTS_DIR, slug);
+		const defFile = join(dir, `${slug}.def.js`);
+		if (!existsSync(defFile)) continue;
+		/** @type {import('./types.js').ComponentDef} */
+		const machine = (await import(pathToFileURL(defFile).href)).default;
+		if (machine.slug !== slug) throw new Error(`${defFile}: slug "${machine.slug}" passt nicht zum Ordner "${slug}".`);
+		const read = (/** @type {string} */ f) => readFileSync(join(dir, f), 'utf8');
+		const mdFile = join(dir, `${slug}.md`);
+		const figmaFile = join(dir, `${slug}.figma.json`);
+		const { data, body } = splitFrontmatter(existsSync(mdFile) ? readFileSync(mdFile, 'utf8') : '');
+		// Redaktion gewinnt: Was im Frontmatter steht, überschreibt die Definition.
+		const def = { ...machine, ...Object.fromEntries(EDITORIAL_FIELDS.filter((k) => k in data).map((k) => [k, data[k]])) };
+		for (const k of ['summary', 'status']) if (!def[k]) throw new Error(`${slug}: „${k}“ fehlt (Frontmatter von ${slug}.md).`);
+		def.a11y ??= [];
+		def.related ??= [];
+		map.set(slug, {
+			def,
+			dir,
+			css: read(def.files.css),
+			js: def.files.js ? read(def.files.js) : undefined,
+			md: body,
+			figmaSnapshot: existsSync(figmaFile) ? JSON.parse(readFileSync(figmaFile, 'utf8')) : undefined
+		});
+	}
+	return map;
+}
+
+/** @returns {Promise<Map<string, import('./types.js').TemplateDef>>} */
+async function loadTemplates() {
+	const map = new Map();
+	if (!existsSync(TEMPLATES_DIR)) return map;
+	for (const file of readdirSync(TEMPLATES_DIR).filter((f) => f.endsWith('.def.js')).sort()) {
+		/** @type {import('./types.js').TemplateDef} */
+		const def = (await import(pathToFileURL(join(TEMPLATES_DIR, file)).href)).default;
+		map.set(def.name, def);
+	}
+	return map;
+}
+
+/**
+ * Leitfäden (redaktionell, wie Astryx' `docs`): src/docs/<slug>.md mit Frontmatter.
+ * @returns {Map<string, { slug: string, title: string, summary: string, category: string, order: number, body: string } & Record<string, unknown>>}
+ */
+function loadDocs() {
+	const map = new Map();
+	if (!existsSync(DOCS_DIR)) return map;
+	const list = readdirSync(DOCS_DIR)
+		.filter((f) => f.endsWith('.md'))
+		.map((file) => {
+			const { data, body } = splitFrontmatter(readFileSync(join(DOCS_DIR, file), 'utf8'));
+			const slug = file.replace(/\.md$/, '');
+			if (!data.title) throw new Error(`src/docs/${file}: title fehlt.`);
+			return { slug, ...data, title: data.title, summary: data.summary ?? '', category: data.category ?? 'Leitfaden', order: data.order ?? 99, body };
+		})
+		.sort((a, b) => a.order - b.order);
+	for (const d of list) map.set(d.slug, d);
+	return map;
+}
+
+export const COMPONENTS = await loadComponents();
+export const DOCS = loadDocs();
+export const TEMPLATES = await loadTemplates();
+
+const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+export const PACKAGE = { name: pkg.name, version: pkg.version };
