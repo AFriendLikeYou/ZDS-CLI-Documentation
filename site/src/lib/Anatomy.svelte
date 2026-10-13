@@ -83,10 +83,11 @@
 	};
 </script>
 
-<div class="panel anatomy">
+<div class="panel anatomy" class:anatomy--stacked={c.preview === 'frame'}>
 	<div
 		class="stage zds-stage--light anatomy__stage"
 		class:stage--fill={c.preview === 'fill'}
+		class:stage--frame={c.preview === 'frame'}
 		bind:this={stage}
 	>
 		<div class="anatomy__render" inert>{@html html}</div>
@@ -143,6 +144,15 @@
 		min-height: 260px;
 		padding: 48px 32px;
 		border-right: 1px solid var(--site-border);
+	}
+	/* Fest positionierte Komponenten sind breiter als eine halbe Spalte: Vorschau oben, Teile darunter. */
+	.anatomy--stacked {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.anatomy--stacked .anatomy__stage {
+		min-height: 160px;
+		border-right: 0;
+		border-bottom: 1px solid var(--site-border);
 	}
 	.anatomy__render {
 		position: relative;

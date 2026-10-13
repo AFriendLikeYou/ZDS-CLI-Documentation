@@ -1,0 +1,38 @@
+{
+	"meta": {
+		"pulledAt": "2026-10-13",
+		"manifest": "https://static.zeit.de/p/zeit.web/css/manifest.json",
+		"file": "web.core/base/base.css",
+		"url": "https://static.zeit.de/p/zeit.web/css/web.core/base/base.a86882fc26060a2c6811c13528f2a59b.css"
+	},
+	"blocks": [
+		"z-topic"
+	],
+	"rules": 4,
+	"elsewhere": [
+		{
+			"file": "web.site/framebuilder.css",
+			"own": 5,
+			"fromOutside": 0,
+			"by": [],
+			"examples": [
+				".z-topic",
+				"a.z-topic:hover",
+				"a.z-topic:focus",
+				"a.z-topic:focus-visible"
+			]
+		},
+		{
+			"file": "web.wochenende/base/base.css",
+			"own": 5,
+			"fromOutside": 0,
+			"by": [],
+			"examples": [
+				".z-topic",
+				"a.z-topic:hover",
+				"a.z-topic:focus",
+				"a.z-topic:focus-visible"
+			]
+		}
+	]
+}

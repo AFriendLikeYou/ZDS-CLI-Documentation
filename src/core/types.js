@@ -84,7 +84,7 @@
  * @property {string[]} [extraClasses] Weitere erlaubte Klassen des Blocks (Elemente, Zustandsklassen)
  * @property {{ css: string, js?: string }} files
  * @property {string} template        HTML mit {classes} {attrs} {<prop>} {<var>}
- * @property {'center'|'fill'} [preview] Vorschau: Objekt zentriert oder Ausschnitt über die volle Breite
+ * @property {'center'|'fill'|'frame'} [preview] Vorschau: Objekt zentriert, Ausschnitt über die volle Breite oder Rahmen für fest positionierte Elemente (position: fixed)
  * @property {Record<string, PropDef>} props
  * @property {Record<string, StateDef>} states
  * @property {RuleDef[]} rules

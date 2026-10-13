@@ -1,0 +1,69 @@
+{
+	"meta": {
+		"pulledAt": "2026-10-13",
+		"manifest": "https://static.zeit.de/p/zeit.web/css/manifest.json",
+		"file": "web.core/base/base.css",
+		"url": "https://static.zeit.de/p/zeit.web/css/web.core/base/base.a86882fc26060a2c6811c13528f2a59b.css"
+	},
+	"blocks": [
+		"z-button"
+	],
+	"rules": 10,
+	"elsewhere": [
+		{
+			"file": "web.site/framebuilder.css",
+			"own": 16,
+			"fromOutside": 0,
+			"by": [],
+			"examples": [
+				".z-button",
+				".z-button:hover",
+				".z-button:active",
+				".z-button:focus",
+				".z-button--fullwidth",
+				".z-button--primary",
+				".z-button--primary:hover",
+				".z-button--primary:active"
+			]
+		},
+		{
+			"file": "web.wochenende/base/base.css",
+			"own": 16,
+			"fromOutside": 0,
+			"by": [],
+			"examples": [
+				".z-button",
+				".z-button:hover",
+				".z-button:active",
+				".z-button:focus",
+				".z-button--fullwidth",
+				".z-button--primary",
+				".z-button--primary:hover",
+				".z-button--primary:active"
+			]
+		},
+		{
+			"file": "web.core/standalone/navigation/navigation.css",
+			"own": 0,
+			"fromOutside": 1,
+			"by": [
+				"navigation__content--account",
+				"navigation__content--suffix-offer"
+			],
+			"examples": [
+				".navigation__content--account.navigation__content--suffix-offer .z-button"
+			]
+		},
+		{
+			"file": "web.site/standalone/teaser/zon-teaser-printbox.css",
+			"own": 0,
+			"fromOutside": 1,
+			"by": [
+				"zon-teaser--printbox"
+			],
+			"examples": [
+				".zon-teaser--printbox a.z-button"
+			]
+		}
+	]
+}

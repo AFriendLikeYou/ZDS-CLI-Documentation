@@ -18,6 +18,9 @@ export const load = () => ({
 	),
 	docs: DOCS.map(({ body, ...meta }) => meta),
 	iconCount: manifest.icons.count,
+	tokenCount: manifest.tokens.count,
+	motionTokens: manifest.motion.proposal.length,
+	live: manifest.zeitde ?? null,
 	templates: TEMPLATES.map(({ name, title, description, html }) => ({
 		name,
 		title,

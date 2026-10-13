@@ -67,7 +67,7 @@ function component(args) {
 	const values = {};
 	for (const m of rest.join(' ').matchAll(/(\w+)=((?:(?!\s\w+=).)+)/g))
 		values[m[1]] = m[2] === 'true' ? true : m[2] === 'false' ? false : m[2];
-	return `<div class="live-block"><div class="stage zds-stage--light${c.preview === 'fill' ? ' stage--fill' : ''}">${instantiate(c, values)}</div><a class="live-block__link" href="/components/${c.slug}">${escapeHtml(c.name)} im Designsystem →</a></div>`;
+	return `<div class="live-block"><div class="stage zds-stage--light${c.preview === 'fill' ? ' stage--fill' : ''}${c.preview === 'frame' ? ' stage--frame' : ''}">${instantiate(c, values)}</div><a class="live-block__link" href="/components/${c.slug}">${escapeHtml(c.name)} im Designsystem →</a></div>`;
 }
 
 /** @param {string} body */

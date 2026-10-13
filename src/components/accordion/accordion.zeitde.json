@@ -1,0 +1,90 @@
+{
+	"meta": {
+		"pulledAt": "2026-10-13",
+		"manifest": "https://static.zeit.de/p/zeit.web/css/manifest.json",
+		"file": "web.core/base/base.css",
+		"url": "https://static.zeit.de/p/zeit.web/css/web.core/base/base.a86882fc26060a2c6811c13528f2a59b.css"
+	},
+	"blocks": [
+		"z-accordion"
+	],
+	"rules": 16,
+	"elsewhere": [
+		{
+			"file": "web.site/framebuilder.css",
+			"own": 18,
+			"fromOutside": 0,
+			"by": [],
+			"examples": [
+				".js .z-accordion",
+				".js .z-accordion.is-active",
+				".js .z-accordion .z-accordion__content",
+				".js .z-accordion.is-active .z-accordion__content",
+				"[data-expand-first-on-desktop=true] .z-accordion:first-child",
+				"[data-expand-first-on-desktop=true] .z-accordion:first-child .z-accordion__content",
+				"[data-expand-first-on-desktop=true] .z-accordion:first-child .z-accordion__arrow",
+				".z-accordion__title"
+			]
+		},
+		{
+			"file": "web.wochenende/base/base.css",
+			"own": 18,
+			"fromOutside": 0,
+			"by": [],
+			"examples": [
+				".js .z-accordion",
+				".js .z-accordion.is-active",
+				".js .z-accordion .z-accordion__content",
+				".js .z-accordion.is-active .z-accordion__content",
+				"[data-expand-first-on-desktop=true] .z-accordion:first-child",
+				"[data-expand-first-on-desktop=true] .z-accordion:first-child .z-accordion__content",
+				"[data-expand-first-on-desktop=true] .z-accordion:first-child .z-accordion__arrow",
+				".z-accordion__title"
+			]
+		},
+		{
+			"file": "web.core/content/content.css",
+			"own": 0,
+			"fromOutside": 1,
+			"by": [
+				"infobox__section"
+			],
+			"examples": [
+				".infobox__section:not(.z-accordion)"
+			]
+		},
+		{
+			"file": "web.magazin/advertorial.css",
+			"own": 0,
+			"fromOutside": 1,
+			"by": [
+				"infobox__section"
+			],
+			"examples": [
+				".infobox__section:not(.z-accordion)"
+			]
+		},
+		{
+			"file": "web.site/advertorial.css",
+			"own": 0,
+			"fromOutside": 1,
+			"by": [
+				"infobox__section"
+			],
+			"examples": [
+				".infobox__section:not(.z-accordion)"
+			]
+		},
+		{
+			"file": "web.wochenmarkt/content/article.css",
+			"own": 0,
+			"fromOutside": 1,
+			"by": [
+				"infobox__section"
+			],
+			"examples": [
+				".infobox__section:not(.z-accordion)"
+			]
+		}
+	]
+}

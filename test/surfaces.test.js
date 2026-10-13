@@ -132,7 +132,10 @@ test('MCP: echter stdio-Durchlauf über `zds mcp`', async () => {
 	child.stdin.write(
 		`${JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'zds_check', arguments: { html: '<form><button class="z-button">x</button></form>' } } })}\n`
 	);
-	await new Promise((resolve) => setTimeout(resolve, 600));
+	// Warten, bis beide Antworten da sind — der Start dauert je nach Rechner und Last bis zu einigen zehn Sekunden.
+	const deadline = Date.now() + 30_000;
+	while (lines.length < 2 && Date.now() < deadline)
+		await new Promise((resolve) => setTimeout(resolve, 50));
 	child.kill();
 	const replies = lines.map((l) => JSON.parse(l));
 	assert.equal(replies[0].result.serverInfo.name, 'zds');
@@ -161,7 +164,8 @@ test('Build: alle Artefakte aus den Definitionen', () => {
 			'Accordion hat kein Figma-Gegenstück'
 		);
 		const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
-		assert.equal(manifest.components.length, 5);
+		assert.equal(manifest.components.length, 7);
+		assert.equal(manifest.tokens.count, 78);
 		assert.equal(manifest.icons.count, 95);
 		for (const f of ['icons.json', 'icons-sprite.svg', 'icons/core/18/bookmark.svg'])
 			assert.ok(existsSync(join(out, f)), `fehlt: ${f}`);

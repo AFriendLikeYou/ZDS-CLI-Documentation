@@ -31,6 +31,9 @@
 	const defaults = Object.fromEntries(Object.entries(def.props).map(([k, p]) => [k, p.default]));
 	const axis = Object.entries(def.props).find(([, p]) => p.type === 'enum');
 	const fill = def.preview === 'fill';
+	// Fest positionierte Komponenten (Notification) brauchen einen Rahmen statt des Fensters —
+	// und im Raster eine Zeile je Kombination, weil sie breiter sind als eine Rasterzelle.
+	const frame = def.preview === 'frame';
 
 	let values = $state({ ...defaults });
 	let stateKey = $state(states[0][0]);
@@ -89,9 +92,20 @@
 	</div>
 
 	{#if view === 'single'}
-		<div class="stage zds-stage--{stageTheme}" class:stage--fill={fill}>
+		<div class="stage zds-stage--{stageTheme}" class:stage--fill={fill} class:stage--frame={frame}>
 			<!-- Markup aus der Paket-Definition (vertrauenswürdig); Texteingaben maskiert instantiate selbst. -->
 			{@html markup}
+		</div>
+	{:else if frame}
+		<div class="stage zds-stage--{stageTheme} matrix-stage">
+			<div class="matrix matrix--rows">
+				{#each rows as row (row.label)}
+					{#each row.cells as cell, i (i)}
+						<span class="m-row">{row.label} · {states[i][1].label}</span>
+						<div class="m-cell m-cell--frame">{@html cell}</div>
+					{/each}
+				{/each}
+			</div>
 		</div>
 	{:else}
 		<div class="stage zds-stage--{stageTheme} matrix-stage" class:stage--fill={fill}>
@@ -232,6 +246,21 @@
 	}
 	.stage--fill .m-cell {
 		display: block;
+	}
+	/* Beschriftung über der Zelle: Die Meldung bekommt die volle Breite. */
+	.matrix--rows {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: 6px;
+	}
+	.matrix--rows .m-cell--frame {
+		margin-bottom: 14px;
+	}
+	/* Jede Zelle ist ein eigener kleiner Rahmen (contain: layout fängt position: fixed). */
+	.m-cell--frame {
+		position: relative;
+		height: 76px;
+		contain: layout;
+		overflow: hidden;
 	}
 	.matrix-missing {
 		margin: 0;

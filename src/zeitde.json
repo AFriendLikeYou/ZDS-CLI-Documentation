@@ -1,0 +1,265 @@
+{
+	"meta": {
+		"pulledAt": "2026-10-13",
+		"manifest": "https://static.zeit.de/p/zeit.web/css/manifest.json",
+		"file": "web.core/base/base.css",
+		"url": "https://static.zeit.de/p/zeit.web/css/web.core/base/base.a86882fc26060a2c6811c13528f2a59b.css"
+	},
+	"blocks": [
+		{
+			"block": "z-accordion",
+			"selectors": 58,
+			"files": [
+				"web.core/base/base.css",
+				"web.core/content/content.css",
+				"web.magazin/advertorial.css",
+				"web.site/advertorial.css",
+				"web.site/framebuilder.css",
+				"web.wochenende/base/base.css",
+				"web.wochenmarkt/content/article.css"
+			]
+		},
+		{
+			"block": "z-audio-button",
+			"selectors": 4,
+			"files": [
+				"web.core/standalone/components/audioplayer.css"
+			]
+		},
+		{
+			"block": "z-box",
+			"selectors": 21,
+			"files": [
+				"web.core/base/base.css",
+				"web.core/content/content.css",
+				"web.core/standalone/fullwidth-article/scrollytelling.css",
+				"web.magazin/advertorial.css",
+				"web.site/advertorial.css",
+				"web.site/framebuilder.css",
+				"web.wochenende/base/base.css",
+				"web.wochenmarkt/content/article.css"
+			]
+		},
+		{
+			"block": "z-button",
+			"selectors": 50,
+			"files": [
+				"web.core/base/base.css",
+				"web.core/standalone/navigation/navigation.css",
+				"web.site/framebuilder.css",
+				"web.site/standalone/teaser/zon-teaser-printbox.css",
+				"web.wochenende/base/base.css"
+			]
+		},
+		{
+			"block": "z-icon",
+			"selectors": 3,
+			"files": [
+				"web.core/base/base.css",
+				"web.site/framebuilder.css",
+				"web.wochenende/base/base.css"
+			]
+		},
+		{
+			"block": "z-icon-stroke",
+			"selectors": 6,
+			"files": [
+				"web.core/base/base.css",
+				"web.site/framebuilder.css",
+				"web.wochenende/base/base.css"
+			]
+		},
+		{
+			"block": "z-notification",
+			"selectors": 117,
+			"files": [
+				"web.core/base/base.css",
+				"web.site/framebuilder.css",
+				"web.wochenende/base/base.css"
+			]
+		},
+		{
+			"block": "z-notification-inline",
+			"selectors": 3,
+			"files": [
+				"web.core/base/base.css",
+				"web.site/framebuilder.css",
+				"web.wochenende/base/base.css"
+			]
+		},
+		{
+			"block": "z-notification-live-region",
+			"selectors": 3,
+			"files": [
+				"web.core/base/base.css",
+				"web.site/framebuilder.css",
+				"web.wochenende/base/base.css"
+			]
+		},
+		{
+			"block": "z-page-shortcut",
+			"selectors": 12,
+			"files": [
+				"web.core/base/base.css",
+				"web.site/framebuilder.css",
+				"web.wochenende/base/base.css"
+			]
+		},
+		{
+			"block": "z-text-button",
+			"selectors": 133,
+			"files": [
+				"web.core/base/base.css",
+				"web.core/centerpage/centerpage.css",
+				"web.core/content/content.css",
+				"web.core/content/faq.css",
+				"web.core/standalone/components/audioplayer.css",
+				"web.core/standalone/components/podcastheader.css",
+				"web.core/standalone/fullwidth-article/scrollytelling.css",
+				"web.core/standalone/podcast-player.css",
+				"web.core/standalone/zon-teaser-poster.css",
+				"web.magazin/advertorial.css",
+				"web.site/advertorial.css",
+				"web.site/centerpage/centerpage.css",
+				"web.site/framebuilder.css",
+				"web.wochenende/base/base.css",
+				"web.wochenmarkt/centerpage/centerpage.css",
+				"web.wochenmarkt/content/article.css"
+			]
+		},
+		{
+			"block": "z-toast-bottom",
+			"selectors": 45,
+			"files": [
+				"web.core/base/base.css",
+				"web.site/framebuilder.css",
+				"web.wochenende/base/base.css"
+			]
+		},
+		{
+			"block": "z-toast-inline",
+			"selectors": 3,
+			"files": [
+				"web.core/base/base.css",
+				"web.site/framebuilder.css",
+				"web.wochenende/base/base.css"
+			]
+		},
+		{
+			"block": "z-topic",
+			"selectors": 15,
+			"files": [
+				"web.core/base/base.css",
+				"web.site/framebuilder.css",
+				"web.wochenende/base/base.css"
+			]
+		}
+	],
+	"motion": {
+		"declarations": 324,
+		"durations": [
+			{
+				"ms": 200,
+				"count": 143
+			},
+			{
+				"ms": 300,
+				"count": 59
+			},
+			{
+				"ms": 180,
+				"count": 15
+			},
+			{
+				"ms": 500,
+				"count": 15
+			},
+			{
+				"ms": 0,
+				"count": 11
+			},
+			{
+				"ms": 1000,
+				"count": 10
+			},
+			{
+				"ms": 600,
+				"count": 4
+			},
+			{
+				"ms": 650,
+				"count": 4
+			},
+			{
+				"ms": 4000,
+				"count": 4
+			},
+			{
+				"ms": 150,
+				"count": 3
+			},
+			{
+				"ms": 100,
+				"count": 2
+			},
+			{
+				"ms": 1400,
+				"count": 2
+			},
+			{
+				"ms": 2000,
+				"count": 2
+			},
+			{
+				"ms": 8000,
+				"count": 2
+			},
+			{
+				"ms": 350,
+				"count": 1
+			},
+			{
+				"ms": 400,
+				"count": 1
+			},
+			{
+				"ms": 450,
+				"count": 1
+			},
+			{
+				"ms": 700,
+				"count": 1
+			},
+			{
+				"ms": 3000,
+				"count": 1
+			},
+			{
+				"ms": 7000,
+				"count": 1
+			}
+		],
+		"easings": [
+			{
+				"value": "ease-out",
+				"count": 97
+			},
+			{
+				"value": "ease-in-out",
+				"count": 55
+			},
+			{
+				"value": "linear",
+				"count": 48
+			},
+			{
+				"value": "ease",
+				"count": 9
+			},
+			{
+				"value": "cubic-bezier(0.22,1,0.36,1)",
+				"count": 2
+			}
+		]
+	}
+}

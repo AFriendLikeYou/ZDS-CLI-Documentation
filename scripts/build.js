@@ -28,6 +28,7 @@ const tokensDir = dirname(
 	createRequire(import.meta.url).resolve('@zeitonline/design-system/package.json')
 );
 const tokens = readFileSync(join(tokensDir, 'design-system.css'), 'utf8');
+const tokensVersion = JSON.parse(readFileSync(join(tokensDir, 'package.json'), 'utf8')).version;
 write(join(out, 'tokens.css'), tokens);
 
 // Bühnen-Themen: dieselben Token-Werte, an eine Klasse statt an <html> gebunden,
@@ -85,7 +86,8 @@ const manifest = {
 		doc: api.componentDoc(slug)
 	})),
 	templates: api.listTemplates().map((t) => api.template(t.name)),
-	docs: api.listDocs().map((d) => api.docs(d.slug))
+	docs: api.listDocs().map((d) => api.docs(d.slug)),
+	zeitde: api.zeitdeInventory()
 };
 for (const d of api.listDocs())
 	write(
@@ -111,6 +113,21 @@ manifest.icons = {
 	data: 'icons.json',
 	sprite: 'icons-sprite.svg',
 	files: 'icons/<gruppe>/<name>.svg'
+};
+manifest.tokens = {
+	count: lightMap.size,
+	source: '@zeitonline/design-system',
+	version: tokensVersion,
+	data: 'tokens.json',
+	css: 'tokens.css'
+};
+// Bewegung: heutige Dauern und Kurven samt Vorschlag für einheitliche Tokens.
+const motion = api.motion();
+write(join(out, 'motion.json'), `${JSON.stringify(motion, null, '\t')}\n`);
+manifest.motion = {
+	status: motion.status,
+	data: 'motion.json',
+	proposal: [...motion.proposal.durations, ...motion.proposal.easings].map((t) => t.token)
 };
 write(join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 write(join(out, 'llms.txt'), llmsTxt('md/'));
@@ -149,6 +166,14 @@ function llmsTxt(prefix) {
 		'## Komponenten',
 		'',
 		...api.listComponents().map((c) => `- [${c.name}](${prefix}${c.slug}.md): ${c.summary}`),
+		'',
+		'## Tokens',
+		'',
+		`- ${lightMap.size} Design-Tokens aus @zeitonline/design-system ${tokensVersion} (Farben hell und dunkel, Schriftgrößen, Zeilenhöhen, Abstände, Radien, Schatten): im CSS als var(--z-ds-…), Daten in tokens.json, Stylesheet tokens.css. Keine festen Werte schreiben, wo es einen Token gibt.`,
+		'',
+		'## Bewegung',
+		'',
+		`- Noch keine Bewegungs-Tokens im Paket. Vorschlag (motion.json): ${motion.proposal.durations.map((d) => `${d.token} ${d.value}`).join(', ')}; ${motion.proposal.easings.map((e) => `${e.token} ${e.value}`).join(', ')}. Bis zur Entscheidung: 200ms ease-out als Standard, ease-in nie, prefers-reduced-motion beachten.`,
 		'',
 		'## Icons',
 		'',

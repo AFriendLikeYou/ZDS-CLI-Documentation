@@ -1,0 +1,102 @@
+// @ts-check
+// Test-Komponente: zeigt, wie eine neue Komponente ins Paket kommt. Kein Gegenstück
+// auf zeit.de oder in Figma — das CSS entsteht hier im Paket.
+
+/** @type {import('../../core/types.js').ComponentDef} */
+export default {
+	slug: 'card',
+	name: 'Card',
+	category: 'Inhalt',
+	root: 'z-card',
+	extraClasses: ['z-card__title', 'z-card__link', 'z-card__text'],
+	files: { css: 'card.css' },
+	template: [
+		'<article class="z-card{classes}">',
+		'\t<h3 class="z-card__title"><a class="z-card__link" href="{href}">{titel}</a></h3>',
+		'\t<p class="z-card__text">{text}</p>',
+		'</article>'
+	].join('\n'),
+	props: {
+		variante: {
+			type: 'enum',
+			default: 'standard',
+			description: 'Graue Fläche oder heller Grund mit Rahmen.',
+			options: {
+				standard: { label: 'Standard' },
+				rahmen: { label: 'Mit Rahmen', class: 'z-card--outlined' }
+			}
+		},
+		titel: {
+			type: 'text',
+			default: 'Was heute wichtig ist',
+			description: 'Überschrift und Link zugleich: Die ganze Card ist klickbar.'
+		},
+		text: {
+			type: 'text',
+			default: 'Ein kurzer Anriss in höchstens zwei Zeilen.',
+			description: 'Anriss unter der Überschrift.'
+		},
+		href: {
+			type: 'text',
+			default: '#',
+			description: 'Ziel des Links.',
+			internal: true
+		}
+	},
+	states: {
+		ruhe: { label: 'Ruhe', implemented: true },
+		hover: {
+			label: 'Hover',
+			implemented: true,
+			force: [':hover'],
+			target: 'z-card__link'
+		},
+		focus: {
+			label: 'Focus',
+			implemented: true,
+			force: [':focus-visible'],
+			target: 'z-card__link'
+		}
+	},
+	rules: [
+		{
+			id: 'card/heading',
+			level: 'warn',
+			text: 'Der Titel ist eine Überschrift (h2–h6), damit die Überschriften-Navigation die Card findet.',
+			check: ({ byClass, line }) =>
+				byClass('z-card__title')
+					.filter((el) => !/^h[2-6]$/i.test(el.tagName))
+					.map((el) => ({
+						rule: 'card/heading',
+						level: /** @type {const} */ ('warn'),
+						line: line(el),
+						message: `.z-card__title auf <${el.tagName.toLowerCase()}>.`,
+						suggestion: 'Eine Überschrift passender Ebene verwenden, meist <h3>.'
+					}))
+		}
+	],
+	anatomy: {
+		parts: [
+			{
+				selector: '.z-card',
+				label: 'Fläche',
+				text: 'Hintergrund, Radius und Innenabstand.',
+				properties: ['background-color', 'border-radius', 'padding']
+			},
+			{
+				selector: '.z-card__title',
+				label: 'Titel',
+				text: 'Überschrift; ihr Link spannt sich über die ganze Card.',
+				properties: ['font-size', 'line-height']
+			},
+			{
+				selector: '.z-card__text',
+				label: 'Anriss',
+				text: 'Zurückhaltende Textfarbe, kleiner als der Titel.',
+				properties: ['color', 'font-size']
+			}
+		]
+	},
+	related: ['button'],
+	provenance: { source: 'Test-Komponente, neu im Paket (2026-10-13)' }
+};

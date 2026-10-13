@@ -1,0 +1,48 @@
+{
+	"meta": {
+		"pulledAt": "2026-10-13",
+		"manifest": "https://static.zeit.de/p/zeit.web/css/manifest.json",
+		"file": "web.core/base/base.css",
+		"url": "https://static.zeit.de/p/zeit.web/css/web.core/base/base.a86882fc26060a2c6811c13528f2a59b.css"
+	},
+	"blocks": [
+		"z-notification",
+		"z-notification-inline",
+		"z-notification-live-region"
+	],
+	"rules": 31,
+	"elsewhere": [
+		{
+			"file": "web.site/framebuilder.css",
+			"own": 41,
+			"fromOutside": 0,
+			"by": [],
+			"examples": [
+				".z-notification-inline",
+				".z-notification",
+				".z-notification:popover-open",
+				".z-notification--bottom",
+				".z-notification--top",
+				".z-notification--top-right",
+				".z-notification--error",
+				"html:not(.color-scheme-light) .z-notification--error"
+			]
+		},
+		{
+			"file": "web.wochenende/base/base.css",
+			"own": 41,
+			"fromOutside": 0,
+			"by": [],
+			"examples": [
+				".z-notification-inline",
+				".z-notification",
+				".z-notification:popover-open",
+				".z-notification--bottom",
+				".z-notification--top",
+				".z-notification--top-right",
+				".z-notification--error",
+				"html:not(.color-scheme-light) .z-notification--error"
+			]
+		}
+	]
+}

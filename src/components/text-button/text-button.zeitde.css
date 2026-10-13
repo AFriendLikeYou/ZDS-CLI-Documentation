@@ -1,0 +1,71 @@
+/*
+ * Live-Auszug von zeit.de (web.core/base/base.css) zum Abgleich — nicht die Quelle, nicht von Hand bearbeiten.
+ * Erneuern: npm run zeitde:pull · Stand: text-button.zeitde.json · Quelle ist text-button.css
+ */
+.z-text-button {
+	align-items: center;
+	background-color: rgba(0,0,0,0);
+	border-radius: var(--z-ds-border-radius-4);
+	border-width: 0;
+	color: var(--z-ds-color-text-70);
+	cursor: pointer;
+	display: inline-flex;
+	font-size: var(--z-ds-fontsize-14);
+	gap: var(--z-ds-space-xxxs);
+	letter-spacing: inherit;
+	line-height: 1.125rem;
+	margin: 0;
+	padding: var(--z-ds-space-xs);
+	transition: none 200ms ease-out;
+	transition-property: background-color,color;
+	white-space: nowrap;
+}
+.z-text-button--slim {
+	padding-bottom: var(--z-ds-space-6);
+	padding-top: var(--z-ds-space-6);
+}
+.z-text-button--icon {
+	padding: var(--z-ds-space-4);
+}
+.z-text-button--large {
+	font-size: var(--z-ds-fontsize-16);
+}
+.z-text-button--bold {
+	font-weight: bold;
+}
+.z-text-button--active,
+.z-text-button[aria-expanded=true] {
+	background-color: var(--z-ds-color-background-10);
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover)and (pointer: fine) {
+	.z-text-button:hover {
+		background-color: var(--z-ds-color-background-10);
+		color: var(--z-ds-color-text-100);
+	}
+}
+.z-text-button:focus {
+	color: var(--z-ds-color-text-100);
+}
+.z-text-button:focus-visible {
+	outline: 2px solid var(--z-ds-color-focus-100);
+}
+.z-text-button.z-text-button--disabled,
+.z-text-button[data-disabled=true],
+.z-text-button:disabled {
+	background-color: rgba(0,0,0,0);
+	color: var(--z-ds-color-text-55);
+	cursor: default;
+}
+.z-text-button--on-image {
+	color: var(--z-ds-color-general-white-60);
+}
+.z-text-button--on-image:hover,
+.z-text-button--on-image[aria-expanded=true],
+.z-text-button--on-image:focus {
+	background-color: var(--z-ds-color-general-black-40);
+	color: var(--z-ds-color-general-white-100);
+}
+.z-text-button--unpadded {
+	margin: calc(-1*var(--z-ds-space-xs));
+}

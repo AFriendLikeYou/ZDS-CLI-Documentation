@@ -1,0 +1,220 @@
+// @ts-check
+// Markup aus den Klassen des zeit.de-CSS abgeleitet: Seiten von zeit.de ruft das Paket
+// nicht ab, das echte Markup der Produktion ist deshalb nicht nachgemessen.
+
+/** Gefülltes Icon: Das CSS füllt .z-notification__icon mit der Textfarbe (fill, kein stroke).
+ * viewBox gibt dem SVG ein Seitenverhältnis — ohne sie wäre es bei width: auto 300 px breit.
+ * Das Lesezeichen (sonst ein Linien-Icon) erscheint so gefüllt — passend zu „gemerkt“. */
+const ICON =
+	'<svg class="z-notification__icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#svg-bookmark"></use></svg>';
+/** Umfang 2π · 12 ≈ 76 — passt zu --z-stroke-dasharray im CSS. */
+const RING =
+	'<svg class="z-notification__close-ring" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12"></circle></svg>';
+/** Linien-Icon: Das Sprite trägt keine Strichfarbe, die setzt z-icon-stroke. */
+const CROSS =
+	'<svg class="z-notification__close-cross z-icon-stroke" viewBox="0 0 18 18" aria-hidden="true"><use href="#svg-close"></use></svg>';
+
+/** @type {import('../../core/types.js').ComponentDef} */
+export default {
+	slug: 'notification',
+	name: 'Notification',
+	category: 'Rückmeldung',
+	root: 'z-notification',
+	extraClasses: [
+		'z-notification__icon',
+		'z-notification__message',
+		'z-notification__action-btn',
+		'z-notification__close-btn',
+		'z-notification__close-btn--timer',
+		'z-notification__close-ring',
+		'z-notification__close-cross',
+		'z-notification-inline',
+		'z-notification-live-region'
+	],
+	files: { css: 'notification.css', js: 'notification.js' },
+	// Die Meldung ist am Fenster festgemacht (position: fixed) — die Vorschau braucht einen Rahmen.
+	preview: 'frame',
+	template: [
+		'<div class="z-notification{classes}" popover="manual">',
+		'{icon}\t<span class="z-notification__message">{nachricht}</span>',
+		'{aktion}\t<button class="z-notification__close-btn{timer}" type="button" aria-label="Hinweis schließen">',
+		`\t\t{ring}${CROSS}`,
+		'\t</button>',
+		'</div>'
+	].join('\n'),
+	props: {
+		typ: {
+			type: 'enum',
+			default: 'info',
+			description: 'Art der Rückmeldung; bestimmt die Hintergrundfarbe.',
+			options: {
+				info: { label: 'Info', class: 'z-notification--info' },
+				erfolg: { label: 'Erfolg', class: 'z-notification--success' },
+				warnung: { label: 'Warnung', class: 'z-notification--warning' },
+				fehler: { label: 'Fehler', class: 'z-notification--error' }
+			}
+		},
+		position: {
+			type: 'enum',
+			default: 'unten',
+			description: 'Wo die Meldung am Fensterrand erscheint.',
+			options: {
+				unten: { label: 'Unten', class: 'z-notification--bottom' },
+				oben: { label: 'Oben', class: 'z-notification--top' },
+				'oben-rechts': { label: 'Oben rechts', class: 'z-notification--top-right' }
+			}
+		},
+		icon: {
+			type: 'boolean',
+			default: true,
+			description:
+				'Icon vor der Nachricht. Das CSS füllt die Form mit der Textfarbe: geschlossene Formen wie das Lesezeichen gehen, reine Linien (Häkchen, Kreuz) nicht.',
+			vars: { icon: ['', `\t${ICON}\n`] }
+		},
+		aktion: {
+			type: 'boolean',
+			default: false,
+			description: 'Link zu einer Folgeaktion, hier zur Merkliste (Beispiel-Adresse).',
+			vars: {
+				aktion: [
+					'',
+					'\t<a class="z-notification__action-btn" href="/merkliste">Zur Merkliste</a>\n'
+				]
+			}
+		},
+		countdown: {
+			type: 'boolean',
+			default: false,
+			description:
+				'Schließt nach 4 Sekunden von selbst (notification.js); ein Ring um das Kreuz zeigt die verbleibende Zeit.',
+			vars: {
+				timer: ['', ' z-notification__close-btn--timer'],
+				ring: ['', RING]
+			}
+		},
+		nachricht: {
+			type: 'text',
+			default: 'Zur Merkliste hinzugefügt',
+			description: 'Eine Zeile: was gerade passiert ist, nicht was man tun soll.'
+		}
+	},
+	states: {
+		ruhe: { label: 'Ruhe', implemented: true },
+		linkHover: {
+			label: 'Link Hover',
+			implemented: true,
+			force: [':hover'],
+			target: 'z-notification__action-btn',
+			values: { aktion: true }
+		},
+		schliessenFokus: {
+			label: 'Schließen Fokus',
+			implemented: true,
+			force: [':focus-visible'],
+			target: 'z-notification__close-btn'
+		}
+	},
+	rules: [
+		{
+			id: 'notification/close-label',
+			level: 'error',
+			text: 'Der Schließen-Knopf zeigt nur ein Kreuz und braucht deshalb einen Namen (aria-label).',
+			check: ({ byClass, line }) =>
+				byClass('z-notification__close-btn')
+					.filter((el) => !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby'))
+					.map((el) => ({
+						rule: 'notification/close-label',
+						level: /** @type {const} */ ('error'),
+						line: line(el),
+						message: 'Schließen-Knopf ohne Namen: Screenreader sagen nur „Taste“.',
+						suggestion: 'aria-label="Hinweis schließen" setzen.'
+					}))
+		},
+		{
+			id: 'notification/popover',
+			level: 'warn',
+			text: 'Als popover="manual" zeigen: Dann liegt die Meldung über allem und wird von keinem Container abgeschnitten.',
+			check: ({ byClass, line }) =>
+				byClass('z-notification')
+					.filter((el) => !el.hasAttribute('popover'))
+					.map((el) => ({
+						rule: 'notification/popover',
+						level: /** @type {const} */ ('warn'),
+						line: line(el),
+						message: '.z-notification ohne popover-Attribut.',
+						suggestion:
+							'popover="manual" ergänzen und mit showPopover() bzw. notification.js zeigen.'
+					}))
+		},
+		{
+			id: 'notification/countdown-with-action',
+			level: 'warn',
+			text: 'Mit Link keinen Countdown: Wer noch liest, verpasst sonst die Folgeaktion.',
+			check: ({ byClass, line }) =>
+				byClass('z-notification')
+					.filter(
+						(el) =>
+							el.querySelector('.z-notification__action-btn') &&
+							el.querySelector('.z-notification__close-btn--timer')
+					)
+					.map((el) => ({
+						rule: 'notification/countdown-with-action',
+						level: /** @type {const} */ ('warn'),
+						line: line(el),
+						message: 'Link und Countdown in derselben Meldung.',
+						suggestion: 'Countdown weglassen, solange die Meldung einen Link enthält.'
+					}))
+		},
+		{
+			id: 'notification/warning-contrast',
+			level: 'warn',
+			text: 'Typ Warnung vorerst meiden: Im hellen Modus steht weiße Schrift auf Gelb (Kontrast 1,3 : 1, nötig 4,5 : 1).'
+			// Ohne automatische Prüfung: Der Fehler steckt im CSS, nicht in der Verwendung.
+		},
+		{
+			id: 'notification/live-region',
+			level: 'warn',
+			text: 'Die Nachricht zusätzlich über eine Live-Region ansagen (.z-notification-live-region); notification.js erledigt das.'
+		}
+	],
+	anatomy: {
+		values: { icon: true, aktion: true },
+		parts: [
+			{
+				selector: '.z-notification',
+				label: 'Fläche',
+				text: 'So breit wie der Inhalt, höchstens Fensterbreite minus Rand; rechts Platz für das Kreuz.',
+				properties: ['background-color', 'border-radius', 'padding-block', 'padding-inline']
+			},
+			{
+				selector: '.z-notification__icon',
+				label: 'Icon',
+				text: '18 px hoch, gefüllt in der Textfarbe.',
+				properties: ['height', 'fill']
+			},
+			{
+				selector: '.z-notification__message',
+				label: 'Nachricht',
+				text: 'Fett, nimmt den freien Platz.',
+				properties: ['font-weight', 'flex']
+			},
+			{
+				selector: '.z-notification__action-btn',
+				label: 'Link',
+				text: 'Unterstrichener Link zur Folgeaktion.',
+				properties: ['color', 'text-decoration']
+			},
+			{
+				selector: '.z-notification__close-btn',
+				label: 'Schließen',
+				text: '26 × 26 px, rechts innen; mit Countdown läuft ein Ring darum.',
+				properties: ['width', 'height', 'right']
+			}
+		]
+	},
+	related: ['button', 'icon'],
+	provenance: {
+		source:
+			'zeit.de-Stylesheet (base.css), übernommen am 2026-10-13; Markup aus den Klassen abgeleitet'
+	}
+};

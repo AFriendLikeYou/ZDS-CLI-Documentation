@@ -23,6 +23,7 @@
 		"zds": "node src/cli/zds.js",
 		"site:dev": "npm --prefix site run dev",
 		"site:build": "npm --prefix site run build",
+		"zeitde:pull": "node scripts/zeitde-pull.js",
 		"figma:pull": "node scripts/figma-pull.js",
 		"figma:connect:check": "node scripts/code-connect.js && figma connect publish -c code-connect/figma.config.json --dry-run",
 		"figma:connect": "node scripts/code-connect.js && figma connect publish -c code-connect/figma.config.json"
@@ -34,6 +35,7 @@
 		"@zeitonline/design-system": "0.3.4",
 		"@zeitonline/icons": "^0.2.0",
 		"node-html-parser": "^9.0.4",
+		"postcss": "^8.5.30",
 		"yaml": "^2.9.1"
 	},
 	"devDependencies": {

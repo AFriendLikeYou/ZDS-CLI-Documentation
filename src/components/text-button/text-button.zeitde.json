@@ -1,0 +1,261 @@
+{
+	"meta": {
+		"pulledAt": "2026-10-13",
+		"manifest": "https://static.zeit.de/p/zeit.web/css/manifest.json",
+		"file": "web.core/base/base.css",
+		"url": "https://static.zeit.de/p/zeit.web/css/web.core/base/base.a86882fc26060a2c6811c13528f2a59b.css"
+	},
+	"blocks": [
+		"z-text-button"
+	],
+	"rules": 13,
+	"elsewhere": [
+		{
+			"file": "web.site/framebuilder.css",
+			"own": 18,
+			"fromOutside": 0,
+			"by": [],
+			"examples": [
+				".z-text-button",
+				".z-text-button--slim",
+				".z-text-button--icon",
+				".z-text-button--large",
+				".z-text-button--bold",
+				".z-text-button--active",
+				".z-text-button[aria-expanded=true]",
+				".z-text-button:hover"
+			]
+		},
+		{
+			"file": "web.wochenende/base/base.css",
+			"own": 18,
+			"fromOutside": 0,
+			"by": [],
+			"examples": [
+				".z-text-button",
+				".z-text-button--slim",
+				".z-text-button--icon",
+				".z-text-button--large",
+				".z-text-button--bold",
+				".z-text-button--active",
+				".z-text-button[aria-expanded=true]",
+				".z-text-button:hover"
+			]
+		},
+		{
+			"file": "web.site/advertorial.css",
+			"own": 0,
+			"fromOutside": 16,
+			"by": [
+				"article-actions",
+				"cp-area--carousel-woma-promo",
+				"date-picker__footer",
+				"headed-readmore",
+				"zon-teaser__actions",
+				"zon-teaser__actions--dark",
+				"zon-teaser__actions--light"
+			],
+			"examples": [
+				".cp-area--carousel-woma-promo .headed-readmore .z-text-button",
+				".headed-readmore .z-text-button",
+				".zon-teaser__actions :where(.z-text-button)",
+				".zon-teaser__actions>.z-text-button:first-child",
+				".zon-teaser__actions--light .z-text-button:hover",
+				".zon-teaser__actions--light .z-text-button[aria-expanded=true]",
+				".zon-teaser__actions--light .z-text-button:focus",
+				".zon-teaser__actions--dark .z-text-button:hover"
+			]
+		},
+		{
+			"file": "web.magazin/advertorial.css",
+			"own": 0,
+			"fromOutside": 15,
+			"by": [
+				"article-actions",
+				"cp-area--carousel-woma-promo",
+				"headed-readmore",
+				"zon-teaser__actions",
+				"zon-teaser__actions--dark",
+				"zon-teaser__actions--light"
+			],
+			"examples": [
+				".cp-area--carousel-woma-promo .headed-readmore .z-text-button",
+				".headed-readmore .z-text-button",
+				".zon-teaser__actions :where(.z-text-button)",
+				".zon-teaser__actions>.z-text-button:first-child",
+				".zon-teaser__actions--light .z-text-button:hover",
+				".zon-teaser__actions--light .z-text-button[aria-expanded=true]",
+				".zon-teaser__actions--light .z-text-button:focus",
+				".zon-teaser__actions--dark .z-text-button:hover"
+			]
+		},
+		{
+			"file": "web.core/centerpage/centerpage.css",
+			"own": 0,
+			"fromOutside": 10,
+			"by": [
+				"cp-area--carousel-woma-promo",
+				"headed-readmore",
+				"zon-teaser__actions",
+				"zon-teaser__actions--dark",
+				"zon-teaser__actions--light"
+			],
+			"examples": [
+				".cp-area--carousel-woma-promo .headed-readmore .z-text-button",
+				".headed-readmore .z-text-button",
+				".zon-teaser__actions :where(.z-text-button)",
+				".zon-teaser__actions>.z-text-button:first-child",
+				".zon-teaser__actions--light .z-text-button:hover",
+				".zon-teaser__actions--light .z-text-button[aria-expanded=true]",
+				".zon-teaser__actions--light .z-text-button:focus",
+				".zon-teaser__actions--dark .z-text-button:hover"
+			]
+		},
+		{
+			"file": "web.core/standalone/zon-teaser-poster.css",
+			"own": 0,
+			"fromOutside": 8,
+			"by": [
+				"zon-teaser__actions",
+				"zon-teaser__actions--dark",
+				"zon-teaser__actions--light"
+			],
+			"examples": [
+				".zon-teaser__actions :where(.z-text-button)",
+				".zon-teaser__actions>.z-text-button:first-child",
+				".zon-teaser__actions--light .z-text-button:hover",
+				".zon-teaser__actions--light .z-text-button[aria-expanded=true]",
+				".zon-teaser__actions--light .z-text-button:focus",
+				".zon-teaser__actions--dark .z-text-button:hover",
+				".zon-teaser__actions--dark .z-text-button[aria-expanded=true]",
+				".zon-teaser__actions--dark .z-text-button:focus"
+			]
+		},
+		{
+			"file": "web.core/standalone/fullwidth-article/scrollytelling.css",
+			"own": 0,
+			"fromOutside": 7,
+			"by": [
+				"article-actions",
+				"header-fullwidth--scrollytelling"
+			],
+			"examples": [
+				".header-fullwidth--scrollytelling .article-actions .z-text-button:hover",
+				".header-fullwidth--scrollytelling .article-actions .z-text-button:active",
+				".header-fullwidth--scrollytelling .article-actions .z-text-button:focus",
+				".header-fullwidth--scrollytelling .z-text-button[aria-expanded=true]:hover",
+				".header-fullwidth--scrollytelling .z-text-button[aria-expanded=true]:active",
+				".header-fullwidth--scrollytelling .z-text-button[aria-expanded=true]:focus",
+				".header-fullwidth--scrollytelling .z-text-button[aria-expanded=true]"
+			]
+		},
+		{
+			"file": "web.wochenmarkt/centerpage/centerpage.css",
+			"own": 0,
+			"fromOutside": 7,
+			"by": [
+				"cp-area--dossier",
+				"woma-teaser--lead",
+				"woma-teaser-zplus",
+				"woma-teaser__actions"
+			],
+			"examples": [
+				".cp-area--dossier .z-text-button",
+				".woma-teaser__actions>.z-text-button:first-child",
+				".woma-teaser__actions :where(.z-text-button)",
+				".woma-teaser--lead .woma-teaser__actions .z-text-button:hover",
+				".woma-teaser--lead .woma-teaser__actions .z-text-button[aria-expanded=true]",
+				".woma-teaser--lead .woma-teaser__actions .z-text-button:focus",
+				".woma-teaser-zplus .z-text-button"
+			]
+		},
+		{
+			"file": "web.core/content/content.css",
+			"own": 0,
+			"fromOutside": 5,
+			"by": [
+				"article-actions"
+			],
+			"examples": [
+				".article-actions :where(.z-text-button)",
+				".article-actions>*:first-child>.z-text-button",
+				".article-actions>.z-text-button:first-child",
+				".article-actions .z-text-button.summy-button span",
+				".article-actions .z-text-button.js-show-freebie span"
+			]
+		},
+		{
+			"file": "web.wochenmarkt/content/article.css",
+			"own": 0,
+			"fromOutside": 5,
+			"by": [
+				"article-actions"
+			],
+			"examples": [
+				".article-actions :where(.z-text-button)",
+				".article-actions>*:first-child>.z-text-button",
+				".article-actions>.z-text-button:first-child",
+				".article-actions .z-text-button.summy-button span",
+				".article-actions .z-text-button.js-show-freebie span"
+			]
+		},
+		{
+			"file": "web.core/standalone/components/podcastheader.css",
+			"own": 0,
+			"fromOutside": 2,
+			"by": [
+				"podcastheader__actions",
+				"podcastheader__textlink-wrapper"
+			],
+			"examples": [
+				".podcastheader__actions>.z-text-button:first-child",
+				".podcastheader__textlink-wrapper .z-text-button"
+			]
+		},
+		{
+			"file": "web.core/content/faq.css",
+			"own": 0,
+			"fromOutside": 1,
+			"by": [
+				"article-flexible-toc__actions"
+			],
+			"examples": [
+				".article-flexible-toc__actions>.z-text-button:first-child"
+			]
+		},
+		{
+			"file": "web.core/standalone/components/audioplayer.css",
+			"own": 0,
+			"fromOutside": 1,
+			"by": [
+				"audio-player",
+				"audio-player__trigger"
+			],
+			"examples": [
+				".audio-player .audio-player__trigger.z-text-button"
+			]
+		},
+		{
+			"file": "web.core/standalone/podcast-player.css",
+			"own": 0,
+			"fromOutside": 1,
+			"by": [
+				"podcast-player__footer"
+			],
+			"examples": [
+				".podcast-player__footer :where(.z-text-button)"
+			]
+		},
+		{
+			"file": "web.site/centerpage/centerpage.css",
+			"own": 0,
+			"fromOutside": 1,
+			"by": [
+				"date-picker__footer"
+			],
+			"examples": [
+				".date-picker__footer .z-text-button"
+			]
+		}
+	]
+}

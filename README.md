@@ -7,6 +7,8 @@ Icon; die letzten drei mit dem CSS, das heute auf zeit.de läuft — dazu alle I
 Komponenten aus dem Paket?** Wenn ja, wächst das Paket; wenn nein, bleibt es eine bessere
 Doku-Datenbasis.
 
+Warum wir das machen, das Zielbild und die offenen Fragen an die Devs: [ZIELBILD.md](ZIELBILD.md).
+
 ## Das Prinzip
 
 ```

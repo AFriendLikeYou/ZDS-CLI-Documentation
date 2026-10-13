@@ -1,0 +1,16 @@
+/*
+ * Live-Auszug von zeit.de (web.core/base/base.css) zum Abgleich — nicht die Quelle, nicht von Hand bearbeiten.
+ * Erneuern: npm run zeitde:pull · Stand: icon.zeitde.json · Quelle ist icon.css
+ */
+.z-icon {
+	height: 1.125rem;
+	width: 1.125rem;
+}
+.z-icon-stroke {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5px;
+}
+.z-icon-stroke * {
+	vector-effect: non-scaling-stroke;
+}

@@ -24,6 +24,8 @@ export const DOCS_DIR = join(ROOT, 'src', 'docs');
  * @property {string} [js]     Inhalt der Verhaltensdatei
  * @property {string} md       Redaktion (Markdown)
  * @property {any} [figmaSnapshot]  <slug>.figma.json (Figma-Momentaufnahme), falls vorhanden
+ * @property {{ meta: any, css: string, elsewhere: any[] } & Record<string, any>} [zeitde]
+ *   zeit.de-Momentaufnahme (<slug>.zeitde.json + Live-Auszug <slug>.zeitde.css), falls abgerufen
  */
 
 /** @returns {Promise<Map<string, Entry>>} */
@@ -40,6 +42,7 @@ async function loadComponents() {
 		const read = (/** @type {string} */ f) => readFileSync(join(dir, f), 'utf8');
 		const mdFile = join(dir, `${slug}.md`);
 		const figmaFile = join(dir, `${slug}.figma.json`);
+		const zeitdeFile = join(dir, `${slug}.zeitde.json`);
 		const { data, body } = splitFrontmatter(existsSync(mdFile) ? readFileSync(mdFile, 'utf8') : '');
 		// Redaktion gewinnt: Was im Frontmatter steht, überschreibt die Definition.
 		const def = {
@@ -56,7 +59,13 @@ async function loadComponents() {
 			css: read(def.files.css),
 			js: def.files.js ? read(def.files.js) : undefined,
 			md: body,
-			figmaSnapshot: existsSync(figmaFile) ? JSON.parse(readFileSync(figmaFile, 'utf8')) : undefined
+			figmaSnapshot: existsSync(figmaFile)
+				? JSON.parse(readFileSync(figmaFile, 'utf8'))
+				: undefined,
+			zeitde:
+				existsSync(zeitdeFile) && existsSync(join(dir, `${slug}.zeitde.css`))
+					? { ...JSON.parse(readFileSync(zeitdeFile, 'utf8')), css: read(`${slug}.zeitde.css`) }
+					: undefined
 		});
 	}
 	return map;
@@ -123,6 +132,10 @@ export const COMPONENTS = await loadComponents();
 export const ICONS = loadIcons();
 export const DOCS = loadDocs();
 export const TEMPLATES = await loadTemplates();
+
+/** Bestand von zeit.de (src/zeitde.json, von npm run zeitde:pull geschrieben), falls vorhanden. */
+const zeitdeFile = join(ROOT, 'src', 'zeitde.json');
+export const ZEITDE = existsSync(zeitdeFile) ? JSON.parse(readFileSync(zeitdeFile, 'utf8')) : null;
 
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 export const PACKAGE = { name: pkg.name, version: pkg.version };

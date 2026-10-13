@@ -2,6 +2,8 @@
 	import { instantiate } from '@zeitonline/zds/instantiate';
 	import { resolve } from '$app/paths';
 	import IconOverviewCard from '$lib/IconOverviewCard.svelte';
+	import TokenOverviewCard from '$lib/TokenOverviewCard.svelte';
+	import MotionOverviewCard from '$lib/MotionOverviewCard.svelte';
 
 	let { data } = $props();
 	let query = $state('');
@@ -62,15 +64,19 @@
 		<section class="section" aria-labelledby="cat-{category}">
 			<h2 id="cat-{category}">{category}</h2>
 			<div class="cards">
-				{#if category === 'Grundlagen'}<IconOverviewCard
-						href="/product/icons"
-						count={data.iconCount}
-					/>{/if}
+				{#if category === 'Grundlagen'}<TokenOverviewCard
+						href="/product/tokens"
+						count={data.tokenCount}
+					/><MotionOverviewCard
+						href="/product/motion"
+						tokens={data.motionTokens}
+					/><IconOverviewCard href="/product/icons" count={data.iconCount} />{/if}
 				{#each list as c (c.slug)}
 					<article class="card">
 						<div
 							class="card__stage stage zds-stage--light"
 							class:stage--fill={c.preview === 'fill'}
+							class:stage--frame={c.preview === 'frame'}
 							inert
 							aria-hidden="true"
 						>
@@ -120,6 +126,43 @@
 			{/each}
 		</div>
 	</section>
+
+	{#if !q && data.live?.blocks.length}
+		<section class="section" id="zeitde" aria-labelledby="h-live">
+			<h2 id="h-live">Auf zeit.de im Einsatz</h2>
+			<p>
+				Alle z-*-Bausteine im Live-CSS von zeit.de, Stand {data.live.pulledAt}.
+				{data.live.blocks.length - data.live.missing.length} von {data.live.blocks.length} sind hier beschrieben.
+			</p>
+			<div class="table-scroll">
+				<table class="table">
+					<thead>
+						<tr>
+							<th scope="col">Baustein</th>
+							<th scope="col">Hier</th>
+							<th scope="col">Regeln</th>
+							<th scope="col">Stylesheets</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.live.blocks as b (b.block)}
+							{@const owner = data.components.find((c) => c.slug === b.component)}
+							<tr>
+								<td><code>.{b.block}</code></td>
+								<td>
+									{#if owner}<a href={resolve('/components/[slug]', { slug: owner.slug })}
+											>{owner.name}</a
+										>{:else}<span class="meta">noch nicht beschrieben</span>{/if}
+								</td>
+								<td>{b.selectors}</td>
+								<td>{b.stylesheets}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		</section>
+	{/if}
 
 	<section class="section" id="agenten" aria-labelledby="h-agenten">
 		<h2 id="h-agenten">Für Agenten</h2>

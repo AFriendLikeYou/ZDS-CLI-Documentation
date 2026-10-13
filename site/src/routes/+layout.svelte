@@ -138,6 +138,15 @@
 					<h3>{category}</h3>
 					{#if category === 'Grundlagen'}
 						<a
+							href="/product/tokens"
+							aria-current={page.url.pathname === '/product/tokens' ? 'page' : undefined}>Tokens</a
+						>
+						<a
+							href="/product/motion"
+							aria-current={page.url.pathname === '/product/motion' ? 'page' : undefined}
+							>Bewegung</a
+						>
+						<a
 							href="/product/icons"
 							aria-current={page.url.pathname === '/product/icons' ? 'page' : undefined}
 							>Icon-Übersicht</a

@@ -8,7 +8,8 @@ package-lock.json
 
 # Von Skripten geschrieben (figma:pull, zeitde:pull) — sonst Diff-Rauschen beim nächsten Abruf
 *.figma.json
-zeitde.css
+*.zeitde.json
+*.zeitde.css
 zeitde.json
 
 # Redaktionelle Texte (Markdown/Sveltia) — Prettier würde sie umschreiben

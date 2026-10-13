@@ -1,0 +1,238 @@
+/* z-notification — aus dem Produktions-Stylesheet von zeit.de (web.core/base/base.css),
+   herausgelöst mit derselben Logik wie npm run zeitde:pull, Stand 2026-10-13.
+   Nur umformatiert; Werte, Reihenfolge und @media-Bedingungen unverändert. Dazu die Blöcke
+   z-notification-inline (Hinweis am Element) und z-notification-live-region (Ansage für Screenreader). */
+.z-notification-inline {
+	background-color: var(--z-ds-color-text-100);
+	border: 0;
+	border-radius: var(--z-ds-border-radius-4);
+	color: var(--z-ds-color-background-0);
+	font-size: var(--z-ds-fontsize-14);
+	height: unset;
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0;
+	padding: var(--z-ds-space-s) var(--z-ds-space-m);
+	position: absolute;
+}
+.z-notification {
+	--notification-motion-duration: .18s;
+	--z-notification-motion-direction: -1;
+	align-items: center;
+	background-color: transparent;
+	background-color: var(--z-ds-color-text-100);
+	border-radius: var(--z-ds-border-radius-4);
+	border: 0;
+	color: var(--z-ds-color-background-0);
+	display: flex;
+	font-size: var(--z-ds-fontsize-14);
+	gap: var(--z-ds-space-6);
+	left: 0;
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0 auto;
+	max-width: calc(100vw - var(--z-ds-space-s)*2);
+	opacity: 1;
+	padding-block: var(--z-ds-space-12);
+	padding-inline: var(--z-ds-space-16) var(--z-ds-space-56);
+	position: fixed;
+	right: 0;
+	top: auto;
+	width: max-content;
+	will-change: opacity,transform,bottom,top;
+}
+.z-notification:popover-open {
+	display: flex;
+}
+.z-notification--bottom {
+	--z-notification-motion-direction: 1;
+	bottom: env(safe-area-inset-bottom, 0px);
+	left: 0;
+	margin-inline: auto;
+	right: 0;
+	top: auto;
+}
+.z-notification--top {
+	bottom: auto;
+	left: 0;
+	margin-inline: auto;
+	right: 0;
+	top: env(safe-area-inset-top, 0px);
+}
+.z-notification--top-right {
+	bottom: auto;
+	left: auto;
+	margin-inline: 0;
+	right: env(safe-area-inset-right, 0px);
+	top: env(safe-area-inset-top, 0px);
+}
+.z-notification--error {
+	background: color-mix(in sRGB, var(--z-ds-color-error-70) 45%, var(--z-ds-color-text-100) 55%);
+}
+@media (prefers-color-scheme: dark) {
+	html:not(.color-scheme-light) .z-notification--error {
+		background: color-mix(in sRGB, var(--z-ds-color-error-70) 40%, var(--z-ds-color-text-70) 60%);
+	}
+}
+html.color-scheme-dark .z-notification--error {
+	background: color-mix(in sRGB, var(--z-ds-color-error-70) 40%, var(--z-ds-color-text-70) 60%);
+}
+.z-notification--info {
+	background-color: var(--z-ds-color-text-100);
+}
+.z-notification--success {
+	background-color: var(--z-ds-color-background-success);
+}
+.z-notification--warning {
+	background-color: var(--z-ds-color-background-warning);
+}
+@media screen and (max-width: 32.499em) {
+	.z-notification {
+		width: 90vw;
+	}
+}
+.z-notification__icon {
+	fill: currentColor;
+	height: var(--z-ds-fontsize-18);
+	stroke: none;
+	width: auto;
+}
+.z-notification__message {
+	flex: 1;
+	font-weight: 700;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+}
+.z-notification__action-btn {
+	align-self: center;
+	background: none;
+	border: none;
+	color: var(--z-ds-color-border-100);
+	cursor: pointer;
+	display: flex;
+	font-size: var(--z-ds-fontsize-14);
+	height: auto;
+	text-decoration: underline;
+}
+.z-notification__action-btn:visited,
+.z-notification__action-btn:active,
+.z-notification__action-btn:focus {
+	color: inherit;
+}
+.z-notification__action-btn:hover,
+.z-notification__action-btn:active,
+.z-notification__action-btn:focus-visible {
+	color: var(--z-ds-color-general-white-100);
+}
+@media (prefers-color-scheme: dark) {
+	html:not(.color-scheme-light) .z-notification__action-btn:hover,
+	html:not(.color-scheme-light) .z-notification__action-btn:active,
+	html:not(.color-scheme-light) .z-notification__action-btn:focus-visible {
+		color: var(--z-ds-color-background-10);
+	}
+}
+html.color-scheme-dark .z-notification__action-btn:hover,
+html.color-scheme-dark .z-notification__action-btn:active,
+html.color-scheme-dark .z-notification__action-btn:focus-visible {
+	color: var(--z-ds-color-background-10);
+}
+.z-notification__action-btn:focus-visible {
+	border-radius: var(--z-ds-border-radius-2);
+	outline: 2px solid var(--z-ds-color-focus-100);
+}
+.z-notification__close-btn {
+	align-items: center;
+	align-self: center;
+	background: none;
+	border: none;
+	color: var(--z-ds-color-background-0);
+	cursor: pointer;
+	display: flex;
+	flex-shrink: 0;
+	height: 26px;
+	justify-content: center;
+	padding: 0;
+	position: absolute;
+	right: var(--z-ds-space-12);
+	width: 26px;
+}
+.z-notification__close-btn:focus-visible {
+	border-radius: 9999px;
+	box-shadow: 0 0 0 2px var(--z-ds-color-general-white-100);
+	outline-offset: 4px;
+	outline-color: var(--z-ds-color-focus-100);
+}
+.z-notification__close-btn .z-notification__close-cross {
+	height: 12px;
+	opacity: .6;
+	transition: opacity .15s ease;
+	width: 12px;
+}
+.z-notification__close-btn:hover .z-notification__close-cross,
+.z-notification__close-btn:active .z-notification__close-cross,
+.z-notification__close-btn:focus .z-notification__close-cross {
+	opacity: 1;
+}
+.z-notification__close-btn--timer:before {
+	border: 1px solid currentColor;
+	border-radius: 50%;
+	content: "";
+	height: 24px;
+	inset: 0;
+	opacity: .1;
+	position: absolute;
+	width: 24px;
+}
+.z-notification__close-ring {
+	--z-stroke-dasharray: 76;
+	--z-stroke-dasharray-neg: -76;
+	pointer-events: none;
+	position: absolute;
+	transform: rotate(-90deg);
+}
+.z-notification__close-ring circle {
+	animation: z-notification-countdown var(--z-notification-duration, 4s) linear forwards;
+	fill: none;
+	stroke: currentColor;
+	stroke-dasharray: var(--z-stroke-dasharray);
+	stroke-dashoffset: 0;
+	stroke-linecap: butt;
+	stroke-width: 1;
+}
+.z-notification-live-region {
+	border: 0;
+	clip: rect(0 0 0 0);
+	clip-path: inset(50%);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	white-space: nowrap;
+	width: 1px;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+	.z-notification {
+		animation: z-notification-enter var(--notification-motion-duration) ease-in-out both;
+		transition: bottom var(--notification-motion-duration) ease-in-out,top var(--notification-motion-duration) ease-in-out,opacity var(--notification-motion-duration) ease-in-out,transform var(--notification-motion-duration) ease-in-out;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.z-notification {
+		--notification-motion-duration: 0ms;
+	}
+}
+@keyframes z-notification-countdown {
+	to {
+		stroke-dashoffset: var(--z-stroke-dasharray-neg);
+	}
+}
+@keyframes z-notification-enter {
+	0% {
+		opacity: 0;
+		transform: translateY(calc(var(--z-notification-motion-direction, 1) * var(--z-ds-space-16, 1rem)));
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}

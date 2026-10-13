@@ -7,6 +7,7 @@
 import { anatomy } from './anatomy.js';
 import { figmaDiff, normalizeSnapshot } from './figma.js';
 import { examples } from './instantiate.js';
+import { compareCss } from './zeitde.js';
 
 /** @typedef {'brief'|'compact'|'full'} Detail */
 
@@ -47,6 +48,7 @@ export function componentMarkdown(entry, detail = 'full') {
 		`> ${def.summary}`,
 		'',
 		`Status: ${def.status} · Kategorie: ${def.category} · Quelle: ${def.provenance.source}`,
+		...(entry.zeitde ? ['', zeitdeLine(entry)] : []),
 		''
 	];
 
@@ -120,4 +122,14 @@ export function componentMarkdown(entry, detail = 'full') {
 	if (entry.md.trim()) lines.push(entry.md.trim(), '');
 	if (def.related.length) lines.push(`Verwandt: ${def.related.join(', ')}`, '');
 	return lines.join('\n');
+}
+
+/**
+ * Abgleich mit zeit.de in einer Zeile (das Paket ist die Quelle).
+ * @param {import('./registry.js').Entry} entry
+ */
+function zeitdeLine({ css, zeitde }) {
+	const { same, onlyLive, onlyPackage, changed } = compareCss(css, zeitde.css);
+	const n = onlyLive.length + onlyPackage.length + changed.length;
+	return `Abgleich mit zeit.de (Stand ${zeitde.meta.pulledAt}): ${same ? 'live identisch mit dem Paket' : `${n} Regeln weichen live ab`}`;
 }

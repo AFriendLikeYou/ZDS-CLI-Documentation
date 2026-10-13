@@ -28,18 +28,61 @@
 				? 'verknüpft, keine Momentaufnahme'
 				: `${c.figma.diff.issues.length ? `${c.figma.diff.issues.length} Abweichungen` : 'deckungsgleich'} · Stand ${c.figma.snapshot.fetchedAt}`
 	);
+	// Abgleich mit zeit.de: Das Paket ist die Quelle, zeit.de zeigt nur Abweichungen.
+	const live = $derived(c.zeitde);
+	const liveDiffs = $derived(
+		live
+			? [
+					...live.onlyLive.map((/** @type {string} */ r) => ({
+						rule: r,
+						text: 'nur live auf zeit.de'
+					})),
+					...live.onlyPackage.map((/** @type {string} */ r) => ({ rule: r, text: 'nur im Paket' })),
+					...live.changed.map((/** @type {any} */ d) => ({
+						rule: d.rule,
+						text: `Paket „${d.package}“, live „${d.live}“`
+					}))
+				]
+			: []
+	);
+	const liveStatus = $derived(
+		!live
+			? 'noch nicht abgeglichen'
+			: `${liveDiffs.length ? `${liveDiffs.length} Abweichungen` : 'live identisch'} · Stand ${live.pulledAt}`
+	);
+	const outside = $derived((live?.elsewhere ?? []).filter((/** @type {any} */ e) => e.fromOutside));
+	// Kurzer Stand für den Seitenkopf; die Einzelheiten stehen unten im Abgleich.
+	const STATUS = { ready: 'Bereit', draft: 'Entwurf', deprecated: 'Veraltet' };
+	const statusItems = $derived([
+		{
+			label: STATUS[/** @type {keyof typeof STATUS} */ (c.status)] ?? c.status,
+			tone: c.status === 'ready' ? 'ok' : 'warn'
+		},
+		{
+			label: `Figma: ${!c.figma ? 'kein Gegenstück' : !c.figma.diff ? 'keine Momentaufnahme' : c.figma.diff.issues.length ? `${c.figma.diff.issues.length} Abweichungen` : 'deckungsgleich'}`,
+			tone: !c.figma?.diff ? 'neutral' : c.figma.diff.issues.length ? 'warn' : 'ok'
+		},
+		{
+			label: `zeit.de: ${!live ? 'nicht abgeglichen' : liveDiffs.length ? `${liveDiffs.length} Abweichungen` : 'identisch'}`,
+			tone: !live ? 'neutral' : liveDiffs.length ? 'warn' : 'ok'
+		},
+		...(!c.figma?.diff && implemented.length < states.length
+			? [{ label: `${states.length - implemented.length} Zustände fehlen im CSS`, tone: 'warn' }]
+			: [])
+	]);
 	const propEntries = $derived(
 		Object.entries(c.props).filter(([, p]) => !(p.type === 'text' && p.internal))
 	);
+	// Erst die Komponente und wie man sie einsetzt, dann die Pflege-Abschnitte.
 	const toc = [
-		['abgleich', 'Quellen & Abgleich'],
 		['playground', 'Playground'],
 		['anatomie', 'Anatomie'],
-		['figma', 'Figma ↔ Code'],
+		['verwendung', 'Verwendung & FAQ'],
 		['eigenschaften', 'Eigenschaften'],
-		['regeln', 'Regeln'],
 		['a11y', 'Barrierefreiheit'],
-		['verwendung', 'Verwendung & FAQ']
+		['regeln', 'Regeln'],
+		['figma', 'Figma ↔ Code'],
+		['abgleich', 'Abgleich']
 	];
 	const mdHref = $derived(resolve('/components/[slug].md', { slug: c.slug }));
 </script>
@@ -53,18 +96,14 @@
 	<div class="crumb"><a href={resolve('/')}>Komponenten</a> / {c.category}</div>
 	<h1>{c.name}</h1>
 	<p class="lead">{c.summary}</p>
-	<div class="badges">
-		<span class="badge" class:badge--ok={c.status === 'ready'}
-			>{c.status === 'ready' ? 'Bereit' : c.status}</span
-		>
-		{#if issues.length}<span class="badge badge--warn">{issues.length} offene Abweichungen</span
-			>{/if}
-		<span class="meta">
-			Quelle: {c.provenance.source}{c.provenance.measured
-				? ` · gemessen ${c.provenance.measured}`
-				: ''}
-		</span>
-	</div>
+	<ul class="status-line" aria-label="Stand">
+		{#each statusItems as item (item.label)}
+			<li>
+				<span class="status-dot status-dot--{item.tone}" aria-hidden="true"></span>{item.label}
+			</li>
+		{/each}
+		<li><a href="#abgleich">Details zum Abgleich</a></li>
+	</ul>
 	<div class="actions">
 		{#if c.figma}<a class="action" href={c.figma.url}
 				>In Figma öffnen <span aria-hidden="true">↗</span></a
@@ -74,35 +113,6 @@
 			>npx zds add {c.slug}</CopyButton
 		>
 	</div>
-
-	<section class="section" id="abgleich" aria-labelledby="h-abgleich">
-		<h2 id="h-abgleich">Quellen &amp; Abgleich</h2>
-		<div class="panel">
-			<dl class="sources">
-				<div>
-					<dt>Code</dt>
-					<dd>
-						{c.files.css.split('/').pop()}{c.files.js ? ` + ${c.files.js.split('/').pop()}` : ''} · v{data.version}
-					</dd>
-				</div>
-				<div>
-					<dt>Zustände</dt>
-					<dd>{implemented.length} von {states.length} im CSS umgesetzt</dd>
-				</div>
-				<div>
-					<dt>Figma</dt>
-					<dd>{figmaStatus}</dd>
-				</div>
-			</dl>
-			{#if issues.length}
-				<ul class="issues">
-					{#each issues as issue (issue.title)}<li>
-							<span><strong>{issue.title}</strong>: {issue.text}</span>
-						</li>{/each}
-				</ul>
-			{/if}
-		</div>
-	</section>
 
 	<section class="section" id="playground" aria-labelledby="h-pg">
 		<h2 id="h-pg">Playground</h2>
@@ -117,13 +127,9 @@
 		</section>
 	{/if}
 
-	<section class="section" id="figma" aria-labelledby="h-figma">
-		<h2 id="h-figma">Figma ↔ Code</h2>
-		<p>
-			Struktur aus der Definition gegen die Figma-Momentaufnahme; Farben und Maße am gerenderten
-			Element gemessen.
-		</p>
-		{#key c.slug}<FigmaCompare component={c} />{/key}
+	<section class="section prose" id="verwendung" aria-label="Verwendung und häufige Fragen">
+		<!-- Redaktion aus <slug>.md; mdToHtml maskiert den Text selbst. -->
+		{@html data.guidanceHtml}
 	</section>
 
 	<section class="section" id="eigenschaften" aria-labelledby="h-props">
@@ -162,6 +168,15 @@
 		</div>
 	</section>
 
+	<section class="section" id="a11y" aria-labelledby="h-a11y">
+		<h2 id="h-a11y">Barrierefreiheit</h2>
+		<div class="panel">
+			<ul class="checklist">
+				{#each c.a11y as a (a.topic)}<li><strong>{a.topic}</strong><span>{a.text}</span></li>{/each}
+			</ul>
+		</div>
+	</section>
+
 	<section class="section" id="regeln" aria-labelledby="h-regeln">
 		<h2 id="h-regeln">Regeln</h2>
 		<p>
@@ -181,18 +196,91 @@
 		</div>
 	</section>
 
-	<section class="section" id="a11y" aria-labelledby="h-a11y">
-		<h2 id="h-a11y">Barrierefreiheit</h2>
-		<div class="panel">
-			<ul class="checklist">
-				{#each c.a11y as a (a.topic)}<li><strong>{a.topic}</strong><span>{a.text}</span></li>{/each}
-			</ul>
-		</div>
+	<section class="section" id="figma" aria-labelledby="h-figma">
+		<h2 id="h-figma">Figma ↔ Code</h2>
+		<p>
+			Struktur aus der Definition gegen die Figma-Momentaufnahme; Farben und Maße am gerenderten
+			Element gemessen.
+		</p>
+		{#key c.slug}<FigmaCompare component={c} />{/key}
 	</section>
 
-	<section class="section prose" id="verwendung" aria-label="Verwendung und häufige Fragen">
-		<!-- Redaktion aus <slug>.md; mdToHtml maskiert den Text selbst. -->
-		{@html data.guidanceHtml}
+	<section class="section" id="abgleich" aria-labelledby="h-abgleich">
+		<h2 id="h-abgleich">Abgleich</h2>
+		<p>
+			Für die Pflege: Der Code im Paket ist die Quelle. Hier steht, wo Figma und zeit.de davon
+			abweichen.
+		</p>
+		<div class="panel">
+			<dl class="sources">
+				<div>
+					<dt>Code</dt>
+					<dd>
+						{c.files.css.split('/').pop()}{c.files.js ? ` + ${c.files.js.split('/').pop()}` : ''} · v{data.version}
+						{#if c.provenance}<br /><span class="meta"
+								>{c.provenance.source}{c.provenance.measured
+									? ` · gemessen ${c.provenance.measured}`
+									: ''}</span
+							>{/if}
+					</dd>
+				</div>
+				<div>
+					<dt>Zustände</dt>
+					<dd>{implemented.length} von {states.length} im CSS umgesetzt</dd>
+				</div>
+				<div>
+					<dt>Figma</dt>
+					<dd>{figmaStatus}</dd>
+				</div>
+				<div>
+					<dt>zeit.de</dt>
+					<dd>
+						{liveStatus}{#if live?.stale}<br /><span class="meta"
+								>Abgleich veraltet: <code>npm run zeitde:pull</code></span
+							>{/if}
+					</dd>
+				</div>
+			</dl>
+			{#if liveDiffs.length}
+				<ul class="issues">
+					{#each liveDiffs as d (d.rule)}<li>
+							<span><strong><code>{d.rule}</code></strong>: {d.text}</span>
+						</li>{/each}
+				</ul>
+			{/if}
+			{#if live?.undocumented.length}
+				<p class="outside">
+					Auf zeit.de vorhanden, hier noch nicht beschrieben:
+					{#each live.undocumented as cls, i (cls)}{i ? ', ' : ''}<code>.{cls}</code>{/each}
+				</p>
+			{/if}
+			{#if outside.length}
+				<details class="outside">
+					<summary
+						>Auf zeit.de an {live.adjustedFromOutside} Stellen von außen angepasst, in {outside.length}
+						Stylesheets</summary
+					>
+					<ul>
+						{#each outside as e (e.file)}
+							<li>
+								<code>{e.file}</code> · {e.fromOutside}×, etwa
+								<code
+									>{e.examples.find((/** @type {string} */ x) => !x.startsWith('.' + c.root)) ??
+										e.examples[0]}</code
+								>
+							</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
+			{#if issues.length}
+				<ul class="issues">
+					{#each issues as issue (issue.title)}<li>
+							<span><strong>{issue.title}</strong>: {issue.text}</span>
+						</li>{/each}
+				</ul>
+			{/if}
+		</div>
 	</section>
 </main>
 
