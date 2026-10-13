@@ -1,0 +1,18 @@
+{
+	"name": "zds-beispiel-svelte",
+	"private": true,
+	"type": "module",
+	"description": "Beispiel: das ZDS-Paket in einer Svelte-App (Vite).",
+	"scripts": {
+		"dev": "vite --port 5331 --strictPort",
+		"build": "vite build"
+	},
+	"dependencies": {
+		"@zeitonline/zds": "file:../.."
+	},
+	"devDependencies": {
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"svelte": "^5.57.2",
+		"vite": "^8.3.4"
+	}
+}
