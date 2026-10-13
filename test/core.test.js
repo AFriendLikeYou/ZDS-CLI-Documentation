@@ -11,7 +11,7 @@ const accordion = COMPONENTS.get('accordion').def;
 test('Registry findet jede Komponente über ihren Ordner', () => {
 	assert.deepEqual(
 		[...COMPONENTS.keys()],
-		['accordion', 'button', 'card', 'icon', 'notification', 'text-button', 'topic']
+		['accordion', 'button', 'card', 'copy-link', 'icon', 'notification', 'text-button', 'topic']
 	);
 	assert.deepEqual([...TEMPLATES.keys()], ['faq']);
 });

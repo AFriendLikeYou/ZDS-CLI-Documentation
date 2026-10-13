@@ -1,0 +1,33 @@
+/* z-copy-link — Proof of Concept, neu im Paket. Das Aussehen kommt aus button.css und
+   notification.css (z-notification-inline); hier stehen nur Lage und Einblenden des Hinweises. */
+.z-copy-link {
+	position: relative;
+	display: inline-block;
+}
+/* Bevor das Skript geladen ist, gäbe es einen Knopf ohne Wirkung — so lange unsichtbar, Platz bleibt reserviert. */
+zon-copy-link.z-copy-link:not(:defined) {
+	visibility: hidden;
+}
+.z-copy-link__hint {
+	bottom: calc(100% + var(--z-ds-space-8));
+	left: 50%;
+	white-space: nowrap;
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transform: translate(-50%, var(--z-ds-space-4));
+	transition:
+		opacity 200ms ease-out,
+		transform 200ms ease-out,
+		visibility 200ms;
+}
+.z-copy-link--copied .z-copy-link__hint {
+	opacity: 1;
+	visibility: visible;
+	transform: translate(-50%, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+	.z-copy-link__hint {
+		transition: none;
+	}
+}
