@@ -34,7 +34,8 @@ export default {
 		onImage: {
 			type: 'boolean',
 			default: false,
-			description: 'Helle Schrift für dunkle Bildflächen (im Playground die Bühne auf Dunkel stellen).',
+			description:
+				'Helle Schrift für dunkle Bildflächen (im Playground die Bühne auf Dunkel stellen).',
 			class: 'z-text-button--on-image'
 		},
 		disabled: {
@@ -55,7 +56,12 @@ export default {
 		ruhe: { label: 'Ruhe', implemented: true, figma: 'Default' },
 		hover: { label: 'Hover', implemented: true, force: [':hover'], figma: 'Hover' },
 		focus: { label: 'Focus', implemented: true, force: [':focus', ':focus-visible'] },
-		disabled: { label: 'Disabled', implemented: true, values: { disabled: true }, figma: 'Disabled' },
+		disabled: {
+			label: 'Disabled',
+			implemented: true,
+			values: { disabled: true },
+			figma: 'Disabled'
+		},
 		aktiv: {
 			label: 'Aktiv',
 			implemented: true,
@@ -71,7 +77,15 @@ export default {
 			check: ({ byClass, line, inInteractive }) =>
 				byClass('z-text-button')
 					// Im Link, Button oder verknüpften Label ist das Umfeld bedienbar — kein Befund.
-					.filter((el) => !['button', 'a'].includes(el.tagName.toLowerCase()) && !inInteractive(el) && !(el.tagName.toLowerCase() === 'label' && (el.hasAttribute('for') || el.querySelector('input, select, textarea'))))
+					.filter(
+						(el) =>
+							!['button', 'a'].includes(el.tagName.toLowerCase()) &&
+							!inInteractive(el) &&
+							!(
+								el.tagName.toLowerCase() === 'label' &&
+								(el.hasAttribute('for') || el.querySelector('input, select, textarea'))
+							)
+					)
 					.map((el) => ({
 						rule: 'text-button/element',
 						level: 'warn',
@@ -87,7 +101,12 @@ export default {
 			check: ({ byClass, line, ancestor }) =>
 				byClass('z-text-button')
 					// Nur im Formular wird ein Button ohne type zum Absende-Knopf.
-					.filter((el) => el.tagName.toLowerCase() === 'button' && !el.hasAttribute('type') && ancestor(el, (n) => n.tagName.toLowerCase() === 'form'))
+					.filter(
+						(el) =>
+							el.tagName.toLowerCase() === 'button' &&
+							!el.hasAttribute('type') &&
+							ancestor(el, (n) => n.tagName.toLowerCase() === 'form')
+					)
 					.map((el) => ({
 						rule: 'text-button/type',
 						level: 'warn',
@@ -107,8 +126,10 @@ export default {
 						rule: 'text-button/link-disabled',
 						level: 'error',
 						line: line(el),
-						message: 'disabled wirkt auf einem <a> nicht — der Link bleibt klickbar und sieht aktiv aus.',
-						suggestion: 'class="z-text-button--disabled" oder data-disabled="true", dazu aria-disabled="true" und tabindex="-1".'
+						message:
+							'disabled wirkt auf einem <a> nicht — der Link bleibt klickbar und sieht aktiv aus.',
+						suggestion:
+							'class="z-text-button--disabled" oder data-disabled="true", dazu aria-disabled="true" und tabindex="-1".'
 					}))
 		},
 		{

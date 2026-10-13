@@ -15,7 +15,7 @@ export default {
 		},
 		href: {
 			type: 'text',
-			default: '/thema/kaschmir',
+			default: 'https://www.zeit.de/thema/kaschmir',
 			description: 'Adresse der Themenseite.'
 		}
 	},
@@ -46,7 +46,11 @@ export default {
 			text: 'Topics tragen rel="tag" — so erkennen Suchmaschinen und Hilfsmittel sie als Schlagwort.',
 			check: ({ byClass, line }) =>
 				byClass('z-topic')
-					.filter((el) => el.tagName.toLowerCase() === 'a' && !(el.getAttribute('rel') ?? '').split(/\s+/).includes('tag'))
+					.filter(
+						(el) =>
+							el.tagName.toLowerCase() === 'a' &&
+							!(el.getAttribute('rel') ?? '').split(/\s+/).includes('tag')
+					)
 					.map((el) => ({
 						rule: 'topic/rel',
 						level: 'warn',

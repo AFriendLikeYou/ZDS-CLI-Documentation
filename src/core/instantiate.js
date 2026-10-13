@@ -54,7 +54,8 @@ export function instantiate(def, values = {}) {
 			const on = value === true || value === 'true';
 			if (on && p.class) classes.push(p.class);
 			if (on && p.attr) attrs.push(p.attr);
-			for (const [name, [off, onValue]] of Object.entries(p.vars ?? {})) vars[name] = on ? onValue : off;
+			for (const [name, [off, onValue]] of Object.entries(p.vars ?? {}))
+				vars[name] = on ? onValue : off;
 		} else {
 			vars[key] = escapeHtml(String(value));
 		}
@@ -101,7 +102,11 @@ export function examples(def) {
 		if (p.type === 'enum')
 			for (const [value, option] of Object.entries(p.options))
 				if (value !== p.default)
-					list.push({ title: option.label, values: { [key]: value }, html: instantiate(def, { [key]: value }) });
+					list.push({
+						title: option.label,
+						values: { [key]: value },
+						html: instantiate(def, { [key]: value })
+					});
 		if (p.type === 'boolean')
 			list.push({ title: key, values: { [key]: true }, html: instantiate(def, { [key]: true }) });
 	}
@@ -115,10 +120,12 @@ export function examples(def) {
 export function matrix(def) {
 	const axis = Object.entries(def.props).find(([, p]) => p.type === 'enum');
 	const rows = axis
-		? Object.entries(/** @type {import('./types.js').EnumProp} */ (axis[1]).options).map(([value, o]) => ({
-				label: o.label,
-				values: { [axis[0]]: value }
-			}))
+		? Object.entries(/** @type {import('./types.js').EnumProp} */ (axis[1]).options).map(
+				([value, o]) => ({
+					label: o.label,
+					values: { [axis[0]]: value }
+				})
+			)
 		: [{ label: def.name, values: {} }];
 	const states = Object.entries(def.states).filter(([, s]) => s.implemented);
 	return {

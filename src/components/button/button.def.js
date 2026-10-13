@@ -28,7 +28,8 @@ export default {
 		disabled: {
 			type: 'boolean',
 			default: false,
-			description: 'Sperrt den Button (nativ, sichtbar über opacity 0.5).',
+			description:
+				'Sperrt den Button (nativ). Auf zeit.de ohne eigenes Aussehen — nur nicht mehr klickbar.',
 			attr: 'disabled',
 			figma: 'State=Disabled'
 		},
@@ -43,9 +44,23 @@ export default {
 		ruhe: { label: 'Ruhe', implemented: true, figma: 'Default' },
 		hover: { label: 'Hover', implemented: true, force: [':hover', ':focus'], figma: 'Hover' },
 		focus: { label: 'Focus', implemented: true, force: [':focus', ':focus-visible'] },
-		disabled: { label: 'Disabled', implemented: true, values: { disabled: true }, figma: 'Disabled' },
-		active: { label: 'Active', implemented: false, note: 'Im Bestands-Modell genannt — weder in Figma noch im CSS.' },
-		loading: { label: 'Loading', implemented: false, note: 'Im Bestands-Modell genannt — weder in Figma noch im CSS.' }
+		disabled: {
+			label: 'Disabled',
+			implemented: true,
+			values: { disabled: true },
+			figma: 'Disabled'
+		},
+		active: {
+			label: 'Active',
+			implemented: true,
+			force: [':active'],
+			note: 'Auf zeit.de umgesetzt (gedrückt), in Figma nicht vorhanden.'
+		},
+		loading: {
+			label: 'Loading',
+			implemented: false,
+			note: 'Im Bestands-Modell genannt — weder in Figma noch im CSS.'
+		}
 	},
 	rules: [
 		{
@@ -55,7 +70,15 @@ export default {
 			check: ({ byClass, line, inInteractive }) =>
 				byClass('z-button')
 					// Im Link, Button oder verknüpften Label ist das Umfeld bedienbar — kein Befund.
-					.filter((el) => !['button', 'a'].includes(el.tagName.toLowerCase()) && !inInteractive(el) && !(el.tagName.toLowerCase() === 'label' && (el.hasAttribute('for') || el.querySelector('input, select, textarea'))))
+					.filter(
+						(el) =>
+							!['button', 'a'].includes(el.tagName.toLowerCase()) &&
+							!inInteractive(el) &&
+							!(
+								el.tagName.toLowerCase() === 'label' &&
+								(el.hasAttribute('for') || el.querySelector('input, select, textarea'))
+							)
+					)
 					.map((el) => ({
 						rule: 'button/element',
 						level: 'warn',
@@ -71,12 +94,18 @@ export default {
 			check: ({ byClass, line, ancestor }) =>
 				byClass('z-button')
 					// Nur im Formular wird ein Button ohne type zum Absende-Knopf.
-					.filter((el) => el.tagName.toLowerCase() === 'button' && !el.hasAttribute('type') && ancestor(el, (n) => n.tagName.toLowerCase() === 'form'))
+					.filter(
+						(el) =>
+							el.tagName.toLowerCase() === 'button' &&
+							!el.hasAttribute('type') &&
+							ancestor(el, (n) => n.tagName.toLowerCase() === 'form')
+					)
 					.map((el) => ({
 						rule: 'button/type',
 						level: 'warn',
 						line: line(el),
-						message: '<button class="z-button"> ohne type: in einem Formular ist das ein Absende-Knopf.',
+						message:
+							'<button class="z-button"> ohne type: in einem Formular ist das ein Absende-Knopf.',
 						suggestion: 'type="button" ergänzen (oder type="submit", wenn genau das gemeint ist).'
 					}))
 		},
@@ -139,5 +168,5 @@ export default {
 			}
 		]
 	},
-	provenance: { source: 'zeit.de (originalgetreu portiert)' }
+	provenance: { source: 'zeit.de-Stylesheet (base.css), wörtlich übernommen am 2026-10-02' }
 };

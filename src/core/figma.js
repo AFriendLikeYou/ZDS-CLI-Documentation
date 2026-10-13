@@ -87,15 +87,31 @@ export function figmaDiff(def, snap) {
 		used.add(prop);
 		const fp = snap.props[prop];
 		if (!fp) {
-			props.push({ code: key, figma: p.figma, status: 'fehlt', note: `Figma hat keine Property „${prop}“.` });
+			props.push({
+				code: key,
+				figma: p.figma,
+				status: 'fehlt',
+				note: `Figma hat keine Property „${prop}“.`
+			});
 			continue;
 		}
 		if (value) {
 			const ok = (fp.options ?? []).includes(value);
-			props.push({ code: key, figma: p.figma, status: ok ? 'ok' : 'fehlt', note: ok ? `über ${prop}=${value}` : `„${value}“ fehlt in ${prop}.` });
+			props.push({
+				code: key,
+				figma: p.figma,
+				status: ok ? 'ok' : 'fehlt',
+				note: ok ? `über ${prop}=${value}` : `„${value}“ fehlt in ${prop}.`
+			});
 			continue;
 		}
-		const row = { code: key, figma: prop, figmaType: fp.type, status: 'ok', options: /** @type {any[]} */ ([]) };
+		const row = {
+			code: key,
+			figma: prop,
+			figmaType: fp.type,
+			status: 'ok',
+			options: /** @type {any[]} */ ([])
+		};
 		const expected = { enum: 'VARIANT', text: 'TEXT', boolean: 'BOOLEAN' }[p.type];
 		if (fp.type !== expected) {
 			row.status = 'abweichend';
@@ -106,10 +122,15 @@ export function figmaDiff(def, snap) {
 			for (const [codeValue, option] of Object.entries(p.options)) {
 				const figmaValue = option.figma ?? option.label;
 				mapped.add(figmaValue);
-				row.options.push({ code: codeValue, figma: figmaValue, status: (fp.options ?? []).includes(figmaValue) ? 'ok' : 'fehlt' });
+				row.options.push({
+					code: codeValue,
+					figma: figmaValue,
+					status: (fp.options ?? []).includes(figmaValue) ? 'ok' : 'fehlt'
+				});
 			}
 			for (const figmaValue of fp.options ?? [])
-				if (!mapped.has(figmaValue)) row.options.push({ code: null, figma: figmaValue, status: 'nur-figma' });
+				if (!mapped.has(figmaValue))
+					row.options.push({ code: null, figma: figmaValue, status: 'nur-figma' });
 			if (row.options.some((o) => o.status !== 'ok')) row.status = 'abweichend';
 		}
 		props.push(row);
@@ -122,7 +143,9 @@ export function figmaDiff(def, snap) {
 			figma: name,
 			figmaType: fp.type,
 			status: single ? 'info' : 'nur-figma',
-			note: single ? `Nur eine Ausprägung („${fp.options[0]}“).` : 'In Figma, im Code nicht umgesetzt.'
+			note: single
+				? `Nur eine Ausprägung („${fp.options[0]}“).`
+				: 'In Figma, im Code nicht umgesetzt.'
 		});
 	}
 
@@ -131,32 +154,66 @@ export function figmaDiff(def, snap) {
 	const states = Object.entries(def.states).map(([key, s]) => {
 		if (s.figma) seen.add(s.figma);
 		const inFigma = !!s.figma && figmaStates.includes(s.figma);
-		const status = inFigma && s.implemented ? 'ok' : inFigma ? 'nur-figma' : s.implemented ? 'nur-code' : 'weder';
-		return { code: key, label: s.label, figma: inFigma ? s.figma : null, implemented: s.implemented, status, note: s.note };
+		const status =
+			inFigma && s.implemented
+				? 'ok'
+				: inFigma
+					? 'nur-figma'
+					: s.implemented
+						? 'nur-code'
+						: 'weder';
+		return {
+			code: key,
+			label: s.label,
+			figma: inFigma ? s.figma : null,
+			implemented: s.implemented,
+			status,
+			note: s.note
+		};
 	});
 	for (const name of figmaStates)
-		if (!seen.has(name)) states.push({ code: null, label: name, figma: name, implemented: false, status: 'nur-figma' });
+		if (!seen.has(name))
+			states.push({
+				code: null,
+				label: name,
+				figma: name,
+				implemented: false,
+				status: 'nur-figma'
+			});
 
 	// Jede Figma-Variante auf Code-Werte abbilden — Grundlage des Sichtvergleichs.
 	const axes = /** @type {[string, import('./types.js').EnumProp][]} */ (
-		Object.entries(def.props).filter(([, p]) => p.type === 'enum' && p.figma && !p.figma.includes('='))
+		Object.entries(def.props).filter(
+			([, p]) => p.type === 'enum' && p.figma && !p.figma.includes('=')
+		)
 	);
 	const variants = snap.variants.map((v) => {
 		/** @type {Record<string, string>} */
 		const values = {};
 		for (const [key, p] of axes) {
-			const hit = Object.entries(p.options).find(([, o]) => (o.figma ?? o.label) === v.values[/** @type {string} */ (p.figma)]);
+			const hit = Object.entries(p.options).find(
+				([, o]) => (o.figma ?? o.label) === v.values[/** @type {string} */ (p.figma)]
+			);
 			if (!hit) return { ...v, code: null };
 			values[key] = hit[0];
 		}
-		const state = stateProp ? Object.entries(def.states).find(([, s]) => s.figma === v.values[stateProp]) : undefined;
+		const state = stateProp
+			? Object.entries(def.states).find(([, s]) => s.figma === v.values[stateProp])
+			: undefined;
 		return { ...v, code: { values, state: state?.[0] ?? Object.keys(def.states)[0] } };
 	});
 
 	const isIssue = (/** @type {string} */ s) => !['ok', 'info', 'nur-code'].includes(s);
 	const issues = [
-		...props.filter((p) => isIssue(p.status)).map((p) => `${p.figma ?? p.code}: ${p.note ?? p.status}`),
-		...states.filter((s) => isIssue(s.status)).map((s) => `Zustand ${s.label}: ${s.status === 'weder' ? 'weder in Figma noch im CSS' : 'nur in Figma'}`)
+		...props
+			.filter((p) => isIssue(p.status))
+			.map((p) => `${p.figma ?? p.code}: ${p.note ?? p.status}`),
+		...states
+			.filter((s) => isIssue(s.status))
+			.map(
+				(s) =>
+					`Zustand ${s.label}: ${s.status === 'weder' ? 'weder in Figma noch im CSS' : 'nur in Figma'}`
+			)
 	];
 	return { props, states, variants, issues };
 }

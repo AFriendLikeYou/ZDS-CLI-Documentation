@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="de">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<title>Redaktion · Sveltia CMS</title>
+		<!-- Konfiguration ausdrücklich verlinken: Sveltia sucht sie sonst relativ zur URL. -->
+		<link href="/admin/config.yml" type="text/yaml" rel="cms-config-url" />
+	</head>
+	<body>
+		<!--
+			Selbst gehostet: Die Datei kommt aus der Abhängigkeit @sveltia/cms und wird bei
+			jeder Installation hierher kopiert (postinstall, nicht eingecheckt) — kein Nachladen
+			von unpkg, das am Firmen-TLS scheitern kann.
+			Ausprobieren ohne Login: „Mit lokalem Repository arbeiten“ (Chrome/Edge) und
+			den Repo-ORDNER wählen — Sveltia schreibt direkt in die Dateien, nichts wird gepusht.
+		-->
+		<script src="/admin/sveltia-cms.js" type="module"></script>
+	</body>
+</html>

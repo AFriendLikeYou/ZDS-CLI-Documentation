@@ -1,0 +1,306 @@
+<!--
+  Playground — Regler, Bühne, Raster und Code aus EINER Definition.
+
+  Das Markup kommt aus `instantiateState` des Pakets: derselben Funktion, die
+  `zds render`, der MCP-Server und die Tests benutzen. Die Vorschau kann deshalb
+  nichts zeigen, was die CLI nicht auch ausgibt.
+
+  Regler werden aus den Props abgeleitet (enum → Segmente, boolean → Schalter,
+  text → Feld), in der Reihenfolge Variante → Zustand → Inhalt. Erzwungene
+  Zustände (Hover, Focus) wirken über .zds-force-*-Klassen aus
+  dist/zds-forced-states.css; im Code-Block stehen sie nicht.
+-->
+<script>
+	import { instantiateState } from '@zeitonline/zds/instantiate';
+	import CopyButton from './CopyButton.svelte';
+
+	let { component } = $props();
+
+	// Die Definition wechselt nur mit der Seite, und die Seite baut den
+	// Playground dafür per {#key} neu auf. Einmal lesen genügt deshalb.
+	// svelte-ignore state_referenced_locally
+	const def = component;
+	const propEntries = Object.entries(def.props).filter(
+		([, p]) => !(p.type === 'text' && p.internal)
+	);
+	const groups = ['enum', 'boolean', 'text']
+		.map((type) => propEntries.filter(([, p]) => p.type === type))
+		.filter((g) => g.length);
+	const states = Object.entries(def.states).filter(([, s]) => s.implemented);
+	const missing = Object.values(def.states).filter((s) => !s.implemented);
+	const defaults = Object.fromEntries(Object.entries(def.props).map(([k, p]) => [k, p.default]));
+	const axis = Object.entries(def.props).find(([, p]) => p.type === 'enum');
+	const fill = def.preview === 'fill';
+
+	let values = $state({ ...defaults });
+	let stateKey = $state(states[0][0]);
+	let view = $state('single');
+	let stageTheme = $state('light');
+
+	const markup = $derived(instantiateState(def, stateKey, values));
+	const code = $derived(markup.replace(/ zds-force-\w+/g, ''));
+	const dirty = $derived(
+		stateKey !== states[0][0] || Object.keys(defaults).some((k) => values[k] !== defaults[k])
+	);
+
+	// Raster: erste Enum-Achse × umgesetzte Zustände, mit den übrigen aktuellen
+	// Werten — ein getipptes Label steht also auch im Raster.
+	const rows = $derived(
+		(axis ? Object.entries(axis[1].options) : [['', { label: def.name }]]).map(
+			([value, option]) => ({
+				label: option.label,
+				cells: states.map(([key]) =>
+					instantiateState(def, key, axis ? { ...values, [axis[0]]: value } : values)
+				)
+			})
+		)
+	);
+
+	function reset() {
+		values = { ...defaults };
+		stateKey = states[0][0];
+	}
+</script>
+
+<div class="panel playground">
+	<div class="panel-head">
+		<span class="seg" role="group" aria-label="Ansicht">
+			<button type="button" aria-pressed={view === 'single'} onclick={() => (view = 'single')}
+				>Einzeln</button
+			>
+			<button type="button" aria-pressed={view === 'all'} onclick={() => (view = 'all')}
+				>Alle Varianten</button
+			>
+		</span>
+		<span class="panel-head__end">
+			<span class="seg" role="group" aria-label="Bühne">
+				<button
+					type="button"
+					aria-pressed={stageTheme === 'light'}
+					onclick={() => (stageTheme = 'light')}>Hell</button
+				>
+				<button
+					type="button"
+					aria-pressed={stageTheme === 'dark'}
+					onclick={() => (stageTheme = 'dark')}>Dunkel</button
+				>
+			</span>
+		</span>
+	</div>
+
+	{#if view === 'single'}
+		<div class="stage zds-stage--{stageTheme}" class:stage--fill={fill}>
+			<!-- Markup aus der Paket-Definition (vertrauenswürdig); Texteingaben maskiert instantiate selbst. -->
+			{@html markup}
+		</div>
+	{:else}
+		<div class="stage zds-stage--{stageTheme} matrix-stage" class:stage--fill={fill}>
+			<div
+				class="matrix"
+				style:grid-template-columns="88px repeat({states.length}, minmax(0, 1fr))"
+			>
+				<span></span>
+				{#each states as [key, s] (key)}<span class="m-col">{s.label}</span>{/each}
+				{#each rows as row (row.label)}
+					<span class="m-row">{row.label}</span>
+					{#each row.cells as cell, i (i)}<div class="m-cell">{@html cell}</div>{/each}
+				{/each}
+			</div>
+		</div>
+		{#if missing.length}
+			<p class="matrix-missing">
+				Nicht im Raster, weil im CSS nicht umgesetzt: {missing.map((s) => s.label).join(', ')}.
+			</p>
+		{/if}
+	{/if}
+
+	<div class="controls" role="group" aria-label="Eigenschaften der Komponente">
+		{#each groups as group, g (g)}
+			{#if g > 0}<span class="rule" aria-hidden="true"></span>{/if}
+			{#each group as [key, p] (key)}
+				{#if p.type === 'enum'}
+					<span class="label" id="l-{key}">{key}</span>
+					<span class="control">
+						<span class="seg" role="group" aria-labelledby="l-{key}">
+							{#each Object.entries(p.options) as [value, option] (value)}
+								<button
+									type="button"
+									aria-pressed={values[key] === value}
+									onclick={() => (values[key] = value)}
+								>
+									{option.label}
+								</button>
+							{/each}
+						</span>
+					</span>
+				{:else if p.type === 'boolean'}
+					<span class="label" id="l-{key}">{key}</span>
+					<span class="control">
+						<button
+							type="button"
+							class="switch"
+							role="switch"
+							aria-checked={values[key] === true}
+							aria-labelledby="l-{key}"
+							onclick={() => (values[key] = !values[key])}
+						></button>
+					</span>
+				{:else}
+					<label class="label" for="f-{key}">{key}</label>
+					<span class="control">
+						<input id="f-{key}" class="field" type="text" maxlength="80" bind:value={values[key]} />
+					</span>
+				{/if}
+			{/each}
+		{/each}
+		<span class="rule" aria-hidden="true"></span>
+		<span class="label" id="l-zustand">Zustand</span>
+		<span class="control">
+			<span class="seg" role="group" aria-labelledby="l-zustand">
+				{#each states as [key, s] (key)}
+					<button type="button" aria-pressed={stateKey === key} onclick={() => (stateKey = key)}
+						>{s.label}</button
+					>
+				{/each}
+			</span>
+		</span>
+		<!-- Immer gerendert, nur unsichtbar: Sein Erscheinen soll keine Spalte aufreißen. -->
+		<button
+			type="button"
+			class="reset"
+			class:is-hidden={!dirty}
+			inert={!dirty}
+			aria-label="Zurücksetzen"
+			title="Zurücksetzen"
+			onclick={reset}
+		>
+			<svg
+				width="14"
+				height="14"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg
+			>
+		</button>
+	</div>
+
+	<div class="codeblock">
+		<div class="panel-head">
+			<span class="code-title">HTML</span>
+			<span class="panel-head__end"><CopyButton text={code} class="link-button" /></span>
+		</div>
+		<pre><code>{code}</code></pre>
+	</div>
+</div>
+
+<style>
+	.playground .stage {
+		border-bottom: 1px solid var(--site-border);
+	}
+	.matrix-stage {
+		padding: 28px 20px;
+	}
+	.matrix {
+		display: grid;
+		align-items: center;
+		justify-items: center;
+		gap: 18px 16px;
+		width: 100%;
+	}
+	.m-col {
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--z-ds-color-text-55);
+	}
+	.m-row {
+		justify-self: start;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--z-ds-color-text-55);
+	}
+	.m-cell {
+		justify-self: stretch;
+		display: flex;
+		justify-content: center;
+		min-width: 0;
+	}
+	.stage--fill .m-cell {
+		display: block;
+	}
+	.matrix-missing {
+		margin: 0;
+		padding: 10px 16px;
+		border-bottom: 1px solid var(--site-border);
+		font-size: 13px;
+		color: var(--site-muted);
+	}
+	.controls {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: 12px;
+		row-gap: 6px;
+		padding: 10px 12px;
+	}
+	.label {
+		grid-column: 1;
+		font-size: 12px;
+		font-weight: 500;
+		color: var(--site-muted);
+	}
+	.control {
+		grid-column: 2;
+		display: inline-flex;
+		align-items: center;
+		min-height: 32px;
+		justify-self: start;
+	}
+	.rule {
+		grid-column: 1 / -1;
+		height: 0;
+		margin: 4px 0;
+		border-top: 1px solid var(--site-border);
+	}
+	.reset {
+		grid-column: 3;
+		grid-row: 1;
+		justify-self: end;
+		width: 28px;
+		height: 28px;
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		color: var(--site-muted);
+	}
+	.reset.is-hidden {
+		visibility: hidden;
+	}
+	.codeblock {
+		border-top: 1px solid var(--site-border);
+	}
+	.code-title {
+		font-size: 12px;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		color: var(--site-muted);
+	}
+	.codeblock :global(.link-button) {
+		height: 28px;
+		padding: 0 8px;
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		color: var(--site-focus);
+		font-size: 12px;
+		font-weight: 600;
+	}
+	.codeblock :global(.link-button small) {
+		font-size: inherit;
+	}
+</style>

@@ -1,72 +1,55 @@
-/* z-accordion — Aufklapper. Rekonstruiert aus der laufenden Produktion
-   (zeit.de/index, computed am gerenderten Element, gemessen 2026-07-27).
-
-   ═══ UMBAU AUF DIE PRODUKTIONSVARIANTE (ADR-038) ═══════════════════════════
-   Diese Datei beschrieb bis 2026-07-27 eine ANDERE Bauart als die Produktion:
-   <details>/<summary> statt <section>/<h2>/<button>. Das war eine begründete
-   Entscheidung (ohne JavaScript voll bedienbar), aber sie hatte eine Folge, die
-   schwerer wiegt: Die Doku zeigte etwas, das es auf zeit.de nicht gibt. Wer
-   danach baute, baute etwas anderes als den Bestand.
-
-   Der Umbau kostet weniger, als er zunächst schien — die Produktionsmechanik ist
-   nämlich die BESSERE: Auf/Zu läuft über `grid-template-rows: auto 0fr → 1fr`
-   und ist damit rein deklarativ animierbar. Bei <details> ging das nicht (der
-   Inhalt wird zugeklappt gar nicht layoutet), weshalb die Bewegung dort in
-   JavaScript stehen musste. Jetzt steht sie hier.
-
-   Gemessene Abweichungen, die dabei mit aufgefallen sind und korrigiert wurden:
-   · Titel war als `--z-ds-fontsize-20` notiert — die Produktion rendert 22px.
-   · Knopf-Padding war `--z-ds-space-m` (16px) — die Produktion setzt 20px.
-
-   EINE bewusste Ergänzung bleibt — der FOKUS-RING. Die Produktion färbt den
-   Auslöser bei :focus-visible nur um (text-55) und zeichnet keine Outline; für
-   Tastaturbedienung ist das zu wenig. Ergänzt ist genau die Outline, die
-   dasselbe Bundle für .z-button/.z-text-button führt: 2px in
-   --z-ds-color-focus-100. Also keine Erfindung, sondern die ZDS-Konvention dort
-   angewandt, wo sie in der Produktion fehlt. Eine Doku, die eine
-   Barrierefreiheits-Lücke originalgetreu nachbaut, vervielfältigt sie.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-/* Wurzel. Das Grid ist nicht Layout-Geschmack, sondern der Kollaps-Mechanismus:
-   Zeile 1 ist der Titel, Zeile 2 der Inhalt — und deren Höhe fährt zwischen
-   `0fr` und `1fr`. `1fr` löst sich in einem Container mit `height: auto` zur
-   Inhaltshöhe auf, deshalb braucht es keine gemessene Pixelhöhe und keine
-   JavaScript-Animation.
-
-   `position: relative` steht so in der Produktion und ist der Bezugsrahmen für
-   absolut positionierte Nachfahren. */
-.z-accordion {
+/* z-accordion — aus dem Produktions-Stylesheet von zeit.de (web.core/base/base.css),
+   herausgelöst mit derselben Logik wie npm run zeitde:pull in der Doku-Version, Stand 2026-10-02.
+   Nur umformatiert; Werte, Reihenfolge und @media-Bedingungen unverändert. */
+.js .z-accordion {
 	display: grid;
-	position: relative;
-	grid-template-rows: auto 0fr;
-	transition: grid-template-rows 200ms ease-out;
+	grid-template-rows: max-content var(--grid-animate-height-min-fr, 0fr);
 }
-
-/* Offen. Die Zustandsklasse heißt in der Produktion `is-active` — nicht
-   `--open` oder `[open]`. Wer den Bestand anfasst, sucht nach diesem Namen. */
-.z-accordion.is-active {
-	grid-template-rows: auto 1fr;
+@media screen and (prefers-reduced-motion: no-preference) {
+	.js .z-accordion {
+		transition: grid-template-rows 200ms ease-out;
+	}
 }
-
-/* Titel. In der Produktion ein <h2>, das den Auslöser UMSCHLIESST — der Titel
-   ist also Teil der Dokumentgliederung, und der Knopf sitzt darin. Das ist der
-   Unterschied, der beim Umbau am meisten zählt: Ein <span> im <summary> taucht
-   in keiner Überschriften-Navigation auf, ein <h2> schon. Die Trennlinie sitzt
-   ebenfalls hier (nicht an der Wurzel), damit sie beim ersten Element der Liste
-   genauso steht wie zwischen den folgenden. */
+.js .z-accordion.is-active {
+	grid-template-rows: max-content 1fr;
+}
+.js .z-accordion .z-accordion__content {
+	min-height: var(--grid-animate-height-min-em, 0);
+	overflow: hidden;
+	opacity: 0;
+	visibility: hidden;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+	.js .z-accordion .z-accordion__content {
+		transition: opacity 200ms ease-out,visibility 200ms;
+	}
+}
+.js .z-accordion.is-active .z-accordion__content {
+	opacity: 1;
+	visibility: unset;
+}
+@media screen and (min-width: 48em) {
+	[data-expand-first-on-desktop=true] .z-accordion:first-child {
+		display: block;
+		transition: none;
+	}
+	[data-expand-first-on-desktop=true] .z-accordion:first-child .z-accordion__content {
+		opacity: 1;
+		visibility: unset;
+	}
+	[data-expand-first-on-desktop=true] .z-accordion:first-child .z-accordion__arrow {
+		transform: rotate(180deg);
+	}
+}
 .z-accordion__title {
-	border-top: 1px solid var(--z-ds-color-background-20);
 	color: var(--z-ds-color-text-100);
-	font-size: var(--z-ds-fontsize-22);
+	font-size: var(--z-ds-fontsize-20);
 	font-weight: bold;
 	line-height: var(--z-ds-lineheight-12);
 	margin: 0;
 }
-
-/* Auslöser. `width: 100%` macht die ganze Zeile klickbar — der Pfeil rechts ist
-   sonst ein 14px-Ziel. */
 .z-accordion__button {
-	background-color: rgba(0, 0, 0, 0);
+	background-color: rgba(0,0,0,0);
 	border-width: 0;
 	color: inherit;
 	cursor: pointer;
@@ -74,67 +57,31 @@
 	letter-spacing: inherit;
 	line-height: inherit;
 	margin: 0;
+	padding: 0;
 	align-items: baseline;
 	display: flex;
 	gap: var(--z-ds-space-s);
 	justify-content: space-between;
-	padding: var(--z-ds-space-20) 0;
+	padding: var(--z-ds-space-m) 0;
 	text-align: left;
 	transition: color 200ms ease-out;
 	width: 100%;
 }
-
+.z-accordion__button[aria-expanded=true] .z-accordion__arrow {
+	transform: rotate(180deg);
+}
 .z-accordion__button:hover,
 .z-accordion__button:active,
 .z-accordion__button:focus-visible {
 	color: var(--z-ds-color-text-55);
 }
-
-/* Ergänzung (s. o.): Der Auslöser läuft über die volle Breite, deshalb liegt die
-   Outline mit negativem Offset INNEN — außen läge sie unter Umständen hinter
-   der Kante eines beschneidenden Elternelements. */
-.z-accordion__button:focus-visible {
-	outline: 2px solid var(--z-ds-color-focus-100);
-	outline-offset: -2px;
-}
-
 .z-accordion__arrow {
 	color: var(--z-ds-color-text-70);
 	flex-shrink: 0;
 }
-
-/* Pfeil zeigt nach oben, sobald offen. Gebunden an `aria-expanded` und nicht an
-   die Zustandsklasse: Damit stimmt die Anzeige zwangsläufig mit dem überein, was
-   Screenreader ansagen — ein gedrehter Pfeil bei `aria-expanded="false"` wäre
-   ein Widerspruch, den niemand bemerkt, weil beide Anzeigen getrennt gepflegt
-   würden. */
-.z-accordion__button[aria-expanded='true'] .z-accordion__arrow {
-	transform: rotate(180deg);
+.no-js .z-accordion__arrow {
+	display: none;
 }
-
-/* Inhaltsfläche. `overflow: hidden` ist die Voraussetzung dafür, dass die
-   0fr-Zeile den Inhalt wirklich abschneidet statt ihn überlaufen zu lassen.
-   `visibility` nimmt den zugeklappten Inhalt zusätzlich aus Tastaturpfad und
-   Vorlesereihenfolge — `overflow: hidden` allein verbirgt ihn nur optisch, und
-   ein Link in einer zugeklappten Sektion bliebe antabbar. */
-.z-accordion__content {
-	overflow: hidden;
-	opacity: 0;
-	visibility: hidden;
-	transition:
-		opacity 200ms ease-out,
-		visibility 200ms;
-}
-
-.z-accordion.is-active .z-accordion__content {
-	opacity: 1;
-	visibility: visible;
-}
-
-@media screen and (prefers-reduced-motion: reduce) {
-	.z-accordion,
-	.z-accordion__button,
-	.z-accordion__content {
-		transition: none;
-	}
+.no-js .z-accordion__button {
+	pointer-events: none;
 }

@@ -1,6 +1,6 @@
-/* z-button — originalgetreu von zeit.de portiert (Bestand: designsystem-dokumentation).
-   Flache Regeln; :hover/:focus werden für die Vorschau zusätzlich als
-   .zds-force-*-Klassen geklont (scripts/build.js), hier bleibt nur das Original. */
+/* z-button — aus dem Produktions-Stylesheet von zeit.de (web.core/base/base.css),
+   herausgelöst mit derselben Logik wie npm run zeitde:pull in der Doku-Version, Stand 2026-10-02.
+   Nur umformatiert; Werte, Reihenfolge und @media-Bedingungen unverändert. */
 .z-button {
 	background-color: var(--z-ds-color-background-10);
 	border: none;
@@ -15,38 +15,48 @@
 	text-align: center;
 	transition: background-color 200ms ease-out;
 	white-space: nowrap;
-	cursor: pointer;
 }
 .z-button:hover,
+.z-button:active,
 .z-button:focus {
 	background-color: var(--z-ds-color-background-20);
+	color: var(--z-ds-color-text-100);
+}
+.z-button {
+	cursor: pointer;
 }
 .z-button--fullwidth {
 	width: 100%;
 }
 .z-button--primary {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
 	background-color: var(--z-ds-color-text-100);
 	color: var(--z-ds-color-background-0);
 }
 .z-button--primary:hover,
+.z-button--primary:active,
 .z-button--primary:focus {
 	background-color: var(--z-ds-color-text-70);
 	color: var(--z-ds-color-background-0);
 }
 .z-button--zplus {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
 	background-color: var(--z-ds-color-accent-100);
 	color: var(--z-ds-color-general-white-100);
 }
 .z-button--zplus:hover,
+.z-button--zplus:active,
 .z-button--zplus:focus {
 	background-color: var(--z-ds-color-accent-70);
 	color: var(--z-ds-color-general-white-100);
 }
 .z-button:focus-visible {
 	outline: 2px solid var(--z-ds-color-focus-100);
-	outline-offset: 2px;
 }
 .z-button:disabled {
 	pointer-events: none;
-	opacity: 0.5;
 }

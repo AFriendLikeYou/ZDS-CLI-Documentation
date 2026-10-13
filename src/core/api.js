@@ -12,7 +12,8 @@ import { figmaDiff, normalizeSnapshot } from './figma.js';
 import { ZdsError, similar } from './errors.js';
 import { examples, instantiate, instantiateState, matrix } from './instantiate.js';
 import { componentMarkdown } from './markdown.js';
-import { COMPONENTS, DOCS, PACKAGE, TEMPLATES } from './registry.js';
+import { buildSprite, ICON_GROUPS, iconMarkup } from './icons.js';
+import { COMPONENTS, DOCS, ICONS, PACKAGE, TEMPLATES } from './registry.js';
 
 export { ZdsError };
 
@@ -22,14 +23,22 @@ const DETAILS = ['brief', 'compact', 'full'];
 export function entry(slug) {
 	const e = COMPONENTS.get(String(slug ?? '').toLowerCase());
 	if (!e)
-		throw new ZdsError('ERR_UNKNOWN_COMPONENT', `Keine Komponente „${slug}“.`, similar(String(slug ?? ''), [...COMPONENTS.keys()]));
+		throw new ZdsError(
+			'ERR_UNKNOWN_COMPONENT',
+			`Keine Komponente „${slug}“.`,
+			similar(String(slug ?? ''), [...COMPONENTS.keys()])
+		);
 	return e;
 }
 
 /** @param {string} detail */
 function assertDetail(detail) {
 	if (!DETAILS.includes(detail))
-		throw new ZdsError('ERR_INVALID_DETAIL', `Detailstufe „${detail}“ gibt es nicht (${DETAILS.join(', ')}).`, similar(detail, DETAILS));
+		throw new ZdsError(
+			'ERR_INVALID_DETAIL',
+			`Detailstufe „${detail}“ gibt es nicht (${DETAILS.join(', ')}).`,
+			similar(detail, DETAILS)
+		);
 	return /** @type {'brief'|'compact'|'full'} */ (detail);
 }
 
@@ -40,7 +49,9 @@ export function listComponents() {
 		category: def.category,
 		status: def.status,
 		summary: def.summary,
-		missingStates: Object.values(def.states).filter((s) => !s.implemented).map((s) => s.label)
+		missingStates: Object.values(def.states)
+			.filter((s) => !s.implemented)
+			.map((s) => s.label)
 	}));
 }
 
@@ -98,7 +109,9 @@ function figmaInfo(e) {
 	return {
 		url: def.figma.url,
 		stateProp: def.figma.stateProp ?? null,
-		snapshot: snapshot ? { fetchedAt: snapshot.meta.fetchedAt ?? null, set: snapshot.set, props: snapshot.props } : null,
+		snapshot: snapshot
+			? { fetchedAt: snapshot.meta.fetchedAt ?? null, set: snapshot.set, props: snapshot.props }
+			: null,
 		diff: snapshot ? figmaDiff(def, snapshot) : null
 	};
 }
@@ -107,7 +120,11 @@ function figmaInfo(e) {
 export function figma(slug) {
 	const e = entry(slug);
 	const info = figmaInfo(e);
-	if (!info) throw new ZdsError('ERR_NO_FIGMA', `${e.def.name} hat kein Figma-Gegenstück (figma.url fehlt in der Definition).`);
+	if (!info)
+		throw new ZdsError(
+			'ERR_NO_FIGMA',
+			`${e.def.name} hat kein Figma-Gegenstück (figma.url fehlt in der Definition).`
+		);
 	return info;
 }
 
@@ -126,7 +143,9 @@ export function componentDoc(slug, { detail = 'full' } = {}) {
  */
 export function render(slug, values = {}, { state } = {}) {
 	const { def } = entry(slug);
-	return state ? instantiateState(def, state, values).replace(/ zds-force-\w+/g, '') : instantiate(def, values);
+	return state
+		? instantiateState(def, state, values).replace(/ zds-force-\w+/g, '')
+		: instantiate(def, values);
 }
 
 /** @param {string} slug */
@@ -139,7 +158,9 @@ export function variantMatrix(slug) {
  * @param {{ limit?: number }} [opts]
  */
 export function search(query, { limit = 10 } = {}) {
-	const q = String(query ?? '').toLowerCase().trim();
+	const q = String(query ?? '')
+		.toLowerCase()
+		.trim();
 	if (!q) throw new ZdsError('ERR_NO_INPUT', 'Suchbegriff fehlt.');
 	/** @param {string} text @param {number} weight */
 	const hit = (text, weight) => (text.toLowerCase().includes(q) ? weight : 0);
@@ -151,18 +172,53 @@ export function search(query, { limit = 10 } = {}) {
 			hit(def.category, 15) +
 			hit(def.summary, 20) +
 			hit(Object.keys(def.props).join(' '), 15) +
-			hit(JSON.stringify(Object.values(def.props).map((p) => (p.type === 'enum' ? Object.keys(p.options) : []))), 15) +
+			hit(
+				JSON.stringify(
+					Object.values(def.props).map((p) => (p.type === 'enum' ? Object.keys(p.options) : []))
+				),
+				15
+			) +
 			hit(def.rules.map((r) => r.text).join(' '), 10) +
 			hit(md, 5);
-		if (score) results.push({ kind: 'component', name: def.slug, title: def.name, summary: def.summary, score });
+		if (score)
+			results.push({
+				kind: 'component',
+				name: def.slug,
+				title: def.name,
+				summary: def.summary,
+				score
+			});
 	}
 	for (const d of DOCS.values()) {
 		const score = (d.slug === q ? 100 : 0) + hit(d.title, 50) + hit(d.summary, 20) + hit(d.body, 5);
-		if (score) results.push({ kind: 'doc', name: d.slug, title: d.title, summary: d.summary, score });
+		if (score)
+			results.push({ kind: 'doc', name: d.slug, title: d.title, summary: d.summary, score });
+	}
+	for (const i of ICONS.icons) {
+		const score = (i.name === q ? 60 : 0) + hit(i.name, 25) + hit(i.title, 15);
+		if (score)
+			results.push({
+				kind: 'icon',
+				name: i.name,
+				title: i.title,
+				summary: `Icon ${i.group}`,
+				score
+			});
 	}
 	for (const t of TEMPLATES.values()) {
-		const score = (t.name === q ? 100 : 0) + hit(t.title, 50) + hit(t.description, 20) + hit(t.uses.join(' '), 10);
-		if (score) results.push({ kind: 'template', name: t.name, title: t.title, summary: t.description, score });
+		const score =
+			(t.name === q ? 100 : 0) +
+			hit(t.title, 50) +
+			hit(t.description, 20) +
+			hit(t.uses.join(' '), 10);
+		if (score)
+			results.push({
+				kind: 'template',
+				name: t.name,
+				title: t.title,
+				summary: t.description,
+				score
+			});
 	}
 	return results.sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.min(50, limit)));
 }
@@ -175,25 +231,85 @@ export function listDocs() {
 /** @param {string} slug */
 export function docs(slug) {
 	const d = DOCS.get(String(slug ?? ''));
-	if (!d) throw new ZdsError('ERR_UNKNOWN_DOC', `Kein Leitfaden „${slug}“.`, similar(String(slug ?? ''), [...DOCS.keys()]));
+	if (!d)
+		throw new ZdsError(
+			'ERR_UNKNOWN_DOC',
+			`Kein Leitfaden „${slug}“.`,
+			similar(String(slug ?? ''), [...DOCS.keys()])
+		);
 	return d;
 }
 
+/**
+ * Icons aus @zeitonline/icons.
+ * @param {{ group?: string, query?: string }} [opts]
+ */
+export function listIcons({ group, query } = {}) {
+	const q = String(query ?? '')
+		.toLowerCase()
+		.trim();
+	return ICONS.icons
+		.filter((i) => !group || i.group === group)
+		.filter((i) => !q || i.name.includes(q) || i.title.toLowerCase().includes(q))
+		.map(({ svg, ...meta }) => meta);
+}
+
+/**
+ * Ein Icon mit fertigem Markup (wie auf zeit.de) und der SVG-Datei.
+ * @param {string} name
+ * @param {{ group?: string, label?: string }} [opts]
+ */
+export function icon(name, { group, label } = {}) {
+	const n = String(name ?? '')
+		.toLowerCase()
+		.trim();
+	const hits = ICONS.icons.filter((i) => i.name === n && (!group || i.group === group));
+	if (!hits.length)
+		throw new ZdsError(
+			'ERR_UNKNOWN_ICON',
+			`Kein Icon „${name}“${group ? ` in ${group}` : ''}.`,
+			similar(n, [...new Set(ICONS.icons.map((i) => i.name))])
+		);
+	const [hit] = hits;
+	return {
+		...hit,
+		markup: iconMarkup(hit, { label }),
+		alternatives: hits.slice(1).map((i) => i.group)
+	};
+}
+
+export const iconGroups = () => ICON_GROUPS;
+export const iconSprite = () => buildSprite(ICONS.icons);
+export const iconsVersion = () => ICONS.version;
+
 export function listTemplates() {
-	return [...TEMPLATES.values()].map(({ name, title, description, uses }) => ({ name, title, description, uses }));
+	return [...TEMPLATES.values()].map(({ name, title, description, uses }) => ({
+		name,
+		title,
+		description,
+		uses
+	}));
 }
 
 /** @param {string} name */
 export function template(name) {
 	const t = TEMPLATES.get(String(name ?? ''));
-	if (!t) throw new ZdsError('ERR_UNKNOWN_TEMPLATE', `Kein Template „${name}“.`, similar(String(name ?? ''), [...TEMPLATES.keys()]));
+	if (!t)
+		throw new ZdsError(
+			'ERR_UNKNOWN_TEMPLATE',
+			`Kein Template „${name}“.`,
+			similar(String(name ?? ''), [...TEMPLATES.keys()])
+		);
 	const html = t.build({ render: (slug, values) => render(slug, values) });
 	return { name: t.name, title: t.title, description: t.description, uses: t.uses, html };
 }
 
 /** @param {string} html */
 export function check(html) {
-	return checkMarkup(String(html ?? ''), [...COMPONENTS.values()].map((e) => e.def));
+	return checkMarkup(
+		String(html ?? ''),
+		[...COMPONENTS.values()].map((e) => e.def)
+	);
 }
 
 export function manifest() {
@@ -202,7 +318,8 @@ export function manifest() {
 		name: 'zds',
 		package: PACKAGE.name,
 		version: PACKAGE.version,
-		description: 'CLI des ZEIT-Designsystems. Jede Ausgabe gibt es mit --json als { type, data }; Fehler als { error, code, suggestions }.',
+		description:
+			'CLI des ZEIT-Designsystems. Jede Ausgabe gibt es mit --json als { type, data }; Fehler als { error, code, suggestions }.',
 		globalOptions: GLOBAL_OPTIONS,
 		commands: COMMANDS,
 		errorCodes: ERROR_CODES,

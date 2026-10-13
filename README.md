@@ -1,10 +1,11 @@
 # ZDS · CLI-Version (Variante C) — das ZEIT-Designsystem als Paket
 
 Pilot für den Ansatz „**eine Definition je Komponente, alles andere abgeleitet**“, nach
-dem Vorbild von Metas Astryx. Zwei Komponenten (Button, Accordion), deren CSS sich schon
-heute mit zeit.de deckt. Die Frage, die der Pilot beantworten soll: **Bezieht zeit.de
-diese beiden Komponenten aus dem Paket?** Wenn ja, wächst das Paket; wenn nein, bleibt
-es eine bessere Doku-Datenbasis.
+dem Vorbild von Metas Astryx. Fünf Komponenten — Button, Accordion, Text-Button, Topic und
+Icon; die letzten drei mit dem CSS, das heute auf zeit.de läuft — dazu alle Icons aus
+`@zeitonline/icons`. Die Frage, die der Pilot beantworten soll: **Bezieht zeit.de diese
+Komponenten aus dem Paket?** Wenn ja, wächst das Paket; wenn nein, bleibt es eine bessere
+Doku-Datenbasis.
 
 ## Das Prinzip
 
@@ -14,14 +15,16 @@ src/components/button/
   button.def.js     DIE Definition: Props→Klassen, Zustände, Template, Regeln, A11y, Figma
   button.md         Redaktion: Frontmatter (Status, Zweck, A11y) + Wann verwenden, FAQ
 src/docs/*.md       Leitfäden der Redaktion (z. B. Accessibility Basics), wie `astryx docs`
+@zeitonline/icons   Icons (Abhängigkeit) — dieselben Dateien, aus denen zeit.de sein Sprite baut
         │
-        ├─▶ zds CLI          component · render · search · template · check · add · manifest
+        ├─▶ zds CLI          component · render · search · docs · icon · template · check · add · figma · manifest
         ├─▶ MCP-Server       dieselben Funktionen als Tools (lokal, ohne Login)
         ├─▶ dist/            zds.css · manifest.json · llms.txt · md/ · AGENTS.md · behaviors.js
         │                    zds-forced-states.css · stage-themes.css · figma/*.figma.js
-        └─▶ docs/            SvelteKit-Site — liest NUR dist/manifest.json, tokens.json + instantiate.js
+        │                    icons.json · icons-sprite.svg · icons/<gruppe>/<name>.svg
+        └─▶ site/            SvelteKit-Site — liest NUR dist/ (Manifest, Tokens, Icons) + instantiate.js
 
-docs/content/brand/*.md   Brandhub: gehört der WEBSITE, nicht dem Paket — kein Release,
+site/content/brand/*.md   Brandhub: gehört der WEBSITE, nicht dem Paket — kein Release,
                           Sveltia-Sammlung „Brandhub“, Live-Bausteine {{farben:…}} {{komponente:…}}
 ```
 
@@ -32,10 +35,10 @@ was `zds render` nicht auch ausgibt.
 ## Loslegen
 
 ```bash
-npm install && (cd docs && npm install)
-npm test                 # 19 Tests, u. a.: jedes Beispiel besteht den eigenen Check
+npm install && (cd site && npm install)
+npm test                 # 29 Tests, u. a.: jedes Beispiel besteht den eigenen Check
 npm run build            # dist/
-npm run docs:dev         # Doku-Site auf http://localhost:5173 (baut dist/ vorher)
+npm run site:dev         # Doku-Site auf http://localhost:5173 (baut dist/ vorher, baut bei Änderungen neu)
 ```
 
 ## Die CLI
@@ -46,6 +49,9 @@ npx zds search aufklapper
 npx zds component button --detail compact      # brief | compact | full
 npx zds render button --set variant=primary --set label="Abo abschließen"
 npx zds render accordion --state auf
+npx zds docs a11y-basics                       # Leitfaden als Markdown
+npx zds icon bookmark --label "Merken"         # Markup wie auf zeit.de; --list, --group, --svg
+npx zds figma button                           # Abgleich mit der Figma-Momentaufnahme
 npx zds template faq
 npx zds check src/seite.html                   # Exit 1 bei Fehlern; - liest stdin
 npx zds add accordion --dir src/zds            # kopiert CSS + Verhalten, überschreibt nicht ungefragt
@@ -62,7 +68,8 @@ Vorschlägen („buton“ → „button“).
 claude mcp add zds -- npx zds mcp
 ```
 
-Tools: `zds_search`, `zds_component`, `zds_render`, `zds_template`, `zds_check`. Der
+Tools: `zds_search`, `zds_component`, `zds_render`, `zds_docs`, `zds_icon`, `zds_template`,
+`zds_check`. Der
 Server läuft gegen die **installierte** Paketversion — kein Host, kein Login, keine
 Versionsdrift. `dist/AGENTS.md` ist der Baustein für Konsumenten-Repos.
 
@@ -74,8 +81,8 @@ redaktionellen Teile jeder Komponente in `<slug>.md`. Frontmatter überschreibt 
 erscheinen auf der Site, in `npx zds docs <thema>`, im MCP-Tool `zds_docs`, im Manifest und in
 `llms.txt` — eine Redaktionsänderung ist Teil der nächsten Paketversion.
 
-**Sveltia CMS** bearbeitet genau diese Dateien: `docs/static/admin/` (Pfade relativ zum
-Repo-Root). Lokal: `npm run docs:dev`, `/admin/index.html`, „Mit lokalem Repository arbeiten“.
+**Sveltia CMS** bearbeitet genau diese Dateien: `site/static/admin/` (Pfade relativ zum
+Repo-Root). Lokal: `npm run site:dev`, `/admin/index.html`, „Mit lokalem Repository arbeiten“.
 
 ## Figma ↔ Code
 
@@ -89,6 +96,14 @@ Token aus `FIGMA_TOKEN` oder `.env`). Daraus berechnet das Paket — ohne von Ha
   Code nutzt opacity), Innenabstand durchgängig anders bei gleicher Höhe.
 
 Die **Anatomie** misst Bauteile am Rendering; ihre Deklarationen liest sie aus dem Pattern-CSS.
+
+## Icons
+
+Quelle ist das npm-Paket `@zeitonline/icons` (Repo `ZeitOnline/icons`). Der Build legt daraus
+`dist/icons.json` (Name, Gruppe, Titel, Linie/Fläche, fertiges Markup), das Sprite
+`dist/icons-sprite.svg` (`<symbol id="svg-…">`, wie auf zeit.de) und jede Datei einzeln ab.
+Die Site zeigt alle unter **Design-System › Grundlagen › Icon-Übersicht** und hängt das Sprite
+einmal pro Besuch ein. Ein Icon-Update ist ein `npm update @zeitonline/icons` — sonst nichts.
 
 ## Eine Komponente hinzufügen
 
@@ -108,7 +123,10 @@ Navigation und `behaviors.js` finden den Ordner von selbst.
 - **Tokens** kommen unverändert aus `@zeitonline/design-system`. Ihr Pflegeort bleibt
   `ZeitOnline/design-tokens`.
 - **Noch nicht drin:** Visual-Regression und axe über das Raster (die Daten dafür liefert
-  `matrix()` bereits), Mobil-Navigation der Site, eine Figma-Paritätsprüfung in CI.
+  `matrix()` bereits), eine Figma-Paritätsprüfung in CI.
+- **Button und Accordion** stammen noch aus dem Bestand und weichen vom Produktions-CSS ab
+  (Button: `:active` fehlt, `:disabled` ohne Deckkraft); Text-Button, Topic und Icon sind
+  wörtlich aus zeit.de übernommen.
 - **Die eigentliche Voraussetzung** ist organisatorisch: zeit.de muss die Komponenten
   aus dem Paket beziehen.
 

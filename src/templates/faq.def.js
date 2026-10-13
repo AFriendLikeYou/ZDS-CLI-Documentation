@@ -11,7 +11,8 @@ export default {
 			'\t<h2>Häufige Fragen</h2>',
 			render('accordion', {
 				titel: 'Wie kündige ich mein Abo?',
-				inhalt: 'Schreiben Sie an abo@zeit.de oder nutzen Sie das Kündigungsformular in Ihrem Kundenkonto.',
+				inhalt:
+					'Schreiben Sie an abo@zeit.de oder nutzen Sie das Kündigungsformular in Ihrem Kundenkonto.',
 				panelId: 'faq-panel-1'
 			}),
 			render('accordion', {

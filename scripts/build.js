@@ -24,7 +24,9 @@ function write(file, content) {
 rmSync(out, { recursive: true, force: true });
 
 // ── Tokens (aus dem Upstream-Paket, unverändert) ────────────
-const tokensDir = dirname(createRequire(import.meta.url).resolve('@zeitonline/design-system/package.json'));
+const tokensDir = dirname(
+	createRequire(import.meta.url).resolve('@zeitonline/design-system/package.json')
+);
 const tokens = readFileSync(join(tokensDir, 'design-system.css'), 'utf8');
 write(join(out, 'tokens.css'), tokens);
 
@@ -33,15 +35,29 @@ write(join(out, 'tokens.css'), tokens);
 const tokenRules = topLevelRules(tokens);
 const light = tokenRules.find((r) => r.selectors.includes(':root'));
 const dark = tokenRules.find((r) => r.selectors.includes('html.color-scheme-dark'));
-if (!light || !dark) throw new Error('tokens.css: :root oder html.color-scheme-dark nicht gefunden.');
+if (!light || !dark)
+	throw new Error('tokens.css: :root oder html.color-scheme-dark nicht gefunden.');
 // Tokens als Daten (Name, hell, dunkel) — für Seiten außerhalb des Pakets und für Agenten.
 const declarations = (/** @type {string} */ body) =>
-	new Map(body.split(';').map((d) => d.split(':').map((x) => x.trim())).filter(([n, v]) => n?.startsWith('--') && v));
+	new Map(
+		body
+			.split(';')
+			.map((d) => d.split(':').map((x) => x.trim()))
+			.filter(([n, v]) => n?.startsWith('--') && v)
+	);
 const lightMap = declarations(light.body);
 const darkMap = declarations(dark.body);
 write(
 	join(out, 'tokens.json'),
-	`${JSON.stringify([...lightMap].map(([name, value]) => ({ name, light: value, dark: darkMap.get(name) ?? value })), null, '\t')}\n`
+	`${JSON.stringify(
+		[...lightMap].map(([name, value]) => ({
+			name,
+			light: value,
+			dark: darkMap.get(name) ?? value
+		})),
+		null,
+		'\t'
+	)}\n`
 );
 const stageThemes = `${BANNER}.zds-stage--light {\n\t${light.body}\n}\n.zds-stage--dark {\n\t${light.body}\n\t${dark.body}\n}\n`;
 
@@ -64,11 +80,38 @@ write(join(out, 'zds-forced-states.css'), forcedCss);
 // ── Maschinen-Vertrag ───────────────────────────────────────
 const manifest = {
 	...api.manifest(),
-	components: [...COMPONENTS.keys()].map((slug) => ({ ...api.component(slug), doc: api.componentDoc(slug) })),
+	components: [...COMPONENTS.keys()].map((slug) => ({
+		...api.component(slug),
+		doc: api.componentDoc(slug)
+	})),
 	templates: api.listTemplates().map((t) => api.template(t.name)),
 	docs: api.listDocs().map((d) => api.docs(d.slug))
 };
-for (const d of api.listDocs()) write(join(out, 'docs', `${d.slug}.md`), `# ${d.title}\n\n> ${d.summary}\n\n${api.docs(d.slug).body}\n`);
+for (const d of api.listDocs())
+	write(
+		join(out, 'docs', `${d.slug}.md`),
+		`# ${d.title}\n\n> ${d.summary}\n\n${api.docs(d.slug).body}\n`
+	);
+// Icons: Daten, Sprite (wie auf zeit.de) und jede Datei einzeln — das Manifest
+// verweist nur darauf, damit es klein bleibt.
+// Mit fertigem Markup: Die Website (und jedes andere Projekt) muss nichts nachbauen.
+const icons = api.listIcons().map((m) => {
+	const { svg, markup } = api.icon(m.name, { group: m.group });
+	return { ...m, markup, svg };
+});
+write(
+	join(out, 'icons.json'),
+	`${JSON.stringify({ version: api.iconsVersion(), groups: api.iconGroups(), icons }, null, '\t')}\n`
+);
+write(join(out, 'icons-sprite.svg'), `${api.iconSprite()}\n`);
+for (const i of icons) write(join(out, 'icons', i.file), `${i.svg}\n`);
+manifest.icons = {
+	count: icons.length,
+	version: api.iconsVersion(),
+	data: 'icons.json',
+	sprite: 'icons-sprite.svg',
+	files: 'icons/<gruppe>/<name>.svg'
+};
 write(join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 write(join(out, 'llms.txt'), llmsTxt('md/'));
 write(join(out, 'AGENTS.md'), agentsMd());
@@ -89,7 +132,9 @@ console.log(`✓ ${COMPONENTS.size} Komponenten → ${out}`);
 
 /** @param {string} prefix */
 function llmsTxt(prefix) {
-	const rules = [...COMPONENTS.values()].flatMap(({ def }) => def.rules.map((r) => `- ${def.name}: ${r.text}`));
+	const rules = [...COMPONENTS.values()].flatMap(({ def }) =>
+		def.rules.map((r) => `- ${def.name}: ${r.text}`)
+	);
 	return [
 		`# ZEIT-Designsystem (${PACKAGE.name} ${PACKAGE.version})`,
 		'',
@@ -105,9 +150,15 @@ function llmsTxt(prefix) {
 		'',
 		...api.listComponents().map((c) => `- [${c.name}](${prefix}${c.slug}.md): ${c.summary}`),
 		'',
+		'## Icons',
+		'',
+		`- ${api.listIcons().length} Icons aus @zeitonline/icons ${api.iconsVersion()}: \`npx zds icon --list\`, Markup mit \`npx zds icon <name>\`; Daten in icons.json, Sprite in icons-sprite.svg`,
+		'',
 		'## Templates',
 		'',
-		...api.listTemplates().map((t) => `- ${t.name}: ${t.description} (\`npx zds template ${t.name}\`)`),
+		...api
+			.listTemplates()
+			.map((t) => `- ${t.name}: ${t.description} (\`npx zds template ${t.name}\`)`),
 		'',
 		'## Regeln',
 		'',
@@ -139,7 +190,9 @@ function agentsMd() {
 		'',
 		'## Regeln',
 		'',
-		...[...COMPONENTS.values()].flatMap(({ def }) => def.rules.map((r) => `- \`${r.id}\` (${r.level}): ${r.text}`)),
+		...[...COMPONENTS.values()].flatMap(({ def }) =>
+			def.rules.map((r) => `- \`${r.id}\` (${r.level}): ${r.text}`)
+		),
 		''
 	].join('\n');
 }
@@ -161,13 +214,18 @@ function codeConnect(def) {
 	const props = mapped.map(([key, p]) => {
 		if (p.type === 'enum')
 			return `\t\t${key}: figma.enum(${JSON.stringify(p.figma)}, { ${Object.values(p.options)
-				.map((o) => `${JSON.stringify(o.figma ?? o.label)}: ${JSON.stringify(o.class ? ` ${o.class}` : '')}`)
+				.map(
+					(o) =>
+						`${JSON.stringify(o.figma ?? o.label)}: ${JSON.stringify(o.class ? ` ${o.class}` : '')}`
+				)
 				.join(', ')} }),`;
 		if (p.type === 'boolean')
 			return `\t\t${key}: figma.boolean(${JSON.stringify(p.figma)}${p.class ? `, { true: ${JSON.stringify(` ${p.class}`)}, false: '' }` : ''}),`;
 		return `\t\t${key}: figma.string(${JSON.stringify(p.figma)}),`;
 	});
-	const enumKeys = mapped.filter(([, p]) => p.type === 'enum' || (p.type === 'boolean' && p.class)).map(([k]) => k);
+	const enumKeys = mapped
+		.filter(([, p]) => p.type === 'enum' || (p.type === 'boolean' && p.class))
+		.map(([k]) => k);
 	// EIN Durchgang — ein eingesetztes `\${variant}` darf kein zweites Mal ersetzt werden.
 	const example = def.template.replace(/\{(\w+)\}/g, (match, name) => {
 		if (name === 'classes') return enumKeys.map((k) => `\${${k}}`).join('');

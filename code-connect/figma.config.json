@@ -1,0 +1,9 @@
+{
+	"codeConnect": {
+		"include": [
+			"generated/*.figma.js"
+		],
+		"label": "CLI-Version",
+		"language": "html"
+	}
+}

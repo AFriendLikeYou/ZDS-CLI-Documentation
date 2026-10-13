@@ -108,7 +108,8 @@ export default {
 								rule: 'accordion/controls-target',
 								level: /** @type {const} */ ('warn'),
 								line: line(button),
-								message: 'Auslöser ohne aria-controls (das Skript ergänzt es, das Markup sollte es mitbringen).',
+								message:
+									'Auslöser ohne aria-controls (das Skript ergänzt es, das Markup sollte es mitbringen).',
 								suggestion: 'aria-controls="<id der .z-accordion__content>" setzen.'
 							}
 						];
@@ -148,7 +149,7 @@ export default {
 				selector: '.z-accordion__title',
 				label: 'Titel',
 				text: 'Überschrift (h2) mit Trennlinie oben — gehört zur Dokumentgliederung.',
-				properties: ['border-top', 'font-size', 'font-weight', 'line-height']
+				properties: ['color', 'font-size', 'font-weight', 'line-height']
 			},
 			{
 				selector: '.z-accordion__button',
@@ -164,14 +165,16 @@ export default {
 			},
 			{
 				selector: '.z-accordion__content',
+				// zeit.de blendet den Inhalt nur mit JavaScript aus — die Regel hängt an .js.
+				css: '.js .z-accordion .z-accordion__content',
 				label: 'Inhalt',
 				text: 'Klappt über grid-template-rows auf; zugeklappt aus Tab-Reihenfolge und Vorlesepfad genommen.',
-				properties: ['overflow', 'opacity', 'visibility', 'transition']
+				properties: ['overflow', 'opacity', 'visibility', 'min-height']
 			}
 		]
 	},
 	related: ['button'],
-	provenance: { source: 'zeit.de (rekonstruiert am gerenderten Element)', measured: '2026-07-27' }
+	provenance: { source: 'zeit.de-Stylesheet (base.css), wörtlich übernommen am 2026-10-02' }
 };
 
 /** Minimales CSS.escape-Äquivalent für ids in Selektoren (Node hat kein CSS.escape). */

@@ -9,7 +9,7 @@ a11y:
   - topic: Fokus
     text: 2px-Outline in focus-100 bei :focus-visible (so in der Produktion).
   - topic: Kontrast
-    text: Text #444444 auf Weiß 9,74 : 1 (AAA); gesperrt #69696c auf Weiß 5,47 : 1 (AA).
+    text: "Text #444444 auf Weiß 9,74 : 1 (AAA); gesperrt #69696c auf Weiß 5,47 : 1 (AA)."
   - topic: Auf Bildern
     text: Weiß mit 60 % Deckkraft — nur auf ausreichend dunklen Bildflächen einsetzen.
   - topic: Zielgröße

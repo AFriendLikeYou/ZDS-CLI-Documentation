@@ -6,7 +6,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import { EDITORIAL_FIELDS, splitFrontmatter } from './frontmatter.js';
+import { buildIcons } from './icons.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const ROOT = join(here, '..', '..');
@@ -33,14 +35,19 @@ async function loadComponents() {
 		if (!existsSync(defFile)) continue;
 		/** @type {import('./types.js').ComponentDef} */
 		const machine = (await import(pathToFileURL(defFile).href)).default;
-		if (machine.slug !== slug) throw new Error(`${defFile}: slug "${machine.slug}" passt nicht zum Ordner "${slug}".`);
+		if (machine.slug !== slug)
+			throw new Error(`${defFile}: slug "${machine.slug}" passt nicht zum Ordner "${slug}".`);
 		const read = (/** @type {string} */ f) => readFileSync(join(dir, f), 'utf8');
 		const mdFile = join(dir, `${slug}.md`);
 		const figmaFile = join(dir, `${slug}.figma.json`);
 		const { data, body } = splitFrontmatter(existsSync(mdFile) ? readFileSync(mdFile, 'utf8') : '');
 		// Redaktion gewinnt: Was im Frontmatter steht, überschreibt die Definition.
-		const def = { ...machine, ...Object.fromEntries(EDITORIAL_FIELDS.filter((k) => k in data).map((k) => [k, data[k]])) };
-		for (const k of ['summary', 'status']) if (!def[k]) throw new Error(`${slug}: „${k}“ fehlt (Frontmatter von ${slug}.md).`);
+		const def = {
+			...machine,
+			...Object.fromEntries(EDITORIAL_FIELDS.filter((k) => k in data).map((k) => [k, data[k]]))
+		};
+		for (const k of ['summary', 'status'])
+			if (!def[k]) throw new Error(`${slug}: „${k}“ fehlt (Frontmatter von ${slug}.md).`);
 		def.a11y ??= [];
 		def.related ??= [];
 		map.set(slug, {
@@ -59,7 +66,9 @@ async function loadComponents() {
 async function loadTemplates() {
 	const map = new Map();
 	if (!existsSync(TEMPLATES_DIR)) return map;
-	for (const file of readdirSync(TEMPLATES_DIR).filter((f) => f.endsWith('.def.js')).sort()) {
+	for (const file of readdirSync(TEMPLATES_DIR)
+		.filter((f) => f.endsWith('.def.js'))
+		.sort()) {
 		/** @type {import('./types.js').TemplateDef} */
 		const def = (await import(pathToFileURL(join(TEMPLATES_DIR, file)).href)).default;
 		map.set(def.name, def);
@@ -80,14 +89,38 @@ function loadDocs() {
 			const { data, body } = splitFrontmatter(readFileSync(join(DOCS_DIR, file), 'utf8'));
 			const slug = file.replace(/\.md$/, '');
 			if (!data.title) throw new Error(`src/docs/${file}: title fehlt.`);
-			return { slug, ...data, title: data.title, summary: data.summary ?? '', category: data.category ?? 'Leitfaden', order: data.order ?? 99, body };
+			return {
+				slug,
+				...data,
+				title: data.title,
+				summary: data.summary ?? '',
+				category: data.category ?? 'Leitfaden',
+				order: data.order ?? 99,
+				body
+			};
 		})
 		.sort((a, b) => a.order - b.order);
 	for (const d of list) map.set(d.slug, d);
 	return map;
 }
 
+/** Alle SVGs aus @zeitonline/icons, relativ zu dessen svg/-Ordner. */
+function loadIcons() {
+	const pkgDir = dirname(createRequire(import.meta.url).resolve('@zeitonline/icons/package.json'));
+	const svgDir = join(pkgDir, 'svg');
+	/** @type {Record<string, string>} */
+	const files = {};
+	for (const entry of readdirSync(svgDir, { recursive: true, withFileTypes: true })) {
+		if (!entry.isFile() || !entry.name.endsWith('.svg')) continue;
+		const full = join(entry.parentPath ?? entry.path, entry.name);
+		files[full.slice(svgDir.length + 1)] = readFileSync(full, 'utf8');
+	}
+	const version = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8')).version;
+	return { icons: buildIcons(files), version };
+}
+
 export const COMPONENTS = await loadComponents();
+export const ICONS = loadIcons();
 export const DOCS = loadDocs();
 export const TEMPLATES = await loadTemplates();
 

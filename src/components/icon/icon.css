@@ -1,0 +1,16 @@
+/* z-icon — wörtlich aus dem Produktions-Stylesheet von zeit.de übernommen
+   (static.zeit.de/p/zeit.web/css/web.core/base/base.a702532f91bd8430c09194f206d9523a.css, abgerufen 2026-10-02).
+   z-icon setzt die Größe (18 × 18), z-icon-stroke zeichnet Linien-Icons in der
+   Textfarbe. Die Icons selbst kommen aus @zeitonline/icons. */
+.z-icon {
+	height: 1.125rem;
+	width: 1.125rem;
+}
+.z-icon-stroke {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5px;
+}
+.z-icon-stroke * {
+	vector-effect: non-scaling-stroke;
+}

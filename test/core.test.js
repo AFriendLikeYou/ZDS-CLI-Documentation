@@ -9,7 +9,7 @@ const button = COMPONENTS.get('button').def;
 const accordion = COMPONENTS.get('accordion').def;
 
 test('Registry findet jede Komponente über ihren Ordner', () => {
-	assert.deepEqual([...COMPONENTS.keys()], ['accordion', 'button', 'text-button', 'topic']);
+	assert.deepEqual([...COMPONENTS.keys()], ['accordion', 'button', 'icon', 'text-button', 'topic']);
 	assert.deepEqual([...TEMPLATES.keys()], ['faq']);
 });
 
@@ -35,10 +35,22 @@ test('instantiate: Boolean mit Variablen hält Klasse und ARIA gemeinsam', () =>
 });
 
 test('Fehler tragen stabile Codes und Vorschläge', () => {
-	assert.throws(() => api.component('buton'), (e) => e.code === 'ERR_UNKNOWN_COMPONENT' && e.suggestions[0].name === 'button');
-	assert.throws(() => instantiate(button, { variant: 'primay' }), (e) => e.code === 'ERR_INVALID_VALUE' && e.suggestions[0].name === 'primary');
-	assert.throws(() => instantiate(button, { farbe: 'rot' }), (e) => e.code === 'ERR_UNKNOWN_PROP');
-	assert.throws(() => api.component('button', { detail: 'kurz' }), (e) => e.code === 'ERR_INVALID_DETAIL');
+	assert.throws(
+		() => api.component('buton'),
+		(e) => e.code === 'ERR_UNKNOWN_COMPONENT' && e.suggestions[0].name === 'button'
+	);
+	assert.throws(
+		() => instantiate(button, { variant: 'primay' }),
+		(e) => e.code === 'ERR_INVALID_VALUE' && e.suggestions[0].name === 'primary'
+	);
+	assert.throws(
+		() => instantiate(button, { farbe: 'rot' }),
+		(e) => e.code === 'ERR_UNKNOWN_PROP'
+	);
+	assert.throws(
+		() => api.component('button', { detail: 'kurz' }),
+		(e) => e.code === 'ERR_INVALID_DETAIL'
+	);
 });
 
 test('Erzwungene Zustände: Klasse am Zielelement, CSS aus dem Original geklont', () => {
@@ -52,23 +64,41 @@ test('Erzwungene Zustände: Klasse am Zielelement, CSS aus dem Original geklont'
 
 test('topLevelRules überspringt At-Rules', () => {
 	const rules = topLevelRules('.a:hover{color:red}@media (x){.b:hover{color:blue}}.c{x:1}');
-	assert.deepEqual(rules.map((r) => r.selectors[0]), ['.a:hover', '.c']);
+	assert.deepEqual(
+		rules.map((r) => r.selectors[0]),
+		['.a:hover', '.c']
+	);
 });
 
 test('Raster: Enum-Achse × umgesetzte Zustände, Fehlendes benannt', () => {
 	const m = matrix(button);
-	assert.deepEqual(m.rows.map((r) => r.label), ['Default', 'Primary', 'Z+']);
-	assert.deepEqual(m.columns.map((c) => c.key), ['ruhe', 'hover', 'focus', 'disabled']);
-	assert.deepEqual(m.missing.map((s) => s.key), ['active', 'loading']);
+	assert.deepEqual(
+		m.rows.map((r) => r.label),
+		['Default', 'Primary', 'Z+']
+	);
+	assert.deepEqual(
+		m.columns.map((c) => c.key),
+		['ruhe', 'hover', 'focus', 'disabled', 'active']
+	);
+	// Active kommt seit dem Abgleich mit zeit.de aus dem echten CSS; Loading gibt es nirgends.
+	assert.deepEqual(
+		m.missing.map((s) => s.key),
+		['loading']
+	);
 });
 
 test('INVARIANTE: Jedes abgeleitete Beispiel und jedes Template besteht den eigenen Check', () => {
 	for (const { def } of COMPONENTS.values())
 		for (const ex of examples(def)) {
 			const result = api.check(ex.html);
-			assert.equal(result.findings.length, 0, `${def.slug}/${ex.title}: ${JSON.stringify(result.findings)}`);
+			assert.equal(
+				result.findings.length,
+				0,
+				`${def.slug}/${ex.title}: ${JSON.stringify(result.findings)}`
+			);
 		}
-	for (const t of api.listTemplates()) assert.equal(api.check(api.template(t.name).html).findings.length, 0, t.name);
+	for (const t of api.listTemplates())
+		assert.equal(api.check(api.template(t.name).html).findings.length, 0, t.name);
 });
 
 test('check findet die typischen Fehler — mit Zeile und Vorschlag', () => {
@@ -102,7 +132,10 @@ test('check findet die typischen Fehler — mit Zeile und Vorschlag', () => {
 test('search rankt Name vor Beschreibung und findet Templates', () => {
 	assert.equal(api.search('button')[0].name, 'button');
 	assert.ok(api.search('faq').some((r) => r.kind === 'template'));
-	assert.throws(() => api.search('  '), (e) => e.code === 'ERR_NO_INPUT');
+	assert.throws(
+		() => api.search('  '),
+		(e) => e.code === 'ERR_NO_INPUT'
+	);
 });
 
 test('manifest beschreibt jedes Kommando und jeden Fehlercode', () => {
@@ -116,31 +149,51 @@ test('Figma-Abgleich: Zuordnung aus der Momentaufnahme belegt, Lücken benannt',
 	const info = api.figma('button');
 	const variant = info.diff.props.find((p) => p.code === 'variant');
 	assert.equal(variant.status, 'ok');
-	assert.deepEqual(variant.options.map((o) => `${o.code}=${o.figma}`), ['default=Secondary', 'primary=Primary', 'zplus=Premium']);
+	assert.deepEqual(
+		variant.options.map((o) => `${o.code}=${o.figma}`),
+		['default=Secondary', 'primary=Primary', 'zplus=Premium']
+	);
 	assert.equal(info.diff.props.find((p) => p.code === 'label').figma, 'Button Text');
 	assert.equal(info.diff.props.find((p) => p.code === 'disabled').status, 'ok');
 	const onlyFigma = info.diff.props.filter((p) => p.status === 'nur-figma').map((p) => p.figma);
 	assert.ok(onlyFigma.includes('Leading Icon') && onlyFigma.includes('Trailing Icon'));
-	const state = (/** @type {string} */ label) => info.diff.states.find((s) => s.label === label).status;
+	const state = (/** @type {string} */ label) =>
+		info.diff.states.find((s) => s.label === label).status;
 	assert.equal(state('Hover'), 'ok');
 	assert.equal(state('Focus'), 'nur-code');
-	assert.equal(state('Active'), 'weder');
+	assert.equal(state('Active'), 'nur-code');
+	assert.equal(state('Loading'), 'weder');
 	// Jede der 9 Figma-Varianten lässt sich auf Code-Werte abbilden.
 	assert.equal(info.diff.variants.length, 9);
 	assert.ok(info.diff.variants.every((v) => v.code));
-	assert.deepEqual(info.diff.variants.find((v) => v.name.includes('Premium') && v.name.includes('Hover')).code, { values: { variant: 'zplus' }, state: 'hover' });
-	assert.throws(() => api.figma('accordion'), (e) => e.code === 'ERR_NO_FIGMA');
+	assert.deepEqual(
+		info.diff.variants.find((v) => v.name.includes('Premium') && v.name.includes('Hover')).code,
+		{ values: { variant: 'zplus' }, state: 'hover' }
+	);
+	assert.throws(
+		() => api.figma('accordion'),
+		(e) => e.code === 'ERR_NO_FIGMA'
+	);
 });
 
 test('Anatomie: Deklarationen kommen aus dem Pattern-CSS', () => {
 	const a = api.component('button').anatomy;
-	assert.deepEqual(a.parts.map((p) => p.label), ['Fläche', 'Beschriftung']);
+	assert.deepEqual(
+		a.parts.map((p) => p.label),
+		['Fläche', 'Beschriftung']
+	);
 	const flaeche = a.parts[0].declarations;
-	assert.deepEqual(flaeche.find((d) => d.prop === 'background-color'), { prop: 'background-color', value: 'var(--z-ds-color-background-10)', token: true });
+	assert.deepEqual(
+		flaeche.find((d) => d.prop === 'background-color'),
+		{ prop: 'background-color', value: 'var(--z-ds-color-background-10)', token: true }
+	);
 	const acc = api.component('accordion').anatomy;
 	assert.deepEqual(acc.values, { offen: true });
 	assert.equal(acc.parts.length, 4);
-	assert.ok(acc.parts.every((p) => p.declarations.length > 0), 'jedes Bauteil hat mindestens eine Deklaration');
+	assert.ok(
+		acc.parts.every((p) => p.declarations.length > 0),
+		'jedes Bauteil hat mindestens eine Deklaration'
+	);
 });
 
 test('Redaktion im Frontmatter überschreibt die Definition, Text bleibt getrennt', () => {
@@ -155,20 +208,31 @@ test('Redaktion im Frontmatter überschreibt die Definition, Text bleibt getrenn
 test('Leitfäden: geladen, gesucht, im Manifest', () => {
 	assert.equal(api.docs('a11y-basics').title, 'Accessibility Basics');
 	assert.ok(api.search('barrieren').some((r) => r.kind === 'doc' && r.name === 'a11y-basics'));
-	assert.throws(() => api.docs('a11y'), (e) => e.code === 'ERR_UNKNOWN_DOC');
+	assert.throws(
+		() => api.docs('a11y'),
+		(e) => e.code === 'ERR_UNKNOWN_DOC'
+	);
 });
 
 test('Zustand über Klasse (Text-Button aktiv) und zwei Figma-Achsen', () => {
 	const tb = COMPONENTS.get('text-button').def;
 	assert.match(instantiateState(tb, 'aktiv'), /class="z-text-button z-text-button--active"/);
-	const v = api.figma('text-button').diff.variants.find((x) => x.name === 'State=Hover, Size=Large, Weight=Bold');
+	const v = api
+		.figma('text-button')
+		.diff.variants.find((x) => x.name === 'State=Hover, Size=Large, Weight=Bold');
 	assert.deepEqual(v.code, { values: { size: 'large', weight: 'bold' }, state: 'hover' });
 	const size = api.figma('text-button').diff.props.find((p) => p.code === 'size');
-	assert.equal(size.options.find((o) => o.code === 'slim').status, 'fehlt', 'Slim gibt es nur im Code');
+	assert.equal(
+		size.options.find((o) => o.code === 'slim').status,
+		'fehlt',
+		'Slim gibt es nur im Code'
+	);
 });
 
 test('Topic: Regeln greifen bei falschem Element und fehlendem rel', () => {
-	const rules = api.check('<span class="z-topic">A</span><a class="z-topic" href="/x">B</a>').findings.map((f) => f.rule);
+	const rules = api
+		.check('<span class="z-topic">A</span><a class="z-topic" href="/x">B</a>')
+		.findings.map((f) => f.rule);
 	assert.deepEqual(rules, ['topic/link', 'topic/rel']);
 });
 
@@ -179,5 +243,48 @@ test('Keine Fehlalarme: Klasse im Link, Label mit Feld, Button außerhalb eines 
 		'<div><button class="z-text-button">Teilen</button></div>'
 	].join('\n');
 	assert.deepEqual(api.check(html).findings, []);
-	assert.equal(api.check('<span class="z-text-button">Nur Optik</span>').findings[0].rule, 'text-button/element');
+	assert.equal(
+		api.check('<span class="z-text-button">Nur Optik</span>').findings[0].rule,
+		'text-button/element'
+	);
+});
+
+test('Icons: aus @zeitonline/icons, Markup wie auf zeit.de, Sprite ohne doppelte ids', () => {
+	const all = api.listIcons();
+	assert.equal(all.length, 95);
+	assert.equal(
+		api.icon('bookmark').markup,
+		'<svg class="svg-symbol z-icon z-icon-stroke" aria-hidden="true"><use href="#svg-bookmark"></use></svg>'
+	);
+	assert.match(
+		api.icon('close', { label: 'Schließen' }).markup,
+		/role="img" aria-label="Schließen"/
+	);
+	assert.deepEqual(api.icon('sudoku').alternatives, ['games/120']);
+	assert.throws(
+		() => api.icon('bookmar'),
+		(e) => e.code === 'ERR_UNKNOWN_ICON' && e.suggestions[0].name === 'bookmark'
+	);
+	const sprite = api.iconSprite();
+	const ids = [...sprite.matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]);
+	assert.equal(new Set(ids).size, ids.length);
+	assert.doesNotMatch(
+		sprite.match(/<symbol id="svg-bookmark"[\s\S]*?<\/symbol>/)[0],
+		/stroke=/,
+		'Linienfarbe kommt per CSS'
+	);
+});
+
+test('Icon-Regel: schmückend oder benannt — und wie auf zeit.de keine Befunde', () => {
+	assert.equal(
+		api.check('<svg class="svg-symbol z-icon z-icon-stroke"><use href="#svg-x"></use></svg>')
+			.findings[0].rule,
+		'icon/a11y'
+	);
+	assert.deepEqual(
+		api.check(
+			'<svg class="z-icon" aria-hidden="true"></svg><svg class="z-icon-stroke" role="img" aria-label="Suche"></svg>'
+		).findings,
+		[]
+	);
 });

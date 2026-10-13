@@ -21,6 +21,9 @@ const { values: opts, positionals } = parseArgs({
 		list: { type: 'boolean', default: false },
 		dir: { type: 'string', default: 'zds' },
 		force: { type: 'boolean', default: false },
+		group: { type: 'string' },
+		label: { type: 'string' },
+		svg: { type: 'boolean', default: false },
 		help: { type: 'boolean', short: 'h', default: false }
 	}
 });
@@ -35,7 +38,10 @@ function out(type, data, text) {
 /** @param {unknown} err */
 function fail(err) {
 	const e = err instanceof api.ZdsError ? err : new api.ZdsError('ERR_INTERNAL', String(err));
-	if (opts.json) process.stdout.write(`${JSON.stringify({ error: e.message, code: e.code, suggestions: e.suggestions }, null, 2)}\n`);
+	if (opts.json)
+		process.stdout.write(
+			`${JSON.stringify({ error: e.message, code: e.code, suggestions: e.suggestions }, null, 2)}\n`
+		);
 	else {
 		process.stderr.write(`${e.code}: ${e.message}\n`);
 		for (const s of e.suggestions) process.stderr.write(`  Meinten Sie: ${s.name}?\n`);
@@ -71,14 +77,30 @@ function parseSet(pairs) {
 const commands = {
 	list() {
 		const list = api.listComponents();
-		out('component-list', list, list.map((c) => `${c.slug.padEnd(12)} ${c.name} (${c.category}, ${c.status}) — ${c.summary}`).join('\n'));
+		out(
+			'component-list',
+			list,
+			list
+				.map((c) => `${c.slug.padEnd(12)} ${c.name} (${c.category}, ${c.status}) — ${c.summary}`)
+				.join('\n')
+		);
 	},
 	search() {
 		const results = api.search(args.join(' '), { limit: opts.limit ? Number(opts.limit) : 10 });
-		out('search-results', results, results.length ? results.map((r) => `${r.kind.padEnd(9)} ${r.name.padEnd(12)} ${r.summary}`).join('\n') : 'Keine Treffer.');
+		out(
+			'search-results',
+			results,
+			results.length
+				? results.map((r) => `${r.kind.padEnd(9)} ${r.name.padEnd(12)} ${r.summary}`).join('\n')
+				: 'Keine Treffer.'
+		);
 	},
 	component() {
-		out('component', api.component(args[0], { detail: opts.detail }), api.componentDoc(args[0], { detail: opts.detail }));
+		out(
+			'component',
+			api.component(args[0], { detail: opts.detail }),
+			api.componentDoc(args[0], { detail: opts.detail })
+		);
 	},
 	render() {
 		const html = api.render(args[0], parseSet(opts.set ?? []), { state: opts.state });
@@ -87,15 +109,38 @@ const commands = {
 	docs() {
 		if (opts.list || !args[0]) {
 			const list = api.listDocs();
-			return out('doc-list', list, list.map((d) => `${d.slug.padEnd(16)} ${d.title} — ${d.summary}`).join('\n'));
+			return out(
+				'doc-list',
+				list,
+				list.map((d) => `${d.slug.padEnd(16)} ${d.title} — ${d.summary}`).join('\n')
+			);
 		}
 		const d = api.docs(args[0]);
 		out('doc', d, `# ${d.title}\n\n> ${d.summary}\n\n${d.body}`);
 	},
+	icon() {
+		if (opts.list || !args[0]) {
+			const list = api.listIcons({ group: opts.group });
+			return out(
+				'icon-list',
+				list,
+				list.map((i) => `${i.group.padEnd(13)} ${i.name.padEnd(24)} ${i.title}`).join('\n')
+			);
+		}
+		const i = api.icon(args[0], { group: opts.group, label: opts.label });
+		const note = i.alternatives.length
+			? `\n(auch in: ${i.alternatives.join(', ')} — mit --group wählen)`
+			: '';
+		out('icon', i, (opts.svg || !i.spriteId ? i.svg : i.markup) + note);
+	},
 	template() {
 		if (opts.list || !args[0]) {
 			const list = api.listTemplates();
-			return out('template-list', list, list.map((t) => `${t.name.padEnd(12)} ${t.title} — ${t.description}`).join('\n'));
+			return out(
+				'template-list',
+				list,
+				list.map((t) => `${t.name.padEnd(12)} ${t.title} — ${t.description}`).join('\n')
+			);
 		}
 		const t = api.template(args[0]);
 		out('template', t, t.html);
@@ -110,7 +155,10 @@ const commands = {
 		const text = files
 			.flatMap((f) =>
 				f.findings.length
-					? f.findings.map((x) => `${f.file}:${x.line ?? '?'}  ${x.level === 'error' ? 'Fehler ' : 'Warnung'}  ${x.rule}  ${x.message}${x.suggestion ? `\n    → ${x.suggestion}` : ''}`)
+					? f.findings.map(
+							(x) =>
+								`${f.file}:${x.line ?? '?'}  ${x.level === 'error' ? 'Fehler ' : 'Warnung'}  ${x.rule}  ${x.message}${x.suggestion ? `\n    → ${x.suggestion}` : ''}`
+						)
 					: [`${f.file}: ok`]
 			)
 			.join('\n');
@@ -135,25 +183,41 @@ const commands = {
 		const example = join(target, `${e.def.slug}.example.html`);
 		writeFileSync(example, `${api.render(e.def.slug)}\n`);
 		written.push(example);
-		out('add-result', { slug: e.def.slug, files: written }, [
-			...written.map((f) => `+ ${relative(process.cwd(), f) || f}`),
-			'',
-			'Tokens einbinden: @zeitonline/design-system (design-system.css).'
-		].join('\n'));
+		out(
+			'add-result',
+			{ slug: e.def.slug, files: written },
+			[
+				...written.map((f) => `+ ${relative(process.cwd(), f) || f}`),
+				'',
+				'Tokens einbinden: @zeitonline/design-system (design-system.css).'
+			].join('\n')
+		);
 	},
 	figma() {
 		const info = api.figma(args[0]);
 		const mark = (/** @type {string} */ s) => ({ ok: '✓', info: '·', 'nur-code': '·' })[s] ?? '!';
-		const lines = [`Figma: ${info.snapshot?.set?.name ?? '?'} (${info.snapshot?.set?.id ?? '?'}) · Momentaufnahme vom ${info.snapshot?.fetchedAt ?? '—'}`, info.url, ''];
+		const lines = [
+			`Figma: ${info.snapshot?.set?.name ?? '?'} (${info.snapshot?.set?.id ?? '?'}) · Momentaufnahme vom ${info.snapshot?.fetchedAt ?? '—'}`,
+			info.url,
+			''
+		];
 		if (!info.diff) lines.push('Keine Momentaufnahme. npm run figma:pull -- ' + args[0]);
 		else {
 			lines.push('Properties');
 			for (const p of info.diff.props)
-				lines.push(`  ${mark(p.status)} ${p.code ?? '—'} ↔ ${p.figma ?? '—'}${p.options?.length ? `  [${p.options.map((/** @type {any} */ o) => `${o.code ?? '—'}=${o.figma}${o.status === 'ok' ? '' : ` (${o.status})`}`).join(', ')}]` : ''}${p.note ? `  — ${p.note}` : ''}`);
+				lines.push(
+					`  ${mark(p.status)} ${p.code ?? '—'} ↔ ${p.figma ?? '—'}${p.options?.length ? `  [${p.options.map((/** @type {any} */ o) => `${o.code ?? '—'}=${o.figma}${o.status === 'ok' ? '' : ` (${o.status})`}`).join(', ')}]` : ''}${p.note ? `  — ${p.note}` : ''}`
+				);
 			lines.push('', 'Zustände');
 			for (const s of info.diff.states)
-				lines.push(`  ${mark(s.status)} ${s.label}${s.figma ? ` ↔ ${s.figma}` : ''}  — ${{ ok: 'Figma und CSS', 'nur-code': 'nur im Code', 'nur-figma': 'nur in Figma', weder: 'weder Figma noch CSS' }[s.status]}`);
-			lines.push('', info.diff.issues.length ? `${info.diff.issues.length} Abweichungen.` : 'Deckungsgleich.', 'Sichtvergleich (Farben, Maße): auf der Doku-Seite, gemessen am gerenderten Element.');
+				lines.push(
+					`  ${mark(s.status)} ${s.label}${s.figma ? ` ↔ ${s.figma}` : ''}  — ${{ ok: 'Figma und CSS', 'nur-code': 'nur im Code', 'nur-figma': 'nur in Figma', weder: 'weder Figma noch CSS' }[s.status]}`
+				);
+			lines.push(
+				'',
+				info.diff.issues.length ? `${info.diff.issues.length} Abweichungen.` : 'Deckungsgleich.',
+				'Sichtvergleich (Farben, Maße): auf der Doku-Seite, gemessen am gerenderten Element.'
+			);
 		}
 		out('figma-report', info, lines.join('\n'));
 	},
@@ -177,7 +241,10 @@ try {
 		throw new api.ZdsError(
 			'ERR_UNKNOWN_COMMAND',
 			`Unbekanntes Kommando „${command}“.`,
-			COMMANDS.filter((c) => c.name.startsWith(command[0])).map((c) => ({ name: c.name, reason: 'Kommando' }))
+			COMMANDS.filter((c) => c.name.startsWith(command[0])).map((c) => ({
+				name: c.name,
+				reason: 'Kommando'
+			}))
 		);
 	}
 } catch (err) {

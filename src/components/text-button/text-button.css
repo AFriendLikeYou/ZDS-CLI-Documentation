@@ -1,6 +1,6 @@
-/* z-text-button — wörtlich aus dem Produktions-Stylesheet von zeit.de übernommen
-   (static.zeit.de/p/zeit.web/css/web.core/base/base.a702532f91bd8430c09194f206d9523a.css, abgerufen 2026-10-02).
-   Nur umformatiert; Werte und Reihenfolge unverändert. */
+/* z-text-button — aus dem Produktions-Stylesheet von zeit.de (web.core/base/base.css),
+   herausgelöst mit derselben Logik wie npm run zeitde:pull in der Doku-Version, Stand 2026-10-02.
+   Nur umformatiert; Werte, Reihenfolge und @media-Bedingungen unverändert. */
 .z-text-button {
 	align-items: center;
 	background-color: rgba(0,0,0,0);
@@ -37,9 +37,11 @@
 	background-color: var(--z-ds-color-background-10);
 	color: var(--z-ds-color-text-100);
 }
-.z-text-button:hover {
-	background-color: var(--z-ds-color-background-10);
-	color: var(--z-ds-color-text-100);
+@media (hover: hover)and (pointer: fine) {
+	.z-text-button:hover {
+		background-color: var(--z-ds-color-background-10);
+		color: var(--z-ds-color-text-100);
+	}
 }
 .z-text-button:focus {
 	color: var(--z-ds-color-text-100);

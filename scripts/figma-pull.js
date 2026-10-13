@@ -11,7 +11,13 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { entry } from '../src/core/api.js';
-import { fetchResolvedDocument, fetchVariableNames, mapDocumentToRaw, parseTarget, readFigmaToken } from './figma/fetch.mjs';
+import {
+	fetchResolvedDocument,
+	fetchVariableNames,
+	mapDocumentToRaw,
+	parseTarget,
+	readFigmaToken
+} from './figma/fetch.mjs';
 
 const slug = process.argv[2];
 if (!slug) {
@@ -25,14 +31,25 @@ if (!e.def.figma) {
 }
 const token = readFigmaToken();
 if (!token) {
-	console.error('Kein FIGMA_TOKEN (Umgebung oder .env). figma.com → Settings → Security → Personal access tokens, Scope „File content: read“.');
+	console.error(
+		'Kein FIGMA_TOKEN (Umgebung oder .env). figma.com → Settings → Security → Personal access tokens, Scope „File content: read“.'
+	);
 	process.exit(1);
 }
 const { fileKey, nodeId } = parseTarget(e.def.figma.url);
 const { names } = await fetchVariableNames(fileKey, token);
 const { doc, note } = await fetchResolvedDocument(fileKey, nodeId, token);
 const { raw } = mapDocumentToRaw(doc, names);
-const snapshot = { meta: { fetchedAt: new Date().toISOString().slice(0, 10), fileKey, source: 'Figma REST /v1/files/:key/nodes' }, ...raw };
+const snapshot = {
+	meta: {
+		fetchedAt: new Date().toISOString().slice(0, 10),
+		fileKey,
+		source: 'Figma REST /v1/files/:key/nodes'
+	},
+	...raw
+};
 const file = join(e.dir, `${slug}.figma.json`);
 writeFileSync(file, `${JSON.stringify(snapshot, null, '\t')}\n`);
-console.log(`✓ ${file} (${raw.variantCount} Varianten · ${note})${names ? '' : '\n⚠ Variablen-Namen nicht abrufbar (meist Nicht-Enterprise) — Token-Namen fehlen.'}`);
+console.log(
+	`✓ ${file} (${raw.variantCount} Varianten · ${note})${names ? '' : '\n⚠ Variablen-Namen nicht abrufbar (meist Nicht-Enterprise) — Token-Namen fehlen.'}`
+);

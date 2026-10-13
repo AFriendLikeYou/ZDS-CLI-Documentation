@@ -19,12 +19,17 @@ export function declarations(rules, selector, properties) {
 			const i = decl.indexOf(':');
 			if (i < 0) continue;
 			const prop = decl.slice(0, i).trim();
-			const value = decl.slice(i + 1).replace(/\s+/g, ' ').trim();
+			const value = decl
+				.slice(i + 1)
+				.replace(/\s+/g, ' ')
+				.trim();
 			if (!prop || (properties && !properties.includes(prop))) continue;
 			map.set(prop, { prop, value, token: /var\(--z-ds-/.test(value) });
 		}
 	}
-	return properties ? properties.filter((p) => map.has(p)).map((p) => map.get(p)) : [...map.values()];
+	return properties
+		? properties.filter((p) => map.has(p)).map((p) => map.get(p))
+		: [...map.values()];
 }
 
 /**

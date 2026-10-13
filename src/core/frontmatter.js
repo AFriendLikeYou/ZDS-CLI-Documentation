@@ -8,7 +8,9 @@ import { parse } from 'yaml';
  */
 export function splitFrontmatter(raw) {
 	const m = raw.match(/^---\n([\s\S]*?)\n---\n?/);
-	return m ? { data: parse(m[1]) ?? {}, body: raw.slice(m[0].length).trim() } : { data: {}, body: raw.trim() };
+	return m
+		? { data: parse(m[1]) ?? {}, body: raw.slice(m[0].length).trim() }
+		: { data: {}, body: raw.trim() };
 }
 
 /** Felder, die die Redaktion pflegt — sie überschreiben die Definition. */

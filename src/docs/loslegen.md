@@ -8,12 +8,12 @@ updated: Oktober 2026
 
 Die CLI-Version ist ein **Baukasten**: Jede Komponente ist einmal beschrieben, und daraus entstehen diese Website, die Hilfen für Entwicklung und KI-Assistenten und die Verbindung zu Figma. Du musst nicht alles kennen — such dir deine Rolle aus.
 
-> **Stand heute:** Pilot mit zwei Komponenten, läuft lokal. Das Paket ist noch nicht veröffentlicht; wo sich das ändert, steht es unten dabei.
+> **Stand heute:** Pilot mit fünf Komponenten und allen Icons, läuft lokal. Das Paket ist noch nicht veröffentlicht; wo sich das ändert, steht es unten dabei.
 
 ## Für alle: nachschlagen
 
 1. Website öffnen — heute lokal unter `http://localhost:5310`.
-2. Auf der Startseite **Brandhub** oder **Design-System** wählen. Im Design-System gibt es eine Suche; links stehen Leitfäden und Komponenten.
+2. Auf der Startseite **Brandhub** oder **Design-System** wählen. Im Design-System gibt es eine Suche; links stehen Leitfäden, die **Icon-Übersicht** und die Komponenten.
 3. Auf jeder Komponentenseite: ausprobieren im **Playground**, Aufbau in der **Anatomie**, Unterschiede zu Figma unter **Figma ↔ Code**, Regeln und Barrierefreiheit weiter unten.
 
 Jede Seite gibt es auch als Text für KI-Assistenten („Als Markdown“).
@@ -29,7 +29,7 @@ Der Brandhub ist dabei ein eigener Teil der Website: Er gehört nicht zum Baukas
 1. In **Chrome oder Edge** öffnen: `http://localhost:5310/admin/index.html` (im eingebauten Browser der Claude-App geht der Ordnerdialog nicht auf).
 2. „Work with Local Repository“ klicken und den Ordner **`zds-cli-version`** wählen.
 3. Chrome fragt zweimal nach — Lesen und Bearbeiten erlauben.
-4. Links eine Sammlung wählen (Leitfäden, Komponenten), bearbeiten, speichern. Nach wenigen Sekunden zeigt die Website die Änderung.
+4. Links eine Sammlung wählen (Brandhub, Leitfäden, Komponenten), bearbeiten, speichern. Nach wenigen Sekunden zeigt die Website die Änderung.
 
 **Später (gehostet):** Link öffnen, mit GitHub anmelden, bearbeiten, speichern. Die Änderung erscheint nach der Freigabe automatisch.
 
@@ -47,8 +47,8 @@ Der Brandhub ist dabei ein eigener Teil der Website: Er gehört nicht zum Baukas
 
 ```bash
 npm install
-cd docs && npm install && cd ..
-npm run docs:dev
+cd site && npm install && cd ..
+npm run site:dev
 ```
 
 **Im eigenen Projekt nutzen** — heute über den Ordnerpfad, sobald veröffentlicht über den Paketnamen:
@@ -66,6 +66,8 @@ Einbinden — Tokens, Komponenten-Styles und das Verhalten (z. B. Aufklappen bei
 <script type="module" src="node_modules/@zeitonline/zds/dist/behaviors.js"></script>
 ```
 
+Icons kommen wie auf zeit.de aus einem Sprite: `dist/icons-sprite.svg` einmal in die Seite einfügen, dann verweist jedes Icon darauf. Das fertige Markup liefert die Icon-Übersicht oder `npx zds icon <name>`.
+
 Oder nur einzelne Komponenten ins eigene Projekt kopieren:
 
 ```bash
@@ -81,6 +83,7 @@ npx zds render button --set variant=primary --set label="Abo abschließen"
 npx zds check src/seite.html         # Markup gegen die Regeln prüfen
 npx zds docs loslegen                # diese Seite
 npx zds figma button                 # Abgleich mit Figma
+npx zds icon bookmark --label Merken  # Icon-Markup; --list zeigt alle
 ```
 
 `zds check` meldet Zeile, Regel und einen Vorschlag — zum Beispiel einen Tippfehler wie `z-button--primery` mit „Gemeint: `.z-button--primary`?“. Jeder Befehl kann mit `--json` antworten, für Skripte und Agenten.

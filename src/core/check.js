@@ -28,7 +28,9 @@ function ancestor(el, test) {
 }
 
 /** Ein Label ist bedienbar, wenn es ein Feld enthält oder per for darauf zeigt. */
-const isBoundLabel = (/** @type {El} */ el) => el.tagName.toLowerCase() === 'label' && (el.hasAttribute('for') || !!el.querySelector('input, select, textarea'));
+const isBoundLabel = (/** @type {El} */ el) =>
+	el.tagName.toLowerCase() === 'label' &&
+	(el.hasAttribute('for') || !!el.querySelector('input, select, textarea'));
 
 /** @param {El} el */
 function inInteractive(el) {
@@ -73,7 +75,9 @@ export function checkMarkup(html, defs) {
 	};
 	/** @param {string} cls */
 	const byClass = (cls) =>
-		root.querySelectorAll('[class]').filter((el) => (el.getAttribute('class') ?? '').split(/\s+/).includes(cls));
+		root
+			.querySelectorAll('[class]')
+			.filter((el) => (el.getAttribute('class') ?? '').split(/\s+/).includes(cls));
 	const ctx = { root, byClass, line, ancestor, inInteractive };
 
 	/** @type {import('./types.js').Finding[]} */
@@ -82,7 +86,10 @@ export function checkMarkup(html, defs) {
 		const allowed = allowedClasses(def);
 		for (const el of root.querySelectorAll('[class]'))
 			for (const cls of (el.getAttribute('class') ?? '').split(/\s+/))
-				if ((cls.startsWith(`${def.root}--`) || cls.startsWith(`${def.root}__`)) && !allowed.has(cls)) {
+				if (
+					(cls.startsWith(`${def.root}--`) || cls.startsWith(`${def.root}__`)) &&
+					!allowed.has(cls)
+				) {
 					const [hint] = similar(cls, [...allowed]);
 					findings.push({
 						rule: `${def.slug}/unknown-class`,
