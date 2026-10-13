@@ -131,7 +131,7 @@ export const COMMANDS = [
 			{ flag: '--category', type: 'string', default: 'Inhalt' }
 		],
 		responseType: 'new-result',
-		examples: ['zds new hinweis-box --name "Hinweis-Box" --category Inhalt']
+		examples: ['npm run new -- hinweis-box --name "Hinweis-Box" --category Inhalt']
 	},
 	{
 		name: 'figma',

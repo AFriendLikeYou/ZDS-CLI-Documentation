@@ -21,7 +21,7 @@ export function scaffold({ slug, name = titleFromSlug(slug), category = 'Inhalt'
 	const root = `z-${slug}`;
 	const q = (/** @type {string} */ s) => s.replaceAll("'", "\\'");
 	const def = `// @ts-check
-// Angelegt mit \`npx zds new ${slug}\`. Alles, was hier steht, erscheint automatisch auf der
+// Angelegt mit \`npm run new -- ${slug}\`. Alles, was hier steht, erscheint automatisch auf der
 // Doku-Seite, in der CLI, im MCP-Server und im Manifest.
 
 /** @type {import('../../core/types.js').ComponentDef} */

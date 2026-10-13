@@ -11,8 +11,10 @@ Eine Komponente besteht aus **drei Dateien** in einem Ordner. Alles andere entst
 ## 1. Anlegen
 
 ```
-npx zds new hinweis-box --name "Hinweis-Box"
+npm run new -- hinweis-box --name "Hinweis-Box"
 ```
+
+Im Ordner des Pakets ausführen. (`npx zds …` gilt in Projekten, die das Paket installiert haben; im Paket selbst heißt es `npm run zds -- …`, für neue Komponenten kurz `npm run new -- …`.)
 
 Das legt `src/components/hinweis-box/` an:
 
@@ -22,7 +24,7 @@ Das legt `src/components/hinweis-box/` an:
 | `hinweis-box.css` | Entwicklung | Aussehen, nur mit Tokens |
 | `hinweis-box.md` | Design, Redaktion | Zweck, Wann verwenden, Barrierefreiheit |
 
-Gleich danach gibt es die Seite unter „Inhalt“ in der Navigation, mit Playground. Und `npx zds render hinweis-box` liefert fertiges Markup.
+Gleich danach gibt es die Seite unter „Inhalt“ in der Navigation, mit Playground. Und `npm run zds -- render hinweis-box` liefert fertiges Markup (in Projekten: `npx zds render hinweis-box`).
 
 ## 2. Eine Änderung, überall aktuell
 

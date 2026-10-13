@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { COMPONENTS } from '../src/core/registry.js';
 import { handle } from '../src/mcp/server.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -164,7 +165,7 @@ test('Build: alle Artefakte aus den Definitionen', () => {
 			'Accordion hat kein Figma-Gegenstück'
 		);
 		const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
-		assert.equal(manifest.components.length, 8);
+		assert.equal(manifest.components.length, COMPONENTS.size);
 		assert.equal(manifest.tokens.count, 78);
 		assert.equal(manifest.icons.count, 95);
 		for (const f of ['icons.json', 'icons-sprite.svg', 'icons/core/18/bookmark.svg'])

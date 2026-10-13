@@ -21,6 +21,7 @@
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"zds": "node src/cli/zds.js",
+		"new": "node src/cli/zds.js new",
 		"site:dev": "npm --prefix site run dev",
 		"site:build": "npm --prefix site run build",
 		"zeitde:pull": "node scripts/zeitde-pull.js",
