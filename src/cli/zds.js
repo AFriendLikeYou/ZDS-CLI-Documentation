@@ -216,8 +216,8 @@ const commands = {
 			[
 				...written.map((f) => `+ ${f}`),
 				'',
-				'Fertig. Ab jetzt automatisch dabei: Doku-Seite, Navigation, npx zds render, Prüfung, MCP, Manifest.',
-				'Als Nächstes: CSS gestalten, Text in der .md schreiben, npm test.'
+				'Fertig. Ab jetzt automatisch dabei: Doku-Seite, Navigation, Markup (npm run zds -- render), Prüfung, MCP, Manifest.',
+				'Als Nächstes: CSS gestalten, Text in der .md schreiben, dann npm run build und npm test.'
 			].join('\n')
 		);
 	},

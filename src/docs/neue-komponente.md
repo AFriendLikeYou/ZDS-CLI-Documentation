@@ -11,10 +11,12 @@ Eine Komponente besteht aus **drei Dateien** in einem Ordner. Alles andere entst
 ## 1. Anlegen
 
 ```
+cd ~/zds-cli-version
 npm run new -- hinweis-box --name "Hinweis-Box"
+npm run build
 ```
 
-Im Ordner des Pakets ausführen. (`npx zds …` gilt in Projekten, die das Paket installiert haben; im Paket selbst heißt es `npm run zds -- …`, für neue Komponenten kurz `npm run new -- …`.)
+Die erste Zeile wechselt in den Ordner des Pakets — ohne sie findet npm die Befehle nicht. (`npx zds …` gilt in Projekten, die das Paket installiert haben; im Paket selbst heißt es `npm run zds -- …`, für neue Komponenten kurz `npm run new -- …`.)
 
 Das legt `src/components/hinweis-box/` an:
 
