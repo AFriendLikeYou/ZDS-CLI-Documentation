@@ -122,6 +122,18 @@ export const COMMANDS = [
 		examples: ['zds add accordion --dir src/zds']
 	},
 	{
+		name: 'new',
+		summary:
+			'Neue Komponente mit Vorlage anlegen: Definition, CSS und Redaktion (nur im Paket-Repo).',
+		args: [{ name: 'slug', required: true }],
+		options: [
+			{ flag: '--name', type: 'string', description: 'Anzeigename, sonst aus dem Slug' },
+			{ flag: '--category', type: 'string', default: 'Inhalt' }
+		],
+		responseType: 'new-result',
+		examples: ['zds new hinweis-box --name "Hinweis-Box" --category Inhalt']
+	},
+	{
 		name: 'figma',
 		summary:
 			'Abgleich Figma ↔ Code: Properties, Ausprägungen und Zustände gegen die Momentaufnahme.',
@@ -160,5 +172,8 @@ export const ERROR_CODES = {
 	ERR_INVALID_DETAIL: 'Unbekannte Detailstufe.',
 	ERR_NO_INPUT: 'Pflichtangabe fehlt.',
 	ERR_NO_FIGMA: 'Die Komponente hat kein Figma-Gegenstück.',
-	ERR_FILE_EXISTS: 'Datei existiert; ohne --force wird nichts überschrieben.'
+	ERR_FILE_EXISTS: 'Datei existiert; ohne --force wird nichts überschrieben.',
+	ERR_INVALID_SLUG: 'Name nicht erlaubt (Kleinbuchstaben, Ziffern, Bindestriche).',
+	ERR_COMPONENT_EXISTS: 'Die Komponente gibt es schon.',
+	ERR_NOT_IN_PACKAGE: 'Nur im Repo des Pakets möglich, nicht in einem installierten Paket.'
 };

@@ -15,6 +15,7 @@ import { componentMarkdown } from './markdown.js';
 import { buildSprite, ICON_GROUPS, iconMarkup } from './icons.js';
 import { COMPONENTS, DOCS, ICONS, PACKAGE, TEMPLATES, ZEITDE } from './registry.js';
 import { motionDeclarations } from './motion.js';
+import { scaffold } from './scaffold.js';
 import { blockOf, classesInCss, compareCss } from './zeitde.js';
 import { durationToken, EASINGS, easingToken, PROPOSAL } from '../foundations/motion.js';
 
@@ -425,6 +426,30 @@ export function template(name) {
 		);
 	const html = t.build({ render: (slug, values) => render(slug, values) });
 	return { name: t.name, title: t.title, description: t.description, uses: t.uses, html };
+}
+
+/**
+ * Vorlage für eine neue Komponente (schreibt nichts — das tut `zds new`).
+ * @param {string} slug  Kleinbuchstaben mit Bindestrich, z. B. 'hinweis-box'
+ * @param {{ name?: string, category?: string }} [opts]
+ */
+export function newComponent(slug, { name, category } = {}) {
+	const s = String(slug ?? '').trim();
+	if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(s))
+		throw new ZdsError(
+			'ERR_INVALID_SLUG',
+			`„${s}“ geht nicht als Name: nur Kleinbuchstaben, Ziffern und Bindestriche, z. B. hinweis-box.`
+		);
+	if (COMPONENTS.has(s))
+		throw new ZdsError(
+			'ERR_COMPONENT_EXISTS',
+			`Die Komponente „${s}“ gibt es schon. Bestehende ergänzen oder einen anderen Namen wählen.`
+		);
+	return {
+		slug: s,
+		dir: `src/components/${s}`,
+		files: scaffold({ slug: s, name, category, date: new Date().toISOString().slice(0, 10) })
+	};
 }
 
 /** @param {string} html */

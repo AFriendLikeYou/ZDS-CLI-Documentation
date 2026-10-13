@@ -5,9 +5,10 @@
  * Argumente lesen, API aufrufen, als Text oder JSON-Umschlag ausgeben.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import * as api from '../core/api.js';
+import { COMPONENTS_DIR } from '../core/registry.js';
 import { COMMANDS } from './commands.js';
 
 const { values: opts, positionals } = parseArgs({
@@ -23,6 +24,8 @@ const { values: opts, positionals } = parseArgs({
 		force: { type: 'boolean', default: false },
 		group: { type: 'string' },
 		label: { type: 'string' },
+		name: { type: 'string' },
+		category: { type: 'string' },
 		svg: { type: 'boolean', default: false },
 		help: { type: 'boolean', short: 'h', default: false }
 	}
@@ -190,6 +193,31 @@ const commands = {
 				...written.map((f) => `+ ${relative(process.cwd(), f) || f}`),
 				'',
 				'Tokens einbinden: @zeitonline/design-system (design-system.css).'
+			].join('\n')
+		);
+	},
+	new() {
+		// Schreibt ins Paket selbst — in einem installierten Paket (node_modules) wäre das sinnlos.
+		if (COMPONENTS_DIR.includes(`${sep}node_modules${sep}`))
+			throw new api.ZdsError(
+				'ERR_NOT_IN_PACKAGE',
+				'zds new legt Komponenten im Repo von @zeitonline/zds an, nicht in einem Projekt, das es nutzt.'
+			);
+		const result = api.newComponent(args[0], { name: opts.name, category: opts.category });
+		const dir = join(COMPONENTS_DIR, result.slug);
+		mkdirSync(dir, { recursive: true });
+		const written = Object.entries(result.files).map(([file, content]) => {
+			writeFileSync(join(dir, file), content);
+			return join(result.dir, file);
+		});
+		out(
+			'new-result',
+			{ slug: result.slug, files: written },
+			[
+				...written.map((f) => `+ ${f}`),
+				'',
+				'Fertig. Ab jetzt automatisch dabei: Doku-Seite, Navigation, npx zds render, Prüfung, MCP, Manifest.',
+				'Als Nächstes: CSS gestalten, Text in der .md schreiben, npm test.'
 			].join('\n')
 		);
 	},
