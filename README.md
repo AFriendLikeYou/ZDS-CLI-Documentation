@@ -1,136 +1,184 @@
-# ZDS · CLI-Version (Variante C) — das ZEIT-Designsystem als Paket
+# ZDS · CLI-Version — das ZEIT-Designsystem als Paket
 
-Pilot für den Ansatz „**eine Definition je Komponente, alles andere abgeleitet**“, nach
-dem Vorbild von Metas Astryx. Fünf Komponenten — Button, Accordion, Text-Button, Topic und
-Icon; die letzten drei mit dem CSS, das heute auf zeit.de läuft — dazu alle Icons aus
-`@zeitonline/icons`. Die Frage, die der Pilot beantworten soll: **Bezieht zeit.de diese
-Komponenten aus dem Paket?** Wenn ja, wächst das Paket; wenn nein, bleibt es eine bessere
-Doku-Datenbasis.
+Ein Pilot dafür, das ZEIT-Designsystem **aus einem einzigen Paket** bereitzustellen: für
+Design, die Doku-Website, Entwicklung und KI-Assistenten. Jede Komponente wird **einmal
+beschrieben**, alles andere entsteht daraus:
 
-Warum wir das machen, das Zielbild und die offenen Fragen an die Devs: [ZIELBILD.md](ZIELBILD.md).
+- eine **Doku-Website** mit Playground, Anatomie, Regeln und Barrierefreiheit
+- **fertiges Markup und CSS** zum Einbinden in jedes Projekt (Svelte, Angular, reines HTML)
+- eine **Prüfung** für eigenes HTML (`zds check`)
+- **Hilfen für KI-Assistenten** (MCP-Server, `llms.txt`, `AGENTS.md`)
+- ein **Abgleich mit Figma** und mit dem CSS, das heute auf zeit.de läuft
 
-## Das Prinzip
+Der Grundsatz: **Code ist die Wahrheit, Figma ist der Vorschlag.** Abgleiche zeigen
+Unterschiede an, sie überschreiben nie automatisch eine Seite. Warum wir das machen, das
+Zielbild und die offenen Fragen an die Entwicklung stehen in **[ZIELBILD.md](ZIELBILD.md)**.
+
+## Schnellstart
+
+Voraussetzung: [Node.js](https://nodejs.org) **22 oder neuer** und Zugriff auf das Repo.
+
+```bash
+git clone git@github.com:AFriendLikeYou/ZDS-CLI-Documentation.git
+cd ZDS-CLI-Documentation
+npm install && (cd site && npm install)
+```
+
+### 1. Die Doku-Website starten
+
+```bash
+npm run site:dev
+```
+
+Dann <http://localhost:5173> öffnen. Die Seite baut das Paket vorher und bei jeder
+Änderung neu. Gute Einstiege: **Design-System → Grundlagen** (Tokens, Bewegung, Icons),
+**Button** und **Notification** (Playground, Anatomie, Abgleich) sowie der Leitfaden
+**„Neue Komponente“**.
+
+### 2. Das Beispielprojekt starten
+
+`examples/svelte` ist eine kleine Svelte-App, die das Paket so einbindet, wie ein echtes
+Projekt es täte (lokal verlinkt statt aus npm):
+
+```bash
+cd examples/svelte
+npm install
+npm run dev
+```
+
+Dann <http://localhost:5331> öffnen. Zu sehen sind Button, Card, **„Link kopieren“**
+(eine Web Component, deren Ereignis in Svelte ankommt) und das Accordion. Was ein Projekt
+dafür einbinden muss, sind vier Zeilen — sie stehen in [`examples/README.md`](examples/README.md).
+
+> Das Paket ist noch **nicht auf npm veröffentlicht**. Bis dahin ist es per
+> `"@zeitonline/zds": "file:../.."` verlinkt, wie im Beispiel.
+
+### 3. Prüfen, ob alles läuft
+
+```bash
+npm test            # 40 Tests, u. a.: jedes Beispiel besteht den eigenen Check
+npm run build       # erzeugt dist/ (CSS, Manifest, llms.txt, Icons, …)
+```
+
+## Was drin ist
+
+| Bereich | Inhalt |
+|---|---|
+| **Komponenten** (8) | Button, Text-Button, Accordion, Topic, Icon, Notification, Card, „Link kopieren“ |
+| **Grundlagen** | Tokens (Farben, Typografie, Abstände, Radien, Schatten), Bewegung (Dauern, Kurven, Vorschlag für einheitliche Tokens), Icon-Übersicht |
+| **Leitfäden** | Loslegen, Accessibility Basics, Neue Komponente |
+| **Brandhub** | Strategie, Logo, Farbe — redaktionell gepflegt in `site/content/brand/` |
+
+Sechs Komponenten stammen **wörtlich aus dem CSS von zeit.de** (Button, Text-Button,
+Accordion, Topic, Icon, Notification), **Card** und **„Link kopieren“** sind neu im Paket.
+„Link kopieren“ ist ein **Proof of Concept für eine Web Component**: ein eigenes Tag
+`<zon-copy-link>`, das in jedem Framework gleich funktioniert.
+
+## Eine neue Komponente anlegen
+
+```bash
+npm run new -- hinweis-box --name "Hinweis-Box"
+npm run build
+```
+
+Das legt drei Dateien in `src/components/hinweis-box/` an. Danach gibt es von selbst: die
+Seite in der Doku mit Playground, den Eintrag in der Navigation, `zds render`, die Prüfung,
+den MCP-Zugang und das Manifest. Eine Anleitung steht auf der Website als Leitfaden
+**„Neue Komponente“**.
+
+## Wie es aufgebaut ist
 
 ```
 src/components/button/
-  button.css        Pattern-CSS (Original)
-  button.def.js     DIE Definition: Props→Klassen, Zustände, Template, Regeln, A11y, Figma
-  button.md         Redaktion: Frontmatter (Status, Zweck, A11y) + Wann verwenden, FAQ
-src/docs/*.md       Leitfäden der Redaktion (z. B. Accessibility Basics), wie `astryx docs`
-@zeitonline/icons   Icons (Abhängigkeit) — dieselben Dateien, aus denen zeit.de sein Sprite baut
+  button.css        Aussehen (nur Tokens: var(--z-ds-…))
+  button.def.js     DIE Definition: Eigenschaften → Klassen, Zustände, Markup, Regeln, Figma
+  button.md         Redaktion: Status, Zweck, Barrierefreiheit, „Wann verwenden“, FAQ
+src/docs/*.md       Leitfäden
+src/foundations/    Bewegung: Kurven und Vorschlag für Tokens
         │
-        ├─▶ zds CLI          component · render · search · docs · icon · template · check · add · figma · manifest
-        ├─▶ MCP-Server       dieselben Funktionen als Tools (lokal, ohne Login)
-        ├─▶ dist/            zds.css · manifest.json · llms.txt · md/ · AGENTS.md · behaviors.js
-        │                    zds-forced-states.css · stage-themes.css · figma/*.figma.js
-        │                    icons.json · icons-sprite.svg · icons/<gruppe>/<name>.svg
-        └─▶ site/            SvelteKit-Site — liest NUR dist/ (Manifest, Tokens, Icons) + instantiate.js
-
-site/content/brand/*.md   Brandhub: gehört der WEBSITE, nicht dem Paket — kein Release,
-                          Sveltia-Sammlung „Brandhub“, Live-Bausteine {{farben:…}} {{komponente:…}}
+        ├─▶ zds CLI          component · render · search · docs · icon · template · check · add · new · figma · manifest
+        ├─▶ MCP-Server       dieselben Funktionen als Werkzeuge für KI-Assistenten (lokal, ohne Login)
+        ├─▶ dist/            zds.css · manifest.json · llms.txt · AGENTS.md · behaviors.js · tokens · motion · icons
+        └─▶ site/            SvelteKit-Website — liest nur dist/ und die öffentlichen Exporte
+examples/svelte/            Beispielprojekt
 ```
 
-Markup entsteht an genau einer Stelle (`src/core/instantiate.js`). CLI, MCP, Build,
-Tests und der Playground im Browser rufen dieselbe Funktion; die Site kann nichts zeigen,
-was `zds render` nicht auch ausgibt.
+Markup entsteht an genau einer Stelle (`src/core/instantiate.js`). CLI, MCP, Build, Tests und
+der Playground rufen dieselbe Funktion: Die Website kann nichts zeigen, was `zds render`
+nicht auch ausgibt. Regeln für die Arbeit am Repo, auch für KI-Assistenten, stehen in
+[`AGENTS.md`](AGENTS.md).
 
-## Loslegen
+## Für Entwicklung
+
+### Die CLI
+
+Im Paket-Ordner heißt der Aufruf `npm run zds -- …`; in Projekten, die das Paket
+installiert haben, `npx zds …`.
 
 ```bash
-npm install && (cd site && npm install)
-npm test                 # 29 Tests, u. a.: jedes Beispiel besteht den eigenen Check
-npm run build            # dist/
-npm run site:dev         # Doku-Site auf http://localhost:5173 (baut dist/ vorher, baut bei Änderungen neu)
+npm run zds -- list
+npm run zds -- search aufklapper
+npm run zds -- component button --detail compact      # brief | compact | full
+npm run zds -- render button --set variant=primary --set label="Abo abschließen"
+npm run zds -- render accordion --state auf
+npm run zds -- docs a11y-basics                       # Leitfaden als Markdown
+npm run zds -- icon bookmark --label "Merken"         # Markup wie auf zeit.de
+npm run zds -- check src/seite.html                   # Exit 1 bei Fehlern; - liest stdin
+npm run zds -- add accordion --dir src/zds            # kopiert CSS + Verhalten ins eigene Projekt
+npm run zds -- manifest --json                        # die CLI beschreibt sich selbst
 ```
 
-## Die CLI
+Jede Ausgabe gibt es mit `--json`; Fehler kommen mit stabilen Codes und Vorschlägen
+(„buton“ → „button“).
 
-```bash
-npx zds list
-npx zds search aufklapper
-npx zds component button --detail compact      # brief | compact | full
-npx zds render button --set variant=primary --set label="Abo abschließen"
-npx zds render accordion --state auf
-npx zds docs a11y-basics                       # Leitfaden als Markdown
-npx zds icon bookmark --label "Merken"         # Markup wie auf zeit.de; --list, --group, --svg
-npx zds figma button                           # Abgleich mit der Figma-Momentaufnahme
-npx zds template faq
-npx zds check src/seite.html                   # Exit 1 bei Fehlern; - liest stdin
-npx zds add accordion --dir src/zds            # kopiert CSS + Verhalten, überschreibt nicht ungefragt
-npx zds manifest --json                        # die CLI beschreibt sich selbst
-```
-
-Jede Ausgabe gibt es mit `--json` als `{ type, data }`; Fehler als
-`{ error, code, suggestions }` mit stabilen Codes (`ERR_UNKNOWN_COMPONENT` …) und
-Vorschlägen („buton“ → „button“).
-
-## Für Agenten
+### Für KI-Assistenten
 
 ```bash
 claude mcp add zds -- npx zds mcp
 ```
 
-Tools: `zds_search`, `zds_component`, `zds_render`, `zds_docs`, `zds_icon`, `zds_template`,
-`zds_check`. Der
-Server läuft gegen die **installierte** Paketversion — kein Host, kein Login, keine
-Versionsdrift. `dist/AGENTS.md` ist der Baustein für Konsumenten-Repos.
+Werkzeuge: `zds_search`, `zds_component`, `zds_render`, `zds_docs`, `zds_icon`,
+`zds_template`, `zds_check`. Der Server läuft gegen die **installierte** Paketversion —
+kein Host, kein Login, keine Versionsdrift. `dist/AGENTS.md` ist der Baustein für Repos, die
+das Paket nutzen.
 
-## Redaktion (wie Astryx)
+### Abgleich mit Figma und zeit.de
 
-Was Menschen pflegen, steht in Markdown mit Frontmatter — Leitfäden in `src/docs/`, die
-redaktionellen Teile jeder Komponente in `<slug>.md`. Frontmatter überschreibt die Definition
-(Status, Zweck, A11y); Regeln bleiben im Code, weil sie ausführbar sind. Dieselben Texte
-erscheinen auf der Site, in `npx zds docs <thema>`, im MCP-Tool `zds_docs`, im Manifest und in
-`llms.txt` — eine Redaktionsänderung ist Teil der nächsten Paketversion.
+```bash
+FIGMA_TOKEN=… npm run figma:pull -- button    # Figma-Momentaufnahme erneuern
+npm run zeitde:pull                           # Live-CSS von zeit.de als Vergleich holen
+npm run zds -- figma button                   # Abgleich Figma ↔ Code
+```
 
-**Sveltia CMS** bearbeitet genau diese Dateien: `site/static/admin/` (Pfade relativ zum
-Repo-Root). Lokal: `npm run site:dev`, `/admin/index.html`, „Mit lokalem Repository arbeiten“.
+Beide Abgleiche liegen **neben** dem Paket-CSS (`<slug>.figma.json`, `<slug>.zeitde.css`),
+das Paket ist die Quelle. Auf jeder Komponentenseite stehen die Abweichungen im Abschnitt
+„Abgleich“. `zeitde:pull` liest nur die öffentliche Stylesheet-Liste auf `static.zeit.de`,
+keine Seiten von www.zeit.de, und läuft bewusst nur von Hand.
 
-## Figma ↔ Code
+### Redaktion
 
-`<slug>.figma.json` ist eine Momentaufnahme des Component-Sets (REST, `npm run figma:pull -- <slug>`,
-Token aus `FIGMA_TOKEN` oder `.env`). Daraus berechnet das Paket — ohne von Hand gesetzte Flags:
+Was Menschen pflegen, steht in Markdown mit Frontmatter (`<slug>.md`, `src/docs/`,
+`site/content/brand/`). Dieselben Texte erscheinen auf der Website, in der CLI, im
+MCP-Server, im Manifest und in `llms.txt`. **Sveltia CMS** bearbeitet diese Dateien: lokal
+`npm run site:dev`, dann `/admin/index.html` und „Mit lokalem Repository arbeiten“ (in
+Chrome oder Edge).
 
-- **Struktur** (`npx zds figma button`): Figma-Properties ↔ Code-Props, Ausprägungen, Zustände.
-  Heute: Type/Button Text/State passen; Icons nur in Figma; Active/Loading weder noch.
-- **Sicht** (Doku-Seite, Abschnitt „Figma ↔ Code“): jede Figma-Variante gerendert und per
-  getComputedStyle vermessen. Heute: Farben deckungsgleich, Disabled weicht ab (Figma färbt um,
-  Code nutzt opacity), Innenabstand durchgängig anders bei gleicher Höhe.
+## Was noch offen ist
 
-Die **Anatomie** misst Bauteile am Rendering; ihre Deklarationen liest sie aus dem Pattern-CSS.
-
-## Icons
-
-Quelle ist das npm-Paket `@zeitonline/icons` (Repo `ZeitOnline/icons`). Der Build legt daraus
-`dist/icons.json` (Name, Gruppe, Titel, Linie/Fläche, fertiges Markup), das Sprite
-`dist/icons-sprite.svg` (`<symbol id="svg-…">`, wie auf zeit.de) und jede Datei einzeln ab.
-Die Site zeigt alle unter **Design-System › Grundlagen › Icon-Übersicht** und hängt das Sprite
-einmal pro Besuch ein. Ein Icon-Update ist ein `npm update @zeitonline/icons` — sonst nichts.
-
-## Eine Komponente hinzufügen
-
-1. Ordner `src/components/<slug>/` mit `<slug>.css`, `<slug>.def.js`, optional `<slug>.md`
-   und `<slug>.js` (Verhalten).
-2. `npm test` — die Invariante prüft, dass alle abgeleiteten Beispiele die eigenen
-   Regeln bestehen.
-
-Keine Liste, kein Exporter, keine generierte Seite: Registry, Site-Route, Manifest,
-Navigation und `behaviors.js` finden den Ordner von selbst.
-
-## Was der Pilot bewusst offenlässt
-
-- **Figma veröffentlichen:** `dist/figma/button.figma.js` (Code Connect, HTML) wird erzeugt
-  und ist gegen die Momentaufnahme geprüft, aber noch nicht mit `npx figma connect publish`
-  hochgeladen. Die Momentaufnahme stammt vom 2026-07-25 — vorher `npm run figma:pull -- button`.
-- **Tokens** kommen unverändert aus `@zeitonline/design-system`. Ihr Pflegeort bleibt
-  `ZeitOnline/design-tokens`.
-- **Noch nicht drin:** Visual-Regression und axe über das Raster (die Daten dafür liefert
-  `matrix()` bereits), eine Figma-Paritätsprüfung in CI.
-- **Button und Accordion** stammen noch aus dem Bestand und weichen vom Produktions-CSS ab
-  (Button: `:active` fehlt, `:disabled` ohne Deckkraft); Text-Button, Topic und Icon sind
-  wörtlich aus zeit.de übernommen.
-- **Die eigentliche Voraussetzung** ist organisatorisch: zeit.de muss die Komponenten
-  aus dem Paket beziehen.
+- **Das Paket ist nicht veröffentlicht.** Solange `npm install @zeitonline/zds` nicht
+  funktioniert, bleibt es eine Vorführung. Wo und wie, steht in den offenen Fragen in
+  [ZIELBILD.md](ZIELBILD.md).
+- **Bezieht zeit.de die Komponenten aus dem Paket?** Das ist die eigentliche Voraussetzung und
+  eine organisatorische Frage.
+- **Tokens** kommen unverändert aus `@zeitonline/design-system` (hier 0.3.4); ihr Pflegeort
+  bleibt `ZeitOnline/design-tokens`. Bewegungs-Tokens gibt es dort noch nicht — die Seite
+  „Bewegung“ ist ein Vorschlag.
+- **Notification** steht auf „Entwurf“: Das Markup ist aus den CSS-Klassen abgeleitet, nicht
+  an zeit.de nachgemessen; der Typ „Warnung“ hat im hellen Modus nur 1,3 : 1 Kontrast.
+- **Noch nicht drin:** Visual-Regression und axe über das Raster der Zustände, Figma-Paritäts-
+  prüfung in CI, Veröffentlichung der Code-Connect-Dateien in Figma.
+- **Eine Falle:** Das Accordion klappt nur zu, wenn am `<html>` die Klasse `js` steht (so ist
+  es im zeit.de-CSS angelegt).
 
 ## Vergleich mit dem Bestand (`designsystem-dokumentation`)
 
