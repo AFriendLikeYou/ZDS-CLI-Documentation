@@ -13,6 +13,7 @@
 <script>
 	import { instantiateState } from '@zeitonline/zds/instantiate';
 	import CopyButton from './CopyButton.svelte';
+	import StageFrame from './StageFrame.svelte';
 
 	let { component } = $props();
 
@@ -39,6 +40,14 @@
 	let stateKey = $state(states[0][0]);
 	let view = $state('single');
 	let stageTheme = $state('light');
+	// 0 = volle Breite der Bühne; sonst ein eigenes Fenster in dieser Breite (StageFrame).
+	// Die Stufen liegen unter, zwischen und über den Umbruchpunkten des Pakets (520 und 768 px).
+	const WIDTHS = [
+		{ value: 0, label: 'Voll' },
+		{ value: 360, label: 'Handy' },
+		{ value: 768, label: 'Tablet' }
+	];
+	let stageWidth = $state(0);
 
 	const markup = $derived(instantiateState(def, stateKey, values));
 	const code = $derived(markup.replace(/ zds-force-\w+/g, ''));
@@ -76,6 +85,18 @@
 			>
 		</span>
 		<span class="panel-head__end">
+			{#if view === 'single'}
+				<span class="seg" role="group" aria-label="Breite">
+					{#each WIDTHS as w (w.value)}
+						<button
+							type="button"
+							title={w.value ? `${w.value} px breit` : 'So breit wie die Bühne'}
+							aria-pressed={stageWidth === w.value}
+							onclick={() => (stageWidth = w.value)}>{w.label}</button
+						>
+					{/each}
+				</span>
+			{/if}
 			<span class="seg" role="group" aria-label="Bühne">
 				<button
 					type="button"
@@ -91,7 +112,16 @@
 		</span>
 	</div>
 
-	{#if view === 'single'}
+	{#if view === 'single' && stageWidth}
+		<StageFrame
+			{markup}
+			width={stageWidth}
+			theme={stageTheme}
+			{fill}
+			{frame}
+			title="Vorschau {def.name}, {stageWidth} px breit"
+		/>
+	{:else if view === 'single'}
 		<div class="stage zds-stage--{stageTheme}" class:stage--fill={fill} class:stage--frame={frame}>
 			<!-- Markup aus der Paket-Definition (vertrauenswürdig); Texteingaben maskiert instantiate selbst. -->
 			{@html markup}
