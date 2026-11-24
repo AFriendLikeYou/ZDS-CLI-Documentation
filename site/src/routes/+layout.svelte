@@ -28,6 +28,16 @@
 		)
 	);
 
+	// Leitfäden nach Bereich (Feld category), Reihenfolge wie im Paket.
+	const docGroups = $derived(
+		Object.entries(
+			data.nav.docs.reduce((/** @type {Record<string, typeof data.nav.docs>} */ acc, d) => {
+				(acc[d.category] ??= []).push(d);
+				return acc;
+			}, {})
+		)
+	);
+
 	// Seitenleiste auf schmalen Bildschirmen: aufklappbar, nach jedem Seitenwechsel zu.
 	let sideOpen = $state(false);
 	afterNavigate(() => (sideOpen = false));
@@ -132,10 +142,12 @@
 					>
 				{/each}
 			{:else}
-				<h3>Leitfäden</h3>
-				{#each data.nav.docs as d (d.slug)}
-					{@const href = resolve('/docs/[slug]', { slug: d.slug })}
-					<a {href} aria-current={page.url.pathname === href ? 'page' : undefined}>{d.title}</a>
+				{#each docGroups as [category, list] (category)}
+					<h3>{category}</h3>
+					{#each list as d (d.slug)}
+						{@const href = resolve('/docs/[slug]', { slug: d.slug })}
+						<a {href} aria-current={page.url.pathname === href ? 'page' : undefined}>{d.title}</a>
+					{/each}
 				{/each}
 				{#each groups as [category, list] (category)}
 					<h3>{category}</h3>
