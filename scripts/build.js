@@ -11,6 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import * as api from '../src/core/api.js';
 import { forcedStatesCss, topLevelRules } from '../src/core/forced-states.js';
 import { COMPONENTS, PACKAGE, ROOT } from '../src/core/registry.js';
+import { STYLE_RULES } from '../src/core/style-check.js';
 
 const out = resolve(process.argv[2] ?? join(ROOT, 'dist'));
 const BANNER = `/* ${PACKAGE.name} ${PACKAGE.version} — generiert aus src/components/*, nicht von Hand ändern. */\n`;
@@ -206,6 +207,9 @@ function agentsMd() {
 		'1. Nachschlagen statt raten: `npx zds search <stichwort>`, dann `npx zds component <slug> --detail compact`.',
 		'2. Markup erzeugen statt erfinden: `npx zds render <slug> --set key=value`.',
 		'3. Prüfen: `npx zds check <datei>`. Fehler beheben, Warnungen nur mit Begründung stehen lassen.',
+		'4. Ansehen: Das Ergebnis im Browser öffnen oder fotografieren, auch bei 360 px Breite. Passt es zur Aufgabe, ist die wichtigste Aktion sofort erkennbar, läuft nichts über den Rand?',
+		'5. Begrenzen: Höchstens drei Runden aus Prüfen und Ansehen. Danach berichten, was offen bleibt, statt weiter zu raten.',
+		'6. Lücken melden: Fehlt eine Komponente oder ein Token, nichts erfinden. Die Lücke im Bericht nennen.',
 		'',
 		'MCP-Server (lokal, versionsgenau): `claude mcp add zds -- npx zds mcp`',
 		'',
@@ -218,6 +222,12 @@ function agentsMd() {
 		...[...COMPONENTS.values()].flatMap(({ def }) =>
 			def.rules.map((r) => `- \`${r.id}\` (${r.level}): ${r.text}`)
 		),
+		'',
+		'## Eigenes CSS',
+		'',
+		'`zds check` schaut auch in `<style>`-Blöcke und `style`-Attribute der Datei:',
+		'',
+		...STYLE_RULES.map((r) => `- \`${r.id}\` (${r.level}): ${r.text}`),
 		''
 	].join('\n');
 }

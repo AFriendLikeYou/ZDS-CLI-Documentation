@@ -6,6 +6,7 @@
  */
 import { parse } from 'node-html-parser';
 import { similar } from './errors.js';
+import { checkStyles } from './style-check.js';
 
 /**
  * @typedef {import('node-html-parser').HTMLElement} El
@@ -54,9 +55,10 @@ export function allowedClasses(def) {
 /**
  * @param {string} html
  * @param {import('./types.js').ComponentDef[]} defs
+ * @param {{ name: string, light: string }[]} [tokens]  mit Tokens wird auch das eigene CSS geprüft
  * @returns {{ ok: boolean, findings: import('./types.js').Finding[] }}
  */
-export function checkMarkup(html, defs) {
+export function checkMarkup(html, defs, tokens = []) {
 	const root = parse(html, { comment: false });
 	const lineStarts = [0];
 	for (let i = 0; i < html.length; i++) if (html[i] === '\n') lineStarts.push(i + 1);
@@ -101,6 +103,7 @@ export function checkMarkup(html, defs) {
 				}
 		for (const rule of def.rules) if (rule.check) findings.push(...rule.check(ctx));
 	}
+	findings.push(...checkStyles(root, line, tokens));
 	findings.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
 	return { ok: !findings.some((f) => f.level === 'error'), findings };
 }

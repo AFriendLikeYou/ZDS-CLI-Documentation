@@ -292,3 +292,30 @@ test('Icon-Regel: schmückend oder benannt — und wie auf zeit.de keine Befunde
 		[]
 	);
 });
+
+test('check meldet feste Werte im eigenen CSS als Warnung — mit passendem Token', () => {
+	const html = [
+		'<style>',
+		'  .kachel { color: #252525; padding: 13px 1rem; border-radius: 7px; }',
+		'  .pille { border-radius: 999px; margin: 0 auto; gap: var(--z-ds-space-16, 16px); }',
+		'  .eigen { --kachel-farbe: #123456; }',
+		'</style>',
+		'<p style="background: rgb(255, 255, 255)">Text</p>'
+	].join('\n');
+	const { ok, findings } = api.check(html);
+	assert.equal(ok, true, 'feste Werte sind Warnungen, keine Fehler');
+	assert.deepEqual(
+		findings.map((f) => [f.rule, f.line]),
+		[
+			['style/fixed-color', 2],
+			['style/fixed-spacing', 2],
+			['style/fixed-spacing', 2],
+			['style/fixed-radius', 2],
+			['style/fixed-color', 6]
+		]
+	);
+	assert.match(findings[0].suggestion ?? '', /--z-ds-color-text-100/);
+	assert.match(findings[1].suggestion ?? '', /Nicht auf der Skala.*--z-ds-space-12/);
+	assert.match(findings[2].suggestion ?? '', /Gleicher Wert.*--z-ds-space-16/);
+	assert.match(findings[4].suggestion ?? '', /--z-ds-color-background-0/);
+});

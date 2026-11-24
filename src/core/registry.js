@@ -128,7 +128,33 @@ function loadIcons() {
 	return { icons: buildIcons(files), version };
 }
 
+/**
+ * Tokens aus @zeitonline/design-system als Liste (Name, Wert im hellen Modus) — für die
+ * Prüfung des eigenen CSS. Fehlt das Paket, bleibt die Liste leer und die Prüfung entfällt.
+ * @returns {{ name: string, light: string }[]}
+ */
+function loadTokens() {
+	try {
+		const dir = dirname(
+			createRequire(import.meta.url).resolve('@zeitonline/design-system/package.json')
+		);
+		const css = readFileSync(join(dir, 'design-system.css'), 'utf8').replace(
+			/\/\*[\s\S]*?\*\//g,
+			''
+		);
+		const root = css.match(/:root\s*\{([^}]*)\}/);
+		return (root?.[1] ?? '')
+			.split(';')
+			.map((d) => d.split(':').map((x) => x.trim()))
+			.filter(([name, value]) => name?.startsWith('--') && value)
+			.map(([name, light]) => ({ name, light }));
+	} catch {
+		return [];
+	}
+}
+
 export const COMPONENTS = await loadComponents();
+export const TOKENS = loadTokens();
 export const ICONS = loadIcons();
 export const DOCS = loadDocs();
 export const TEMPLATES = await loadTemplates();

@@ -13,7 +13,7 @@ import { ZdsError, similar } from './errors.js';
 import { examples, instantiate, instantiateState, matrix } from './instantiate.js';
 import { componentMarkdown } from './markdown.js';
 import { buildSprite, ICON_GROUPS, iconMarkup } from './icons.js';
-import { COMPONENTS, DOCS, ICONS, PACKAGE, TEMPLATES, ZEITDE } from './registry.js';
+import { COMPONENTS, DOCS, ICONS, PACKAGE, TEMPLATES, TOKENS, ZEITDE } from './registry.js';
 import { motionDeclarations } from './motion.js';
 import { scaffold } from './scaffold.js';
 import { blockOf, classesInCss, compareCss } from './zeitde.js';
@@ -456,7 +456,8 @@ export function newComponent(slug, { name, category } = {}) {
 export function check(html) {
 	return checkMarkup(
 		String(html ?? ''),
-		[...COMPONENTS.values()].map((e) => e.def)
+		[...COMPONENTS.values()].map((e) => e.def),
+		TOKENS
 	);
 }
 
