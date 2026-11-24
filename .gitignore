@@ -5,3 +5,6 @@ dist/
 
 # Sveltia wird bei der Installation aus node_modules bereitgestellt (nicht einchecken)
 **/static/admin/sveltia-cms.js
+
+# Von scripts/code-connect.js bei jedem Lauf erzeugt (Quelle: code-connect/targets.json)
+code-connect/generated/

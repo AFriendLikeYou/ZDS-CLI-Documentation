@@ -26,8 +26,8 @@
 		"site:build": "npm --prefix site run build",
 		"zeitde:pull": "node scripts/zeitde-pull.js",
 		"figma:pull": "node scripts/figma-pull.js",
-		"figma:connect:check": "node scripts/code-connect.js && figma connect publish -c code-connect/figma.config.json --dry-run",
-		"figma:connect": "node scripts/code-connect.js && figma connect publish -c code-connect/figma.config.json"
+		"figma:connect:check": "node scripts/code-connect.js && cd code-connect && node --env-file-if-exists=../.env ../node_modules/@figma/code-connect/bin/figma connect publish -c figma.config.json --dry-run",
+		"figma:connect": "node scripts/code-connect.js && cd code-connect && node --env-file-if-exists=../.env ../node_modules/@figma/code-connect/bin/figma connect publish -c figma.config.json"
 	},
 	"engines": {
 		"node": ">=22"

@@ -1,0 +1,40 @@
+{
+	"$comment": "Figma-Testdatei „ZDS Code Connect Test“ — Knoten und Eigenschaften, wie sie dort aus dem Code angelegt wurden (2026-10-15).",
+	"file": "https://www.figma.com/design/CSP4U9su4phEGzDx7ZQZGc/ZDS-Code-Connect-Test",
+	"components": {
+		"button": {
+			"node": "18:58",
+			"props": {
+				"variant": { "figma": "Type", "options": { "default": "Secondary", "primary": "Primary", "zplus": "Premium" } },
+				"disabled": { "figma": "State", "on": "Disabled" },
+				"label": { "figma": "Button Text" }
+			},
+			"figmaProps": { "Type": ["Secondary", "Primary", "Premium"], "State": ["Default", "Hover", "Focus", "Active", "Disabled"], "Button Text": "TEXT" }
+		},
+		"text-button": {
+			"node": "18:95",
+			"props": {
+				"size": { "figma": "Size", "options": { "slim": "Slim", "default": "Default", "large": "Large" } },
+				"weight": { "figma": "Weight", "options": { "regular": "Regular", "bold": "Bold" } },
+				"disabled": { "figma": "State", "on": "Disabled" },
+				"label": { "figma": "Button Text" }
+			},
+			"figmaProps": { "Size": ["Slim", "Default", "Large"], "Weight": ["Regular", "Bold"], "State": ["Default", "Hover", "Disabled"], "Button Text": "TEXT" }
+		},
+		"topic": {
+			"node": "18:102",
+			"props": { "label": { "figma": "Label" } },
+			"figmaProps": { "State": ["Default", "Hover", "Focus"], "Label": "TEXT" }
+		},
+		"accordion": {
+			"node": "18:114",
+			"props": { "offen": { "figma": "State", "on": "Open" }, "titel": { "figma": "Title" }, "inhalt": { "figma": "Content" } },
+			"figmaProps": { "State": ["Closed", "Open"], "Title": "TEXT", "Content": "TEXT" }
+		},
+		"icon": {
+			"node": "18:138",
+			"props": { "name": { "figma": "Name", "values": true } },
+			"figmaProps": { "Name": ["bookmark", "comment", "share", "search", "mail", "close"] }
+		}
+	}
+}
