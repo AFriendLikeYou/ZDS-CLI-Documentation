@@ -122,8 +122,8 @@ h1.display {
 }
 .site-logo {
 	display: inline-flex;
-	align-items: baseline;
-	gap: 6px;
+	align-items: center;
+	gap: 10px;
 	color: var(--site-text);
 	font-size: 19px;
 	white-space: nowrap;
@@ -135,7 +135,7 @@ h1.display {
 	font-family: Georgia, 'Times New Roman', serif;
 	letter-spacing: 0.04em;
 }
-.site-logo span {
+.site-logo .site-logo__version {
 	color: var(--site-muted);
 	font-size: 13px;
 }
@@ -920,6 +920,162 @@ h1.display {
 	background: none;
 	font-size: inherit;
 }
+/* Downloads ({{downloads:…}}) */
+.download-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 16px;
+	margin: 16px 0 32px;
+}
+.download-card {
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--site-border);
+	border-radius: var(--site-radius);
+	overflow: hidden;
+}
+.download-card__preview {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 120px;
+	padding: 24px;
+	border-bottom: 1px solid var(--site-border);
+}
+.download-card__preview--light {
+	background: #ffffff;
+}
+.download-card__preview--dark {
+	background: #121212;
+}
+.prose-long .download-card__preview img {
+	max-height: 100%;
+	margin: 0;
+	border-radius: 0;
+}
+.download-card__body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 6px;
+	padding: 14px 16px 16px;
+}
+.prose-long .download-card h3 {
+	margin: 0;
+	font-size: 16px;
+}
+.prose-long .download-card p {
+	margin: 0;
+	font-size: 14px;
+	color: var(--site-muted);
+}
+.prose-long .download-card .download-card__note {
+	color: var(--site-text);
+	font-style: italic;
+}
+.download-card__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: auto;
+	padding-top: 10px;
+}
+.download-card__actions .action {
+	height: 34px;
+	padding: 0 12px;
+	font-size: 13px;
+}
+.prose-long .download-card .download-card__state {
+	margin-top: auto;
+	padding-top: 10px;
+	font-size: 13px;
+}
+.download-card--pending {
+	border-style: dashed;
+}
+/* Bildergalerien ({{bilder:…}}): einheitliche Kacheln mit Bewertung und Unterschrift */
+.image-gallery {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+	gap: 20px 16px;
+	margin: 16px 0 32px;
+}
+.image-gallery--single {
+	grid-template-columns: minmax(0, 1fr);
+}
+.image-gallery__item {
+	margin: 0;
+}
+.prose-long .image-gallery__media img {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: 0;
+	aspect-ratio: var(--gallery-ratio, auto);
+	object-fit: cover;
+	border-radius: 0;
+}
+.image-gallery__media {
+	position: relative;
+	overflow: hidden;
+	border: 1px solid var(--site-border);
+	border-radius: var(--site-radius);
+	background: var(--site-surface);
+}
+.image-gallery__rating {
+	position: absolute;
+	top: 8px;
+	left: 8px;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	height: 24px;
+	padding: 0 9px;
+	border-radius: 999px;
+	background: #ffffff;
+	color: #252525;
+	font-size: 12px;
+	font-weight: 700;
+	box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+.image-gallery__item--erlaubt .image-gallery__rating span {
+	color: #1f8a50;
+}
+.image-gallery__item--nicht-erlaubt .image-gallery__rating span {
+	color: #b91109;
+}
+.image-gallery__item--abnahme .image-gallery__rating span {
+	color: #b26a00;
+}
+.image-gallery figcaption {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding-top: 8px;
+	font-size: 14px;
+	line-height: 1.45;
+}
+.image-gallery__source {
+	color: var(--site-muted);
+	font-size: 12px;
+}
+/* Vektorgrafiken aus content/grafiken: übernehmen die Textfarbe (Hell/Dunkel) */
+.brand-graphic-figure {
+	margin: 8px 0 24px;
+	color: var(--site-text);
+}
+.brand-graphic {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.prose-long img {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	margin: 8px 0 24px;
+	border-radius: var(--site-radius);
+}
 .prose-long table {
 	width: 100%;
 	margin: 0 0 18px;
@@ -971,8 +1127,40 @@ h1.display {
 }
 .swatch-card__chips {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	grid-auto-columns: 1fr;
+	grid-auto-flow: column;
 	height: 64px;
+}
+/* Markenfarben: breitere Karten, großes Farbfeld, Druckwerte als Liste */
+.swatches--brand {
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.brand-swatch .swatch-card__chips {
+	height: 96px;
+	border-bottom: 1px solid var(--site-border);
+}
+.brand-swatch figcaption {
+	gap: 8px;
+	padding: 12px;
+}
+.brand-swatch__values {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 3px 12px;
+	margin: 0;
+	font-family: var(--site-mono);
+	font-size: 12px;
+}
+.brand-swatch__values dt {
+	color: var(--site-muted);
+}
+.brand-swatch__values dd {
+	margin: 0;
+}
+.brand-swatch__values .brand-swatch__missing {
+	color: var(--site-muted);
+	font-family: var(--site-font);
+	font-style: italic;
 }
 .swatch-card__chips span {
 	display: block;
@@ -1064,6 +1252,34 @@ h1.display {
 	border-top: 1px solid var(--site-border);
 	font-size: 14px;
 }
+/* Schriftgrößen-Skala ({{schrift:groessen}}) */
+.type-scale {
+	margin: 16px 0 24px;
+	border-top: 1px solid var(--site-border);
+}
+.type-scale__row {
+	display: grid;
+	grid-template-columns: 120px 56px minmax(0, 1fr);
+	align-items: baseline;
+	gap: 12px;
+	padding: 10px 0;
+	border-bottom: 1px solid var(--site-border);
+}
+.type-scale__row code {
+	font-size: 12px;
+}
+.type-scale__value {
+	font-size: 12px;
+	color: var(--site-muted);
+	font-variant-numeric: tabular-nums;
+}
+.type-scale__sample {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-family: var(--site-display);
+	line-height: 1.15;
+}
 .directive-error {
 	padding: 10px 14px;
 	border-radius: 6px;
@@ -1089,7 +1305,7 @@ h1.display {
 		gap: 8px;
 		padding: 0 12px;
 	}
-	.site-logo span,
+	.site-logo .site-logo__version,
 	.site-header .variant-badge,
 	.site-admin {
 		display: none;

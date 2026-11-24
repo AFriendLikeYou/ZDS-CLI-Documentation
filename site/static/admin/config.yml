@@ -33,6 +33,123 @@ collections:
         widget: markdown
         hint: 'Live-Bausteine je auf eigener Zeile: {{farben:background}} · {{komponente:button variant=zplus label=Z+ lesen}}'
 
+  - name: markenfarben
+    label: Markenfarben (Website)
+    description: Corporate-Farben mit Druckwerten — erscheinen auf der Brandhub-Seite „Farbe“.
+    files:
+      - name: markenfarben
+        label: Markenfarben
+        file: site/content/markenfarben.yml
+        fields:
+          - name: gruppen
+            label: Gruppen
+            widget: list
+            fields:
+              - { name: titel, label: Titel, widget: string }
+              - name: farben
+                label: Farben
+                widget: list
+                fields:
+                  - { name: name, label: Name, widget: string }
+                  - { name: hex, label: 'Hex (z. B. #B91109)', widget: string }
+                  - {
+                      name: cmyk,
+                      label: 'CMYK (z. B. 0/100/100/20)',
+                      widget: string,
+                      required: false
+                    }
+                  - { name: ral, label: 'RAL (z. B. RAL 3020)', widget: string, required: false }
+                  - {
+                      name: pantone,
+                      label: 'Pantone (z. B. PMS 186 C)',
+                      widget: string,
+                      required: false
+                    }
+                  - { name: hinweis, label: Hinweis, widget: string, required: false }
+
+  - name: bildergalerien
+    label: Bildergalerien (Website)
+    description: Bilder mit Bewertung und Unterschrift — auf Brandhub-Seiten mit {{bilder:<id>}} eingebunden.
+    files:
+      - name: bildergalerien
+        label: Bildergalerien
+        file: site/content/bildergalerien.yml
+        fields:
+          - name: galerien
+            label: Galerien
+            widget: list
+            fields:
+              - { name: id, label: 'ID (für {{bilder:…}})', widget: string }
+              - {
+                  name: format,
+                  label: 'Seitenverhältnis (z. B. 16/10)',
+                  widget: string,
+                  required: false
+                }
+              - name: bilder
+                label: Bilder
+                widget: list
+                fields:
+                  - { name: bild, label: Bild, widget: image }
+                  - { name: text, label: Bildunterschrift, widget: text }
+                  - { name: alt, label: 'Bildbeschreibung (für Screenreader)', widget: text }
+                  - name: bewertung
+                    label: Bewertung
+                    widget: select
+                    required: false
+                    options:
+                      - { label: Erlaubt, value: erlaubt }
+                      - { label: Nicht erlaubt, value: nicht-erlaubt }
+                      - { label: Nur nach Abnahme, value: abnahme }
+                  - {
+                      name: quelle,
+                      label: 'Quelle (z. B. Midjourney)',
+                      widget: string,
+                      required: false
+                    }
+
+  - name: downloads
+    label: Downloads (Website)
+    description: 'Logos, Schriften, Vorlagen — auf Brandhub-Seiten mit {{downloads:<Gruppe>}} eingebunden.'
+    media_folder: site/static/downloads
+    public_folder: /downloads
+    files:
+      - name: downloads
+        label: Downloads
+        file: site/content/downloads.yml
+        fields:
+          - name: gruppen
+            label: Gruppen
+            widget: list
+            fields:
+              - { name: titel, label: Titel, widget: string }
+              - name: dateien
+                label: Einträge
+                widget: list
+                fields:
+                  - { name: titel, label: Titel, widget: string }
+                  - { name: beschreibung, label: Beschreibung, widget: text, required: false }
+                  - { name: vorschau, label: Vorschaubild, widget: image, required: false }
+                  - name: hintergrund
+                    label: Hintergrund der Vorschau
+                    widget: select
+                    required: false
+                    options: [hell, dunkel]
+                  - name: formate
+                    label: Dateien
+                    widget: list
+                    required: false
+                    fields:
+                      - { name: format, label: 'Format (z. B. SVG)', widget: string }
+                      - { name: datei, label: Datei, widget: file }
+                  - { name: hinweis, label: Hinweis, widget: string, required: false }
+                  - {
+                      name: anfrage,
+                      label: 'Auf Anfrage bei (statt Datei)',
+                      widget: string,
+                      required: false
+                    }
+
   - name: docs
     label: Leitfäden
     label_singular: Leitfaden

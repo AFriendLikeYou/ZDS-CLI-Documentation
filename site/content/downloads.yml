@@ -1,0 +1,42 @@
+# Downloads für den Brandhub. Einbinden auf einer Seite mit {{downloads:<Gruppentitel>}}.
+# Dateien liegen unter site/static/downloads/. Ohne Datei erscheint der Eintrag als „ausstehend“
+# oder — mit „anfrage“ — als „auf Anfrage“ (z. B. lizenzierte Schriften).
+gruppen:
+  - titel: Logo
+    dateien:
+      - titel: ZEIT-Logo General · Schwarz
+        beschreibung: Für helle Hintergründe. Für Print ab 55 mm Breite.
+        vorschau: /downloads/logo/zeit-logo-general-schwarz.svg
+        hintergrund: hell
+        formate:
+          - { format: SVG, datei: /downloads/logo/zeit-logo-general-schwarz.svg }
+          - { format: PNG, datei: /downloads/logo/zeit-logo-general-schwarz.png }
+      - titel: ZEIT-Logo General · Weiß
+        beschreibung: Für dunkle Hintergründe und kontrastarme Bilder. Für Print ab 55 mm Breite.
+        vorschau: /downloads/logo/zeit-logo-general-weiss.svg
+        hintergrund: dunkel
+        formate:
+          - { format: SVG, datei: /downloads/logo/zeit-logo-general-weiss.svg }
+          - { format: PNG, datei: /downloads/logo/zeit-logo-general-weiss.png }
+      - titel: ZEIT-Logo Small
+        beschreibung: Für Web, Social Media, Newsletter und Print unter 55 mm Breite.
+        hinweis: Die Small-Datei liegt noch nicht vor.
+      - titel: Alle Logo-Dateien
+        beschreibung: General in Schwarz und Weiß, als SVG und PNG.
+        formate:
+          - { format: ZIP, datei: /downloads/logo/zeit-logo-general.zip }
+
+  - titel: Schriften
+    dateien:
+      - titel: ZEIT Tiemann
+        beschreibung: Redaktionelle Hausschrift. Im Verlag nur mit Freigabe.
+        anfrage: Verena Bartels, Sören Dammann, Kay Lübke, Malin Schulz
+      - titel: Tablet Gothic
+        beschreibung: Hausschrift für Verlag und Redaktion, im Produkt die Textschrift.
+        anfrage: Verena Bartels, Sören Dammann, Kay Lübke, Malin Schulz
+
+  - titel: Packshots
+    dateien:
+      - titel: Print, Digital und Kombi
+        beschreibung: Produktabbildungen von DIE ZEIT für Abo- und EV-Marketing.
+        hinweis: Dateien folgen aus dem Styleguide Abo- und EV-Marketing.

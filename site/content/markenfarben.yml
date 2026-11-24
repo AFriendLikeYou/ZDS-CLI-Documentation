@@ -1,0 +1,75 @@
+# Corporate-Design-Farben der Marke (Quelle: Figma · Corporate Design Guidelines).
+# Hex-Werte stammen aus der Quelle. CMYK, RAL und Pantone trägt das Markenteam
+# mit den freigegebenen Druckwerten ein — nicht aus Hex umrechnen, das hängt am Druckprofil.
+gruppen:
+  - titel: Text und Hintergrund
+    farben:
+      - {
+          name: Text/Hintergrund – dunkel,
+          hex: '#333333',
+          cmyk: '',
+          ral: '',
+          pantone: '',
+          hinweis: ''
+        }
+      - {
+          name: Text/Hintergrund – hell,
+          hex: '#FFFFFF',
+          cmyk: '',
+          ral: '',
+          pantone: '',
+          hinweis: ''
+        }
+      - { name: Hintergrund – hell, hex: '#EBEDEF', cmyk: '', ral: '', pantone: '', hinweis: '' }
+  - titel: Akzente
+    farben:
+      - {
+          name: Akzent 1 – Primärfarbe,
+          hex: '#005FCC',
+          cmyk: '',
+          ral: '',
+          pantone: '',
+          hinweis: 'im Produkt: focus-100'
+        }
+      - {
+          name: Akzent 2 – Sekundärfarbe,
+          hex: '#54A3FE',
+          cmyk: '',
+          ral: '',
+          pantone: '',
+          hinweis: 'im Produkt: focus-100 (dunkel)'
+        }
+      - {
+          name: Akzent 3 – Sekundärfarbe,
+          hex: '#91C4FF',
+          cmyk: '',
+          ral: '',
+          pantone: '',
+          hinweis: ''
+        }
+  - titel: Signalfarben
+    farben:
+      - {
+          name: Akzent 4 – Signalfarbe,
+          hex: '#7A8A99',
+          cmyk: '',
+          ral: '',
+          pantone: '',
+          hinweis: ''
+        }
+      - {
+          name: Akzent 5 – Signalfarbe,
+          hex: '#EB362E',
+          cmyk: '',
+          ral: '',
+          pantone: '',
+          hinweis: 'im Produkt: accent-100 (dunkel)'
+        }
+      - {
+          name: Akzent 6 – Signalfarbe,
+          hex: '#B91109',
+          cmyk: '',
+          ral: '',
+          pantone: '',
+          hinweis: 'im Produkt: accent-100 (ZEIT-Rot)'
+        }

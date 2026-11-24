@@ -1,8 +1,21 @@
 ---
 title: Logo
 order: 2
-summary: Warum das ZEIT-Logo nicht verändert werden darf, welche Größen und Versionen es gibt.
+summary: Was beim ZEIT-Logo untersagt ist, warum es nicht verändert werden darf, welche Größen es gibt und wie viel Raum es braucht.
+source: "Figma · Corporate Design Guidelines · Worksheet „Das Logo“"
+updated: 04.06.2025
 ---
+
+## Was beim ZEIT-Logo untersagt ist
+
+Das Logo von DIE ZEIT – inklusive des Wappens – ist eine rechtlich geschützte Wort-Bildmarke. Folgende Modifizierungen sind rechtlich immer zu prüfen und in der Regel problematisch:
+
+1. Zerschneiden oder Verfremden
+2. Generieren per KI
+3. Einfärben oder farbliche Hervorhebungen
+4. Jegliche sonstige Modifikation
+
+**Ansprechpersonen:** Verena Bartels, Sören Dammann, Kay Lübke und Malin Schulz
 
 ## Warum das ZEIT-Logo nicht verändert werden darf
 
@@ -22,11 +35,38 @@ Das ZEIT-Logo General ist ausschließlich für Printmedien vorgesehen.
 
 Anwendung: Anzeigen, Plakate, Broschüren und andere gedruckte Medien, bei denen das Logo breiter als 55 mm ist.
 
+![General-Version des ZEIT-Logos, schwarz auf Weiß und weiß auf Schwarz](/media/brand/logo/untersagt-general.png)
+
 ### Small-Version
 
 Das ZEIT-Logo Small ist für digitale Medien sowie für Printmedien mit geringerem Platzbedarf bestimmt.
 
 Anwendung: Webseiten, Social Media, Newsletter sowie Printformate mit sehr begrenztem Platz, bei denen die Breite des Logos unter 55 mm liegt.
+
+> Die Datei der Small-Version liegt noch nicht vor — in den Guidelines steht dort bisher ein Platzhalter.
+
+## Schutzraum
+
+Rund um das Logo bleibt ein Schutzraum frei: **½ A** auf allen Seiten, wobei **A die Versalhöhe der Wortmarke** ist.
+
+{{grafik:schutzraum}}
+
+## Dos and Don'ts
+
+### Erlaubt
+
+Das ZEIT-Logo darf ausschließlich in Schwarz, Weiß oder in Grauabstufungen verwendet werden. Es kann auf einfarbigen Flächen oder auf kontrastarmen Abbildungen platziert werden.
+
+![Erlaubt: Logo schwarz auf Weiß, weiß auf Schwarz und auf ruhigen, kontrastarmen Fotos](/media/brand/logo/erlaubt.png)
+
+### Nicht erlaubt
+
+- Das ZEIT-Logo darf nicht gedreht, angeschnitten oder farbig verwendet werden.
+- Einzelne Bestandteile des Logos dürfen weder herausgelöst noch durch neue Elemente ersetzt werden.
+- Das Logo muss stets klar lesbar und eindeutig erkennbar bleiben. Eine Platzierung auf unruhigen oder zu kontrastreichen Hintergründen ist zu vermeiden. Die Sichtbarkeit und Integrität des Logos dürfen durch den Einsatz im Layout nicht beeinträchtigt werden.
+- Zudem ist es nicht zulässig, das ZEIT-Logo mit Hilfe generativer Bild-KI zu erzeugen oder zu verändern.
+
+![Nicht erlaubt: gedrehtes, angeschnittenes, rot eingefärbtes und umgebautes Logo sowie zwei mit KI erzeugte Logos](/media/brand/logo/nicht-erlaubt.png)
 
 ## Versionen
 

@@ -1,4 +1,5 @@
 <script>
+	import SiteLogo from '$lib/SiteLogo.svelte';
 	import '@zeitonline/zds/dist/tokens.css';
 	import '@zeitonline/zds/dist/zds.css';
 	import '@zeitonline/zds/dist/zds-forced-states.css';
@@ -67,7 +68,9 @@
 </script>
 
 <header class="site-header">
-	<a class="site-logo" href={resolve('/')}><b>ZEIT</b> Designsystem <span>v{data.version}</span></a>
+	<a class="site-logo" href={resolve('/')} aria-label="Startseite: Marke und Designsystem"
+		><SiteLogo version={data.version} /></a
+	>
 	<span
 		class="variant-badge variant-badge--cli"
 		title="Variante C: Paket mit CLI, MCP und zds check">CLI-Version</span

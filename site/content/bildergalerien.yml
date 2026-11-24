@@ -1,0 +1,110 @@
+# Bildergalerien für den Brandhub. Einbinden auf einer Seite mit {{bilder:<id>}}.
+# bewertung: erlaubt | nicht-erlaubt | abnahme | (leer = neutral)
+# alt: beschreibt das Bild für Screenreader; text: sichtbare Bildunterschrift.
+galerien:
+  - id: ki-nicht-erlaubt
+    format: '16/10'
+    bilder:
+      - bild: /media/brand/ki/nicht-erlaubt--persoenlichkeit.jpg
+        alt: KI-Porträt einer realen, bekannten Person, rot durchgestrichen
+        text: Keine realen Persönlichkeiten (fotorealistisch)
+        bewertung: nicht-erlaubt
+        quelle: Midjourney
+      - bild: /media/brand/ki/nicht-erlaubt--orte.jpg
+        alt: KI-Bild des Eiffelturms, rot durchgestrichen
+        text: Keine realen Orte (fotorealistisch)
+        bewertung: nicht-erlaubt
+        quelle: Midjourney
+      - bild: /media/brand/ki/nicht-erlaubt--historisch.jpg
+        alt: KI-Nachbildung eines historischen Fotos, Soldat springt über Stacheldraht, rot durchgestrichen
+        text: Keine historischen Ereignisse (fotorealistisch)
+        bewertung: nicht-erlaubt
+        quelle: ChatGPT 4o
+      - bild: /media/brand/ki/nicht-erlaubt--demonstration.jpg
+        alt: KI-Bild einer Demonstration, rot durchgestrichen
+        text: Keine realen Ereignisse, wie z. B. Demonstrationen (fotorealistisch)
+        bewertung: nicht-erlaubt
+        quelle: ChatGPT 4o
+      - bild: /media/brand/ki/nicht-erlaubt--kunstwerk.jpg
+        alt: KI-Gemälde im Stil eines bekannten Künstlers im Goldrahmen, rot durchgestrichen
+        text: Keine urheberrechtlich geschützten Werke
+        bewertung: nicht-erlaubt
+        quelle: ChatGPT 4o
+      - bild: /media/brand/ki/nicht-erlaubt--social-media.jpg
+        alt: KI-Bild einer Redaktion mit ZEIT-Logo an der Wand, rot durchgestrichen
+        text: Keine KI-Bilder auf Social Media unter der Marke DIE ZEIT (Gefahr der Urheberrechtsverletzung)
+        bewertung: nicht-erlaubt
+        quelle: ChatGPT 4o
+
+  - id: ki-in-arbeit
+    format: '4/3'
+    bilder:
+      - bild: /media/brand/ki/in-progress--objekt.jpg
+        alt: KI-Bild eines Designerstuhls in einem Arbeitszimmer
+        text: Bilder realer Objekte unterliegen dem Urheberrecht und dürfen nicht per KI generiert werden. Hochgeladene Vorlagen werden derzeit von der KI immer verfremdet – Achtung, die KI kann dabei halluzinieren.
+        bewertung: nicht-erlaubt
+        quelle: Cortex
+      - bild: /media/brand/ki/in-progress--mensch.jpg
+        alt: Fotorealistisches KI-Bild einer Frau mit Smartphone
+        text: Fotorealistische Menschen nur nach Abnahme
+        bewertung: abnahme
+        quelle: ChatGPT 4o
+
+  - id: ki-urheberrecht
+    format: '1/1'
+    bilder:
+      - bild: /media/brand/ki/urheberrecht--herstellerfoto.jpg
+        alt: Herstellerfoto eines Designerstuhls vor weißem Grund
+        text: Herstellerfoto
+      - bild: /media/brand/ki/urheberrecht--ki-stuhl.jpg
+        alt: KI-generiertes Bild desselben Designerstuhls in einem Büro
+        text: KI-generiert
+        bewertung: nicht-erlaubt
+
+  - id: ki-bilddatenbanken
+    bilder:
+      - bild: /media/brand/ki/bilddatenbanken--suche.jpg
+        alt: Suchergebnis einer Bilddatenbank zu „Flüchtlinge Afrika Mittelmeer“ mit überwiegend KI-generierten, fotorealistischen Motiven
+        text: 'Adobe Stock – Suchbegriffe: Flüchtlinge Afrika Mittelmeer'
+        quelle: Adobe Stock
+
+  - id: ki-illustrationen
+    format: '1/1'
+    bilder:
+      - bild: /media/brand/ki/illustrationen--gegenueberstellung.jpg
+        alt: Illustration mit zwei Politikern als blaue und rote Silhouetten und der Frage „Biden oder Trump?“
+        text: Klar als Illustration erkennbar
+        bewertung: erlaubt
+        quelle: Midjourney
+      - bild: /media/brand/ki/illustrationen--diffamierend.jpg
+        alt: Karikierende KI-Darstellung zweier Politiker, rot durchgestrichen
+        text: Personen des öffentlichen Lebens dürfen nicht diffamiert werden
+        bewertung: nicht-erlaubt
+      - bild: /media/brand/ki/illustrationen--fotorealistisch.jpg
+        alt: Fotorealistische KI-Darstellung einer realen Person in einer Gruppe, rot durchgestrichen
+        text: Reale Personen nur, wenn klar als Illustration erkennbar
+        bewertung: nicht-erlaubt
+
+  - id: ki-symbolbilder
+    format: '1/1'
+    bilder:
+      - bild: /media/brand/ki/symbolbilder--kultur.jpg
+        alt: Symbolbild als Collage aus antiker Büste, Diagrammen und Sprechblase auf hellgelbem Grund
+        text: Symbolbild Kultur und Daten
+        bewertung: erlaubt
+        quelle: Midjourney
+      - bild: /media/brand/ki/symbolbilder--digital.jpg
+        alt: Symbolbild als Collage aus Smartphone, Gemälde im Goldrahmen und Vase auf lila Grund
+        text: Symbolbild Kultur digital
+        bewertung: erlaubt
+        quelle: Midjourney
+
+  - id: ki-bearbeiten
+    bilder:
+      - bild: /media/brand/ki/bearbeiten--original.jpg
+        alt: Reales Foto des Reichstagsgebäudes mit Wiese
+        text: Reales Foto
+      - bild: /media/brand/ki/bearbeiten--erweitert.jpg
+        alt: Mit KI erweitertes Foto des Reichstags; Himmel und Rasen verlängert, das Gebäude seitlich verlängert und markiert
+        text: "Do: Himmel und Rasen verlängern · Don't: reales Gebäude verlängern"
+        bewertung: abnahme
