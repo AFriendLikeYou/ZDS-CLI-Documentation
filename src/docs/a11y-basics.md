@@ -1,8 +1,9 @@
 ---
 title: Accessibility Basics
 summary: Kurz und praxisnah — grundlegende Regeln und Prüfungen für barrierefreie Gestaltung und Umsetzung, damit DIE ZEIT von allen Menschen zuverlässig nutzbar ist.
-category: Foundations
-order: 1
+category: Accessibility
+order: 10
+mark: "a11y"
 updated: Mai 2026
 source: "Figma ❖ ZDS Überarbeitung · Foundations / Accessibility / Basics"
 figma: https://www.figma.com/design/DngOxzoruylNOFVY3cscEP/%E2%9D%96-ZDS-%C3%9Cberarbeitung?node-id=26002-9
@@ -44,7 +45,7 @@ Innovationen und Technologien, die ursprünglich für Menschen mit Behinderungen
 
 Barrierefreiheit ist Teamarbeit. Designer:innen, Entwickler:innen und POs achten gemeinsam darauf, dass Anforderungen eingehalten werden.
 
-> **Ziel:** Ein Produkt, das inklusiv ist, sich gut anfühlt und verlässlich funktioniert.
+> **Ziel:** Ein Produkt, das inklusiv ist, sich gut anfühlt und verlässlich funktioniert und maschinenlesbar ist.
 
 ### „a11y“
 

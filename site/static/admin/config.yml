@@ -166,6 +166,7 @@ collections:
       - { name: updated, label: Stand, widget: string, required: false }
       - { name: source, label: Quelle, widget: string, required: false }
       - { name: figma, label: Figma-Link, widget: string, required: false }
+      - { name: mark, label: 'Zeichen im Seitenkopf (kurz, z. B. Aa)', widget: string, required: false }
       - { name: body, label: Inhalt, widget: markdown }
 
   - name: components
