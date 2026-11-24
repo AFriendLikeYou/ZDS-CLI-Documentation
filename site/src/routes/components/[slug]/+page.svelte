@@ -74,16 +74,19 @@
 		Object.entries(c.props).filter(([, p]) => !(p.type === 'text' && p.internal))
 	);
 	// Erst die Komponente und wie man sie einsetzt, dann die Pflege-Abschnitte.
-	const toc = [
-		['playground', 'Playground'],
-		['anatomie', 'Anatomie'],
-		['verwendung', 'Verwendung & FAQ'],
-		['eigenschaften', 'Eigenschaften'],
-		['a11y', 'Barrierefreiheit'],
-		['regeln', 'Regeln'],
-		['figma', 'Figma ↔ Code'],
-		['abgleich', 'Abgleich']
-	];
+	// Nur Abschnitte, die es auf dieser Seite gibt (z. B. nicht jede Komponente hat eine Anatomie).
+	const toc = $derived(
+		[
+			['playground', 'Playground'],
+			['anatomie', 'Anatomie'],
+			['verwendung', 'Verwendung & FAQ'],
+			['eigenschaften', 'Eigenschaften'],
+			['a11y', 'Barrierefreiheit'],
+			['regeln', 'Regeln'],
+			['figma', 'Figma ↔ Code'],
+			['abgleich', 'Abgleich']
+		].filter(([id]) => id !== 'anatomie' || c.anatomy)
+	);
 	const mdHref = $derived(resolve('/components/[slug].md', { slug: c.slug }));
 </script>
 
