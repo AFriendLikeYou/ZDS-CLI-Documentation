@@ -896,6 +896,38 @@ h1.display {
 .prose-long blockquote p {
 	margin: 0;
 }
+/* Abbildungen aus Figma: immer auf hellem Grund, sonst verschwinden dunkle Beschriftungen im
+   dunklen Modus. Fester Wert, weil die Bilder selbst hell gezeichnet sind. */
+.prose-long img {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	margin: 16px 0 20px;
+	padding: 12px;
+	border: 1px solid var(--site-border);
+	border-radius: 6px;
+	background: #f4f4f4;
+}
+.prose-long table {
+	width: 100%;
+	margin: 0 0 18px;
+	border-collapse: collapse;
+	font-size: 15px;
+}
+.prose-long th,
+.prose-long td {
+	padding: 8px 10px;
+	border-bottom: 1px solid var(--site-border);
+	text-align: left;
+	vertical-align: top;
+}
+.prose-long li:has(> input[type='checkbox']) {
+	list-style: none;
+	margin-left: -22px;
+}
+.prose-long li > input[type='checkbox'] {
+	margin-right: 8px;
+}
 .prose-long hr {
 	margin: 40px 0;
 	border: 0;
@@ -1397,5 +1429,243 @@ h1.display {
 	*::before,
 	*::after {
 		transition: none !important;
+	}
+}
+
+/* ── Leitfäden: Muster nach den Figma-Guidelines ─────────────
+   Das HTML dazu entsteht in lib/server/guide.js aus reinem Markdown. */
+.guide {
+	max-width: 920px;
+}
+.guide > p,
+.guide > ul,
+.guide > ol,
+.guide-row__body > p,
+.guide-row__body > ul,
+.guide-row__body > ol {
+	max-width: 68ch;
+}
+/* Zeile: Thema links, Inhalt rechts, feine Linie dazwischen */
+.guide-row {
+	display: grid;
+	grid-template-columns: 180px minmax(0, 1fr);
+	gap: 8px 40px;
+	padding: 24px 0;
+	border-top: 1px solid var(--site-border);
+}
+.prose-long .guide-row__topic {
+	margin: 4px 0 0;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.4;
+	color: var(--site-muted);
+}
+.guide-row__body {
+	min-width: 0;
+}
+.guide-row__body > :last-child {
+	margin-bottom: 0;
+}
+/* Kasten für Begriffe und Hinweise: ganz gerahmt, keine Kante an der Seite */
+.guide blockquote {
+	margin: 20px 0;
+	padding: 16px 18px;
+	border: 1px solid var(--site-border);
+	border-radius: var(--z-ds-border-radius-4);
+	background: var(--site-surface);
+	font-size: 15px;
+}
+.guide blockquote p {
+	margin: 0 0 8px;
+}
+.guide blockquote > :last-child {
+	margin-bottom: 0;
+}
+/* Do / Don’t: Karten nebeneinander; das Wort steht immer dabei, die Farbe ist nur Zusatz */
+.do-dont-group {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+	margin: 20px 0;
+}
+.do-dont {
+	--do-dont-tone: var(--z-ds-color-background-success);
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	border: 1px solid var(--do-dont-tone);
+	border-radius: var(--z-ds-border-radius-4);
+	overflow: hidden;
+}
+.do-dont--dont {
+	--do-dont-tone: var(--z-ds-color-error-70);
+}
+.do-dont__example {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 12px;
+	/* Die Beispielbilder sind hell gezeichnet — fester heller Grund, auch im dunklen Modus. */
+	background: #f4f4f4;
+}
+.do-dont__example p {
+	margin: 0;
+}
+.prose-long .do-dont__example img {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+}
+.do-dont__note {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 12px 14px 14px;
+	border-top: 1px solid var(--do-dont-tone);
+	background: color-mix(in srgb, var(--do-dont-tone) 8%, var(--site-bg));
+	font-size: 15px;
+	line-height: 1.5;
+}
+.do-dont__note p,
+.do-dont__note ul {
+	margin: 0;
+}
+.do-dont__badge {
+	align-self: flex-start;
+	padding: 1px 6px;
+	border-radius: var(--z-ds-border-radius-2);
+	background: var(--do-dont-tone);
+	color: var(--z-ds-color-general-white-100);
+	font-size: 12px;
+	font-weight: 700;
+}
+/* Das Bild zeigt die ganze Karte: kein zweiter Rahmen, der Text bleibt für Screenreader. */
+.do-dont--complete {
+	border: 0;
+	border-radius: 0;
+}
+.do-dont--complete .do-dont__example {
+	padding: 12px;
+	border-radius: var(--z-ds-border-radius-4);
+}
+.do-dont--complete .do-dont__note {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+/* Checkliste zum Abhaken */
+.prose-long .check-list {
+	padding-left: 0;
+	list-style: none;
+}
+.check-item label {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 4px 0;
+	cursor: pointer;
+}
+.check-item input {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	margin: 5px 0 0;
+	accent-color: var(--z-ds-color-background-success);
+}
+.check-item small {
+	display: block;
+	font-size: 14px;
+	color: var(--site-muted);
+}
+.check-progress {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+	margin: 0 0 8px;
+	font-size: 14px;
+	font-variant-numeric: tabular-nums;
+}
+.check-progress__reset {
+	padding: 4px 10px;
+	border: 1px solid var(--site-border);
+	border-radius: var(--z-ds-border-radius-4);
+	background: transparent;
+	color: var(--site-text);
+	font-size: 13px;
+}
+.check-progress__reset:disabled {
+	color: var(--site-muted);
+}
+.check-progress__hint {
+	color: var(--site-muted);
+}
+/* Seitenkopf: Text links, ruhige Fläche mit Zeichen rechts */
+.guide-cover {
+	display: grid;
+	grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+	max-width: 920px;
+	margin-bottom: 32px;
+	border: 1px solid var(--site-border);
+	border-radius: var(--z-ds-border-radius-4);
+	overflow: hidden;
+}
+.guide-cover__text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	padding: 24px 28px;
+}
+.guide-cover__lead {
+	margin: 0;
+	font-size: 17px;
+	line-height: 1.5;
+	color: var(--site-muted);
+}
+.guide-cover__meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	margin: auto 0 0;
+	padding-top: 20px;
+	font-size: 13px;
+	color: var(--site-muted);
+}
+.guide-cover__visual {
+	display: grid;
+	place-items: center;
+	min-height: 220px;
+	background: color-mix(in srgb, var(--site-focus) 20%, var(--site-bg));
+}
+.guide-cover__tile {
+	display: grid;
+	place-items: center;
+	width: 96px;
+	height: 96px;
+	border-radius: var(--z-ds-border-radius-4);
+	background: var(--site-bg);
+	color: var(--site-text);
+}
+.guide-cover__mark {
+	font-size: 30px;
+	font-weight: 600;
+	line-height: 1;
+}
+@media (max-width: 800px) {
+	.guide-row,
+	.do-dont-group,
+	.guide-cover {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.guide-cover__visual {
+		min-height: 140px;
+		order: -1;
 	}
 }
