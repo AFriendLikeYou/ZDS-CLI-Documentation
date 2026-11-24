@@ -3,6 +3,14 @@
   Design, Stakeholder, POs, PMs). Alltagssprache; Fachbegriffe nur in der Zeile
   „Technisch“. Kein Produktinhalt, sondern Einordnung dieses Prototyps.
 -->
+<script>
+	/**
+	 * @type {{ componentCount: number }}
+	 * componentCount: Zahl der Komponenten aus dem Manifest — nicht von Hand pflegen.
+	 */
+	let { componentCount } = $props();
+</script>
+
 <!-- Zuklappbar: Im Gespräch offen, im Alltag mit einem Klick aus dem Weg. -->
 <details class="variant-info" open>
 	<summary class="variant-info__head">
@@ -30,7 +38,7 @@
 			<ul>
 				<li>Wirkt erst, wenn das Frontend-Team den Baukasten einsetzt</li>
 				<li>Neue Fassungen müssen veröffentlicht werden, wie ein App-Update</li>
-				<li>Bisher nur zwei Komponenten</li>
+				<li>Bisher nur {componentCount} {componentCount === 1 ? 'Komponente' : 'Komponenten'}</li>
 			</ul>
 		</div>
 	</div>

@@ -7,7 +7,7 @@
 <svelte:head><title>ZEIT BrandSite · ZDS CLI-Version</title></svelte:head>
 
 <main class="site-main site-main--wide home" id="inhalt">
-	<VariantInfo />
+	<VariantInfo componentCount={data.counts.components} />
 	<p class="crumb">DIE ZEIT</p>
 	<h1 class="display">Marke und Produkt an einem Ort</h1>
 	<p class="lead">
