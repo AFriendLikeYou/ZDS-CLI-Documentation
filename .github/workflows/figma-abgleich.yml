@@ -1,0 +1,56 @@
+# Einmal pro Woche (oder von Hand): frische Figma-Momentaufnahmen holen und als Pull Request
+# vorschlagen. Figma wird nur gelesen; der PR zeigt die Unterschiede, entschieden wird im Review.
+# Braucht das Repo-Secret FIGMA_TOKEN (Scope „File content: read“); ohne Secret endet der Lauf
+# mit einem Hinweis.
+name: Figma-Abgleich
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  abgleich:
+    runs-on: ubuntu-latest
+    env:
+      FIGMA_TOKEN: ${{ secrets.FIGMA_TOKEN }}
+    steps:
+      - name: Secret vorhanden?
+        if: env.FIGMA_TOKEN == ''
+        run: |
+          echo "Kein FIGMA_TOKEN als Repo-Secret hinterlegt, Abgleich übersprungen." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v4
+        if: env.FIGMA_TOKEN != ''
+      - uses: actions/setup-node@v4
+        if: env.FIGMA_TOKEN != ''
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: env.FIGMA_TOKEN != ''
+      # Einzelne Fehler (z. B. Komponente ohne Varianten-Set) sollen den PR nicht verhindern.
+      - run: npm run figma:pull -- --all || true
+        if: env.FIGMA_TOKEN != ''
+      - name: Übersicht für den PR
+        if: env.FIGMA_TOKEN != ''
+        run: |
+          {
+            echo 'Neue Figma-Momentaufnahmen. Code ist die Wahrheit, Figma der Vorschlag:'
+            echo 'im Review entscheiden, was übernommen wird.'
+            echo
+            echo '```'
+            node src/cli/zds.js figma
+            echo '```'
+          } > figma-abgleich.md
+      - uses: peter-evans/create-pull-request@v7
+        if: env.FIGMA_TOKEN != ''
+        with:
+          branch: figma-abgleich
+          title: 'Figma-Abgleich: neue Momentaufnahmen'
+          commit-message: 'Figma-Abgleich: neue Momentaufnahmen'
+          body-path: figma-abgleich.md
+          add-paths: src/components/**/*.figma.json

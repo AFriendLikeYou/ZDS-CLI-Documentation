@@ -63,6 +63,46 @@ export const COMMANDS = [
 		examples: ['zds render button --set variant=primary --set label="Abo abschließen"']
 	},
 	{
+		name: 'preview',
+		summary:
+			'Vorschau im Browser: eine oder mehrere Komponenten auf einer Bühne zeigen, hell und dunkel, voll und in Handybreite.',
+		args: [{ name: 'slug', required: false }],
+		options: [
+			{
+				flag: '--set',
+				type: 'string',
+				repeatable: true,
+				description: 'key=value, mehrfach möglich'
+			},
+			{ flag: '--state', type: 'string', description: 'Zustand, z. B. disabled oder auf' },
+			{
+				flag: '--and',
+				type: 'string',
+				repeatable: true,
+				description: 'weitere Komponente daneben, z. B. --and "button label=Abbrechen"'
+			},
+			{
+				flag: '--html',
+				type: 'string',
+				description: 'Datei mit eigenem Markup aus ZDS-Bausteinen statt einer einzelnen Komponente'
+			},
+			{ flag: '--theme', type: 'string', description: 'light (Standard) oder dark' },
+			{ flag: '--out', type: 'string', description: 'Zieldatei; ohne Angabe im Temp-Ordner' },
+			{ flag: '--no-open', type: 'boolean', description: 'Datei nur schreiben, nicht öffnen' },
+			{
+				flag: '--no-shot',
+				type: 'boolean',
+				description: 'kein Bild und keine Vektorgrafik daneben schreiben (spart den Browserlauf)'
+			}
+		],
+		responseType: 'preview',
+		examples: [
+			'zds preview button --set variant=primary --set label=Speichern --and "button label=Abbrechen"',
+			'zds preview accordion --state auf --theme dark',
+			'zds preview --html entwurf.html'
+		]
+	},
+	{
 		name: 'docs',
 		summary: 'Leitfäden der Redaktion lesen (z. B. Accessibility Basics). Ohne Thema: Liste.',
 		args: [{ name: 'slug', required: false }],
@@ -136,11 +176,37 @@ export const COMMANDS = [
 	{
 		name: 'figma',
 		summary:
-			'Abgleich Figma ↔ Code: Properties, Ausprägungen und Zustände gegen die Momentaufnahme.',
-		args: [{ name: 'slug', required: true }],
+			'Abgleich Figma ↔ Code: Properties, Ausprägungen und Zustände gegen die Momentaufnahme. Ohne Slug: Übersicht aller Komponenten.',
+		args: [{ name: 'slug', required: false }],
 		options: [],
 		responseType: 'figma-report',
-		examples: ['zds figma button', 'zds figma button --json']
+		examples: ['zds figma', 'zds figma button', 'zds figma --json']
+	},
+	{
+		name: 'guide',
+		summary:
+			'Anleitung für KI-Assistenten: Fragen beantworten, bauen, prüfen — mit allen Komponenten und Leitfäden.',
+		args: [],
+		options: [],
+		responseType: 'guide',
+		examples: ['zds guide']
+	},
+	{
+		name: 'skill',
+		summary:
+			'Skill-Datei für KI-Assistenten ausgeben; mit „install“ nach ~/.claude/skills/zds schreiben.',
+		args: [
+			{ name: 'action', required: false, description: 'install: Datei schreiben statt ausgeben' }
+		],
+		options: [
+			{
+				flag: '--to',
+				type: 'string',
+				description: 'Zielordner für install (Standard: ~/.claude/skills)'
+			}
+		],
+		responseType: 'skill',
+		examples: ['zds skill', 'zds skill install', 'zds skill install --to .claude/skills']
 	},
 	{
 		name: 'manifest',
@@ -152,11 +218,26 @@ export const COMMANDS = [
 	},
 	{
 		name: 'mcp',
-		summary: 'MCP-Server über stdio starten (dieselben Funktionen als Tools).',
+		summary:
+			'MCP-Server starten (dieselben Funktionen als Tools): über stdio, mit --http über das Netz.',
 		args: [],
-		options: [],
+		options: [
+			{
+				flag: '--http',
+				type: 'boolean',
+				default: false,
+				description: 'Über HTTP statt stdio (POST /mcp).'
+			},
+			{ flag: '--port', type: 'number', default: 5340, description: 'Port für --http.' },
+			{
+				flag: '--host',
+				type: 'string',
+				default: '127.0.0.1',
+				description: 'Adresse für --http; Standard nur der eigene Rechner.'
+			}
+		],
 		responseType: null,
-		examples: ['zds mcp']
+		examples: ['zds mcp', 'zds mcp --http --port 5340']
 	}
 ];
 
@@ -175,5 +256,6 @@ export const ERROR_CODES = {
 	ERR_FILE_EXISTS: 'Datei existiert; ohne --force wird nichts überschrieben.',
 	ERR_INVALID_SLUG: 'Name nicht erlaubt (Kleinbuchstaben, Ziffern, Bindestriche).',
 	ERR_COMPONENT_EXISTS: 'Die Komponente gibt es schon.',
+	ERR_NOT_BUILT: 'Das Paket ist noch nicht gebaut (dist/ fehlt).',
 	ERR_NOT_IN_PACKAGE: 'Nur im Repo des Pakets möglich, nicht in einem installierten Paket.'
 };

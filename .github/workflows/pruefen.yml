@@ -1,0 +1,33 @@
+# Prüfen bei jeder Änderung: Tests, Build der Website, Formatierung.
+# Die Figma-Übersicht landet in der Zusammenfassung des Laufs (zds figma).
+name: Prüfen
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Ein neuer Push bricht den älteren, noch laufenden Lauf desselben Zweigs ab.
+concurrency:
+  group: pruefen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm ci --prefix site
+      - run: npm test
+      - run: npm run site:build
+      - run: npm run format:check
+      - name: Figma-Abgleich in die Zusammenfassung
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          node src/cli/zds.js figma >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

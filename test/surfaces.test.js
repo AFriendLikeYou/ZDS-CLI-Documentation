@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { COMPONENTS } from '../src/core/registry.js';
-import { handle } from '../src/mcp/server.js';
+import { handle, startHttp } from '../src/mcp/server.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'src', 'cli', 'zds.js');
@@ -26,6 +26,37 @@ test('CLI: JSON-Umschlag { type, data } und Fehler-Umschlag', () => {
 		assert.equal(body.code, 'ERR_UNKNOWN_COMPONENT');
 		assert.equal(body.suggestions[0].name, 'button');
 	}
+});
+
+test('CLI: preview schreibt eine Seite mit allen Elementen und öffnet nichts bei --no-open', () => {
+	const file = join(mkdtempSync(join(tmpdir(), 'zds-test-')), 'vorschau.html');
+	const result = JSON.parse(
+		zds([
+			'preview',
+			'button',
+			'--set',
+			'variant=primary',
+			'--set',
+			'label=Speichern',
+			'--and',
+			'button label="Nicht jetzt"',
+			'--no-open',
+			'--no-shot',
+			'--out',
+			file,
+			'--json'
+		])
+	);
+	assert.equal(result.type, 'preview');
+	assert.equal(result.data.opened, false);
+	assert.deepEqual(result.data.items, [
+		'zds render button --set variant=primary --set label=Speichern',
+		'zds render button --set label=Nicht jetzt'
+	]);
+	const page = readFileSync(file, 'utf8');
+	assert.match(page, /z-button--primary[^>]*>Speichern</);
+	assert.match(page, />Nicht jetzt</);
+	assert.match(page, /zds-stage--light/);
 });
 
 test('CLI: render mit --set und --state', () => {
@@ -182,5 +213,55 @@ test('Build: alle Artefakte aus den Definitionen', () => {
 		assert.match(connect, /Geprüft gegen die Figma-Momentaufnahme vom 2026-07-25/);
 	} finally {
 		rmSync(out, { recursive: true, force: true });
+	}
+});
+
+test('MCP über HTTP: dieselben Werkzeuge, nur POST, fremde Herkunft abgewiesen', async () => {
+	const server = startHttp({ port: 0 });
+	await new Promise((resolve) => server.once('listening', resolve));
+	const { port } = /** @type {import('node:net').AddressInfo} */ (server.address());
+	const url = `http://127.0.0.1:${port}/mcp`;
+	/** @param {unknown} body @param {Record<string, string>} [headers] */
+	const post = (body, headers = {}) =>
+		fetch(url, {
+			method: 'POST',
+			headers: {
+				'content-type': 'application/json',
+				accept: 'application/json, text/event-stream',
+				...headers
+			},
+			body: JSON.stringify(body)
+		});
+	try {
+		const init = await (
+			await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })
+		).json();
+		assert.equal(init.result.serverInfo.name, 'zds');
+		const list = await (await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).json();
+		assert.ok(
+			list.result.tools.some((/** @type {{ name: string }} */ t) => t.name === 'zds_check')
+		);
+		const call = await (
+			await post({
+				jsonrpc: '2.0',
+				id: 3,
+				method: 'tools/call',
+				params: {
+					name: 'zds_render',
+					arguments: { slug: 'button', values: { variant: 'primary' } }
+				}
+			})
+		).json();
+		assert.match(call.result.content[0].text, /z-button--primary/);
+		assert.equal((await post({ jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202);
+		assert.equal((await fetch(url)).status, 405);
+		assert.equal(
+			(await post({ jsonrpc: '2.0', id: 4, method: 'ping' }, { origin: 'https://fremd.example' }))
+				.status,
+			403
+		);
+		assert.equal((await fetch(url, { method: 'POST', body: '{kaputt' })).status, 400);
+	} finally {
+		server.close();
 	}
 });

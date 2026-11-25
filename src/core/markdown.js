@@ -100,7 +100,7 @@ export function componentMarkdown(entry, detail = 'full') {
 		if (figmaInfo?.diff) {
 			const { diff, snapshot } = figmaInfo;
 			lines.push(
-				`Abgleich gegen die Momentaufnahme vom ${snapshot?.fetchedAt ?? '?'}: ${diff.issues.length ? `${diff.issues.length} Abweichungen` : 'deckungsgleich'}.`,
+				`Abgleich gegen die Momentaufnahme vom ${snapshot?.fetchedAt ?? '?'}: ${diff.issues.length ? `${diff.issues.length} ${diff.issues.length === 1 ? 'Abweichung' : 'Abweichungen'}` : 'deckungsgleich'}.`,
 				''
 			);
 			for (const p of diff.props.filter((/** @type {any} */ p) => p.status === 'ok'))

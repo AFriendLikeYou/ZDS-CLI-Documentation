@@ -11,6 +11,7 @@
 		".": "./src/core/api.js",
 		"./api": "./src/core/api.js",
 		"./instantiate": "./src/core/instantiate.js",
+		"./frontmatter": "./src/core/frontmatter.js",
 		"./components/*": "./src/components/*",
 		"./dist/*": "./dist/*"
 	},

@@ -1,16 +1,17 @@
 // @ts-check
 /**
- * Figma-Momentaufnahme einer Komponente erneuern: REST-Abruf des Component-Sets
- * aus `figma.url` der Definition → `src/components/<slug>/<slug>.figma.json`.
+ * Figma-Momentaufnahmen erneuern: REST-Abruf des Component-Sets aus `figma.url` der
+ * Definition → `src/components/<slug>/<slug>.figma.json`.
  *
- *   FIGMA_TOKEN=… npm run figma:pull -- button
+ *   FIGMA_TOKEN=… npm run figma:pull -- button     eine Komponente
+ *   FIGMA_TOKEN=… npm run figma:pull -- --all      alle mit Figma verknüpften
  *
  * Das Token kommt aus der Umgebung oder der .env im Projekt-Root (gitignored);
- * es wird nie ausgegeben. Danach zeigt `npx zds figma <slug>` den Abgleich.
+ * es wird nie ausgegeben. Danach zeigt `npx zds figma` den Abgleich. Figma wird nur gelesen.
  */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { entry } from '../src/core/api.js';
+import { entry, listComponents } from '../src/core/api.js';
 import {
 	fetchResolvedDocument,
 	fetchVariableNames,
@@ -19,14 +20,9 @@ import {
 	readFigmaToken
 } from './figma/fetch.mjs';
 
-const slug = process.argv[2];
-if (!slug) {
-	console.error('Nutzung: npm run figma:pull -- <slug>');
-	process.exit(1);
-}
-const e = entry(slug);
-if (!e.def.figma) {
-	console.error(`${e.def.name} hat keine figma.url in der Definition.`);
+const arg = process.argv[2];
+if (!arg) {
+	console.error('Nutzung: npm run figma:pull -- <slug>   oder   npm run figma:pull -- --all');
 	process.exit(1);
 }
 const token = readFigmaToken();
@@ -36,20 +32,49 @@ if (!token) {
 	);
 	process.exit(1);
 }
-const { fileKey, nodeId } = parseTarget(e.def.figma.url);
-const { names } = await fetchVariableNames(fileKey, token);
-const { doc, note } = await fetchResolvedDocument(fileKey, nodeId, token);
-const { raw } = mapDocumentToRaw(doc, names);
-const snapshot = {
-	meta: {
-		fetchedAt: new Date().toISOString().slice(0, 10),
-		fileKey,
-		source: 'Figma REST /v1/files/:key/nodes'
-	},
-	...raw
-};
-const file = join(e.dir, `${slug}.figma.json`);
-writeFileSync(file, `${JSON.stringify(snapshot, null, '\t')}\n`);
-console.log(
-	`✓ ${file} (${raw.variantCount} Varianten · ${note})${names ? '' : '\n⚠ Variablen-Namen nicht abrufbar (meist Nicht-Enterprise) — Token-Namen fehlen.'}`
-);
+
+const slugs =
+	arg === '--all'
+		? listComponents()
+				.map((c) => c.slug)
+				.filter((slug) => entry(slug).def.figma)
+		: [arg];
+
+/** Variablen-Namen je Datei nur einmal holen. @type {Map<string, any>} */
+const namesByFile = new Map();
+let failed = 0;
+
+for (const slug of slugs) {
+	const e = entry(slug);
+	if (!e.def.figma) {
+		console.error(`${e.def.name} hat keine figma.url in der Definition.`);
+		failed++;
+		continue;
+	}
+	try {
+		const { fileKey, nodeId } = parseTarget(e.def.figma.url);
+		if (!namesByFile.has(fileKey))
+			namesByFile.set(fileKey, (await fetchVariableNames(fileKey, token)).names);
+		const names = namesByFile.get(fileKey);
+		const { doc, note } = await fetchResolvedDocument(fileKey, nodeId, token);
+		const { raw } = mapDocumentToRaw(doc, names);
+		const snapshot = {
+			meta: {
+				fetchedAt: new Date().toISOString().slice(0, 10),
+				fileKey,
+				source: 'Figma REST /v1/files/:key/nodes'
+			},
+			...raw
+		};
+		const file = join(e.dir, `${slug}.figma.json`);
+		writeFileSync(file, `${JSON.stringify(snapshot, null, '\t')}\n`);
+		console.log(
+			`✓ ${slug} (${raw.variantCount} Varianten · ${note})${names ? '' : '\n⚠ Variablen-Namen nicht abrufbar (meist Nicht-Enterprise) — Token-Namen fehlen.'}`
+		);
+	} catch (err) {
+		// Eine Komponente ohne Varianten-Set (z. B. Modal) bricht den Lauf für die anderen nicht ab.
+		console.error(`✗ ${slug}: ${err instanceof Error ? err.message : err}`);
+		failed++;
+	}
+}
+if (failed) process.exitCode = 1;

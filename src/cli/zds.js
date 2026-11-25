@@ -4,11 +4,15 @@
  * zds — die CLI des ZEIT-Designsystems. Dünne Hülle um src/core/api.js:
  * Argumente lesen, API aufrufen, als Text oder JSON-Umschlag ausgeben.
  */
+import { execFileSync, spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as api from '../core/api.js';
 import { COMPONENTS_DIR } from '../core/registry.js';
+import { parseItemSpec, previewPage, SNAPSHOT_SCRIPT } from '../core/preview.js';
 import { COMMANDS } from './commands.js';
 
 const { values: opts, positionals } = parseArgs({
@@ -18,6 +22,12 @@ const { values: opts, positionals } = parseArgs({
 		detail: { type: 'string', default: 'full' },
 		limit: { type: 'string' },
 		set: { type: 'string', multiple: true },
+		and: { type: 'string', multiple: true },
+		html: { type: 'string' },
+		theme: { type: 'string' },
+		out: { type: 'string' },
+		'no-open': { type: 'boolean', default: false },
+		'no-shot': { type: 'boolean', default: false },
 		state: { type: 'string' },
 		list: { type: 'boolean', default: false },
 		dir: { type: 'string', default: 'zds' },
@@ -27,6 +37,10 @@ const { values: opts, positionals } = parseArgs({
 		name: { type: 'string' },
 		category: { type: 'string' },
 		svg: { type: 'boolean', default: false },
+		to: { type: 'string' },
+		http: { type: 'boolean', default: false },
+		port: { type: 'string' },
+		host: { type: 'string' },
 		help: { type: 'boolean', short: 'h', default: false }
 	}
 });
@@ -77,6 +91,15 @@ function parseSet(pairs) {
 	return values;
 }
 
+/**
+ * So ruft ein Assistent diese CLI auf: im Projekt, das das Paket nutzt, über npx; im Repo des
+ * Pakets selbst (noch nicht veröffentlicht) über den Pfad dieser Datei.
+ */
+function cliCall() {
+	const self = fileURLToPath(import.meta.url);
+	return self.includes(`${sep}node_modules${sep}`) ? 'npx zds' : `node ${self}`;
+}
+
 const commands = {
 	list() {
 		const list = api.listComponents();
@@ -108,6 +131,159 @@ const commands = {
 	render() {
 		const html = api.render(args[0], parseSet(opts.set ?? []), { state: opts.state });
 		out('markup', { slug: args[0], html }, html);
+	},
+	preview() {
+		const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
+		const read = (/** @type {string} */ file) => {
+			if (!existsSync(join(dist, file)))
+				throw new api.ZdsError(
+					'ERR_NOT_BUILT',
+					`${file} fehlt in dist/. Einmal „npm run build“ ausführen, dann geht die Vorschau.`
+				);
+			return readFileSync(join(dist, file), 'utf8');
+		};
+		const theme = opts.theme === 'dark' ? 'dark' : 'light';
+		/** @type {{ html: string, caption?: string }[]} */
+		const items = [];
+		let title = 'Entwurf';
+		if (opts.html) {
+			if (!existsSync(opts.html))
+				throw new api.ZdsError('ERR_NO_INPUT', `Die Datei „${opts.html}“ gibt es nicht.`);
+			const html = readFileSync(opts.html, 'utf8');
+			// Nur der Inhalt zählt: Ein mitgeliefertes Seitengerüst würde eigenes CSS einschleppen.
+			items.push({ html: (/<body[^>]*>([\s\S]*)<\/body>/i.exec(html)?.[1] ?? html).trim() });
+		} else {
+			if (!args[0])
+				throw new api.ZdsError(
+					'ERR_NO_INPUT',
+					'zds preview braucht eine Komponente (zds preview button) oder --html <datei>.'
+				);
+			const specs = [
+				{ slug: args[0], pairs: opts.set ?? [], state: opts.state },
+				...(opts.and ?? []).map((spec) => ({ ...parseItemSpec(spec), state: undefined }))
+			];
+			for (const spec of specs) {
+				const caption = ['zds render', spec.slug, ...spec.pairs.map((pair) => `--set ${pair}`)];
+				if (spec.state) caption.push(`--state ${spec.state}`);
+				items.push({
+					html: api.render(spec.slug, parseSet(spec.pairs), { state: spec.state }),
+					caption: caption.join(' ')
+				});
+			}
+			title = [...new Set(specs.map((spec) => api.entry(spec.slug).def.name))].join(' + ');
+		}
+		const markup = items.map((item) => item.html).join('\n');
+		// Die Hausschriften liegen nur im Repo der Doku-Website; im installierten Paket greift die Systemschrift.
+		const fonts = fileURLToPath(new URL('../../site/static/fonts/', import.meta.url));
+		const fontFaces = [
+			['TabletGothic-Regular.woff2', 400],
+			['TabletGothic-Bold.woff2', 700]
+		]
+			.filter(([file]) => existsSync(join(fonts, String(file))))
+			.map(
+				([file, weight]) =>
+					`@font-face { font-family: 'TabletGothic'; font-weight: ${weight}; font-display: swap; src: url('file://${join(fonts, String(file))}') format('woff2'); }`
+			);
+		const pageInput = {
+			title,
+			items,
+			theme,
+			tokensCss: read('tokens.css'),
+			componentsCss: read('zds.css'),
+			stageThemesCss: read('stage-themes.css'),
+			sprite: /<use\b/.test(markup) ? read('icons-sprite.svg') : '',
+			behaviors: existsSync(join(dist, 'behaviors.js')) ? read('behaviors.js') : '',
+			fontFaces,
+			packageLabel: `Version ${api.manifest().version}`
+		};
+		const page = previewPage(pageInput);
+		const name = (opts.html ? 'entwurf' : [args[0], ...(opts.set ?? [])].join('-'))
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-|-$/g, '')
+			.slice(0, 60);
+		const file = resolve(opts.out ?? join(tmpdir(), 'zds-preview', `${name}.html`));
+		mkdirSync(resolve(file, '..'), { recursive: true });
+		writeFileSync(file, page);
+		// Bild und Vektorgrafik für Oberflächen, die die Vorschau direkt beim Chat zeigen. Braucht Chrome; ohne geht es ohne.
+		/** @type {{ svg?: string, png?: string, width?: number, height?: number }} */
+		const shot = {};
+		const chrome = [
+			process.env.CHROME,
+			'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+			'/usr/bin/google-chrome',
+			'/usr/bin/chromium-browser',
+			'/usr/bin/chromium'
+		].find((path) => path && existsSync(path));
+		if (chrome && !opts['no-shot']) {
+			const bare = { ...pageInput, bare: true };
+			const bareFile = file.replace(/\.html$/, '.buehne.html');
+			const run = (/** @type {string[]} */ flags) =>
+				execFileSync(
+					chrome,
+					[
+						'--headless=new',
+						'--disable-gpu',
+						'--hide-scrollbars',
+						'--allow-file-access-from-files',
+						...flags
+					],
+					{ encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }
+				);
+			try {
+				writeFileSync(bareFile, previewPage({ ...bare, script: SNAPSHOT_SCRIPT }));
+				const dom = run(['--virtual-time-budget=3000', '--dump-dom', `file://${bareFile}`]);
+				const raw = /data-shot="([^"]*)"/.exec(dom)?.[1];
+				if (raw) {
+					const data = JSON.parse(
+						raw
+							.replace(/&quot;/g, '"')
+							.replace(/&lt;/g, '<')
+							.replace(/&gt;/g, '>')
+							.replace(/&amp;/g, '&')
+					);
+					shot.svg = file.replace(/\.html$/, '.svg');
+					shot.width = data.width;
+					shot.height = data.height;
+					writeFileSync(shot.svg, data.svg);
+					writeFileSync(bareFile, previewPage(bare));
+					shot.png = file.replace(/\.html$/, '.png');
+					run([
+						`--window-size=${data.width},${data.height}`,
+						'--default-background-color=00000000',
+						`--screenshot=${shot.png}`,
+						`file://${bareFile}`
+					]);
+				}
+			} catch {
+				// Die Vorschau im Browser reicht; Bild und Vektorgrafik sind eine Zugabe.
+			}
+		}
+		const opened = !opts['no-open'];
+		if (opened) {
+			const [cmd, cmdArgs] =
+				process.platform === 'darwin'
+					? ['open', [file]]
+					: process.platform === 'win32'
+						? ['cmd', ['/c', 'start', '', file]]
+						: ['xdg-open', [file]];
+			spawn(String(cmd), /** @type {string[]} */ (cmdArgs), {
+				detached: true,
+				stdio: 'ignore'
+			}).unref();
+		}
+		out(
+			'preview',
+			{
+				file,
+				opened,
+				theme,
+				title,
+				...shot,
+				items: items.map((item) => item.caption ?? 'eigenes Markup')
+			},
+			`${opened ? 'Vorschau im Browser geöffnet' : 'Vorschau geschrieben'}: ${file}${shot.svg ? `\nVektorgrafik: ${shot.svg}\nBild: ${shot.png}` : ''}`
+		);
 	},
 	docs() {
 		if (opts.list || !args[0]) {
@@ -222,6 +398,26 @@ const commands = {
 		);
 	},
 	figma() {
+		if (!args[0]) {
+			const rows = api.figmaOverview();
+			const label = {
+				'nicht-in-figma': 'nicht in Figma',
+				'keine-momentaufnahme': 'verknüpft, keine Momentaufnahme',
+				deckungsgleich: 'deckungsgleich',
+				abweichend: 'abweichend'
+			};
+			const text = [
+				'Figma-Abgleich aller Komponenten',
+				'',
+				...rows.map(
+					(r) =>
+						`  ${r.status === 'deckungsgleich' ? '✓' : r.status === 'abweichend' ? '!' : '·'} ${r.name.padEnd(18)} ${label[r.status]}${r.issues.length ? ` (${r.issues.length})` : ''}${r.fetchedAt ? `  · Stand ${r.fetchedAt}` : ''}`
+				),
+				'',
+				`${rows.filter((r) => r.url).length} von ${rows.length} mit Figma verknüpft, ${rows.filter((r) => r.status === 'abweichend').length} mit Abweichungen. Einzeln: zds figma <slug>`
+			];
+			return out('figma-overview', { components: rows }, text.join('\n'));
+		}
 		const info = api.figma(args[0]);
 		const mark = (/** @type {string} */ s) => ({ ok: '✓', info: '·', 'nur-code': '·' })[s] ?? '!';
 		const lines = [
@@ -243,19 +439,53 @@ const commands = {
 				);
 			lines.push(
 				'',
-				info.diff.issues.length ? `${info.diff.issues.length} Abweichungen.` : 'Deckungsgleich.',
+				info.diff.issues.length
+					? `${info.diff.issues.length} ${info.diff.issues.length === 1 ? 'Abweichung' : 'Abweichungen'}.`
+					: 'Deckungsgleich.',
 				'Sichtvergleich (Farben, Maße): auf der Doku-Seite, gemessen am gerenderten Element.'
 			);
 		}
 		out('figma-report', info, lines.join('\n'));
+	},
+	guide() {
+		const text = api.guide({ run: cliCall() });
+		out('guide', { markdown: text }, text);
+	},
+	skill() {
+		const text = api.skill({ run: cliCall() });
+		if (args[0] !== 'install') return out('skill', { markdown: text }, text);
+		const dir = join(resolve(opts.to ?? join(homedir(), '.claude', 'skills')), 'zds');
+		const file = join(dir, 'SKILL.md');
+		if (existsSync(file) && !opts.force && readFileSync(file, 'utf8') !== text)
+			throw new api.ZdsError(
+				'ERR_FILE_EXISTS',
+				`${file} gibt es schon mit anderem Inhalt. Mit --force überschreiben.`
+			);
+		mkdirSync(dir, { recursive: true });
+		writeFileSync(file, text);
+		out(
+			'skill',
+			{ file, markdown: text },
+			[
+				`+ ${file}`,
+				'',
+				'Fertig. Der Assistent kennt das Designsystem ab der nächsten Sitzung.',
+				'Zum Ausprobieren fragen: „Welche Button-Variante nehme ich für die Hauptaktion?“'
+			].join('\n')
+		);
 	},
 	manifest() {
 		const m = api.manifest();
 		out('manifest', m, JSON.stringify(m, null, 2));
 	},
 	async mcp() {
-		const { start } = await import('../mcp/server.js');
-		start();
+		const { start, startHttp } = await import('../mcp/server.js');
+		if (!opts.http) return start();
+		const port = Number(opts.port ?? 5340);
+		const host = opts.host ?? '127.0.0.1';
+		startHttp({ port, host });
+		// Auf stderr: stdout bleibt frei für Werkzeuge, die die Ausgabe weiterverarbeiten.
+		process.stderr.write(`ZDS-MCP über HTTP: http://${host}:${port}/mcp (Strg+C beendet)\n`);
 	}
 };
 

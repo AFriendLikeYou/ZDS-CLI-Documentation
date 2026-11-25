@@ -5,7 +5,10 @@
  * Versionsdrift zwischen Doku und Code. Die Tools sind die API-Funktionen.
  *
  *   claude mcp add zds -- npx zds mcp
+ *
+ * Zusätzlich über HTTP (startHttp, `zds mcp --http`) für Assistenten ohne Zugriff auf den Rechner.
  */
+import { createServer } from 'node:http';
 import { createInterface } from 'node:readline';
 import * as api from '../core/api.js';
 import { PACKAGE } from '../core/registry.js';
@@ -220,4 +223,83 @@ export function start() {
 		const res = handle(msg);
 		if (res) process.stdout.write(`${JSON.stringify(res)}\n`);
 	});
+}
+
+/**
+ * Derselbe Server über HTTP („Streamable HTTP“, ohne Sitzungen): eine JSON-RPC-Nachricht je
+ * POST auf /mcp, die Antwort als JSON. Damit können sich Assistenten verbinden, die keine
+ * Befehle auf dem Rechner ausführen (Langdock, Claude im Chat) — sobald der Dienst irgendwo
+ * erreichbar läuft.
+ *
+ * Prototyp: Er lauscht nur auf dem eigenen Rechner und hat keine Anmeldung. Vor einem Betrieb
+ * im Netz braucht er Zugangsschutz (Anmeldung oder Schlüssel) — siehe ÜBERGABE.md.
+ *
+ * @param {{ port?: number, host?: string, allowedOrigins?: string[] }} [opts]
+ *   allowedOrigins: Herkünfte, die aus einem Browser heraus zugreifen dürfen. Anfragen ohne
+ *   Origin (Server zu Server, curl) sind immer erlaubt.
+ */
+export function startHttp({ port = 5340, host = '127.0.0.1', allowedOrigins = [] } = {}) {
+	const MAX_BODY = 1_000_000;
+	/** @param {import('node:http').ServerResponse} res @param {number} status @param {unknown} [body] @param {Record<string, string>} [headers] */
+	const send = (res, status, body, headers = {}) => {
+		const text = body === undefined ? '' : typeof body === 'string' ? body : JSON.stringify(body);
+		res.writeHead(status, {
+			'content-type': typeof body === 'string' ? 'text/plain; charset=utf-8' : 'application/json',
+			...headers
+		});
+		res.end(text);
+	};
+	const rpcError = (/** @type {number} */ code, /** @type {string} */ message) => ({
+		jsonrpc: '2.0',
+		id: null,
+		error: { code, message }
+	});
+
+	const server = createServer((req, res) => {
+		const path = (req.url ?? '/').split('?')[0];
+		if (path === '/' && req.method === 'GET')
+			return send(res, 200, `ZDS ${PACKAGE.version} — MCP über HTTP: POST /mcp\n`);
+		if (path !== '/mcp')
+			return send(res, 404, 'Nicht gefunden. Der MCP-Zugang liegt unter /mcp.\n');
+
+		// Schutz vor fremden Webseiten, die den lokalen Dienst aus dem Browser ansprechen wollen.
+		const origin = req.headers.origin;
+		if (
+			origin &&
+			!/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin) &&
+			!allowedOrigins.includes(origin)
+		)
+			return send(res, 403, rpcError(-32000, 'Herkunft nicht erlaubt.'));
+		// Es gibt keinen Ereignis-Strom vom Server: nur POST.
+		if (req.method !== 'POST')
+			return send(res, 405, rpcError(-32000, 'Nur POST.'), { allow: 'POST' });
+
+		let size = 0;
+		/** @type {Buffer[]} */
+		const chunks = [];
+		req.on('data', (chunk) => {
+			size += chunk.length;
+			if (size > MAX_BODY) {
+				send(res, 413, rpcError(-32000, 'Nachricht zu groß.'));
+				req.destroy();
+				return;
+			}
+			chunks.push(chunk);
+		});
+		req.on('end', () => {
+			if (res.writableEnded) return;
+			let msg;
+			try {
+				msg = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+			} catch {
+				return send(res, 400, rpcError(-32700, 'Parse error'));
+			}
+			const replies = (Array.isArray(msg) ? msg : [msg]).map(handle).filter(Boolean);
+			// Nur Benachrichtigungen: angenommen, nichts zu antworten.
+			if (!replies.length) return send(res, 202);
+			send(res, 200, Array.isArray(msg) ? replies : replies[0]);
+		});
+	});
+	server.listen(port, host);
+	return server;
 }

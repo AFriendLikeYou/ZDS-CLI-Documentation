@@ -319,3 +319,24 @@ test('check meldet feste Werte im eigenen CSS als Warnung — mit passendem Toke
 	assert.match(findings[2].suggestion ?? '', /Gleicher Wert.*--z-ds-space-16/);
 	assert.match(findings[4].suggestion ?? '', /--z-ds-color-background-0/);
 });
+
+test('guide nennt jede Komponente und jeden Leitfaden, skill verweist nur darauf', () => {
+	const guide = api.guide({ run: 'npx zds' });
+	for (const c of api.listComponents()) assert.ok(guide.includes(`\`${c.slug}\``), c.slug);
+	for (const d of api.listDocs()) assert.ok(guide.includes(`\`${d.slug}\``), d.slug);
+	assert.match(guide, /npx zds check/);
+	const skill = api.skill({ run: 'npx zds' });
+	assert.match(skill, /^---\nname: zds\ndescription: /);
+	assert.match(skill, /npx zds guide/);
+	assert.ok(skill.length < 1200, 'der Skill bleibt ein Verweis, keine zweite Anleitung');
+});
+
+test('Auftrag zum Einrichten nennt nur Befehle und Werkzeuge, die es gibt', () => {
+	const prompt = api.setupPrompt();
+	const known = api.manifest().commands.map((c) => c.name);
+	for (const [, cmd] of prompt.matchAll(/(?:npx zds|npm run zds --) ([a-z]+)/g))
+		assert.ok(known.includes(cmd), `zds ${cmd} gibt es nicht`);
+	for (const [tool] of prompt.matchAll(/zds_[a-z]+/g))
+		assert.ok(['zds_search', 'zds_component', 'zds_check'].includes(tool), tool);
+	assert.match(prompt, /Brandhub[^.]*kennst du noch nicht/);
+});

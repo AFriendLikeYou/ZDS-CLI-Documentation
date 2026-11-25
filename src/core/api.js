@@ -9,6 +9,8 @@ import { COMMANDS, ERROR_CODES, GLOBAL_OPTIONS } from '../cli/commands.js';
 import { anatomy } from './anatomy.js';
 import { allowedClasses, checkMarkup } from './check.js';
 import { figmaDiff, normalizeSnapshot } from './figma.js';
+import { guideText, setupPromptText, skillText } from './guide.js';
+import { STYLE_RULES } from './style-check.js';
 import { ZdsError, similar } from './errors.js';
 import { examples, instantiate, instantiateState, matrix } from './instantiate.js';
 import { componentMarkdown } from './markdown.js';
@@ -240,6 +242,31 @@ function figmaInfo(e) {
 	};
 }
 
+/**
+ * Figma-Stand aller Komponenten auf einen Blick — Grundlage für den automatischen Abgleich.
+ * `status`: 'nicht-in-figma' | 'keine-momentaufnahme' | 'deckungsgleich' | 'abweichend'
+ */
+export function figmaOverview() {
+	return [...COMPONENTS.values()].map((e) => {
+		const info = figmaInfo(e);
+		const issues = info?.diff?.issues ?? [];
+		return {
+			slug: e.def.slug,
+			name: e.def.name,
+			url: info?.url ?? null,
+			fetchedAt: info?.snapshot?.fetchedAt ?? null,
+			status: !info
+				? 'nicht-in-figma'
+				: !info.diff
+					? 'keine-momentaufnahme'
+					: issues.length
+						? 'abweichend'
+						: 'deckungsgleich',
+			issues
+		};
+	});
+}
+
 /** @param {string} slug */
 export function figma(slug) {
 	const e = entry(slug);
@@ -460,6 +487,29 @@ export function check(html) {
 		TOKENS
 	);
 }
+
+/**
+ * Anleitung für KI-Assistenten (`zds guide`, dist/AGENTS.md).
+ * @param {{ run?: string }} [opts]  run: Aufruf der CLI in diesem Projekt
+ */
+export function guide({ run = 'npx zds' } = {}) {
+	return guideText({
+		run,
+		name: PACKAGE.name,
+		version: PACKAGE.version,
+		components: listComponents(),
+		docs: listDocs(),
+		rules: [...COMPONENTS.values()].flatMap(({ def }) => def.rules),
+		styleRules: STYLE_RULES,
+		tokenCount: TOKENS.length
+	});
+}
+
+/** Skill-Datei (SKILL.md) als Text. @param {{ run?: string }} [opts] */
+export const skill = ({ run = 'npx zds' } = {}) => skillText({ run });
+
+/** Auftrag zum Kopieren, mit dem ein Assistent das Designsystem einrichtet (Startseite der Doku). */
+export const setupPrompt = () => setupPromptText({ name: PACKAGE.name });
 
 export function manifest() {
 	return {
