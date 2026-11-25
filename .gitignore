@@ -10,3 +10,6 @@ dist-alt/
 
 # Von scripts/code-connect.js bei jedem Lauf erzeugt (Quelle: code-connect/targets.json)
 code-connect/generated/
+
+# Local Netlify folder
+.netlify
