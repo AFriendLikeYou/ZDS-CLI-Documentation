@@ -76,14 +76,14 @@
 	}
 	.motion-demo__label small {
 		font-family: var(--site-mono);
-		font-size: 11px;
+		font-size: 13px;
 		font-weight: 400;
 		color: var(--site-muted);
 	}
 	.motion-demo__track {
 		position: relative;
 		height: 16px;
-		border-radius: 999px;
+		border-radius: var(--site-radius);
 		background: var(--site-surface);
 	}
 	.motion-demo__dot {
@@ -104,7 +104,7 @@
 		border-top: 1px solid var(--site-border);
 	}
 	.motion-demo__foot .action:active {
-		transform: scale(0.97);
+		transform: scale(0.96);
 	}
 	@media (max-width: 800px) {
 		.motion-demo__row {

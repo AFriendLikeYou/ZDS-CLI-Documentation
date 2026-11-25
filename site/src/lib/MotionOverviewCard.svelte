@@ -9,7 +9,7 @@
 </script>
 
 <article class="card">
-	<div class="card__stage stage zds-stage--light motion-card__stage" inert aria-hidden="true">
+	<div class="card__stage stage motion-card__stage" inert aria-hidden="true">
 		<span class="motion-card__curve"
 			><EasingCurve bezier={[0.22, 1, 0.36, 1]} label="ease-out" /></span
 		>
@@ -35,7 +35,7 @@
 	}
 	.motion-card__value {
 		font-size: var(--z-ds-fontsize-14);
-		font-weight: 700;
+		font-weight: 600;
 		line-height: var(--z-ds-lineheight-12);
 		color: var(--z-ds-color-text-100);
 	}

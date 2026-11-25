@@ -13,13 +13,5 @@ export { manifest };
 /** @param {string} slug */
 export const findComponent = (slug) => COMPONENTS.find((c) => c.slug === slug);
 
-/** Komponenten nach Kategorie, Reihenfolge wie im Manifest. */
-export function byCategory() {
-	/** @type {Record<string, typeof COMPONENTS>} */
-	const groups = {};
-	for (const c of COMPONENTS) (groups[c.category] ??= []).push(c);
-	return groups;
-}
-
 /** Fehlende Zustände einer Komponente (im CSS nicht umgesetzt). */
 export const missingStates = (c) => Object.values(c.states).filter((s) => !s.implemented);

@@ -1,4 +1,6 @@
 <script>
+	import UsageTable from '$lib/UsageTable.svelte';
+	import PageHead from '$lib/PageHead.svelte';
 	import EasingCurve from '$lib/EasingCurve.svelte';
 	import MotionDemo from '$lib/MotionDemo.svelte';
 
@@ -33,21 +35,33 @@
 	const short = (/** @type {string|null} */ token) => token?.replace(/^--z-ds-/, '') ?? '';
 </script>
 
-<svelte:head><title>Bewegung · ZDS CLI-Version</title></svelte:head>
+<svelte:head><title>Bewegung · ZDS</title></svelte:head>
 
-<main class="site-main" id="inhalt">
-	<div class="crumb">Design-System / Grundlagen</div>
-	<h1>Bewegung</h1>
-	<p class="lead">
-		Wie lange etwas dauert und mit welcher Kurve es sich bewegt. Heute nutzt zeit.de
-		{data.zeitde?.distinctDurations} verschiedene Dauern und {data.zeitde?.distinctEasings} Kurven. Der
-		Vorschlag macht daraus {tokenCount} Tokens.
-	</p>
-	<ul class="status-line" aria-label="Stand">
-		<li><span class="status-dot status-dot--warn" aria-hidden="true"></span>Vorschlag</li>
-		<li>Noch nicht im Paket @zeitonline/design-system</li>
-		<li>zeit.de ausgewertet am {data.pulledAt}</li>
-	</ul>
+<main class="site-main site-main--component" id="inhalt">
+	<PageHead
+		crumbs={[{ label: 'Design-System', href: '/product' }, { label: 'Grundlagen' }]}
+		title="Bewegung"
+	>
+		{#snippet lead()}
+			Wie lange etwas dauert und mit welcher Kurve es sich bewegt. Heute nutzt zeit.de
+			{data.zeitde?.distinctDurations} verschiedene Dauern und {data.zeitde?.distinctEasings} Kurven.
+			Der Vorschlag macht daraus {tokenCount} Tokens.
+		{/snippet}
+		<ul class="status-line" aria-label="Stand">
+			<li>Vorschlag</li>
+			<li>Noch nicht im Paket @zeitonline/design-system</li>
+			<li>zeit.de ausgewertet am {data.pulledAt}</li>
+		</ul>
+		<UsageTable
+			rows={[
+				{
+					label: 'KI-Assistent',
+					text: 'dist/motion.json',
+					note: 'heutige Werte, Zuordnung und Vorschlag als Daten'
+				}
+			]}
+		/>
+	</PageHead>
 
 	<section class="section" id="vorschlag" aria-labelledby="h-vorschlag">
 		<h2 id="h-vorschlag">Vorschlag</h2>
@@ -208,11 +222,6 @@
 			<nav class="toc">
 				{#each toc as [id, label] (id)}<a href="#{id}">{label}</a>{/each}
 			</nav>
-		</div>
-		<div class="agent-box">
-			<p class="rail-title">Für Agenten</p>
-			<p>Heutige Werte, Zuordnung und Vorschlag als Daten:</p>
-			<code>dist/motion.json</code>
 		</div>
 	</div>
 </aside>

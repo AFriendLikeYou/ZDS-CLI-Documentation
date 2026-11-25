@@ -4,6 +4,16 @@
  * in den Browser). Leitfäden, Brandhub und die Redaktion der Komponenten nutzen ihn.
  */
 import { marked } from 'marked';
+import { highlight } from '$lib/highlight.js';
+
+// Codeblöcke in Markdown wie überall auf der Website: eingefärbt, mit hängendem Einzug.
+marked.use({
+	renderer: {
+		code({ text, lang }) {
+			return `<pre class="code"><code>${highlight(text, lang ?? '')}</code></pre>\n`;
+		}
+	}
+});
 
 /** @param {string} md */
 export function renderMarkdown(md) {

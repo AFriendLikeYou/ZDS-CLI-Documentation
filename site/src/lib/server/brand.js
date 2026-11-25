@@ -8,6 +8,7 @@
  * Komponenten aus dem Manifest —, damit Marke und Produkt dieselben Werte zeigen.
  */
 import tokens from '@zeitonline/zds/dist/tokens.json';
+import { splitFrontmatter } from '@zeitonline/zds/frontmatter';
 import { escapeHtml, instantiate } from '@zeitonline/zds/instantiate';
 import { parse } from 'yaml';
 import markenfarbenRaw from '/content/markenfarben.yml?raw';
@@ -15,6 +16,7 @@ import galerienRaw from '/content/bildergalerien.yml?raw';
 import downloadsRaw from '/content/downloads.yml?raw';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
+import { blockList } from '$lib/server/blocks.js';
 import { findComponent } from '$lib/server/data.js';
 import { renderMarkdown } from '$lib/server/markdown.js';
 
@@ -23,14 +25,6 @@ const files = import.meta.glob('/content/brand/*.md', {
 	query: '?raw',
 	import: 'default'
 });
-
-/** @param {string} raw */
-function splitFrontmatter(raw) {
-	const m = raw.match(/^---\n([\s\S]*?)\n---\n?/);
-	return m
-		? { data: parse(m[1]) ?? {}, body: raw.slice(m[0].length).trim() }
-		: { data: {}, body: raw.trim() };
-}
 
 export const BRAND = Object.entries(files)
 	.map(([path, raw]) => {
@@ -77,7 +71,6 @@ function component(args) {
 }
 
 /** Platzhalter, an dem die Seite den interaktiven Schrift-Playground einsetzt. */
-export const FONT_PLAYGROUND = '<div data-baustein="schrift-playground"></div>';
 
 /** Schriftgrößen-Skala aus den Tokens, jede Stufe in ihrer echten Größe. */
 function fontScale() {
@@ -91,8 +84,7 @@ function fontScale() {
 }
 
 /** @param {string} args */
-const typeBlock = (args) =>
-	args === 'groessen' ? fontScale() : args === 'playground' ? FONT_PLAYGROUND : null;
+const typeBlock = (args) => (args === 'groessen' ? fontScale() : null);
 
 /** Vektorgrafiken (content/grafiken/*.svg) — eingebettet, damit sie die Textfarbe und damit Hell/Dunkel übernehmen. */
 const graphics = import.meta.glob('/content/grafiken/*.svg', {
@@ -108,27 +100,34 @@ const graphic = (name) => {
 
 /** Bildergalerien aus content/bildergalerien.yml — Bilder und Texte pflegt die Redaktion. */
 const galleries = parse(galerienRaw)?.galerien ?? [];
+// Bewertete Bilder werden zu denselben Do/Don’t-Karten wie in den Leitfäden.
 const RATING = {
-	erlaubt: { label: 'Erlaubt', icon: '✓' },
-	'nicht-erlaubt': { label: 'Nicht erlaubt', icon: '✕' },
-	abnahme: { label: 'Nur nach Abnahme', icon: '!' }
+	erlaubt: { label: 'Erlaubt', tone: 'do' },
+	'nicht-erlaubt': { label: 'Nicht erlaubt', tone: 'dont' },
+	abnahme: { label: 'Nur nach Abnahme', tone: 'check' }
 };
-/** @param {string} id */
+/**
+ * Galerie als Baustein: bewertete Bilder werden Do/Don’t-Karten (DoDont.svelte).
+ * @param {string} id
+ * @returns {import('./blocks.js').Block | null}
+ */
 function gallery(id) {
 	const g = galleries.find((/** @type {any} */ x) => x.id === id);
 	if (!g) return null;
-	const ratio = g.format
-		? ` style="--gallery-ratio:${escapeHtml(String(g.format)).replace('/', ' / ')}"`
-		: '';
-	return `<div class="image-gallery${g.bilder.length === 1 ? ' image-gallery--single' : ''}"${ratio}>${g.bilder
-		.map((/** @type {any} */ b) => {
+	return {
+		type: 'gallery',
+		ratio: g.format ? String(g.format).replace('/', ' / ') : undefined,
+		items: g.bilder.map((/** @type {any} */ b) => {
 			const r = RATING[/** @type {keyof typeof RATING} */ (b.bewertung)];
-			return `<figure class="image-gallery__item${r ? ` image-gallery__item--${b.bewertung}` : ''}">
-<div class="image-gallery__media"><img src="${escapeHtml(b.bild)}" alt="${escapeHtml(b.alt ?? '')}" loading="lazy">${r ? `<span class="image-gallery__rating"><span aria-hidden="true">${r.icon}</span> ${r.label}</span>` : ''}</div>
-<figcaption>${escapeHtml(b.text ?? '')}${b.quelle ? `<span class="image-gallery__source">${escapeHtml(b.quelle)}</span>` : ''}</figcaption>
-</figure>`;
+			const image = `<img src="${escapeHtml(b.bild)}" alt="${escapeHtml(b.alt ?? '')}" loading="lazy">`;
+			const caption = `<p>${escapeHtml(b.text ?? '')}</p>${b.quelle ? `<span class="image-gallery__source">${escapeHtml(b.quelle)}</span>` : ''}`;
+			return {
+				image,
+				caption,
+				card: r ? { tone: r.tone, label: r.label, example: image, note: caption } : undefined
+			};
 		})
-		.join('')}</div>`;
+	};
 }
 
 /** Downloads aus content/downloads.yml — Dateien liegen unter static/downloads/. */
@@ -197,7 +196,15 @@ function brandSwatches(title) {
 
 /** @param {string} body */
 export function renderBrand(body) {
+	const blocks = blockList();
 	const html = body.replace(DIRECTIVE, (match, kind, args) => {
+		// Galerie und Schrift-Playground zeichnet Svelte (Blocks.svelte), der Rest bleibt HTML.
+		if (kind === 'bilder') {
+			const g = gallery(args.trim());
+			if (g) return `\n\n${blocks.add(g)}\n\n`;
+		}
+		if (kind === 'schrift' && args.trim() === 'playground')
+			return `\n\n${blocks.add({ type: 'fontPlayground' })}\n\n`;
 		const block =
 			kind === 'farben'
 				? swatches(args.trim())
@@ -205,18 +212,16 @@ export function renderBrand(body) {
 					? component(args)
 					: kind === 'downloads'
 						? downloads(args.trim())
-						: kind === 'bilder'
-							? gallery(args.trim())
-							: kind === 'grafik'
-								? graphic(args.trim())
-								: kind === 'markenfarben'
-									? brandSwatches(args.trim())
-									: kind === 'schrift'
-										? typeBlock(args.trim())
-										: null;
+						: kind === 'grafik'
+							? graphic(args.trim())
+							: kind === 'markenfarben'
+								? brandSwatches(args.trim())
+								: kind === 'schrift'
+									? typeBlock(args.trim())
+									: null;
 		return block
 			? `\n\n${block}\n\n`
 			: `\n\n<p class="directive-error">Unbekannter Baustein: <code>${escapeHtml(match.trim())}</code></p>\n\n`;
 	});
-	return renderMarkdown(html);
+	return blocks.split(renderMarkdown(html));
 }

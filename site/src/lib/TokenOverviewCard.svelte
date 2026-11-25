@@ -9,7 +9,7 @@
 </script>
 
 <article class="card">
-	<div class="card__stage stage zds-stage--light token-card__stage" inert aria-hidden="true">
+	<div class="card__stage stage token-card__stage" inert aria-hidden="true">
 		<span class="token-card__type">Aa</span>
 		{#each sample as name (name)}<span
 				class="token-card__chip"

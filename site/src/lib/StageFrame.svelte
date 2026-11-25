@@ -92,7 +92,7 @@
 	}
 	.stage-frame__label {
 		margin: 8px 0 0;
-		font-size: 12px;
+		font-size: 13px;
 		text-align: center;
 		color: var(--site-muted);
 	}

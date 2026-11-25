@@ -4,6 +4,7 @@
   Einzelzeile oder Wasserfall — und gibt das passende CSS zum Kopieren aus.
 -->
 <script>
+	import Code from './Code.svelte';
 	import CopyButton from './CopyButton.svelte';
 
 	const FONTS = [
@@ -137,7 +138,7 @@
 			<span class="rail-title">CSS</span>
 			<CopyButton text={css} class="action" />
 		</div>
-		<pre><code>{css}</code></pre>
+		<Code code={css} lang="css" />
 	</div>
 </section>
 
@@ -171,16 +172,16 @@
 	.font-playground__stage {
 		min-height: 220px;
 		padding: 36px 28px;
-		background: #ffffff;
-		color: #252525;
+		background: var(--site-stage-light);
+		color: var(--site-stage-light-text);
 		overflow-wrap: anywhere;
 		transition:
 			background-color 200ms var(--site-ease),
 			color 200ms var(--site-ease);
 	}
 	.font-playground__stage--dark {
-		background: #121212;
-		color: #ffffff;
+		background: var(--site-stage-dark);
+		color: var(--site-stage-dark-text);
 	}
 	.font-playground__sample {
 		margin: 0;
@@ -198,7 +199,7 @@
 		flex-shrink: 0;
 		width: 24px;
 		font-family: var(--site-mono);
-		font-size: 11px;
+		font-size: 13px;
 		letter-spacing: 0;
 		opacity: 0.55;
 	}
@@ -246,16 +247,16 @@
 		height: 28px;
 		padding: 0 10px;
 		border: 1px solid var(--site-border);
-		border-radius: 999px;
+		border-radius: var(--site-radius);
 		background: transparent;
 		color: var(--site-text);
-		font-size: 12px;
+		font-size: 13px;
 		transition:
 			background-color 160ms var(--site-ease),
 			transform 160ms var(--site-ease);
 	}
 	.font-playground__chip:active {
-		transform: scale(0.97);
+		transform: scale(0.96);
 	}
 	.font-playground__chip[aria-pressed='true'] {
 		background: var(--site-surface);
@@ -276,7 +277,7 @@
 	.font-playground__code-head .rail-title {
 		margin: 0;
 	}
-	.font-playground__code pre {
+	.font-playground__code :global(pre) {
 		border-radius: 0;
 	}
 	@media (max-width: 700px) {

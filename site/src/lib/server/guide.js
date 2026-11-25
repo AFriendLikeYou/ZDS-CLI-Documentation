@@ -9,6 +9,7 @@
  */
 import { closeSync, existsSync, openSync, readSync } from 'node:fs';
 import { renderMarkdown } from './markdown.js';
+import { blockList } from './blocks.js';
 
 /**
  * Breite und Höhe eines PNG aus dessen Kopf (liegt unter site/static).
@@ -41,28 +42,60 @@ const sizeImages = (html) =>
 const OPEN = '\u0001';
 const CLOSE = '\u0002';
 
-/** Do/Don’t-Zitatblöcke → Karten; aufeinanderfolgende Karten stehen nebeneinander. */
-function doDont(/** @type {string} */ html) {
-	const cards = html.replace(
+/**
+ * „Wann verwenden“ und „Wann nicht“ einer Komponente nebeneinander als Kartenpaar. Fehlt einer
+ * der beiden Abschnitte, bleibt der Text, wie er ist.
+ * @param {string} html
+ * @param {ReturnType<typeof blockList>} blocks
+ */
+export const usageCards = (html, blocks) =>
+	html.replace(
+		/<h2>Wann verwenden<\/h2>\s*(<ul>[\s\S]*?<\/ul>)\s*<h2>Wann nicht<\/h2>\s*(<ul>[\s\S]*?<\/ul>)/,
+		(_, yes, no) =>
+			`<h2>Wann verwenden, wann nicht</h2>${blocks.add({
+				type: 'dodont',
+				cards: [
+					{ tone: 'do', label: 'Verwenden', note: yes, variant: 'text' },
+					{ tone: 'dont', label: 'Nicht verwenden', note: no, variant: 'text' }
+				]
+			})}`
+	);
+
+/**
+ * Do/Don’t-Zitatblöcke → Kartenpaare; aufeinanderfolgende Karten bilden eine Gruppe.
+ * @param {string} html
+ * @param {ReturnType<typeof blockList>} blocks
+ */
+function doDont(html, blocks) {
+	/** @type {import('./blocks.js').Card[]} */
+	const cards = [];
+	const marked = html.replace(
 		/<blockquote>\s*<p><strong>(Do|Don’t)<\/strong><\/p>([\s\S]*?)<\/blockquote>/g,
 		(_, kind, body) => {
-			const tone = kind === 'Do' ? 'do' : 'dont';
 			// Bild(er) oben, Begründung darunter in einem eigenen Feld
-			const images = (body.match(/<p><img[^>]*><\/p>/g) ?? []).join('');
-			const notes = body.replace(/<p><img[^>]*><\/p>/g, '').trim();
+			const example = (body.match(/<p><img[^>]*><\/p>/g) ?? []).join('');
 			// Zeigt das Bild schon die ganze Karte samt Begründung (Alt-Text endet auf „Karte mit
 			// Begründung“), bleibt der Text nur für Screenreader stehen — sonst stünde er doppelt da.
-			const complete = /alt="[^"]*Karte mit Begründung"/.test(images);
-			return `${OPEN}<div class="do-dont do-dont--${tone}${complete ? ' do-dont--complete' : ''}"><div class="do-dont__example">${images}</div><div class="do-dont__note"><span class="do-dont__badge">${kind}</span>${notes}</div></div>${CLOSE}`;
+			const complete = /alt="[^"]*Karte mit Begründung"/.test(example);
+			cards.push({
+				tone: kind === 'Do' ? 'do' : 'dont',
+				label: kind,
+				note: body.replace(/<p><img[^>]*><\/p>/g, '').trim(),
+				example,
+				variant: complete ? 'complete' : undefined
+			});
+			return `${OPEN}${cards.length - 1}${CLOSE}`;
 		}
 	);
-	return cards
-		.replace(
-			new RegExp(`(?:${OPEN}[^${OPEN}${CLOSE}]*${CLOSE}\\s*)+`, 'g'),
-			(run) => `<div class="do-dont-group">${run}</div>`
-		)
-		.replaceAll(OPEN, '')
-		.replaceAll(CLOSE, '');
+	// Läufe direkt aufeinanderfolgender Karten werden ein Paar
+	return marked.replace(new RegExp(`(?:${OPEN}\\d+${CLOSE}\\s*)+`, 'g'), (run) =>
+		blocks.add({
+			type: 'dodont',
+			cards: [...run.matchAll(new RegExp(`${OPEN}(\\d+)${CLOSE}`, 'g'))].map(
+				(m) => cards[Number(m[1])]
+			)
+		})
+	);
 }
 
 /** Aufgabenlisten: Kästchen freigeben und mit dem Text verbinden. */
@@ -75,26 +108,49 @@ const checklists = (/** @type {string} */ html) =>
 		)
 		.replace(/<ul>(\s*<li class="check-item">)/g, '<ul class="check-list">$1');
 
-/** Jede Zwischenüberschrift (h3) mit ihrem Inhalt → Zeile: Thema links, Inhalt rechts. */
-function rows(/** @type {string} */ html) {
-	return html
-		.split(/(?=<h2[ >])/)
-		.map((chapter) => {
-			const [head, ...topics] = chapter.split(/(?=<h3[ >])/);
-			if (!topics.length) return chapter;
-			return (
-				head +
-				topics
-					.map((topic) => {
-						const end = topic.indexOf('</h3>') + 5;
-						const heading = topic.slice(0, end).replace('<h3', '<h3 class="guide-row__topic"');
-						return `<section class="guide-row">${heading}<div class="guide-row__body">${topic.slice(end)}</div></section>`;
-					})
-					.join('')
-			);
-		})
-		.join('');
+/**
+ * Jede Zwischenüberschrift (h3) mit ihrem Inhalt wird eine Zeile: Thema oben, Inhalt darunter.
+ * @param {string} html
+ * @param {ReturnType<typeof blockList>} blocks
+ * @returns {import('./blocks.js').Block[]}
+ */
+function rows(html, blocks) {
+	return html.split(/(?=<h2[ >])/).flatMap((chapter) => {
+		const [head, ...topics] = chapter.split(/(?=<h3[ >])/);
+		return [
+			...blocks.split(head),
+			...topics.map((topic) => {
+				const end = topic.indexOf('</h3>') + 5;
+				return /** @type {const} */ ({
+					type: 'row',
+					topic: topic.slice(0, end).replace('<h3', '<h3 class="guide-row__topic"'),
+					body: blocks.split(topic.slice(end))
+				});
+			})
+		];
+	});
 }
 
-/** @param {string} md */
-export const renderGuide = (md) => rows(checklists(doDont(sizeImages(renderMarkdown(md)))));
+/** Sprungmarke aus einer Überschrift: „Checklist statische Medien“ → checklist-statische-medien */
+export const anchor = (/** @type {string} */ text) =>
+	text
+		.toLowerCase()
+		.replace(/ä/g, 'ae')
+		.replace(/ö/g, 'oe')
+		.replace(/ü/g, 'ue')
+		.replace(/ß/g, 'ss')
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '');
+
+/** Kapitel (h2) bekommen eine Sprungmarke, damit andere Seiten darauf verweisen können. */
+const anchors = (/** @type {string} */ html) =>
+	html.replace(/<h2>([^<]+)<\/h2>/g, (_, text) => `<h2 id="${anchor(text)}">${text}</h2>`);
+
+/**
+ * Leitfaden: Markdown → Bausteine für Blocks.svelte.
+ * @param {string} md
+ */
+export function renderGuide(md) {
+	const blocks = blockList();
+	return rows(checklists(doDont(sizeImages(anchors(renderMarkdown(md))), blocks)), blocks);
+}

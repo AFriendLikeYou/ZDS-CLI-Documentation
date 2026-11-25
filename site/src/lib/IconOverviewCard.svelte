@@ -19,7 +19,7 @@
 </script>
 
 <article class="card">
-	<div class="card__stage stage zds-stage--light icon-card__stage" inert aria-hidden="true">
+	<div class="card__stage stage icon-card__stage" inert aria-hidden="true">
 		{#each sample as file (file)}<img src="/icons/{file}" alt="" width="24" height="24" />{/each}
 	</div>
 	<div class="card__body">
@@ -36,5 +36,14 @@
 		align-items: center;
 		justify-content: center;
 		gap: 18px;
+	}
+	/* Die Dateien sind schwarz gezeichnet; im dunklen Modus werden sie umgekehrt, statt auf einer grellen weißen Fläche zu stehen. */
+	@media (prefers-color-scheme: dark) {
+		:global(html:not(.color-scheme-light)) .icon-card__stage img {
+			filter: invert(1);
+		}
+	}
+	:global(html.color-scheme-dark) .icon-card__stage img {
+		filter: invert(1);
 	}
 </style>

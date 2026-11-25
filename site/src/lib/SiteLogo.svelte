@@ -1,29 +1,28 @@
 <!--
-  Platzhalter-Logo im Seitenkopf. Das echte Logo hier einsetzen (z. B. als
-  eingebettetes SVG mit fill="currentColor", damit es Hell/Dunkel übernimmt).
+  Wortmarke im Seitenkopf: „ZDS“ (Name vorerst, 25.11.2026). Ein echtes Logo später hier als
+  eingebettetes SVG mit fill="currentColor" einsetzen, damit es Hell/Dunkel übernimmt.
 -->
-<script>
-	/** @type {{ version: string }} */
-	let { version } = $props();
-</script>
-
-<span class="site-logo__mark" aria-hidden="true">Logo</span>
-<span class="site-logo__version">v{version}</span>
+<span class="site-logo__mark">ZDS</span>
 
 <style>
 	.site-logo__mark {
+		/* nah am Knopf der Seitenleiste: der Abstand im Kopf ist für die übrigen Teile gedacht */
+		margin-left: -4px;
 		display: inline-flex;
 		align-items: center;
-		justify-content: center;
-		align-self: center;
-		width: 56px;
-		height: 28px;
-		border: 1.5px dashed currentColor;
-		border-radius: 6px;
-		font-size: 10px;
+		height: 32px;
+		font-size: 19px;
 		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		opacity: 0.7;
+		letter-spacing: -0.01em;
+		transition: color 150ms ease-out;
+	}
+	/* Hover zeigt nur über die Farbe, dass das Logo zur Startseite führt */
+	@media (hover: hover) {
+		:global(.site-logo:hover) .site-logo__mark {
+			color: var(--site-muted);
+		}
+	}
+	:global(.site-logo:active) .site-logo__mark {
+		transform: scale(0.96);
 	}
 </style>

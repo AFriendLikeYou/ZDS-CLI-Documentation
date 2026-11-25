@@ -1,4 +1,6 @@
 <script>
+	import UsageTable from '$lib/UsageTable.svelte';
+	import PageHead from '$lib/PageHead.svelte';
 	import TokenName from '$lib/TokenName.svelte';
 
 	let { data } = $props();
@@ -18,19 +20,34 @@
 	);
 </script>
 
-<svelte:head><title>Tokens · ZDS CLI-Version</title></svelte:head>
+<svelte:head><title>Tokens · ZDS</title></svelte:head>
 
-<main class="site-main" id="inhalt">
-	<div class="crumb">Design-System / Grundlagen</div>
-	<h1>Tokens</h1>
-	<p class="lead">
-		Die kleinsten Bausteine des Designsystems: {data.tokens.count} feste Werte für Farben, Schrift, Abstände
-		und Formen. Jede Komponente baut darauf auf. Ändert sich ein Token, ändern sich alle Komponenten mit.
-	</p>
-	<p class="meta">
-		Aus <code>{data.tokens.source}</code>
-		{data.tokens.version} · im CSS als <code>var(--z-ds-…)</code> · ein Name kopiert sich per Klick
-	</p>
+<main class="site-main site-main--component" id="inhalt">
+	<PageHead
+		crumbs={[{ label: 'Design-System', href: '/product' }, { label: 'Grundlagen' }]}
+		title="Tokens"
+		summary="Die kleinsten Bausteine des Designsystems: {data.tokens
+			.count} feste Werte für Farben, Schrift, Abstände und Formen. Jede Komponente baut darauf auf. Ändert sich ein Token, ändern sich alle Komponenten mit."
+	>
+		<p class="meta">
+			Aus <code>{data.tokens.source}</code>
+			{data.tokens.version} / im CSS als <code>var(--z-ds-…)</code> / ein Name kopiert sich per Klick
+		</p>
+		<UsageTable
+			rows={[
+				{
+					label: 'Im Projekt',
+					text: `dist/${data.tokens.css}`,
+					note: 'alle Tokens als CSS-Variablen, hell und dunkel'
+				},
+				{
+					label: 'KI-Assistent',
+					text: `dist/${data.tokens.data}`,
+					note: 'dieselben Werte als Daten'
+				}
+			]}
+		/>
+	</PageHead>
 
 	<section class="section" id="farben" aria-labelledby="h-farben">
 		<h2 id="h-farben">Farben</h2>
@@ -55,7 +72,7 @@
 						</div>
 						<figcaption>
 							<TokenName name={t.name} label={t.short.replace(/^color-/, '')} />
-							<span>{t.light}{t.dark !== t.light ? ` · ${t.dark}` : ''}</span>
+							<span>{t.light}{t.dark !== t.light ? ` / ${t.dark}` : ''}</span>
 						</figcaption>
 					</figure>
 				{/each}
@@ -78,7 +95,7 @@
 				<li class="token-row">
 					<div class="token-row__meta">
 						<TokenName name={t.name} />
-						<span>{t.light} · {t.px}</span>
+						<span>{t.light} / {t.px}</span>
 					</div>
 					<div class="type-sample" style:font-size={t.light}>{sample}</div>
 				</li>
@@ -129,7 +146,7 @@
 				<li class="token-row">
 					<div class="token-row__meta">
 						<TokenName name={t.name} />
-						<span>{t.light} · {t.px}</span>
+						<span>{t.light} / {t.px}</span>
 					</div>
 					<div class="space-bar" style:width={t.light}></div>
 				</li>
@@ -149,7 +166,7 @@
 				<li class="token-row">
 					<div class="token-row__meta">
 						<TokenName name={t.name} />
-						<span>{t.light} · {t.px}{t.same ? ` · wie ${t.same}` : ''}</span>
+						<span>{t.light} / {t.px}{t.same ? ` / wie ${t.same}` : ''}</span>
 					</div>
 					<div class="space-bar" style:width={t.light}></div>
 				</li>
@@ -166,7 +183,7 @@
 					<div class="shape-tile__stage stage zds-stage--light">
 						<div class="shape-tile__box" style:border-radius={t.light}></div>
 					</div>
-					<figcaption><TokenName name={t.name} /><span>{t.light} · {t.px}</span></figcaption>
+					<figcaption><TokenName name={t.name} /><span>{t.light} / {t.px}</span></figcaption>
 				</figure>
 			{/each}
 		</div>
@@ -206,7 +223,7 @@
 				{#each data.rest as t (t.name)}
 					<li class="token-row">
 						<div class="token-row__meta"><TokenName name={t.name} /></div>
-						<code>{t.light}{t.dark !== t.light ? ` · ${t.dark}` : ''}</code>
+						<code>{t.light}{t.dark !== t.light ? ` / ${t.dark}` : ''}</code>
 					</li>
 				{/each}
 			</ul>
@@ -221,12 +238,6 @@
 			<nav class="toc">
 				{#each toc as [id, label] (id)}<a href="#{id}">{label}</a>{/each}
 			</nav>
-		</div>
-		<div class="agent-box">
-			<p class="rail-title">Für Agenten</p>
-			<p>Dieselben Werte als Daten und Stylesheet:</p>
-			<code>dist/{data.tokens.data}</code>
-			<code>dist/{data.tokens.css}</code>
 		</div>
 	</div>
 </aside>
@@ -264,7 +275,7 @@
 	.token-row__meta span,
 	.shape-tile figcaption span {
 		font-family: var(--site-mono);
-		font-size: 11px;
+		font-size: 13px;
 		color: var(--site-muted);
 	}
 	.type-sample {

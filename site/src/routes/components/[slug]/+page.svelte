@@ -1,7 +1,10 @@
 <script>
+	import Blocks from '$lib/Blocks.svelte';
+	import UsageTable from '$lib/UsageTable.svelte';
+	import PageHead from '$lib/PageHead.svelte';
+	import { instantiate } from '@zeitonline/zds/instantiate';
 	import { resolve } from '$app/paths';
 	import Anatomy from '$lib/Anatomy.svelte';
-	import CopyButton from '$lib/CopyButton.svelte';
 	import FigmaCompare from '$lib/FigmaCompare.svelte';
 	import Playground from '$lib/Playground.svelte';
 
@@ -21,13 +24,6 @@
 					.filter((s) => !s.implemented)
 					.map((s) => ({ title: s.label, text: s.note ?? 'nicht umgesetzt' }))
 	);
-	const figmaStatus = $derived(
-		!c.figma
-			? 'kein Gegenstück'
-			: !c.figma.diff
-				? 'verknüpft, keine Momentaufnahme'
-				: `${c.figma.diff.issues.length ? `${c.figma.diff.issues.length} Abweichungen` : 'deckungsgleich'} · Stand ${c.figma.snapshot.fetchedAt}`
-	);
 	// Abgleich mit zeit.de: Das Paket ist die Quelle, zeit.de zeigt nur Abweichungen.
 	const live = $derived(c.zeitde);
 	const liveDiffs = $derived(
@@ -45,29 +41,35 @@
 				]
 			: []
 	);
-	const liveStatus = $derived(
-		!live
-			? 'noch nicht abgeglichen'
-			: `${liveDiffs.length ? `${liveDiffs.length} Abweichungen` : 'live identisch'} · Stand ${live.pulledAt}`
-	);
 	const outside = $derived((live?.elsewhere ?? []).filter((/** @type {any} */ e) => e.fromOutside));
-	// Kurzer Stand für den Seitenkopf; die Einzelheiten stehen unten im Abgleich.
+	// Stand der Abgleiche in einem Wort; Kopf, Pflege-Zeile und Abgleich nutzen dieselben Angaben.
+	const figmaCount = $derived(c.figma?.diff?.issues.length ?? 0);
+	const figmaShort = $derived(
+		!c.figma
+			? 'kein Gegenstück'
+			: !c.figma.diff
+				? 'keine Momentaufnahme'
+				: figmaCount
+					? `${figmaCount} ${figmaCount === 1 ? 'Abweichung' : 'Abweichungen'}`
+					: 'deckungsgleich'
+	);
+	const liveShort = $derived(
+		!live
+			? 'nicht abgeglichen'
+			: liveDiffs.length
+				? `${liveDiffs.length} ${liveDiffs.length === 1 ? 'Abweichung' : 'Abweichungen'}`
+				: 'identisch'
+	);
 	const STATUS = { ready: 'Bereit', draft: 'Entwurf', deprecated: 'Veraltet' };
-	const statusItems = $derived([
-		{
-			label: STATUS[/** @type {keyof typeof STATUS} */ (c.status)] ?? c.status,
-			tone: c.status === 'ready' ? 'ok' : 'warn'
-		},
-		{
-			label: `Figma: ${!c.figma ? 'kein Gegenstück' : !c.figma.diff ? 'keine Momentaufnahme' : c.figma.diff.issues.length ? `${c.figma.diff.issues.length} Abweichungen` : 'deckungsgleich'}`,
-			tone: !c.figma?.diff ? 'neutral' : c.figma.diff.issues.length ? 'warn' : 'ok'
-		},
-		{
-			label: `zeit.de: ${!live ? 'nicht abgeglichen' : liveDiffs.length ? `${liveDiffs.length} Abweichungen` : 'identisch'}`,
-			tone: !live ? 'neutral' : liveDiffs.length ? 'warn' : 'ok'
-		},
+	// Im Seitenkopf: der Stand der Komponente, Abgleiche nur, wenn es einen gibt.
+	const headStatus = $derived([
+		STATUS[/** @type {keyof typeof STATUS} */ (c.status)] ?? c.status,
+		...(c.figma?.diff ? [`Figma: ${figmaShort}`] : []),
+		...(live ? [`zeit.de: ${liveShort}`] : []),
 		...(!c.figma?.diff && implemented.length < states.length
-			? [{ label: `${states.length - implemented.length} Zustände fehlen im CSS`, tone: 'warn' }]
+			? [
+					`${states.length - implemented.length} ${states.length - implemented.length === 1 ? 'Zustand fehlt' : 'Zustände fehlen'} im CSS`
+				]
 			: [])
 	]);
 	const propEntries = $derived(
@@ -75,65 +77,176 @@
 	);
 	// Erst die Komponente und wie man sie einsetzt, dann die Pflege-Abschnitte.
 	// Nur Abschnitte, die es auf dieser Seite gibt (z. B. nicht jede Komponente hat eine Anatomie).
+	// Vier Bänder in fester Reihenfolge: Überblick, Leitlinien, Specs, Stand. Die Sprungliste folgt ihnen.
+	// Nur Abschnitte, die es auf dieser Seite gibt (z. B. nicht jede Komponente hat eine Anatomie).
 	const toc = $derived(
 		[
+			['', 'Überblick'],
+			['steckbrief', 'Steckbrief'],
 			['playground', 'Playground'],
+			['varianten', 'Varianten'],
+			['', 'Guidelines und Usage'],
+			...(data.guidanceToc.length ? data.guidanceToc : [['verwendung', 'Verwendung und FAQ']]),
+			['', 'Specs'],
 			['anatomie', 'Anatomie'],
-			['verwendung', 'Verwendung & FAQ'],
 			['eigenschaften', 'Eigenschaften'],
 			['a11y', 'Barrierefreiheit'],
 			['regeln', 'Regeln'],
+			['', 'Stand'],
+			['verlauf', 'Entscheidungen und Verlauf'],
 			['figma', 'Figma ↔ Code'],
 			['abgleich', 'Abgleich']
-		].filter(([id]) => id !== 'anatomie' || c.anatomy)
+		].filter(
+			([id]) =>
+				(id !== 'anatomie' || c.anatomy) &&
+				(id !== 'varianten' || variants.length) &&
+				(id !== 'verlauf' || data.historyHtml) &&
+				(id !== 'steckbrief' || data.facts.length)
+		)
 	);
 	const mdHref = $derived(resolve('/components/[slug].md', { slug: c.slug }));
+	// Varianten auf einen Blick: die erste Auswahl-Eigenschaft, jede Ausprägung einmal gerendert —
+	// dasselbe Markup wie `zds render`.
+	const variantAxis = $derived(
+		Object.entries(c.props).find(([, p]) => p.type === 'enum' && Object.keys(p.options).length > 1)
+	);
+	const variants = $derived(
+		variantAxis
+			? Object.entries(variantAxis[1].options).map(([value, option]) => ({
+					label: option.label,
+					cls: option.class,
+					html: instantiate(c, { [variantAxis[0]]: value })
+				}))
+			: []
+	);
+
+	// Die Pflege-Abschnitte sind zugeklappt. Wer über einen Link dorthin springt, bekommt sie geöffnet.
+	/** @param {HTMLDetailsElement} details */
+	function openOnJump(details) {
+		const sync = () => {
+			if (!['#pflege', '#figma', '#abgleich'].includes(location.hash)) return;
+			details.open = true;
+			document.getElementById(location.hash.slice(1))?.scrollIntoView();
+		};
+		sync();
+		addEventListener('hashchange', sync);
+		return () => removeEventListener('hashchange', sync);
+	}
 </script>
 
 <svelte:head>
-	<title>{c.name} · ZDS CLI-Version</title>
+	<title>{c.name} · ZDS</title>
 	<link rel="alternate" type="text/markdown" href={mdHref} />
 </svelte:head>
 
-<main class="site-main" id="inhalt">
-	<div class="crumb"><a href={resolve('/')}>Komponenten</a> / {c.category}</div>
-	<h1>{c.name}</h1>
-	<p class="lead">{c.summary}</p>
+<main class="site-main site-main--component" id="inhalt">
+	<PageHead
+		crumbs={[{ label: 'Komponenten', href: '/product' }]}
+		title={c.name}
+		summary={c.summary}
+	/>
 	<ul class="status-line" aria-label="Stand">
-		{#each statusItems as item (item.label)}
-			<li>
-				<span class="status-dot status-dot--{item.tone}" aria-hidden="true"></span>{item.label}
-			</li>
+		<!-- Nur was etwas aussagt: „kein Gegenstück“ und „nicht abgeglichen“ stehen unten unter „Stand“. -->
+		{#each headStatus as item (item)}
+			<li>{item}</li>
 		{/each}
-		<li><a href="#abgleich">Details zum Abgleich</a></li>
+		{#if headStatus.length > 1}<li><a href="#abgleich">Details zum Abgleich</a></li>{/if}
 	</ul>
-	<div class="actions">
-		{#if c.figma}<a class="action" href={c.figma.url}
-				>In Figma öffnen <span aria-hidden="true">↗</span></a
-			>{/if}
-		<a class="action" href={mdHref}>Als Markdown</a>
-		<CopyButton text="npx zds add {c.slug}" class="action action--mono"
-			>npx zds add {c.slug}</CopyButton
-		>
-	</div>
+	<UsageTable
+		rows={[
+			{
+				label: 'Im Projekt',
+				command: `npx zds add ${c.slug}`,
+				text: `npx zds add ${c.slug}`,
+				note: 'kopiert Markup und CSS der Komponente in dein Projekt'
+			},
+			{
+				label: 'KI-Assistent',
+				command: `npx zds component ${c.slug}`,
+				text: `npx zds component ${c.slug}`,
+				note: 'liefert alle Angaben dieser Seite als Daten'
+			},
+			{
+				label: 'Markdown',
+				href: mdHref,
+				text: `${c.slug}.md`,
+				note: 'diese Seite als Text, zum Einfügen in Prompts'
+			},
+			c.figma
+				? {
+						label: 'Figma',
+						href: c.figma.url,
+						text: 'In Figma öffnen',
+						note: 'die Komponente in der Bibliothek'
+					}
+				: {
+						label: 'Figma',
+						text: 'Nicht in Figma',
+						note: 'Im ZDS-Figma gibt es dazu keine eigene Komponente.',
+						missing: true
+					}
+		]}
+	/>
+
+	<p class="page-band">Überblick</p>
+	{#if data.facts.length}
+		<section class="section" id="steckbrief" aria-labelledby="h-steckbrief">
+			<h2 id="h-steckbrief">Steckbrief</h2>
+			<!-- Einträge aus <slug>.md (Abschnitt „Steckbrief“), der Rest aus den Daten des Pakets. -->
+			<dl class="facts">
+				{#each data.facts as f (f.key)}
+					<dt>{f.key}</dt>
+					<dd>{@html f.html}</dd>
+				{/each}
+			</dl>
+		</section>
+	{/if}
 
 	<section class="section" id="playground" aria-labelledby="h-pg">
 		<h2 id="h-pg">Playground</h2>
 		{#key c.slug}<Playground component={c} />{/key}
 	</section>
 
-	{#if c.anatomy}
-		<section class="section" id="anatomie" aria-labelledby="h-anatomie">
-			<h2 id="h-anatomie">Anatomie</h2>
-			<p>Bauteile am echten Rendering vermessen; die Deklarationen stammen aus dem Pattern-CSS.</p>
-			{#key c.slug}<Anatomy component={c} />{/key}
+	{#if variants.length}
+		<section class="section" id="varianten" aria-labelledby="h-varianten">
+			<h2 id="h-varianten">Varianten</h2>
+			<div
+				class="variant-gallery"
+				class:variant-gallery--wide={c.preview === 'fill' || c.preview === 'frame'}
+			>
+				{#each variants as v (v.label)}
+					<figure class="variant-card" class:variant-card--frame={c.preview === 'frame'}>
+						<!-- Markup aus der Paket-Definition (vertrauenswürdig). inert: Die Karte zeigt die
+						     Variante, bedient wird im Playground. -->
+						<div class="stage zds-stage--light" class:stage--fill={c.preview === 'fill'} inert>
+							{@html v.html}
+						</div>
+						<figcaption>
+							{v.label}{#if v.cls}<code>.{v.cls}</code>{/if}
+						</figcaption>
+					</figure>
+				{/each}
+			</div>
 		</section>
 	{/if}
 
+	<p class="page-band">Guidelines und Usage<span>von Design und Redaktion geschrieben</span></p>
 	<section class="section prose" id="verwendung" aria-label="Verwendung und häufige Fragen">
 		<!-- Redaktion aus <slug>.md; mdToHtml maskiert den Text selbst. -->
-		{@html data.guidanceHtml}
+		<Blocks blocks={data.guidance} />
 	</section>
+
+	<p class="page-band">Specs<span>aus der Definition im Paket erzeugt</span></p>
+	{#if c.anatomy}
+		<section class="section" id="anatomie" aria-labelledby="h-anatomie">
+			<h2 id="h-anatomie">Anatomie</h2>
+			<p>
+				Die Website findet und vermisst die Bauteile selbst. Namen und der eine Satz dazu stehen in
+				der Datei der Komponente; Größen und CSS zeigt die Ansicht „Maße“.
+			</p>
+			{#key c.slug}<Anatomy component={c} />{/key}
+		</section>
+	{/if}
 
 	<section class="section" id="eigenschaften" aria-labelledby="h-props">
 		<h2 id="h-props">Eigenschaften</h2>
@@ -199,92 +312,112 @@
 		</div>
 	</section>
 
-	<section class="section" id="figma" aria-labelledby="h-figma">
-		<h2 id="h-figma">Figma ↔ Code</h2>
-		<p>
-			Struktur aus der Definition gegen die Figma-Momentaufnahme; Farben und Maße am gerenderten
-			Element gemessen.
-		</p>
-		{#key c.slug}<FigmaCompare component={c} />{/key}
-	</section>
-
-	<section class="section" id="abgleich" aria-labelledby="h-abgleich">
-		<h2 id="h-abgleich">Abgleich</h2>
-		<p>
-			Für die Pflege: Der Code im Paket ist die Quelle. Hier steht, wo Figma und zeit.de davon
-			abweichen.
-		</p>
-		<div class="panel">
-			<dl class="sources">
-				<div>
-					<dt>Code</dt>
-					<dd>
-						{c.files.css.split('/').pop()}{c.files.js ? ` + ${c.files.js.split('/').pop()}` : ''} · v{data.version}
-						{#if c.provenance}<br /><span class="meta"
-								>{c.provenance.source}{c.provenance.measured
-									? ` · gemessen ${c.provenance.measured}`
-									: ''}</span
-							>{/if}
-					</dd>
-				</div>
-				<div>
-					<dt>Zustände</dt>
-					<dd>{implemented.length} von {states.length} im CSS umgesetzt</dd>
-				</div>
-				<div>
-					<dt>Figma</dt>
-					<dd>{figmaStatus}</dd>
-				</div>
-				<div>
-					<dt>zeit.de</dt>
-					<dd>
-						{liveStatus}{#if live?.stale}<br /><span class="meta"
-								>Abgleich veraltet: <code>npm run zeitde:pull</code></span
-							>{/if}
-					</dd>
-				</div>
-			</dl>
-			{#if liveDiffs.length}
-				<ul class="issues">
-					{#each liveDiffs as d (d.rule)}<li>
-							<span><strong><code>{d.rule}</code></strong>: {d.text}</span>
-						</li>{/each}
-				</ul>
-			{/if}
-			{#if live?.undocumented.length}
-				<p class="outside">
-					Auf zeit.de vorhanden, hier noch nicht beschrieben:
-					{#each live.undocumented as cls, i (cls)}{i ? ', ' : ''}<code>.{cls}</code>{/each}
+	<p class="page-band">Stand</p>
+	{#if data.historyHtml}
+		<section class="section prose" id="verlauf" aria-labelledby="h-verlauf">
+			<h2 id="h-verlauf">Entscheidungen und Verlauf</h2>
+			<!-- Redaktion aus <slug>.md, Abschnitt „Entscheidungen und Verlauf“. -->
+			{@html data.historyHtml}
+		</section>
+	{/if}
+	<details class="maintenance" id="pflege" {@attach openOnJump}>
+		<summary>
+			Für die Pflege: Abgleich mit Figma und zeit.de
+			<span>Figma: {figmaShort} / zeit.de: {liveShort}</span>
+		</summary>
+		<div class="maintenance__body">
+			<section class="section" id="figma" aria-labelledby="h-figma">
+				<h2 id="h-figma">Figma ↔ Code</h2>
+				<p>
+					Struktur aus der Definition gegen die Figma-Momentaufnahme; Farben und Maße am gerenderten
+					Element gemessen.
 				</p>
-			{/if}
-			{#if outside.length}
-				<details class="outside">
-					<summary
-						>Auf zeit.de an {live.adjustedFromOutside} Stellen von außen angepasst, in {outside.length}
-						Stylesheets</summary
-					>
-					<ul>
-						{#each outside as e (e.file)}
-							<li>
-								<code>{e.file}</code> · {e.fromOutside}×, etwa
-								<code
-									>{e.examples.find((/** @type {string} */ x) => !x.startsWith('.' + c.root)) ??
-										e.examples[0]}</code
-								>
-							</li>
-						{/each}
-					</ul>
-				</details>
-			{/if}
-			{#if issues.length}
-				<ul class="issues">
-					{#each issues as issue (issue.title)}<li>
-							<span><strong>{issue.title}</strong>: {issue.text}</span>
-						</li>{/each}
-				</ul>
-			{/if}
+				{#key c.slug}<FigmaCompare component={c} />{/key}
+			</section>
+
+			<section class="section" id="abgleich" aria-labelledby="h-abgleich">
+				<h2 id="h-abgleich">Abgleich</h2>
+				<p>
+					Für die Pflege: Der Code im Paket ist die Quelle. Hier steht, wo Figma und zeit.de davon
+					abweichen.
+				</p>
+				<div class="panel">
+					<dl class="sources">
+						<div>
+							<dt>Code</dt>
+							<dd>
+								{c.files.css.split('/').pop()}{c.files.js
+									? ` + ${c.files.js.split('/').pop()}`
+									: ''} · v{data.version}
+								{#if c.provenance}<br /><span class="meta"
+										>{c.provenance.source}{c.provenance.measured
+											? ` · gemessen ${c.provenance.measured}`
+											: ''}</span
+									>{/if}
+							</dd>
+						</div>
+						<div>
+							<dt>Zustände</dt>
+							<dd>{implemented.length} von {states.length} im CSS umgesetzt</dd>
+						</div>
+						<div>
+							<dt>Figma</dt>
+							<dd>
+								{figmaShort}{#if c.figma?.diff}&nbsp;/ Stand {c.figma.snapshot.fetchedAt}{/if}
+							</dd>
+						</div>
+						<div>
+							<dt>zeit.de</dt>
+							<dd>
+								{liveShort}{#if live}&nbsp;/ Stand {live.pulledAt}{/if}{#if live?.stale}<br /><span
+										class="meta">Abgleich veraltet: <code>npm run zeitde:pull</code></span
+									>{/if}
+							</dd>
+						</div>
+					</dl>
+					{#if liveDiffs.length}
+						<ul class="issues">
+							{#each liveDiffs as d (d.rule)}<li>
+									<span><strong><code>{d.rule}</code></strong>: {d.text}</span>
+								</li>{/each}
+						</ul>
+					{/if}
+					{#if live?.undocumented.length}
+						<p class="outside">
+							Auf zeit.de vorhanden, hier noch nicht beschrieben:
+							{#each live.undocumented as cls, i (cls)}{i ? ', ' : ''}<code>.{cls}</code>{/each}
+						</p>
+					{/if}
+					{#if outside.length}
+						<details class="outside">
+							<summary
+								>Auf zeit.de an {live.adjustedFromOutside} Stellen von außen angepasst, in {outside.length}
+								Stylesheets</summary
+							>
+							<ul>
+								{#each outside as e (e.file)}
+									<li>
+										<code>{e.file}</code> · {e.fromOutside}×, etwa
+										<code
+											>{e.examples.find((/** @type {string} */ x) => !x.startsWith('.' + c.root)) ??
+												e.examples[0]}</code
+										>
+									</li>
+								{/each}
+							</ul>
+						</details>
+					{/if}
+					{#if issues.length}
+						<ul class="issues">
+							{#each issues as issue (issue.title)}<li>
+									<span><strong>{issue.title}</strong>: {issue.text}</span>
+								</li>{/each}
+						</ul>
+					{/if}
+				</div>
+			</section>
 		</div>
-	</section>
+	</details>
 </main>
 
 <aside class="site-rail" aria-label="Auf dieser Seite">
@@ -292,15 +425,10 @@
 		<div>
 			<p class="rail-title">Auf dieser Seite</p>
 			<nav class="toc">
-				{#each toc as [id, label] (id)}<a href="#{id}">{label}</a>{/each}
+				{#each toc as [id, label] (label)}
+					{#if id}<a href="#{id}">{label}</a>{:else}<span class="toc__group">{label}</span>{/if}
+				{/each}
 			</nav>
-		</div>
-		<div class="agent-box">
-			<p class="rail-title">Für Agenten</p>
-			<p>Dieselben Daten, versionsgenau:</p>
-			<code>npx zds component {c.slug}</code>
-			<code>zds_component {'{'} slug: "{c.slug}" {'}'}</code>
-			<a href={mdHref}>{c.slug}.md</a>
 		</div>
 	</div>
 </aside>

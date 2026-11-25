@@ -8,5 +8,7 @@ export const entries = () => COMPONENTS.map((c) => ({ slug: c.slug }));
 export function GET({ params }) {
 	const component = findComponent(params.slug);
 	if (!component) error(404, `Keine Komponente „${params.slug}“.`);
-	return new Response(component.doc, { headers: { 'content-type': 'text/markdown; charset=utf-8' } });
+	return new Response(component.doc, {
+		headers: { 'content-type': 'text/markdown; charset=utf-8' }
+	});
 }

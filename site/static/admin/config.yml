@@ -26,6 +26,8 @@ collections:
       - { name: title, label: Titel, widget: string }
       - { name: order, label: Reihenfolge, widget: number, value_type: int, default: 99 }
       - { name: summary, label: Kurzbeschreibung, widget: text }
+      - { name: aufmacher, label: 'Aufmacher (Bild, 16:9)', widget: image, required: false }
+      - { name: aufmacherAlt, label: 'Aufmacher: Bildbeschreibung', widget: string, required: false }
       - { name: video, label: Video, widget: file, required: false }
       - { name: videoTitle, label: Videotitel, widget: string, required: false }
       - name: body
@@ -166,7 +168,6 @@ collections:
       - { name: updated, label: Stand, widget: string, required: false }
       - { name: source, label: Quelle, widget: string, required: false }
       - { name: figma, label: Figma-Link, widget: string, required: false }
-      - { name: mark, label: 'Zeichen im Seitenkopf (kurz, z. B. Aa)', widget: string, required: false }
       - { name: body, label: Inhalt, widget: markdown }
 
   - name: components

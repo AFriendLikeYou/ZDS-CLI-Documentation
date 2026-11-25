@@ -1,105 +1,100 @@
 <script>
-	import { instantiate } from '@zeitonline/zds/instantiate';
+	import Code from '$lib/Code.svelte';
 	import { resolve } from '$app/paths';
+	import PageCover from '$lib/PageCover.svelte';
 	import IconOverviewCard from '$lib/IconOverviewCard.svelte';
 	import TokenOverviewCard from '$lib/TokenOverviewCard.svelte';
 	import MotionOverviewCard from '$lib/MotionOverviewCard.svelte';
 
 	let { data } = $props();
 	let query = $state('');
-	const groups = $derived(
-		Object.entries(
-			data.components.reduce(
-				(/** @type {Record<string, typeof data.components>} */ acc, c) => {
-					(acc[c.category] ??= []).push(c);
-					return acc;
-				},
-				{ Grundlagen: [] }
-			)
-		)
-	);
 	const q = $derived(query.trim().toLowerCase());
-	/** @param {(typeof data.components)[number]} c */
-	const matches = (c) =>
-		!q || `${c.slug} ${c.name} ${c.category} ${c.summary}`.toLowerCase().includes(q);
-	const visible = $derived(
-		groups.map(([cat, list]) => [cat, list.filter(matches)]).filter(([, list]) => list.length)
+	// Komponenten als eine Liste, alphabetisch wie in der Seitenleiste; die Suche filtert sie.
+	const components = $derived(
+		data.components
+			.filter((c) => !q || `${c.slug} ${c.name} ${c.summary}`.toLowerCase().includes(q))
+			.toSorted((a, b) => a.name.localeCompare(b.name, 'de'))
 	);
 </script>
 
-<svelte:head><title>Design-System · ZDS CLI-Version</title></svelte:head>
+<svelte:head><title>Design-System · ZDS</title></svelte:head>
 
 <main class="site-main site-main--wide" id="inhalt">
-	<div class="crumb">Design-System · @zeitonline/zds</div>
-	<h1>Design-System</h1>
-	<p class="lead">
-		{data.components.length} Komponenten, jede aus einer einzigen Definition erzeugt: diese Seiten, die
-		CLI, der MCP-Server und die Figma-Verknüpfung.
-	</p>
-	<label class="meta" for="suche">Komponenten durchsuchen</label>
-	<input
-		id="suche"
-		class="search"
-		type="search"
-		placeholder="z. B. Aufklapper, Primary, Abo …"
-		bind:value={query}
-	/>
+	<PageCover
+		tiles={data.tiles}
+		meta={[
+			`${data.components.length} Komponenten / ${data.docs.length} Leitfäden`,
+			'@zeitonline/zds'
+		]}
+		crumbs={['Design-System']}
+		title="Design-System"
+		lead="Der Baukasten, aus dem Oberflächen entstehen. Jede Komponente kommt aus einer einzigen Definition: diese Seiten, die Werkzeuge für Entwicklung und KI-Assistenten und die Verknüpfung zu Figma."
+	>
+		{#snippet links()}
+			<a class="cover-link" href="#grundlagen">Grundlagen <span aria-hidden="true">→</span></a>
+			<a class="cover-link" href="#komponenten">Komponenten <span aria-hidden="true">→</span></a>
+		{/snippet}
+	</PageCover>
+	<div class="overview-bar">
+		<div class="overview-bar__search">
+			<label class="meta" for="suche">Komponenten durchsuchen</label>
+			<input
+				id="suche"
+				class="search"
+				type="search"
+				placeholder="z. B. Aufklapper, Primary, Abo …"
+				bind:value={query}
+			/>
+		</div>
+		<p class="meta overview-bar__count-line" role="status">
+			{components.length} von {data.components.length} Komponenten
+		</p>
+	</div>
 
 	{#if !q}
-		<section class="section" aria-labelledby="h-docs">
-			<h2 id="h-docs">Leitfäden</h2>
+		<section class="section" id="grundlagen" aria-labelledby="h-grundlagen">
+			<h2 id="h-grundlagen">Grundlagen</h2>
+			<p>Die Werte, auf denen jede Komponente aufbaut: Tokens, Bewegung und Icons.</p>
 			<div class="cards">
-				{#each data.docs as d (d.slug)}
-					<a class="doc-card" href={resolve('/docs/[slug]', { slug: d.slug })}>
-						<span class="meta">{d.category}{d.updated ? ` · ${d.updated}` : ''}</span>
-						<strong>{d.title}</strong>
-						<span>{d.summary}</span>
-					</a>
-				{/each}
+				<TokenOverviewCard href="/product/tokens" count={data.tokenCount} />
+				<MotionOverviewCard href="/product/motion" tokens={data.motionTokens} />
+				<IconOverviewCard href="/product/icons" count={data.iconCount} />
 			</div>
 		</section>
 	{/if}
 
-	{#each visible as [category, list] (category)}
-		<section class="section" aria-labelledby="cat-{category}">
-			<h2 id="cat-{category}">{category}</h2>
+	<section class="section" id="komponenten" aria-labelledby="h-komponenten">
+		<h2 id="h-komponenten" class="overview-group">Komponenten<span>{components.length}</span></h2>
+		{#if components.length}
 			<div class="cards">
-				{#if category === 'Grundlagen'}<TokenOverviewCard
-						href="/product/tokens"
-						count={data.tokenCount}
-					/><MotionOverviewCard
-						href="/product/motion"
-						tokens={data.motionTokens}
-					/><IconOverviewCard href="/product/icons" count={data.iconCount} />{/if}
-				{#each list as c (c.slug)}
+				{#each components as c (c.slug)}
 					<article class="card">
 						<div
-							class="card__stage stage zds-stage--light"
+							class="card__stage stage"
 							class:stage--fill={c.preview === 'fill'}
 							class:stage--frame={c.preview === 'frame'}
 							inert
 							aria-hidden="true"
 						>
-							{@html instantiate(c)}
+							{@html c.html}
 						</div>
 						<div class="card__body">
-							<a class="card__title" href={resolve('/components/[slug]', { slug: c.slug })}
-								>{c.name}</a
-							>
+							<a class="card__title" href="/components/{c.slug}">{c.name}</a>
 							<p class="card__summary">{c.summary}</p>
 							{#if c.missingStates}
 								<span class="badge badge--warn card__badge"
-									>{c.missingStates} Zustände fehlen im CSS</span
+									>{c.missingStates}
+									{c.missingStates === 1 ? 'Zustand fehlt' : 'Zustände fehlen'} im CSS</span
 								>
 							{/if}
 						</div>
 					</article>
 				{/each}
 			</div>
-		</section>
-	{:else}
-		<p class="section">Keine Komponente passt zu „{query}“.</p>
-	{/each}
+		{:else}
+			<p>Keine Komponente passt zu „{query}“.</p>
+		{/if}
+	</section>
 
 	<section class="section" id="templates" aria-labelledby="h-templates">
 		<h2 id="h-templates">Templates</h2>
@@ -110,11 +105,7 @@
 		<div class="cards">
 			{#each data.templates as t (t.name)}
 				<article class="card">
-					<div
-						class="card__stage card__stage--template stage zds-stage--light stage--fill"
-						inert
-						aria-hidden="true"
-					>
+					<div class="card__stage card__stage--template stage stage--fill" inert aria-hidden="true">
 						<div class="template-scale">{@html t.html}</div>
 					</div>
 					<div class="card__body">
@@ -171,19 +162,20 @@
 			Login.
 		</p>
 		<div class="panel codeblock">
-			<pre><code
-					>npx zds search aufklapper --json
+			<Code
+				lang="sh"
+				code={`npx zds search aufklapper --json
 npx zds component button --detail compact
 npx zds render button --set variant=primary --set label="Abo abschließen"
 npx zds check src/seite.html
 npx zds manifest --json
 
 # MCP-Server
-claude mcp add zds -- npx zds mcp</code
-				></pre>
+claude mcp add zds -- npx zds mcp`}
+			/>
 		</div>
 		<p class="meta" style="margin-top: 12px">
-			<a href={resolve('/llms.txt')}>llms.txt</a> ·
+			<a href={resolve('/llms.txt')}>llms.txt</a> /
 			<a href={resolve('/manifest.json')}>manifest.json</a>
 		</p>
 	</section>
@@ -200,23 +192,25 @@ claude mcp add zds -- npx zds mcp</code
 		transform: scale(0.62);
 		transform-origin: top left;
 	}
-	.doc-card {
+	/* Kleine Komponenten (Icon) in der Vorschau größer zeigen, damit die Karte nicht leer wirkt. */
+	.card__stage :global(svg.z-icon) {
+		width: 32px;
+		height: 32px;
+	}
+	.overview-bar__count-line {
+		margin: 0 0 12px;
+	}
+	/* Gruppenüberschrift mit Anzahl, wie im Entwurf nach Astryx */
+	.overview-group {
 		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		padding: 18px;
-		border: 1px solid var(--site-border);
-		border-radius: var(--site-radius);
-		color: var(--site-text);
-		transition: background-color 160ms var(--site-ease);
+		align-items: baseline;
+		gap: 10px;
 	}
-	.doc-card:hover {
-		text-decoration: none;
-		background: var(--site-surface);
-	}
-	.doc-card > span:last-child {
+	.overview-group span {
 		font-size: 14px;
+		font-weight: 400;
 		color: var(--site-muted);
+		font-variant-numeric: tabular-nums;
 	}
 	.meta[for] {
 		display: block;

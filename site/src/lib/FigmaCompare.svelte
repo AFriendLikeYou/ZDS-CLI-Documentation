@@ -334,14 +334,14 @@
 		border-top: 1px solid var(--site-border);
 	}
 	.figma-list code {
-		font-size: 12px;
+		font-size: 13px;
 	}
 	.figma-options {
 		flex-basis: 100%;
 		display: flex;
 		flex-wrap: wrap;
 		gap: 4px 12px;
-		font-size: 12px;
+		font-size: 13px;
 		color: var(--site-muted);
 	}
 	.figma-options .is-off {
@@ -366,7 +366,7 @@
 	}
 	.figma-table td {
 		font-family: var(--site-mono);
-		font-size: 12px;
+		font-size: 13px;
 		white-space: nowrap;
 	}
 	.figma-table td:first-child {
@@ -389,7 +389,7 @@
 		font-size: 13px;
 	}
 	.systematic code {
-		font-size: 12px;
+		font-size: 13px;
 	}
 	.swatch {
 		display: inline-block;
@@ -406,10 +406,6 @@
 	}
 	.pair span:last-child {
 		color: var(--site-warn);
-	}
-	.cell-note {
-		display: block;
-		font-family: var(--site-font);
 	}
 	.figma-connect {
 		display: grid;
