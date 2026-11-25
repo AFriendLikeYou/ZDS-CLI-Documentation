@@ -1,0 +1,39 @@
+/* Werte aus Figma (ZDS, Tag 643:673), 25.11.2026; zeit.de-CSS lag nicht vor.
+   Kapsel 30 px hoch, Label 14 px; Icon-Tag ist ein 30-px-Kreis mit 14-px-Icon. */
+.z-tag {
+	align-items: center;
+	background-color: var(--z-ds-color-background-10);
+	border-radius: 9999px;
+	box-sizing: border-box;
+	color: var(--z-ds-color-text-55);
+	display: inline-flex;
+	font-size: var(--z-ds-fontsize-14);
+	height: 1.875rem;
+	justify-content: center;
+	line-height: 1;
+	padding: 0 var(--z-ds-space-12);
+	white-space: nowrap;
+}
+.z-tag--translucent {
+	background-color: var(--z-ds-color-general-black-60);
+	color: var(--z-ds-color-general-white-80);
+}
+.z-tag--icon {
+	padding: 0;
+	width: 1.875rem;
+}
+.z-tag__icon {
+	height: 0.875rem;
+	width: 0.875rem;
+}
+.z-tag--icon .z-tag__text {
+	border: 0;
+	clip: rect(0, 0, 0, 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	white-space: nowrap;
+	width: 1px;
+}

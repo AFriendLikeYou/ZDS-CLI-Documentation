@@ -1,0 +1,911 @@
+{
+	"meta": {
+		"fetchedAt": "2026-11-25",
+		"fileKey": "noSbKhOFRaqQh8eyCEqgim",
+		"source": "Figma-Plugin-API über figma-console (nur gelesen)"
+	},
+	"set": {
+		"id": "477:3021",
+		"name": "Input"
+	},
+	"props": {
+		"Leading Icon": {
+			"type": "BOOLEAN",
+			"default": false
+		},
+		"↪️ Icon": {
+			"type": "INSTANCE_SWAP",
+			"default": "215:333"
+		},
+		"Dropdown": {
+			"type": "BOOLEAN",
+			"default": false
+		},
+		"Clear Icon": {
+			"type": "BOOLEAN",
+			"default": false
+		},
+		"State": {
+			"type": "VARIANT",
+			"default": "Default",
+			"options": [
+				"Active",
+				"Disabled",
+				"Filled",
+				"Error",
+				"Default"
+			]
+		}
+	},
+	"variantCount": 5,
+	"variants": [
+		{
+			"name": "State=Default",
+			"type": "COMPONENT",
+			"w": 292,
+			"h": 40,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 8,
+				"pad": [
+					0,
+					12,
+					0,
+					12
+				]
+			},
+			"radius": 4,
+			"strokes": [
+				{
+					"hex": "#cccccf",
+					"token": "Border/100",
+					"strokeW": 1
+				}
+			],
+			"children": [
+				{
+					"name": "Text",
+					"type": "FRAME",
+					"w": 268,
+					"h": 16,
+					"layout": {
+						"dir": "HORIZONTAL",
+						"gap": 8,
+						"pad": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					"children": [
+						{
+							"name": "Icon Wrapper",
+							"type": "FRAME",
+							"w": 18,
+							"h": 16,
+							"hidden": true,
+							"layout": {
+								"dir": "VERTICAL",
+								"gap": 0,
+								"pad": [
+									0,
+									0,
+									0,
+									0
+								]
+							},
+							"children": [
+								{
+									"name": "0 Placeholder",
+									"type": "INSTANCE",
+									"w": 18,
+									"h": 18,
+									"main": "0 Placeholder",
+									"children": [
+										{
+											"name": "Stroke",
+											"type": "BOOLEAN_OPERATION",
+											"w": 14,
+											"h": 14,
+											"fills": [
+												{
+													"hex": "#444444",
+													"token": "Text/70"
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"name": "Placeholder",
+							"type": "TEXT",
+							"w": 268,
+							"h": 16,
+							"fills": [
+								{
+									"hex": "#69696c",
+									"token": "Text/55"
+								}
+							],
+							"characters": "Placeholder",
+							"text": {
+								"size": 16,
+								"font": "Tablet Gothic Regular",
+								"weight": 400,
+								"lineHeight": "100%"
+							}
+						}
+					]
+				},
+				{
+					"name": "Chevron Wrapper",
+					"type": "FRAME",
+					"w": 14,
+					"h": 16,
+					"hidden": true,
+					"layout": {
+						"dir": "VERTICAL",
+						"gap": 0,
+						"pad": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					"children": [
+						{
+							"name": "Chevrons / Down",
+							"type": "INSTANCE",
+							"w": 14,
+							"h": 14,
+							"main": "Chevrons / Down",
+							"children": [
+								{
+									"name": "Stroke",
+									"type": "BOOLEAN_OPERATION",
+									"w": 13,
+									"h": 8,
+									"fills": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"children": [
+										{
+											"name": "Vector",
+											"type": "VECTOR",
+											"w": 6,
+											"h": 12,
+											"strokes": [
+												{
+													"hex": "#444444",
+													"token": "Text/70",
+													"strokeW": 1.5
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Active",
+			"type": "COMPONENT",
+			"w": 292,
+			"h": 40,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 8,
+				"pad": [
+					0,
+					12,
+					0,
+					12
+				]
+			},
+			"radius": 4,
+			"strokes": [
+				{
+					"hex": "#69696c",
+					"token": "Text/55",
+					"strokeW": 1
+				}
+			],
+			"children": [
+				{
+					"name": "Text",
+					"type": "FRAME",
+					"w": 268,
+					"h": 16,
+					"layout": {
+						"dir": "HORIZONTAL",
+						"gap": 8,
+						"pad": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					"children": [
+						{
+							"name": "Icon Wrapper",
+							"type": "FRAME",
+							"w": 18,
+							"h": 16,
+							"hidden": true,
+							"layout": {
+								"dir": "VERTICAL",
+								"gap": 0,
+								"pad": [
+									0,
+									0,
+									0,
+									0
+								]
+							},
+							"children": [
+								{
+									"name": "0 Placeholder",
+									"type": "INSTANCE",
+									"w": 18,
+									"h": 18,
+									"main": "0 Placeholder",
+									"children": [
+										{
+											"name": "Stroke",
+											"type": "BOOLEAN_OPERATION",
+											"w": 14,
+											"h": 14,
+											"fills": [
+												{
+													"hex": "#444444",
+													"token": "Text/70"
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"name": "Placeholder",
+							"type": "TEXT",
+							"w": 268,
+							"h": 16,
+							"fills": [
+								{
+									"hex": "#69696c",
+									"token": "Text/55"
+								}
+							],
+							"characters": "Placeholder",
+							"text": {
+								"size": 16,
+								"font": "Tablet Gothic Regular",
+								"weight": 400,
+								"lineHeight": "100%"
+							}
+						}
+					]
+				},
+				{
+					"name": "Chevron Wrapper",
+					"type": "FRAME",
+					"w": 14,
+					"h": 16,
+					"hidden": true,
+					"layout": {
+						"dir": "VERTICAL",
+						"gap": 0,
+						"pad": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					"children": [
+						{
+							"name": "Chevrons / Down",
+							"type": "INSTANCE",
+							"w": 14,
+							"h": 14,
+							"main": "Chevrons / Down",
+							"children": [
+								{
+									"name": "Stroke",
+									"type": "BOOLEAN_OPERATION",
+									"w": 13,
+									"h": 8,
+									"fills": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"children": [
+										{
+											"name": "Vector",
+											"type": "VECTOR",
+											"w": 6,
+											"h": 12,
+											"strokes": [
+												{
+													"hex": "#444444",
+													"token": "Text/70",
+													"strokeW": 1.5
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Filled",
+			"type": "COMPONENT",
+			"w": 292,
+			"h": 40,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 8,
+				"pad": [
+					0,
+					12,
+					0,
+					12
+				]
+			},
+			"radius": 4,
+			"strokes": [
+				{
+					"hex": "#cccccf",
+					"token": "Border/100",
+					"strokeW": 1
+				}
+			],
+			"children": [
+				{
+					"name": "Text",
+					"type": "FRAME",
+					"w": 268,
+					"h": 16,
+					"layout": {
+						"dir": "HORIZONTAL",
+						"gap": 8,
+						"pad": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					"children": [
+						{
+							"name": "Icon Wrapper",
+							"type": "FRAME",
+							"w": 18,
+							"h": 16,
+							"hidden": true,
+							"layout": {
+								"dir": "VERTICAL",
+								"gap": 0,
+								"pad": [
+									0,
+									0,
+									0,
+									0
+								]
+							},
+							"children": [
+								{
+									"name": "0 Placeholder",
+									"type": "INSTANCE",
+									"w": 18,
+									"h": 18,
+									"main": "0 Placeholder",
+									"children": [
+										{
+											"name": "Stroke",
+											"type": "BOOLEAN_OPERATION",
+											"w": 14,
+											"h": 14,
+											"fills": [
+												{
+													"hex": "#444444",
+													"token": "Text/70"
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"name": "Placeholder",
+							"type": "TEXT",
+							"w": 268,
+							"h": 16,
+							"fills": [
+								{
+									"hex": "#252525",
+									"token": "Text/100"
+								}
+							],
+							"characters": "Placeholder",
+							"text": {
+								"size": 16,
+								"font": "Tablet Gothic Regular",
+								"weight": 400,
+								"lineHeight": "100%"
+							}
+						}
+					]
+				},
+				{
+					"name": "Chevron Wrapper",
+					"type": "FRAME",
+					"w": 14,
+					"h": 16,
+					"hidden": true,
+					"layout": {
+						"dir": "VERTICAL",
+						"gap": 0,
+						"pad": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					"children": [
+						{
+							"name": "Chevrons / Down",
+							"type": "INSTANCE",
+							"w": 14,
+							"h": 14,
+							"main": "Chevrons / Down",
+							"children": [
+								{
+									"name": "Stroke",
+									"type": "BOOLEAN_OPERATION",
+									"w": 13,
+									"h": 8,
+									"fills": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"children": [
+										{
+											"name": "Vector",
+											"type": "VECTOR",
+											"w": 6,
+											"h": 12,
+											"strokes": [
+												{
+													"hex": "#444444",
+													"token": "Text/70",
+													"strokeW": 1.5
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Round Icon",
+					"type": "INSTANCE",
+					"w": 20,
+					"h": 20,
+					"hidden": true,
+					"layout": {
+						"dir": "HORIZONTAL",
+						"gap": 8,
+						"pad": [
+							4,
+							4,
+							4,
+							4
+						]
+					},
+					"radius": 99,
+					"fills": [
+						{
+							"hex": "#eeeeee",
+							"token": "Background/10"
+						}
+					],
+					"main": "Round Icon/Secondary/Tiny/Default",
+					"children": [
+						{
+							"name": " Close",
+							"type": "INSTANCE",
+							"w": 12,
+							"h": 12,
+							"main": " Close",
+							"children": [
+								{
+									"name": "Stroke",
+									"type": "BOOLEAN_OPERATION",
+									"w": 9,
+									"h": 9,
+									"fills": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"children": [
+										{
+											"name": "Vector",
+											"type": "VECTOR",
+											"w": 11,
+											"h": 0,
+											"strokes": [
+												{
+													"hex": "#444444",
+													"token": "Text/70",
+													"strokeW": 1.5
+												}
+											]
+										},
+										{
+											"name": "Vector",
+											"type": "VECTOR",
+											"w": 11,
+											"h": 0,
+											"strokes": [
+												{
+													"hex": "#444444",
+													"token": "Text/70",
+													"strokeW": 1.5
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Error",
+			"type": "COMPONENT",
+			"w": 292,
+			"h": 40,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 8,
+				"pad": [
+					0,
+					12,
+					0,
+					12
+				]
+			},
+			"radius": 4,
+			"strokes": [
+				{
+					"hex": "#bf4040",
+					"token": "Feedback/Error",
+					"strokeW": 1
+				}
+			],
+			"children": [
+				{
+					"name": "Text",
+					"type": "FRAME",
+					"w": 268,
+					"h": 16,
+					"layout": {
+						"dir": "HORIZONTAL",
+						"gap": 8,
+						"pad": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					"children": [
+						{
+							"name": "Icon Wrapper",
+							"type": "FRAME",
+							"w": 18,
+							"h": 16,
+							"hidden": true,
+							"layout": {
+								"dir": "VERTICAL",
+								"gap": 0,
+								"pad": [
+									0,
+									0,
+									0,
+									0
+								]
+							},
+							"children": [
+								{
+									"name": "0 Placeholder",
+									"type": "INSTANCE",
+									"w": 18,
+									"h": 18,
+									"main": "0 Placeholder",
+									"children": [
+										{
+											"name": "Stroke",
+											"type": "BOOLEAN_OPERATION",
+											"w": 14,
+											"h": 14,
+											"fills": [
+												{
+													"hex": "#444444",
+													"token": "Text/70"
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"name": "Placeholder",
+							"type": "TEXT",
+							"w": 268,
+							"h": 16,
+							"fills": [
+								{
+									"hex": "#69696c",
+									"token": "Text/55"
+								}
+							],
+							"characters": "Placeholder",
+							"text": {
+								"size": 16,
+								"font": "Tablet Gothic Regular",
+								"weight": 400,
+								"lineHeight": "100%"
+							}
+						}
+					]
+				},
+				{
+					"name": "Chevron Wrapper",
+					"type": "FRAME",
+					"w": 14,
+					"h": 16,
+					"hidden": true,
+					"layout": {
+						"dir": "VERTICAL",
+						"gap": 0,
+						"pad": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					"children": [
+						{
+							"name": "Chevrons / Down",
+							"type": "INSTANCE",
+							"w": 14,
+							"h": 14,
+							"main": "Chevrons / Down",
+							"children": [
+								{
+									"name": "Stroke",
+									"type": "BOOLEAN_OPERATION",
+									"w": 13,
+									"h": 8,
+									"fills": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"children": [
+										{
+											"name": "Vector",
+											"type": "VECTOR",
+											"w": 6,
+											"h": 12,
+											"strokes": [
+												{
+													"hex": "#444444",
+													"token": "Text/70",
+													"strokeW": 1.5
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "State=Disabled",
+			"type": "COMPONENT",
+			"w": 292,
+			"h": 40,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 8,
+				"pad": [
+					0,
+					12,
+					0,
+					12
+				]
+			},
+			"radius": 4,
+			"strokes": [
+				{
+					"hex": "#cccccf",
+					"token": "Border/100",
+					"strokeW": 1
+				}
+			],
+			"children": [
+				{
+					"name": "Text",
+					"type": "FRAME",
+					"w": 268,
+					"h": 16,
+					"layout": {
+						"dir": "HORIZONTAL",
+						"gap": 8,
+						"pad": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					"children": [
+						{
+							"name": "Icon Wrapper",
+							"type": "FRAME",
+							"w": 18,
+							"h": 16,
+							"hidden": true,
+							"layout": {
+								"dir": "VERTICAL",
+								"gap": 0,
+								"pad": [
+									0,
+									0,
+									0,
+									0
+								]
+							},
+							"children": [
+								{
+									"name": "0 Placeholder",
+									"type": "INSTANCE",
+									"w": 18,
+									"h": 18,
+									"main": "0 Placeholder",
+									"children": [
+										{
+											"name": "Stroke",
+											"type": "BOOLEAN_OPERATION",
+											"w": 14,
+											"h": 14,
+											"fills": [
+												{
+													"hex": "#444444",
+													"token": "Text/70"
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"name": "Placeholder",
+							"type": "TEXT",
+							"w": 268,
+							"h": 16,
+							"fills": [
+								{
+									"hex": "#999999",
+									"token": "Text/40"
+								}
+							],
+							"characters": "Placeholder",
+							"text": {
+								"size": 16,
+								"font": "Tablet Gothic Regular",
+								"weight": 400,
+								"lineHeight": "100%"
+							}
+						}
+					]
+				},
+				{
+					"name": "Chevron Wrapper",
+					"type": "FRAME",
+					"w": 14,
+					"h": 16,
+					"hidden": true,
+					"layout": {
+						"dir": "VERTICAL",
+						"gap": 0,
+						"pad": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					"children": [
+						{
+							"name": "Chevrons / Down",
+							"type": "INSTANCE",
+							"w": 14,
+							"h": 14,
+							"main": "Chevrons / Down",
+							"children": [
+								{
+									"name": "Stroke",
+									"type": "BOOLEAN_OPERATION",
+									"w": 13,
+									"h": 8,
+									"fills": [
+										{
+											"hex": "#444444",
+											"token": "Text/70"
+										}
+									],
+									"children": [
+										{
+											"name": "Vector",
+											"type": "VECTOR",
+											"w": 6,
+											"h": 12,
+											"strokes": [
+												{
+													"hex": "#444444",
+													"token": "Text/70",
+													"strokeW": 1.5
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	],
+	"unbound": [],
+	"mutations": "KEINE (read-only)"
+}

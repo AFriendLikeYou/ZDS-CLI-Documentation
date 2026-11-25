@@ -3,7 +3,7 @@
 export default {
 	slug: 'icon',
 	name: 'Icon',
-	category: 'Grundlagen',
+	category: 'Medien',
 	root: 'z-icon',
 	extraClasses: ['z-icon-stroke'],
 	files: { css: 'icon.css' },

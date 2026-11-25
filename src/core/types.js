@@ -10,6 +10,7 @@
  * @typedef {object} EnumOption
  * @property {string} label    Anzeigename (auch der Figma-Wert, wenn `figma` fehlt)
  * @property {string} [class]  CSS-Klasse, die diese Option setzt
+ * @property {Record<string, string>} [vars]  Platzhalter, die diese Option im Markup setzt (z. B. ein Tag-Name)
  * @property {string} [figma]  Wert der Figma-Property, falls abweichend vom Label
  */
 
@@ -98,7 +99,7 @@
 /**
  * @typedef {object} AnatomyPart
  * @property {string} selector        Element im gerenderten Markup
- * @property {'element'|'text'} [target]  'text' = der Textinhalt des Elements
+ * @property {'element'|'text'|'before'|'after'} [target]  'text' = der Textinhalt, 'before'/'after' = per CSS gezeichnetes Teil (::before/::after)
  * @property {string} label
  * @property {string} text
  * @property {string} [css]           Selektor im CSS, falls abweichend

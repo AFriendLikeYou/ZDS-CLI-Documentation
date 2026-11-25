@@ -236,3 +236,28 @@ html.color-scheme-dark .z-notification__action-btn:focus-visible {
 		transform: translateY(0);
 	}
 }
+
+/* Ergänzung zum Live-Auszug (Barrierefreiheit): Auf dem Warn-Gelb ist helle Schrift nicht lesbar
+   (Weiß auf #ffd60a: 1,4 : 1, nötig sind 4,5 : 1). Das Gelb bleibt in Hell und Dunkel hell,
+   deshalb sind Text, Icon, Link, Kreuz, Ring und Fokusring hier in beiden Modi schwarz
+   (Schwarz auf #ffd60a: 13,8 : 1, auf #ffe246: 15 : 1). */
+.z-notification--warning,
+.z-notification--warning .z-notification__action-btn,
+.z-notification--warning .z-notification__action-btn:hover,
+.z-notification--warning .z-notification__action-btn:focus-visible,
+.z-notification--warning .z-notification__close-btn {
+	color: var(--z-ds-color-general-black-100);
+}
+@media (prefers-color-scheme: dark) {
+	html:not(.color-scheme-light) .z-notification--warning .z-notification__action-btn:hover,
+	html:not(.color-scheme-light) .z-notification--warning .z-notification__action-btn:focus-visible {
+		color: var(--z-ds-color-general-black-100);
+	}
+}
+html.color-scheme-dark .z-notification--warning .z-notification__action-btn:hover,
+html.color-scheme-dark .z-notification--warning .z-notification__action-btn:focus-visible {
+	color: var(--z-ds-color-general-black-100);
+}
+.z-notification--warning .z-notification__close-btn:focus-visible {
+	box-shadow: 0 0 0 2px var(--z-ds-color-general-black-100);
+}

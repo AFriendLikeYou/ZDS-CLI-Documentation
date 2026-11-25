@@ -1,0 +1,81 @@
+/* Werte aus Figma (ZDS, Input 477:3021 und Form Item 948:964): Feld 40 px hoch, Rahmen 1 px,
+   Radius 4, Innenabstand 12, Text 16 px; Beschriftung, Hinweis und Fehler 14 px, Abstand 8.
+   Nicht aus zeit.de übernommen, das CSS lag nicht vor. */
+.z-input {
+	display: flex;
+	flex-direction: column;
+	gap: var(--z-ds-space-8);
+}
+.z-input__label {
+	color: var(--z-ds-color-text-70);
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-12);
+}
+.z-input__box {
+	align-items: center;
+	display: flex;
+	position: relative;
+}
+.z-input__icon {
+	color: var(--z-ds-color-text-70);
+	height: 18px;
+	left: var(--z-ds-space-12);
+	pointer-events: none;
+	position: absolute;
+	width: 18px;
+}
+.z-input__field {
+	background: transparent;
+	border: 1px solid var(--z-ds-color-border-100);
+	border-radius: var(--z-ds-border-radius-4);
+	box-sizing: border-box;
+	color: var(--z-ds-color-text-100);
+	font: inherit;
+	font-size: var(--z-ds-fontsize-16);
+	height: 40px;
+	line-height: var(--z-ds-lineheight-10);
+	margin: 0;
+	padding: 0 var(--z-ds-space-12);
+	width: 100%;
+}
+.z-input--icon .z-input__field {
+	padding-left: 38px;
+}
+.z-input__field::placeholder {
+	color: var(--z-ds-color-text-55);
+	opacity: 1;
+}
+.z-input__field:focus {
+	border-color: var(--z-ds-color-text-55);
+}
+.z-input__field:focus-visible {
+	outline: 2px solid var(--z-ds-color-focus-100);
+	outline-offset: 2px;
+}
+.z-input--error .z-input__field,
+.z-input__field[aria-invalid='true'] {
+	border-color: var(--z-ds-color-error-70);
+}
+.z-input__field:disabled {
+	color: var(--z-ds-color-text-40);
+	cursor: not-allowed;
+}
+.z-input__field:disabled::placeholder {
+	color: var(--z-ds-color-text-40);
+}
+.z-input__hint {
+	color: var(--z-ds-color-text-55);
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0;
+}
+.z-input__error {
+	color: var(--z-ds-color-error-70);
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0;
+}
+.z-input__hint[hidden],
+.z-input__error[hidden] {
+	display: none;
+}

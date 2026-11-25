@@ -1,0 +1,37 @@
+---
+status: draft
+summary: "Hervorgehobener Kasten im Artikel für Hinweise, die Leserinnen und Leser zusätzlich wissen sollten."
+a11y:
+  - topic: Überschrift
+    text: "Der Titel ist eine Überschrift (Standard H3). Die Ebene so wählen, dass sie eine Stufe unter der Zwischenüberschrift liegt, in der die Box steht; so finden Screenreader die Box als Sprungmarke."
+  - topic: Schließen
+    text: 'Natives <button> mit aria-label="Hinweis schließen"; das Kreuz selbst ist aria-hidden.'
+  - topic: Kontrast
+    text: "Der Text liegt auf der Fläche background-10. Der Kontrast ist noch nicht nachgemessen, vor der Freigabe in hellem und dunklem Modus prüfen."
+---
+
+## Wann verwenden
+
+- Für einen Hinweis im Artikel, der aus dem Fließtext herausgehoben wird: „Gut zu wissen“, Hinweise zur Recherche, Quellen oder Methode.
+- Für Zusatzinformationen, die man auch überspringen kann.
+
+## Wann nicht
+
+- Für eine Rückmeldung nach einer Handlung („Gespeichert“): dafür die Notification.
+- Für Warnungen, die die ganze Seite betreffen.
+- Für Pflichtinformationen, ohne die der Artikel nicht verständlich ist: die gehören in den Text.
+
+## Häufige Fragen
+
+**Wo kommt das Markup her?**
+Das CSS stammt aus einer lokalen Kopie des zeit.de-Stylesheets (Stand Februar 2026). Das Markup ist aus den Klassen abgeleitet und nicht an der Produktion nachgemessen. Deshalb steht die Komponente auf „Entwurf“.
+
+**Was ist der Unterschied zur Hinweis-Box?**
+Beide heben einen Hinweis hervor. Die Box ist die Variante aus dem Stylesheet von zeit.de mit Titel und optionalem Schließen-Knopf; ob beide zusammengeführt werden, ist offen.
+
+**Merkt sich die Box, dass sie geschlossen wurde?**
+Nein. Der Knopf ist nur Markup; Ausblenden und Merken müsste die Seite selbst übernehmen.
+
+## Entscheidungen und Verlauf
+
+Im ZDS-Figma gibt es keine Box (Stand 25.11.2026). Das Schließen-Kreuz folgt deshalb dem Modal aus Figma: 18 px in Text/70, im Hover Text/100.

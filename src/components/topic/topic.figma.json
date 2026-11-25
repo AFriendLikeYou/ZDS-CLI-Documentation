@@ -1,0 +1,311 @@
+{
+	"meta": {
+		"fetchedAt": "2026-11-25",
+		"fileKey": "noSbKhOFRaqQh8eyCEqgim",
+		"source": "Figma-Plugin-API über figma-console (nur gelesen)"
+	},
+	"set": {
+		"id": "1651:3962",
+		"name": "Topic"
+	},
+	"props": {
+		"State": {
+			"type": "VARIANT",
+			"default": "Default",
+			"options": [
+				"Default",
+				"Hover",
+				"Focused"
+			]
+		},
+		"Device": {
+			"type": "VARIANT",
+			"default": "Desktop",
+			"options": [
+				"Desktop",
+				"Mobile"
+			]
+		}
+	},
+	"variantCount": 6,
+	"variants": [
+		{
+			"name": "State=Default, Device=Desktop",
+			"type": "COMPONENT",
+			"w": 50,
+			"h": 26,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 0,
+				"pad": [
+					0,
+					8,
+					0,
+					8
+				]
+			},
+			"radius": 4,
+			"strokes": [
+				{
+					"hex": "#e4e4e4",
+					"token": "Border/70",
+					"strokeW": 1
+				}
+			],
+			"children": [
+				{
+					"name": "Label",
+					"type": "TEXT",
+					"w": 34,
+					"h": 14,
+					"fills": [
+						{
+							"hex": "#69696c",
+							"token": "Text/55"
+						}
+					],
+					"text": {
+						"size": 14,
+						"font": "Tablet Gothic Regular",
+						"weight": 400,
+						"lineHeight": "100%"
+					}
+				}
+			]
+		},
+		{
+			"name": "State=Hover, Device=Desktop",
+			"type": "COMPONENT",
+			"w": 50,
+			"h": 26,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 0,
+				"pad": [
+					0,
+					8,
+					0,
+					8
+				]
+			},
+			"radius": 4,
+			"fills": [
+				{
+					"hex": "#eeeeee",
+					"token": "Background/10"
+				}
+			],
+			"strokes": [
+				{
+					"hex": "#e4e4e4",
+					"token": "Border/70",
+					"strokeW": 1
+				}
+			],
+			"children": [
+				{
+					"name": "Label",
+					"type": "TEXT",
+					"w": 34,
+					"h": 14,
+					"fills": [
+						{
+							"hex": "#252525",
+							"token": "Text/100"
+						}
+					],
+					"text": {
+						"size": 14,
+						"font": "Tablet Gothic Regular",
+						"weight": 400,
+						"lineHeight": "100%"
+					}
+				}
+			]
+		},
+		{
+			"name": "State=Focused, Device=Desktop",
+			"type": "COMPONENT",
+			"w": 50,
+			"h": 26,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 0,
+				"pad": [
+					0,
+					8,
+					0,
+					8
+				]
+			},
+			"radius": 4,
+			"strokes": [
+				{
+					"hex": "#005fcc",
+					"token": "Feedback/Focus",
+					"strokeW": 1.5
+				}
+			],
+			"children": [
+				{
+					"name": "Label",
+					"type": "TEXT",
+					"w": 34,
+					"h": 14,
+					"fills": [
+						{
+							"hex": "#69696c",
+							"token": "Text/55"
+						}
+					],
+					"text": {
+						"size": 14,
+						"font": "Tablet Gothic Regular",
+						"weight": 400,
+						"lineHeight": "100%"
+					}
+				}
+			]
+		},
+		{
+			"name": "State=Default, Device=Mobile",
+			"type": "COMPONENT",
+			"w": 50,
+			"h": 32,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 0,
+				"pad": [
+					0,
+					8,
+					0,
+					8
+				]
+			},
+			"radius": 4,
+			"strokes": [
+				{
+					"hex": "#e4e4e4",
+					"token": "Border/70",
+					"strokeW": 1
+				}
+			],
+			"children": [
+				{
+					"name": "Label",
+					"type": "TEXT",
+					"w": 34,
+					"h": 14,
+					"fills": [
+						{
+							"hex": "#69696c",
+							"token": "Text/55"
+						}
+					],
+					"text": {
+						"size": 14,
+						"font": "Tablet Gothic Regular",
+						"weight": 400,
+						"lineHeight": "100%"
+					}
+				}
+			]
+		},
+		{
+			"name": "State=Hover, Device=Mobile",
+			"type": "COMPONENT",
+			"w": 50,
+			"h": 32,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 0,
+				"pad": [
+					0,
+					8,
+					0,
+					8
+				]
+			},
+			"radius": 4,
+			"fills": [
+				{
+					"hex": "#eeeeee",
+					"token": "Background/10"
+				}
+			],
+			"strokes": [
+				{
+					"hex": "#e4e4e4",
+					"token": "Border/70",
+					"strokeW": 1
+				}
+			],
+			"children": [
+				{
+					"name": "Label",
+					"type": "TEXT",
+					"w": 34,
+					"h": 14,
+					"fills": [
+						{
+							"hex": "#252525",
+							"token": "Text/100"
+						}
+					],
+					"text": {
+						"size": 14,
+						"font": "Tablet Gothic Regular",
+						"weight": 400,
+						"lineHeight": "100%"
+					}
+				}
+			]
+		},
+		{
+			"name": "State=Focused, Device=Mobile",
+			"type": "COMPONENT",
+			"w": 50,
+			"h": 32,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 0,
+				"pad": [
+					0,
+					8,
+					0,
+					8
+				]
+			},
+			"radius": 4,
+			"strokes": [
+				{
+					"hex": "#005fcc",
+					"token": "Feedback/Focus",
+					"strokeW": 1.5
+				}
+			],
+			"children": [
+				{
+					"name": "Label",
+					"type": "TEXT",
+					"w": 34,
+					"h": 14,
+					"fills": [
+						{
+							"hex": "#69696c",
+							"token": "Text/55"
+						}
+					],
+					"text": {
+						"size": 14,
+						"font": "Tablet Gothic Regular",
+						"weight": 400,
+						"lineHeight": "100%"
+					}
+				}
+			]
+		}
+	],
+	"unbound": [],
+	"mutations": "KEINE (read-only)"
+}

@@ -20,9 +20,15 @@ export default {
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true },
-		hover: { label: 'Hover', implemented: true, force: [':hover'] },
-		focus: { label: 'Focus', implemented: true, force: [':focus', ':focus-visible'] }
+		ruhe: { label: 'Ruhe', implemented: true, figma: 'Default' },
+		hover: { label: 'Hover', implemented: true, force: [':hover'], figma: 'Hover' },
+		focus: {
+			label: 'Focus',
+			implemented: true,
+			force: [':focus', ':focus-visible'],
+			figma: 'Focused',
+			note: 'Figma zeichnet den Fokus als 1,5-px-Rahmen in Fokusblau; zeit.de setzt einen 2-px-Umriss außen.'
+		}
 	},
 	rules: [
 		{
@@ -61,6 +67,10 @@ export default {
 		}
 	],
 	related: ['text-button'],
+	figma: {
+		url: 'https://www.figma.com/design/noSbKhOFRaqQh8eyCEqgim/%E2%9D%96-ZDS?node-id=1651-3962',
+		stateProp: 'State'
+	},
 	anatomy: {
 		parts: [
 			{

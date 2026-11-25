@@ -1,0 +1,187 @@
+// @ts-check
+// Markup aus den Klassen des zeit.de-CSS abgeleitet: Seiten von zeit.de ruft das Paket
+// nicht ab, das echte Markup der Produktion ist deshalb nicht nachgemessen.
+
+/** Linien-Icon: Das Sprite trägt keine Strichfarbe, die setzt z-icon-stroke. */
+const CROSS =
+	'<svg class="z-modal__close-icon z-icon-stroke" viewBox="0 0 18 18" aria-hidden="true"><use href="#svg-close"></use></svg>';
+
+/** @type {import('../../core/types.js').ComponentDef} */
+export default {
+	slug: 'modal',
+	name: 'Modal',
+	category: 'Rückmeldung',
+	root: 'z-modal',
+	extraClasses: [
+		'z-modal__close-button',
+		'z-modal__title',
+		'z-modal__subline',
+		'z-modal__content',
+		'z-modal__footer',
+		'z-button',
+		'z-button--primary',
+		'z-modal__close-icon'
+	],
+	files: { css: 'modal.css' },
+	// Das Fenster ist ein <dialog> mit Top-Layer-Position — die Vorschau braucht einen Rahmen.
+	preview: 'frame',
+	template: [
+		'<dialog class="z-modal" aria-labelledby="{kennung}" open>',
+		'\t<button class="z-modal__close-button" type="button" aria-label="Dialog schließen">',
+		`\t\t${CROSS}`,
+		'\t</button>',
+		'\t<h2 class="z-modal__title" id="{kennung}">{titel}</h2>',
+		'\t<p class="z-modal__subline">{unterzeile}</p>',
+		'\t<div class="z-modal__content">{text}</div>',
+		'\t<div class="z-modal__footer">',
+		'{abbrechen}\t\t<button class="z-button z-button--primary" type="button">{aktion}</button>',
+		'\t</div>',
+		'</dialog>'
+	].join('\n'),
+	props: {
+		kennung: {
+			type: 'text',
+			default: 'modal-titel',
+			description:
+				'Kennung des Titels; verbindet ihn mit dem Dialog (aria-labelledby). Je Dialog auf einer Seite eindeutig wählen.'
+		},
+		titel: {
+			type: 'text',
+			default: 'Downloads entfernen?',
+			description: 'Die Frage oder Aufgabe des Fensters; zugleich sein Name für Screenreader.'
+		},
+		unterzeile: {
+			type: 'text',
+			default: 'Das gilt nur für dieses Gerät.',
+			description:
+				'Kurze Erläuterung unter dem Titel. Das Markup lässt sich nicht weglassen: Wer keine will, entfernt das <p> von Hand.'
+		},
+		text: {
+			type: 'text',
+			default:
+				'Alle heruntergeladenen Ausgaben werden gelöscht. Du kannst sie jederzeit erneut laden.',
+			description: 'Inhalt des Fensters.'
+		},
+		aktion: {
+			type: 'text',
+			default: 'Entfernen',
+			description: 'Beschriftung des Hauptknopfs: ein Verb, das sagt, was passiert.'
+		},
+		abbrechen: {
+			type: 'boolean',
+			default: true,
+			description: 'Zweiter Knopf „Abbrechen“ vor dem Hauptknopf.',
+			vars: {
+				abbrechen: ['', '\t\t<button class="z-button" type="button">Abbrechen</button>\n']
+			}
+		}
+	},
+	states: {
+		ruhe: { label: 'Ruhe', implemented: true },
+		schliessenFokus: {
+			label: 'Schließen Fokus',
+			implemented: true,
+			force: [':focus-visible'],
+			target: 'z-modal__close-button'
+		}
+	},
+	rules: [
+		{
+			id: 'modal/dialog-element',
+			level: 'error',
+			text: 'Das Fenster ist ein <dialog>: Nur damit liefert showModal() Fokusfalle, Esc und Hintergrund.',
+			check: ({ byClass, line }) =>
+				byClass('z-modal')
+					.filter((el) => el.tagName.toLowerCase() !== 'dialog')
+					.map((el) => ({
+						rule: 'modal/dialog-element',
+						level: /** @type {const} */ ('error'),
+						line: line(el),
+						message: '.z-modal ist kein <dialog>.',
+						suggestion: '<dialog class="z-modal"> verwenden und mit showModal() öffnen.'
+					}))
+		},
+		{
+			id: 'modal/title',
+			level: 'error',
+			text: 'Jedes Fenster hat einen Titel (.z-modal__title) und verweist per aria-labelledby darauf.',
+			check: ({ byClass, line }) =>
+				byClass('z-modal')
+					.filter(
+						(el) => !el.querySelector('.z-modal__title') || !el.getAttribute('aria-labelledby')
+					)
+					.map((el) => ({
+						rule: 'modal/title',
+						level: /** @type {const} */ ('error'),
+						line: line(el),
+						message:
+							'Fenster ohne Titel oder ohne aria-labelledby: Screenreader nennen keinen Namen.',
+						suggestion:
+							'Titel als .z-modal__title mit id setzen und aria-labelledby darauf zeigen lassen.'
+					}))
+		},
+		{
+			id: 'modal/close-label',
+			level: 'error',
+			text: 'Der Schließen-Knopf zeigt nur ein Kreuz und braucht deshalb einen Namen (aria-label).',
+			check: ({ byClass, line }) =>
+				byClass('z-modal__close-button')
+					.filter((el) => !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby'))
+					.map((el) => ({
+						rule: 'modal/close-label',
+						level: /** @type {const} */ ('error'),
+						line: line(el),
+						message: 'Schließen-Knopf ohne Namen: Screenreader sagen nur „Taste“.',
+						suggestion: 'aria-label="Dialog schließen" setzen.'
+					}))
+		}
+	],
+	anatomy: {
+		parts: [
+			{
+				selector: '.z-modal',
+				label: 'Fenster',
+				text: 'Höchstens 500 px breit, sonst Fensterbreite minus Rand; der Hintergrund dahinter wird abgedunkelt.',
+				properties: ['background-color', 'border-radius', 'box-shadow', 'max-width', 'padding']
+			},
+			{
+				selector: '.z-modal__close-button',
+				label: 'Schließen',
+				text: 'Kreuz oben rechts, schwebt neben dem Titel.',
+				properties: ['float', 'margin']
+			},
+			{
+				selector: '.z-modal__title',
+				label: 'Titel',
+				text: 'Fett, 20 px, die Frage oder Aufgabe.',
+				properties: ['color', 'font-size', 'font-weight']
+			},
+			{
+				selector: '.z-modal__subline',
+				label: 'Unterzeile',
+				text: 'Erläuterung in Fließtextfarbe; rechts Platz für das Kreuz.',
+				properties: ['margin', 'padding-right']
+			},
+			{
+				selector: '.z-modal__content',
+				label: 'Inhalt',
+				text: 'Der Text oder die Eingabe, auf die sich das Fenster bezieht.',
+				properties: ['margin']
+			},
+			{
+				selector: '.z-modal__footer',
+				label: 'Fußzeile',
+				text: 'Hier stehen die Knöpfe: der Hauptknopf zuletzt.',
+				properties: ['margin']
+			}
+		]
+	},
+	related: ['button', 'notification', 'icon'],
+	figma: {
+		url: 'https://www.figma.com/design/noSbKhOFRaqQh8eyCEqgim/%E2%9D%96-ZDS?node-id=1159-1899'
+	},
+	provenance: {
+		source:
+			'zeit.de-Stylesheet (Content/Base-CSS), aus einer lokalen Kopie übernommen, Stand Februar 2026; Markup aus den Klassen abgeleitet'
+	}
+};

@@ -166,6 +166,54 @@ export default {
 					}))
 		},
 		{
+			id: 'notification/action-not-ok',
+			level: 'warn',
+			text: 'Die Action heißt nie „OK“ oder „Okay“: Das schließt nur, und dafür gibt es das Kreuz.',
+			check: ({ byClass, line }) =>
+				byClass('z-notification__action-btn')
+					.filter((el) => /^\s*(ok|okay)\s*[.!]?\s*$/i.test(el.textContent ?? ''))
+					.map((el) => ({
+						rule: 'notification/action-not-ok',
+						level: /** @type {const} */ ('warn'),
+						line: line(el),
+						message: 'Action „OK“ schließt nur.',
+						suggestion:
+							'Verb plus Ziel schreiben („Merkliste öffnen“, „Neu laden“) oder die Action weglassen.'
+					}))
+		},
+		{
+			id: 'notification/action-length',
+			level: 'warn',
+			text: 'Die Action hat höchstens zwei Wörter und bricht nicht um.',
+			check: ({ byClass, line }) =>
+				byClass('z-notification__action-btn')
+					.filter((el) => (el.textContent ?? '').trim().split(/\s+/).filter(Boolean).length > 2)
+					.map((el) => ({
+						rule: 'notification/action-length',
+						level: /** @type {const} */ ('warn'),
+						line: line(el),
+						message: 'Action mit mehr als zwei Wörtern.',
+						suggestion:
+							'Kürzen, etwa „Merkliste öffnen“ statt „Zur Merkliste wechseln und ansehen“.'
+					}))
+		},
+		{
+			id: 'notification/message-wording',
+			level: 'warn',
+			text: 'Die Nachricht sagt, was passiert ist (Objekt plus Partizip: „Link kopiert“), ohne „erfolgreich“ und ohne „wurde“.',
+			check: ({ byClass, line }) =>
+				byClass('z-notification__message')
+					.filter((el) => /erfolgreich|\bwurde\b/i.test(el.textContent ?? ''))
+					.map((el) => ({
+						rule: 'notification/message-wording',
+						level: /** @type {const} */ ('warn'),
+						line: line(el),
+						message: 'Nachricht mit „erfolgreich“ oder „wurde“.',
+						suggestion:
+							'Kurz sagen, was passiert ist: „Zur Merkliste hinzugefügt“. Dass es geklappt hat, zeigt schon die Meldung.'
+					}))
+		},
+		{
 			id: 'notification/warning-contrast',
 			level: 'warn',
 			text: 'Typ Warnung vorerst meiden: Im hellen Modus steht weiße Schrift auf Gelb (Kontrast 1,3 : 1, nötig 4,5 : 1).'
@@ -194,20 +242,20 @@ export default {
 			},
 			{
 				selector: '.z-notification__message',
-				label: 'Nachricht',
-				text: 'Fett, nimmt den freien Platz.',
+				label: 'Nachricht (Event-Text)',
+				text: 'Sagt, was passiert ist, in einer Zeile, höchstens zwei. Fett, nimmt den freien Platz. In Figma: bricht um und wird nie abgeschnitten.',
 				properties: ['font-weight', 'flex']
 			},
 			{
 				selector: '.z-notification__action-btn',
-				label: 'Link',
-				text: 'Unterstrichener Link zur Folgeaktion.',
+				label: 'Action',
+				text: 'Unterstrichener Link zur Folgeaktion, höchstens zwei Wörter, mit Verb und Ziel („Merkliste öffnen“). Nie „OK“.',
 				properties: ['color', 'text-decoration']
 			},
 			{
 				selector: '.z-notification__close-btn',
-				label: 'Schließen',
-				text: '26 × 26 px, rechts innen; mit Countdown läuft ein Ring darum.',
+				label: 'Schließen (X)',
+				text: '26 × 26 px, rechts innen, für Screenreader „Hinweis schließen“; mit Countdown läuft ein Ring darum (Timer).',
 				properties: ['width', 'height', 'right']
 			}
 		]

@@ -1,0 +1,67 @@
+/* Live-Auszug aus einer lokalen Kopie des zeit.de-Stylesheets (Stand Februar 2026), unverändert übernommen. */
+.z-modal {
+	background-color: var(--z-ds-color-background-0);
+	border: none;
+	border-radius: var(--z-ds-border-radius-4);
+	box-shadow: var(--z-ds-boxshadow-base);
+	color: var(--z-ds-color-text-55);
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-15);
+	max-width: 31.25rem;
+	padding: var(--z-ds-space-m);
+	width: calc(100% - var(--z-ds-space-m)*2);
+}
+.z-modal::backdrop {
+	--z-ds-color-general-black-40: rgba(0, 0, 0, 0.4);
+	background-color: var(--z-ds-color-general-black-40);
+}
+.z-modal__title {
+	color: var(--z-ds-color-text-100);
+	font-size: var(--z-ds-fontsize-20);
+	font-weight: bold;
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0;
+}
+.z-modal__subline {
+	margin: var(--z-ds-space-xxxs) 0 0;
+	padding-right: 1.625rem;
+}
+.z-modal__content {
+	margin: var(--z-ds-space-m) 0 0;
+}
+.z-modal__footer {
+	margin: var(--z-ds-space-l) 0 0;
+}
+button.z-modal__close-button {
+	float: right;
+	margin: -0.25rem -0.25rem 0 var(--z-ds-space-xs);
+}
+
+/* Ergänzung zum Live-Auszug: Der Auszug legt nur die Lage des Schließen-Knopfs fest.
+   Aussehen nach Figma (Sheets & Dropdowns / Modal): Kreuz 18 px in Text/70, im Hover Text/100. */
+button.z-modal__close-button {
+	align-items: center;
+	background: none;
+	border: none;
+	color: var(--z-ds-color-text-70);
+	cursor: pointer;
+	display: flex;
+	height: 26px;
+	justify-content: center;
+	padding: 0;
+	transition: color 0.15s ease-out;
+	width: 26px;
+}
+.z-modal__close-button:focus-visible {
+	border-radius: 9999px;
+	outline: 2px solid var(--z-ds-color-focus-100);
+	outline-offset: 2px;
+}
+.z-modal__close-icon {
+	height: 18px;
+	width: 18px;
+}
+button.z-modal__close-button:hover,
+button.z-modal__close-button:focus {
+	color: var(--z-ds-color-text-100);
+}

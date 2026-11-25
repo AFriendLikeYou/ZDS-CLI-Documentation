@@ -1,0 +1,53 @@
+---
+status: draft
+summary: Einzeiliges Feld für kurzen Text, mit Beschriftung, optionalem Hinweis und Fehlertext.
+a11y:
+  - topic: Beschriftung
+    text: "Das Feld hat ein sichtbares <label for>, verbunden über die id. Der Platzhalter ersetzt sie nicht: Er verschwindet beim Tippen und ist oft zu blass."
+  - topic: Hinweis und Fehler
+    text: "Beide Texte hängen per aria-describedby am Feld, damit Screenreader sie mit vorlesen. Im Fehlerfall steht aria-invalid=\"true\" am Feld."
+  - topic: Fehler nicht nur in Farbe
+    text: "Der Fehler steht als Text unter dem Feld. Die rote Kontur allein reicht nicht."
+  - topic: Fokus
+    text: "Ein 2px-Ring in focus-100 bei :focus-visible, dazu ein dunklerer Rahmen."
+  - topic: Zielgröße
+    text: "40px Höhe, unter der Empfehlung von 44px. Die Beschriftung gehört zur klickbaren Fläche."
+---
+
+## Wann verwenden
+
+- Wenn jemand einen kurzen Text eingeben soll: Name, Ort, E-Mail-Adresse, Suchbegriff.
+- Mit `typ` die passende Art wählen, zum Beispiel E-Mail. Dann zeigt das Handy die passende Tastatur.
+- Mit Lupe vor dem Text für eine Suche.
+
+## Wann nicht
+
+- Für längeren Text über mehrere Zeilen: dafür ein Textfeld mit mehreren Zeilen.
+- Für eine Auswahl aus festen Möglichkeiten: dafür Auswahlfeld, Schalter oder Kästchen.
+- Für Passwörter: noch nicht abgedeckt, es fehlt das Anzeigen und Verbergen.
+
+## Häufige Fragen
+
+**Reicht der Platzhalter als Beschriftung?**
+Nein. Er verschwindet, sobald jemand tippt, und ist oft schwer lesbar. Die Beschriftung bleibt immer stehen. Der Platzhalter ist nur ein Beispiel.
+
+**Wie schreibe ich einen guten Fehlertext?**
+Sage, was falsch ist und was zu tun ist: „Bitte gib einen Ort ein.“ Nur „Fehler“ hilft niemandem.
+
+**Wann nehme ich den Hinweis?**
+Wenn vorab etwas unklar sein könnte, zum Beispiel das Format. Der Hinweis steht unter dem Feld und bleibt auch im Fehlerfall sichtbar.
+
+**Warum stehen Hinweis und Fehlertext im Markup, obwohl sie fehlen?**
+Sie sind per `hidden` versteckt, damit sich die Zustände ohne Umbau schalten lassen. Wer sie nie braucht, entfernt den Absatz samt Verweis in `aria-describedby`. Ein verstecktes Element mit Text wird von manchen Screenreadern trotzdem vorgelesen.
+
+**Was ist mit Löschen-Kreuz und Auswahl-Pfeil?**
+In Figma gibt es beides (Clear Icon, Dropdown). Im Code ist beides nicht umgesetzt: Das Kreuz bräuchte Skript, der Pfeil gehört zu einem Auswahlfeld. Die Suche (`typ` = Suche) zeigt in manchen Browsern ein eigenes Kreuz.
+
+## Entscheidungen und Verlauf
+
+- 25.11.2026: Nach Figma gebaut (Input 477:3021, Form Item 948:964). Beschriftung, Hinweis und Fehlertext stammen aus dem Form Item und gehören hier zur Komponente.
+- Es gab kein zeit.de-CSS. Der Abgleich mit zeit.de ist offen, deshalb Entwurf.
+- Hover ist in Figma nicht vorhanden und im Code nicht gestaltet.
+- Figma-Zustand „Active“ ist im Code der Fokus.
+- Fehlerfarbe: `error-70` (in Figma `Feedback/Error`).
+- Nicht in Figma: `typ`, `wert`, Hinweis- und Fehlertext als Eigenschaften des Eingabefelds selbst (dort nur im Form Item).

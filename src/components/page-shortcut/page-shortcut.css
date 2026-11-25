@@ -1,0 +1,24 @@
+/* Live-Auszug aus der lokalen Kopie des zeit.de-Stylesheets (Stand Februar 2026) */
+.z-page-shortcut {
+	align-items: center;
+	background-color: rgba(0,0,0,0);
+	border: 1px solid var(--z-ds-color-border-70);
+	border-radius: var(--z-ds-border-radius-4);
+	color: var(--z-ds-color-text-100);
+	cursor: pointer;
+	display: inline-flex;
+	font-size: var(--z-ds-fontsize-16);
+	gap: var(--z-ds-space-xs);
+	letter-spacing: inherit;
+	line-height: 1rem;
+	margin: 0;
+	padding: var(--z-ds-space-xs);
+	transition: background-color 200ms ease-out;
+	white-space: nowrap;
+}
+.z-page-shortcut:hover,
+.z-page-shortcut:active,
+.z-page-shortcut:focus {
+	border-color: var(--z-ds-color-border-100);
+	color: var(--z-ds-color-text-100);
+}

@@ -1,0 +1,192 @@
+{
+	"meta": {
+		"fetchedAt": "2026-11-25",
+		"fileKey": "noSbKhOFRaqQh8eyCEqgim",
+		"source": "Figma-Plugin-API über figma-console (nur gelesen)"
+	},
+	"set": {
+		"id": "16572:9182",
+		"name": "Page Shortcut"
+	},
+	"props": {
+		"State": {
+			"type": "VARIANT",
+			"default": "Enabled",
+			"options": [
+				"Enabled",
+				"Aktive"
+			]
+		}
+	},
+	"variantCount": 2,
+	"variants": [
+		{
+			"name": "State=Enabled",
+			"type": "COMPONENT",
+			"w": 123,
+			"h": 34,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 8,
+				"pad": [
+					8,
+					8,
+					8,
+					8
+				]
+			},
+			"radius": 4,
+			"strokes": [
+				{
+					"hex": "#e4e4e4",
+					"token": "Border/70",
+					"strokeW": 1
+				}
+			],
+			"children": [
+				{
+					"name": "0 Placeholder",
+					"type": "INSTANCE",
+					"w": 18,
+					"h": 18,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 14,
+							"h": 14,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 14,
+									"h": 14,
+									"radius": 4,
+									"strokes": [
+										{
+											"hex": "#252525",
+											"token": "Text/100",
+											"strokeW": 1.5
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Title",
+					"type": "TEXT",
+					"w": 81,
+					"h": 16,
+					"fills": [
+						{
+							"hex": "#252525",
+							"token": "Text/100"
+						}
+					],
+					"text": {
+						"size": 16,
+						"font": "Tablet Gothic Regular",
+						"weight": 400,
+						"lineHeight": "100%"
+					}
+				}
+			]
+		},
+		{
+			"name": "State=Aktive",
+			"type": "COMPONENT",
+			"w": 123,
+			"h": 34,
+			"layout": {
+				"dir": "HORIZONTAL",
+				"gap": 8,
+				"pad": [
+					8,
+					8,
+					8,
+					8
+				]
+			},
+			"radius": 4,
+			"fills": [
+				{
+					"hex": "#eeeeee",
+					"token": "Background/10"
+				}
+			],
+			"strokes": [
+				{
+					"hex": "#e4e4e4",
+					"token": "Border/70",
+					"strokeW": 1
+				}
+			],
+			"children": [
+				{
+					"name": "0 Placeholder",
+					"type": "INSTANCE",
+					"w": 18,
+					"h": 18,
+					"children": [
+						{
+							"name": "Stroke",
+							"type": "BOOLEAN_OPERATION",
+							"w": 14,
+							"h": 14,
+							"fills": [
+								{
+									"hex": "#444444",
+									"token": "Text/70"
+								}
+							],
+							"children": [
+								{
+									"name": "Vector",
+									"type": "VECTOR",
+									"w": 14,
+									"h": 14,
+									"radius": 4,
+									"strokes": [
+										{
+											"hex": "#252525",
+											"token": "Text/100",
+											"strokeW": 1.5
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Title",
+					"type": "TEXT",
+					"w": 81,
+					"h": 16,
+					"fills": [
+						{
+							"hex": "#252525",
+							"token": "Text/100"
+						}
+					],
+					"text": {
+						"size": 16,
+						"font": "Tablet Gothic Regular",
+						"weight": 400,
+						"lineHeight": "100%"
+					}
+				}
+			]
+		}
+	],
+	"unbound": [],
+	"mutations": "KEINE (read-only)"
+}

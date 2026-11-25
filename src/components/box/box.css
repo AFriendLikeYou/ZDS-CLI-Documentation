@@ -1,0 +1,46 @@
+/* Live-Auszug aus der lokalen Kopie des zeit.de-Stylesheets (Stand Februar 2026) */
+.z-box {
+	background-color: var(--z-ds-color-background-10);
+	border-radius: var(--z-ds-border-radius-4);
+	margin-bottom: var(--z-ds-space-m);
+	padding: var(--z-ds-space-m);
+	text-align: left;
+}
+.z-box__title {
+	display: block;
+	margin: 0 0 var(--z-ds-space-4);
+}
+button.z-box__close-button {
+	float: right;
+	margin: -0.25rem -0.25rem -0.25rem var(--z-ds-space-xs);
+	mix-blend-mode: var(--z-ds-mix-blend-mode);
+}
+
+/* Ergänzung zum Live-Auszug: Der Auszug legt nur die Lage des Schließen-Knopfs fest.
+   Aussehen nach Figma (Sheets & Dropdowns / Modal): Kreuz 18 px in Text/70, im Hover Text/100. */
+button.z-box__close-button {
+	align-items: center;
+	background: none;
+	border: none;
+	color: var(--z-ds-color-text-70);
+	cursor: pointer;
+	display: flex;
+	height: 26px;
+	justify-content: center;
+	padding: 0;
+	transition: color 0.15s ease-out;
+	width: 26px;
+}
+.z-box__close-button:focus-visible {
+	border-radius: 9999px;
+	outline: 2px solid var(--z-ds-color-focus-100);
+	outline-offset: 2px;
+}
+.z-box__close-icon {
+	height: 18px;
+	width: 18px;
+}
+button.z-box__close-button:hover,
+button.z-box__close-button:focus {
+	color: var(--z-ds-color-text-100);
+}

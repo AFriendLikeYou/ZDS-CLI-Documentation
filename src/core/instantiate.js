@@ -50,6 +50,7 @@ export function instantiate(def, values = {}) {
 					similar(String(value), Object.keys(p.options))
 				);
 			if (option.class) classes.push(option.class);
+			Object.assign(vars, option.vars);
 		} else if (p.type === 'boolean') {
 			const on = value === true || value === 'true';
 			if (on && p.class) classes.push(p.class);

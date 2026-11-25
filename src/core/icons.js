@@ -11,16 +11,16 @@
 export const ICON_GROUPS = [
 	{
 		key: 'core/18',
-		label: 'Kern · 18 px',
+		label: 'Kern / 18 px',
 		note: 'Das Standardmaß — so groß setzt .z-icon jedes Icon.'
 	},
-	{ key: 'core/24', label: 'Kern · 24 px' },
-	{ key: 'core/14', label: 'Kern · 14 px' },
-	{ key: 'core/20', label: 'Kern · 20 px' },
-	{ key: 'core/mixed', label: 'Kern · gemischt' },
+	{ key: 'core/24', label: 'Kern / 24 px' },
+	{ key: 'core/14', label: 'Kern / 14 px' },
+	{ key: 'core/20', label: 'Kern / 20 px' },
+	{ key: 'core/mixed', label: 'Kern / gemischt' },
 	{ key: 'core/payment', label: 'Bezahlarten', note: 'Logos der Anbieter — nicht umfärben.' },
-	{ key: 'games/18', label: 'Spiele · 18 px' },
-	{ key: 'games/120', label: 'Spiele · 120 px', note: 'Große Spiel-Grafiken für Übersichten.' }
+	{ key: 'games/18', label: 'Spiele / 18 px' },
+	{ key: 'games/120', label: 'Spiele / 120 px', note: 'Große Spiel-Grafiken für Übersichten.' }
 ];
 
 /**

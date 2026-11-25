@@ -1,0 +1,142 @@
+{
+	"meta": {
+		"fetchedAt": "2026-11-25",
+		"fileKey": "noSbKhOFRaqQh8eyCEqgim",
+		"source": "Figma-Plugin-API über figma-console (nur gelesen)"
+	},
+	"set": {
+		"id": "2397:5201",
+		"name": "Toggle"
+	},
+	"props": {
+		"Active": {
+			"type": "VARIANT",
+			"default": "Off",
+			"options": [
+				"On",
+				"Off"
+			]
+		},
+		"Platform": {
+			"type": "VARIANT",
+			"default": "iOS",
+			"options": [
+				"iOS",
+				"Web"
+			]
+		}
+	},
+	"variantCount": 4,
+	"variants": [
+		{
+			"name": "Active=On, Platform=iOS",
+			"type": "COMPONENT",
+			"w": 51,
+			"h": 31,
+			"radius": 24,
+			"fills": [
+				{
+					"hex": "#252525",
+					"token": "Text/100"
+				}
+			],
+			"children": [
+				{
+					"name": "Knob",
+					"type": "VECTOR",
+					"w": 27,
+					"h": 27,
+					"fills": [
+						{
+							"hex": "#ffffff",
+							"token": "General/White-100"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Active=Off, Platform=iOS",
+			"type": "COMPONENT",
+			"w": 51,
+			"h": 31,
+			"radius": 24,
+			"fills": [
+				{
+					"hex": "#dfdfe1",
+					"token": "Background/20"
+				}
+			],
+			"children": [
+				{
+					"name": "Knob",
+					"type": "VECTOR",
+					"w": 27,
+					"h": 27,
+					"fills": [
+						{
+							"hex": "#ffffff",
+							"token": "General/White-100"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Active=Off, Platform=Web",
+			"type": "COMPONENT",
+			"w": 26,
+			"h": 16,
+			"radius": 32,
+			"fills": [
+				{
+					"hex": "#dfdfe1",
+					"token": "Background/20"
+				}
+			],
+			"children": [
+				{
+					"name": "Knob",
+					"type": "VECTOR",
+					"w": 12,
+					"h": 12,
+					"fills": [
+						{
+							"hex": "#ffffff",
+							"token": "General/White-100"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Active=On, Platform=Web",
+			"type": "COMPONENT",
+			"w": 26,
+			"h": 16,
+			"radius": 32,
+			"fills": [
+				{
+					"hex": "#252525",
+					"token": "Text/100"
+				}
+			],
+			"children": [
+				{
+					"name": "Knob",
+					"type": "VECTOR",
+					"w": 12,
+					"h": 12,
+					"fills": [
+						{
+							"hex": "#ffffff",
+							"token": "General/White-100"
+						}
+					]
+				}
+			]
+		}
+	],
+	"unbound": [],
+	"mutations": "KEINE (read-only)"
+}

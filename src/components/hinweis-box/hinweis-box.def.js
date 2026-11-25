@@ -6,7 +6,7 @@
 export default {
 	slug: 'hinweis-box',
 	name: 'Hinweis-Box',
-	category: 'Inhalt',
+	category: 'Rückmeldung',
 	root: 'z-hinweis-box',
 	extraClasses: ['z-hinweis-box__text'],
 	files: { css: 'hinweis-box.css' },
