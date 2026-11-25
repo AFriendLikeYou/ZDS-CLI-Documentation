@@ -118,7 +118,7 @@ installiert haben, `npx zds …`.
 ```bash
 npm run zds -- list
 npm run zds -- search aufklapper
-npm run zds -- component button --detail compact      # brief | compact | full
+npm run zds -- component button                       # Vorgabe compact; --detail brief | full
 npm run zds -- render button --set variant=primary --set label="Abo abschließen"
 npm run zds -- render accordion --state auf
 npm run zds -- docs a11y-basics                       # Leitfaden als Markdown

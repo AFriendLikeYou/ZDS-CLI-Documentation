@@ -94,7 +94,7 @@ export function instantiateState(def, stateKey, values = {}) {
 
 /**
  * Beispiele, abgeleitet aus den Props: Standard, jede weitere Enum-Option, jeder
- * Boolean einmal an. Niemand pflegt sie von Hand.
+ * Boolean einmal umgeschaltet (ist er schon an, einmal aus). Niemand pflegt sie von Hand.
  * @param {import('./types.js').ComponentDef} def
  */
 export function examples(def) {
@@ -109,7 +109,11 @@ export function examples(def) {
 						html: instantiate(def, { [key]: value })
 					});
 		if (p.type === 'boolean')
-			list.push({ title: key, values: { [key]: true }, html: instantiate(def, { [key]: true }) });
+			list.push({
+				title: p.default ? `ohne ${key}` : key,
+				values: { [key]: !p.default },
+				html: instantiate(def, { [key]: !p.default })
+			});
 	}
 	return list;
 }

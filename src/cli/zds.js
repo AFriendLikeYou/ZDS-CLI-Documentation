@@ -13,13 +13,13 @@ import { parseArgs } from 'node:util';
 import * as api from '../core/api.js';
 import { COMPONENTS_DIR } from '../core/registry.js';
 import { parseItemSpec, previewPage, SNAPSHOT_SCRIPT } from '../core/preview.js';
-import { COMMANDS } from './commands.js';
+import { COMMANDS, DEFAULT_DETAIL, DETAILS } from './commands.js';
 
 const { values: opts, positionals } = parseArgs({
 	allowPositionals: true,
 	options: {
 		json: { type: 'boolean', default: false },
-		detail: { type: 'string', default: 'full' },
+		detail: { type: 'string', default: DEFAULT_DETAIL },
 		limit: { type: 'string' },
 		set: { type: 'string', multiple: true },
 		and: { type: 'string', multiple: true },
@@ -73,7 +73,7 @@ function help() {
 		'',
 		...COMMANDS.map((c) => `  ${c.name.padEnd(width)}  ${c.summary}`),
 		'',
-		'Global: --json (Umschlag { type, data }), --detail brief|compact|full',
+		`Global: --json (Umschlag { type, data }), --detail ${DETAILS.join('|')} (Vorgabe ${DEFAULT_DETAIL})`,
 		'Maschinenlesbar: zds manifest --json'
 	].join('\n');
 }
@@ -97,7 +97,7 @@ function parseSet(pairs) {
  */
 function cliCall() {
 	const self = fileURLToPath(import.meta.url);
-	return self.includes(`${sep}node_modules${sep}`) ? 'npx zds' : `node ${self}`;
+	return self.includes(`${sep}node_modules${sep}`) ? 'npx --no-install zds' : `node ${self}`;
 }
 
 const commands = {

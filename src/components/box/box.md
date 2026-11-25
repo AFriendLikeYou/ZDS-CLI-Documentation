@@ -17,21 +17,21 @@ a11y:
 
 ## Wann nicht
 
-- Für eine Rückmeldung nach einer Handlung („Gespeichert“): dafür die Notification.
-- Für Warnungen, die die ganze Seite betreffen.
+- Für eine Rückmeldung nach einer Handlung („Gespeichert“): dafür die [Notification](notification).
+- Für einen kurzen Zusatz ohne Titel und ohne Schließen-Knopf: dafür die [Hinweis-Box](hinweis-box).
+- Für Warnungen, die die ganze Seite betreffen: dafür gibt es noch keine Komponente.
 - Für Pflichtinformationen, ohne die der Artikel nicht verständlich ist: die gehören in den Text.
 
 ## Häufige Fragen
-
-**Wo kommt das Markup her?**
-Das CSS stammt aus einer lokalen Kopie des zeit.de-Stylesheets (Stand Februar 2026). Das Markup ist aus den Klassen abgeleitet und nicht an der Produktion nachgemessen. Deshalb steht die Komponente auf „Entwurf“.
-
-**Was ist der Unterschied zur Hinweis-Box?**
-Beide heben einen Hinweis hervor. Die Box ist die Variante aus dem Stylesheet von zeit.de mit Titel und optionalem Schließen-Knopf; ob beide zusammengeführt werden, ist offen.
 
 **Merkt sich die Box, dass sie geschlossen wurde?**
 Nein. Der Knopf ist nur Markup; Ausblenden und Merken müsste die Seite selbst übernehmen.
 
 ## Entscheidungen und Verlauf
+
+**Wo kommt das Markup her?**
+Das CSS stammt aus einer lokalen Kopie des zeit.de-Stylesheets (Stand Februar 2026). Das Markup ist aus den Klassen abgeleitet und nicht an der Produktion nachgemessen. Deshalb steht die Komponente auf „Entwurf“.
+
+Ob Box und Hinweis-Box zusammengeführt werden, ist offen. Die Box kommt aus dem Stylesheet von zeit.de, die Hinweis-Box ist neu im Paket.
 
 Im ZDS-Figma gibt es keine Box (Stand 25.11.2026). Das Schließen-Kreuz folgt deshalb dem Modal aus Figma: 18 px in Text/70, im Hover Text/100.

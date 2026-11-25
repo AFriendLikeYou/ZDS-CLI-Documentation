@@ -24,8 +24,8 @@ a11y:
 
 ## Wann nicht
 
-- Für die wichtigste Aktion — dafür einen Button (Primary).
-- Für reine Navigation — dafür einen Link.
+- Für die wichtigste Aktion: dafür einen [Button](button) (Primary).
+- Für reine Navigation: dafür einen Link.
 
 ## Häufige Fragen
 

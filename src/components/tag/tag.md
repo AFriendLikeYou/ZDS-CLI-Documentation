@@ -18,9 +18,9 @@ a11y:
 
 ## Wann nicht
 
-- Für ein Schlagwort, das zu einer Themenseite führt: dafür das Topic.
-- Für etwas, das man anklicken soll: dafür einen Link oder Button.
-- Für ganze Sätze oder lange Wörter.
+- Für ein Schlagwort, das zu einer Themenseite führt: dafür das [Topic](topic).
+- Für etwas, das man anklicken soll: dafür einen Link oder [Button](button).
+- Für ganze Sätze oder lange Wörter: Der Text gehört in den Teaser selbst; ein Tag hat ein, höchstens zwei kurze Wörter.
 
 ## Häufige Fragen
 

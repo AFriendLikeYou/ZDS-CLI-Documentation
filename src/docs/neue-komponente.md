@@ -26,12 +26,9 @@ Das legt `src/components/hinweis-box/` an:
 | `hinweis-box.css` | Entwicklung | Aussehen, nur mit Tokens |
 | `hinweis-box.md` | Design, Redaktion | Zweck, Wann verwenden, Barrierefreiheit |
 
-Die Seite einer Komponente hat vier feste Teile: Überblick, Guidelines und Usage, Specs, Stand. Die Specs (Anatomie, Eigenschaften, Barrierefreiheit, Regeln) entstehen aus der Definition. In `hinweis-box.md` haben zwei Überschriften einen festen Platz, alles andere erscheint unter „Guidelines und Usage“:
+Die Seite einer Komponente hat vier feste Teile: Überblick, Guidelines und Usage, Specs, Stand. Die Specs (Anatomie, Eigenschaften, Tokens, Barrierefreiheit, Regeln) entstehen aus Definition und CSS. In `hinweis-box.md` schreibst du nur, was sich nicht aus dem Code ablesen lässt.
 
-| Überschrift in der Datei | Erscheint | Schreibweise |
-|---|---|---|
-| `## Steckbrief` | im Überblick, als Tabelle | je Eintrag `### Begriff` und darunter der Text, zum Beispiel Synonyme oder Abgrenzung |
-| `## Entscheidungen und Verlauf` | unter „Stand“ | freier Text oder Tabelle |
+Aus derselben Datei entsteht auch die Fassung für KI-Assistenten (`npx zds component hinweis-box`). Pflicht sind nur `## Wann verwenden` und `## Wann nicht`. Welche Überschriften es sonst gibt, wer welche liest und warum, steht in [Aufbau der Komponenten-Doku](/docs/aufbau-der-komponenten-doku).
 
 Ohne geschriebenen Steckbrief entfällt der Abschnitt. Kategorie, Varianten, Zustände und Bauteile zeigt die Seite ohnehin an anderer Stelle.
 

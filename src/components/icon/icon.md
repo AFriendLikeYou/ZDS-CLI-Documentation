@@ -17,8 +17,8 @@ a11y:
 
 ## Wann nicht
 
-- Als einziger Hinweis auf eine Funktion, deren Symbol nicht allgemein verständlich ist.
-- Umgefärbt bei den Bezahlarten — das sind Logos der Anbieter.
+- Als einziger Hinweis auf eine Funktion, deren Symbol nicht allgemein verständlich ist: die Beschriftung sichtbar daneben schreiben, etwa im [Text-Button](text-button); ein `aria-label` allein genügt nicht.
+- Bei den Bezahlarten: nicht umfärben, die Icons bleiben in den Farben der Anbieter, denn es sind deren Logos.
 
 ## Häufige Fragen
 

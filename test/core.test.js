@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import * as api from '../src/core/api.js';
 import { forcedStatesCss, topLevelRules } from '../src/core/forced-states.js';
 import { examples, instantiate, instantiateState, matrix } from '../src/core/instantiate.js';
 import { COMPONENTS, TEMPLATES } from '../src/core/registry.js';
+import { DEFAULT_DETAIL, DETAILS, GLOBAL_OPTIONS } from '../src/cli/commands.js';
+import { editorialSections, MAINTENANCE, SECTION_TITLES } from '../src/core/markdown.js';
 
 const button = COMPONENTS.get('button').def;
 const accordion = COMPONENTS.get('accordion').def;
@@ -181,7 +185,7 @@ test('Figma-Abgleich: Zuordnung aus der Momentaufnahme belegt, Lücken benannt',
 });
 
 test('Anatomie: Deklarationen kommen aus dem Pattern-CSS', () => {
-	const a = api.component('button').anatomy;
+	const a = api.component('button', { detail: 'full' }).anatomy;
 	assert.deepEqual(
 		a.parts.map((p) => p.label),
 		['Fläche', 'Beschriftung']
@@ -191,7 +195,7 @@ test('Anatomie: Deklarationen kommen aus dem Pattern-CSS', () => {
 		flaeche.find((d) => d.prop === 'background-color'),
 		{ prop: 'background-color', value: 'var(--z-ds-color-background-10)', token: true }
 	);
-	const acc = api.component('accordion').anatomy;
+	const acc = api.component('accordion', { detail: 'full' }).anatomy;
 	assert.deepEqual(acc.values, { offen: true });
 	assert.equal(acc.parts.length, 4);
 	assert.ok(
@@ -339,4 +343,102 @@ test('Auftrag zum Einrichten nennt nur Befehle und Werkzeuge, die es gibt', () =
 	for (const [tool] of prompt.matchAll(/zds_[a-z]+/g))
 		assert.ok(['zds_search', 'zds_component', 'zds_check'].includes(tool), tool);
 	assert.match(prompt, /Brandhub[^.]*kennst du noch nicht/);
+});
+
+test('Redaktion: jede Komponente sagt, wann sie passt, und hat keine Platzhalter', () => {
+	for (const c of api.listComponents()) {
+		const md = /** @type {string} */ (COMPONENTS.get(c.slug)?.md);
+		assert.match(md, /^## Wann verwenden$/m, `${c.slug}: „Wann verwenden“ fehlt`);
+		assert.match(md, /^## Wann nicht$/m, `${c.slug}: „Wann nicht“ fehlt`);
+		assert.doesNotMatch(
+			`${c.summary} ${md}`,
+			/hier in einem Satz|Hier (beschreiben|aufzählen|sagen)/,
+			`${c.slug}: Platzhalter aus der Vorlage`
+		);
+	}
+});
+
+test('Redaktion: nur feste Überschriften, Verweise zeigen auf echte Komponenten', () => {
+	for (const [slug, { md }] of COMPONENTS) {
+		for (const [, title] of md.matchAll(/^## (.+)$/gm))
+			assert.ok(
+				SECTION_TITLES.includes(title.trim()),
+				`${slug}: Überschrift „${title}“ ist nicht vorgesehen (erlaubt: ${SECTION_TITLES.join(', ')})`
+			);
+		for (const [link, target] of md.matchAll(/\[[^\]]+\]\(([a-z0-9-]+)\)/g))
+			assert.ok(COMPONENTS.has(target), `${slug}: ${link} zeigt auf keine Komponente`);
+	}
+});
+
+test('Redaktion: „Wann nicht“ in der Form „Situation: was stattdessen gilt“', (t) => {
+	// Ob hinter dem Doppelpunkt wirklich eine Alternative steht, prüft die Redaktion. Der Test
+	// meldet Punkte ohne diese Form als Hinweis; als Fehler gilt nur die Box, das Vorzeigebeispiel.
+	for (const [slug, { md }] of COMPONENTS) {
+		const section = editorialSections(md).decide.find((s) => s.title === 'Wann nicht');
+		for (const line of section?.text.split('\n') ?? [])
+			if (line.startsWith('- ') && !line.includes(': ')) {
+				assert.notEqual(slug, 'box', `box: „${line}“ nennt nicht, was stattdessen gilt`);
+				t.diagnostic(`${slug}: „Wann nicht“ ohne Alternative: ${line.slice(2)}`);
+			}
+	}
+});
+
+test('Agenten-Fassung: erst entscheiden, dann bauen; Pflege-Wissen nie, in keiner Stufe', () => {
+	for (const slug of COMPONENTS.keys())
+		for (const detail of DETAILS) {
+			const md = api.componentDoc(slug, { detail });
+			const json = JSON.stringify(api.component(slug, { detail }));
+			assert.ok(
+				md.indexOf('## Wann verwenden') < md.indexOf('## Einbinden'),
+				`${slug}/${detail}: Entscheidung steht nicht vor dem Code`
+			);
+			for (const title of MAINTENANCE) {
+				// Auch kein Verweis darauf: Assistenten können den Abschnitt nicht nachlesen.
+				assert.ok(!md.includes(title), `${slug}/${detail}: „${title}“ im Text`);
+				assert.ok(!json.includes(title), `${slug}/${detail}: „${title}“ im JSON`);
+			}
+			assert.doesNotMatch(md, /\]\([a-z0-9-]+\)/, `${slug}/${detail}: Link statt Slug`);
+		}
+	assert.match(api.componentHistory('box'), /Stylesheet/);
+});
+
+test('Stufen: compact ist überall die Vorgabe und enthält, was die Anleitung verspricht', () => {
+	assert.equal(DEFAULT_DETAIL, 'compact');
+	assert.equal(GLOBAL_OPTIONS.find((o) => o.flag === '--detail')?.default, DEFAULT_DETAIL);
+	assert.equal(api.componentDoc('box'), api.componentDoc('box', { detail: 'compact' }));
+	const compact = api.componentDoc('box');
+	for (const title of ['Beispiele', 'Regeln', 'Barrierefreiheit', 'Häufige Fragen'])
+		assert.match(compact, new RegExp(`^## ${title}$`, 'm'), `compact ohne ${title}`);
+	assert.doesNotMatch(compact, /^## (Tokens|Anatomie|Herkunft)$/m);
+	// Das Beispiel, das die Regel box/close-label zeigt, fehlt nicht.
+	assert.match(compact, /z-box__close-button" type="button" aria-label=/);
+	assert.match(compact, /Nicht in dieser Fassung: .*--detail full/);
+	assert.match(
+		api.componentDoc('box', { detail: 'brief' }),
+		/^Nicht in dieser Fassung: .*--detail full/m
+	);
+	assert.match(api.componentDoc('box', { detail: 'full' }), /^## Tokens$/m);
+	assert.match(api.guide(), /--detail full` ergänzt Tokens, Anatomie und Herkunft/);
+});
+
+test('Erklärseite „Aufbau der Komponenten-Doku“ zeigt die echte Datei und die echte Ausgabe', () => {
+	const page = readFileSync(
+		fileURLToPath(new URL('../src/docs/aufbau-der-komponenten-doku.md', import.meta.url)),
+		'utf8'
+	);
+	const blocks = [...page.matchAll(/^```markdown\n([\s\S]*?)^```$/gm)].map((m) => m[1]);
+	const boxFile = readFileSync(
+		fileURLToPath(new URL('../src/components/box/box.md', import.meta.url)),
+		'utf8'
+	);
+	assert.equal(blocks[0], boxFile, 'Beispiel box.md weicht von der echten Datei ab');
+	// Die gekürzte Ausgabe auf der Seite: jede Zeile kommt vor, in derselben Reihenfolge.
+	const output = api.componentDoc('box').split('\n');
+	let at = -1;
+	for (const line of blocks[1].split('\n'))
+		if (line.trim() && !line.includes('…')) {
+			const found = output.indexOf(line, at + 1);
+			assert.ok(found > at, `Ausgabe für Assistenten enthält nicht (an dieser Stelle): ${line}`);
+			at = found;
+		}
 });

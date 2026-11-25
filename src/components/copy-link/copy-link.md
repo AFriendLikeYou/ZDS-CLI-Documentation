@@ -12,24 +12,27 @@ a11y:
     text: Der Hinweis blendet in 200 ms ein; prefers-reduced-motion schaltet die Bewegung ab.
 ---
 
-## Was ist das?
+## Steckbrief
+
+### Art
 
 Eine **Web Component**: ein eigenes HTML-Tag, `<zon-copy-link>`, das in jedem Projekt gleich funktioniert — in Angular, in Svelte und im Server-HTML von zeit.de.
 
+### Aufbau
+
 Sie ist aus zwei Bausteinen zusammengesetzt, die es schon gibt: dem **Button** und dem kleinen **Hinweis** aus der Notification. Das Tag bringt nur das Verhalten mit — kopieren, Hinweis zeigen, ansagen. Gestaltet wird nichts neu.
 
-## Von Figma zum Code
+## Wann verwenden
 
-Was in Figma eine Eigenschaft ist, ist im Code ein Wert mit demselben Namen.
+- Zum Teilen eines Artikels oder einer Seite, wenn kein Teilen-Menü nötig ist.
+- Für Adressen, die man weitergeben soll: Gutscheine, Einladungen, Kalender.
 
-| In Figma | Im Code |
-|---|---|
-| Variante = Primary | Klasse `z-button--primary` am Button |
-| Beschriftung „Link kopieren“ | Text im `<button>` |
-| Hinweis „Link kopiert“ | Text im Hinweis |
-| Zustand = Kopiert | entsteht nach dem Klick von selbst |
+## Wann nicht
 
-## Für Devs
+- Für Texte, die man lesen soll: dafür einfach den Text zeigen.
+- Wenn auf dem Handy geteilt werden soll: das Teilen-Menü des Systems öffnen; dafür gibt es noch keine Komponente.
+
+## Im Code einbinden
 
 Paket einbinden, dann das Tag verwenden:
 
@@ -52,16 +55,6 @@ import '@zeitonline/zds/dist/behaviors.js'; // definiert <zon-copy-link>
 
 Das vollständige Markup liefert `npx zds render copy-link`.
 
-## Wann verwenden
-
-- Zum Teilen eines Artikels oder einer Seite, wenn kein Teilen-Menü nötig ist.
-- Für Adressen, die man weitergeben soll: Gutscheine, Einladungen, Kalender.
-
-## Wann nicht
-
-- Für Texte, die man lesen soll: dafür einfach den Text zeigen.
-- Als Ersatz für das Teilen-Menü des Systems auf dem Handy.
-
 ## Häufige Fragen
 
 **Warum steckt der Button sichtbar im Tag?**
@@ -69,3 +62,16 @@ Damit Gestaltung und Barrierefreiheit beim bekannten Button bleiben und die Seit
 
 **Was passiert, wenn Kopieren nicht erlaubt ist?**
 Dann zeigt der Hinweis nichts an — kein falsches „kopiert“.
+
+## Entscheidungen und Verlauf
+
+### Von Figma zum Code
+
+Was in Figma eine Eigenschaft ist, ist im Code ein Wert mit demselben Namen.
+
+| In Figma | Im Code |
+|---|---|
+| Variante = Primary | Klasse `z-button--primary` am Button |
+| Beschriftung „Link kopieren“ | Text im `<button>` |
+| Hinweis „Link kopiert“ | Text im Hinweis |
+| Zustand = Kopiert | entsteht nach dem Klick von selbst |

@@ -5,15 +5,15 @@
  *
  *   import { component, render, check } from '@zeitonline/zds/api';
  */
-import { COMMANDS, ERROR_CODES, GLOBAL_OPTIONS } from '../cli/commands.js';
-import { anatomy } from './anatomy.js';
+import { COMMANDS, DEFAULT_DETAIL, DETAILS, ERROR_CODES, GLOBAL_OPTIONS } from '../cli/commands.js';
+import { anatomy, componentTokens } from './anatomy.js';
 import { allowedClasses, checkMarkup } from './check.js';
 import { figmaDiff, normalizeSnapshot } from './figma.js';
 import { guideText, setupPromptText, skillText } from './guide.js';
 import { STYLE_RULES } from './style-check.js';
 import { ZdsError, similar } from './errors.js';
 import { examples, instantiate, instantiateState, matrix } from './instantiate.js';
-import { componentMarkdown } from './markdown.js';
+import { componentMarkdown, editorialSections, examplesFor } from './markdown.js';
 import { buildSprite, ICON_GROUPS, iconMarkup } from './icons.js';
 import { COMPONENTS, DOCS, ICONS, PACKAGE, TEMPLATES, TOKENS, ZEITDE } from './registry.js';
 import { motionDeclarations } from './motion.js';
@@ -23,7 +23,6 @@ import { durationToken, EASINGS, easingToken, PROPOSAL } from '../foundations/mo
 
 export { ZdsError };
 
-const DETAILS = ['brief', 'compact', 'full'];
 /** zeit.de ändert sein CSS mit jedem Release; ältere Abgleiche gelten als veraltet. */
 const MAX_ZEITDE_DAYS = 14;
 
@@ -41,7 +40,7 @@ export function entry(slug) {
 
 /** @param {string} detail */
 function assertDetail(detail) {
-	if (!DETAILS.includes(detail))
+	if (!(/** @type {readonly string[]} */ (DETAILS).includes(detail)))
 		throw new ZdsError(
 			'ERR_INVALID_DETAIL',
 			`Detailstufe „${detail}“ gibt es nicht (${DETAILS.join(', ')}).`,
@@ -64,11 +63,13 @@ export function listComponents() {
 }
 
 /**
- * Komponente als Daten (für --json, MCP structuredContent und manifest.json).
+ * Komponente als Daten (für --json, MCP structuredContent und manifest.json). Dieselben Stufen
+ * wie der Text: `guidance` sind die Abschnitte der Redaktion, die die Stufe zeigt, als
+ * { title, text } (Verweise als `[Name](slug)`), nie „Entscheidungen und Verlauf“.
  * @param {string} slug
  * @param {{ detail?: string }} [opts]
  */
-export function component(slug, { detail = 'full' } = {}) {
+export function component(slug, { detail = DEFAULT_DETAIL } = {}) {
 	const level = assertDetail(detail);
 	const e = entry(slug);
 	const { def } = e;
@@ -86,23 +87,28 @@ export function component(slug, { detail = 'full' } = {}) {
 		},
 		provenance: def.provenance
 	};
+	const { decide, guide } = editorialSections(e.md);
+	const sections = level === 'brief' ? decide : [...decide, ...guide];
+	data.guidance = sections.map((s) => ({
+		title: s.title,
+		text: s.text.replace(/^## .+\n+/, '')
+	}));
 	if (level === 'brief') return data;
-	const list = examples(def);
-	data.examples = level === 'full' ? list : list.slice(0, 2);
+	data.examples = examplesFor(def, level);
 	data.rules = def.rules.map(({ id, level: l, text }) => ({ id, level: l, text }));
+	data.a11y = def.a11y;
+	data.states = def.states;
 	if (level === 'compact') return data;
 	return {
 		...data,
 		root: def.root,
 		preview: def.preview ?? 'center',
 		template: def.template,
-		states: def.states,
-		a11y: def.a11y,
 		related: def.related,
 		anatomy: anatomy(def, e.css),
+		tokens: componentTokens(e.css),
 		figma: figmaInfo(e),
 		zeitde: zeitdeInfo(e),
-		guidance: e.md,
 		css: e.css
 	};
 }
@@ -283,8 +289,19 @@ export function figma(slug) {
  * @param {string} slug
  * @param {{ detail?: string }} [opts]
  */
-export function componentDoc(slug, { detail = 'full' } = {}) {
+export function componentDoc(slug, { detail = DEFAULT_DETAIL } = {}) {
 	return componentMarkdown(entry(slug), assertDetail(detail));
+}
+
+/**
+ * „Entscheidungen und Verlauf“ einer Komponente: Pflege-Wissen nur für die Website (unter
+ * „Stand“). Agenten bekommen es über keine Stufe.
+ * @param {string} slug
+ */
+export function componentHistory(slug) {
+	return editorialSections(entry(slug).md)
+		.maintenance.map((s) => s.text.replace(/^## .+\n+/, ''))
+		.join('\n\n');
 }
 
 /**
@@ -317,6 +334,13 @@ export function search(query, { limit = 10 } = {}) {
 	const hit = (text, weight) => (text.toLowerCase().includes(q) ? weight : 0);
 	const results = [];
 	for (const { def, md } of COMPONENTS.values()) {
+		// „### Andere Namen“ im Steckbrief zählt fast wie der Name; Pflege-Wissen wird nicht durchsucht.
+		const { decide, guide } = editorialSections(md);
+		const facts =
+			/### Andere Namen\n([\s\S]*?)(?=\n### |$)/.exec(
+				decide.find((s) => s.title === 'Steckbrief')?.text ?? ''
+			)?.[1] ?? '';
+		const text = [...decide, ...guide].map((s) => s.text).join('\n');
 		const score =
 			(def.slug === q || def.name.toLowerCase() === q ? 100 : 0) +
 			hit(def.name, 50) +
@@ -330,7 +354,8 @@ export function search(query, { limit = 10 } = {}) {
 				15
 			) +
 			hit(def.rules.map((r) => r.text).join(' '), 10) +
-			hit(md, 5);
+			hit(facts, 40) +
+			hit(text, 5);
 		if (score)
 			results.push({
 				kind: 'component',

@@ -10,6 +10,7 @@
  */
 import { createServer } from 'node:http';
 import { createInterface } from 'node:readline';
+import { DEFAULT_DETAIL, DETAILS } from '../cli/commands.js';
 import * as api from '../core/api.js';
 import { PACKAGE } from '../core/registry.js';
 
@@ -43,16 +44,16 @@ export const TOOLS = [
 	{
 		name: 'zds_component',
 		description:
-			'Doku einer Komponente: Einbinden, Eigenschaften, Beispiele, Regeln. detail: brief | compact | full.',
+			'Doku einer Komponente. detail: brief (passt sie? Wann verwenden/nicht, Eigenschaften), compact (Vorgabe: dazu Beispiele, Regeln, Barrierefreiheit, Hinweise zum Einbauen), full (dazu Tokens, Anatomie, Herkunft).',
 		inputSchema: {
 			type: 'object',
 			properties: {
 				slug: { type: 'string' },
-				detail: { type: 'string', enum: ['brief', 'compact', 'full'] }
+				detail: { type: 'string', enum: [...DETAILS], default: DEFAULT_DETAIL }
 			},
 			required: ['slug']
 		},
-		run: ({ slug, detail = 'compact' }) => ({
+		run: ({ slug, detail = DEFAULT_DETAIL }) => ({
 			text: api.componentDoc(slug, { detail }),
 			data: api.component(slug, { detail })
 		})

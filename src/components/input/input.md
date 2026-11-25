@@ -23,7 +23,7 @@ a11y:
 ## Wann nicht
 
 - Für längeren Text über mehrere Zeilen: dafür ein Textfeld mit mehreren Zeilen.
-- Für eine Auswahl aus festen Möglichkeiten: dafür Auswahlfeld, Schalter oder Kästchen.
+- Für eine Auswahl aus festen Möglichkeiten: dafür Auswahlfeld, [Schalter](toggle) oder [Kästchen](checkbox).
 - Für Passwörter: noch nicht abgedeckt, es fehlt das Anzeigen und Verbergen.
 
 ## Häufige Fragen

@@ -22,9 +22,9 @@ a11y:
 
 ## Wann nicht
 
-- Für die wichtigste Aktion auf der Seite — dafür einen Button.
-- Für einen Link mitten im Fließtext — dort genügt ein normaler Link.
-- Für Schlagwörter und Themen — dafür ein Topic.
+- Für die wichtigste Aktion auf der Seite: dafür einen [Button](button).
+- Für einen Link mitten im Fließtext: dort genügt ein normaler Link.
+- Für Schlagwörter und Themen: dafür ein [Topic](topic).
 
 ## Häufige Fragen
 

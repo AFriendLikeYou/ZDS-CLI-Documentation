@@ -21,8 +21,8 @@ a11y:
 
 ## Wann nicht
 
-- Für große Zahlen oder genaue Werte wie Jahreszahlen: dafür ein normales Eingabefeld.
-- Für eine Auswahl zwischen festen Möglichkeiten: dafür Auswahlfelder oder Schalter.
+- Für große Zahlen oder genaue Werte wie Jahreszahlen: dafür ein normales [Eingabefeld](input).
+- Für eine Auswahl zwischen festen Möglichkeiten: dafür Auswahlfelder oder [Schalter](toggle).
 - Für Fortschritt in einer Strecke („Schritt 2 von 4“): das ist eine Schrittanzeige, kein Stepper.
 
 ## Häufige Fragen
@@ -36,10 +36,10 @@ Ja. Das Feld ist ein normales Zahlenfeld. Die kleinen Pfeile des Browsers sind a
 **Warum fehlt das Minus im Icon-Sprite?**
 Das Sprite hat ein Plus, aber kein Minus. Der Strich ist deshalb im Markup einzeln gezeichnet. Wenn das Sprite ein Minus bekommt, wird er ersetzt.
 
+## Entscheidungen und Verlauf
+
 **Woher kommt das Aussehen?**
 Aus Figma. Das zeit.de-Stylesheet lag nicht vor, deshalb steht die Komponente auf „Entwurf“.
-
-## Entscheidungen und Verlauf
 
 Aufbau am 25.11.2026 nach Figma (ZDS, Seite „Inputs & Forms“, Komponente „Stepper“, vier Varianten: Default, Hover, Focus, Disabled).
 

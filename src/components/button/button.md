@@ -21,7 +21,7 @@ a11y:
 ## Wann nicht
 
 - Für reine Navigation oder einen Seitenwechsel: dafür einen Link.
-- Mehrere gleichwertige Primary-Buttons nebeneinander.
+- Mehrere gleichwertige Aktionen nebeneinander: Eine bleibt Primary, die übrigen werden Default oder [Text-Button](text-button).
 
 ## Häufige Fragen
 

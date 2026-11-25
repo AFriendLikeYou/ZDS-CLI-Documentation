@@ -24,9 +24,9 @@ a11y:
 
 ## Wann nicht
 
-- Für Einstellungen, die sofort wirken, etwa „Benachrichtigungen an“. Dafür passt ein Toggle besser.
-- Wenn nur genau eine Option von mehreren gelten darf. Dafür gehört eine Auswahl mit Radio-Buttons her.
-- Für eine Aktion wie „Speichern“. Dafür einen Button nehmen.
+- Für Einstellungen, die sofort wirken, etwa „Benachrichtigungen an“: dafür passt ein [Toggle](toggle) besser.
+- Wenn nur genau eine Option von mehreren gelten darf: dafür gehört eine Auswahl mit Radio-Buttons her.
+- Für eine Aktion wie „Speichern“: dafür einen [Button](button) nehmen.
 
 ## Häufige Fragen
 

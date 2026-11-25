@@ -26,9 +26,9 @@ a11y:
 
 ## Wann nicht
 
-- In einem Formular, das erst mit „Absenden“ gilt: dafür eine Checkbox.
-- Wenn mehrere Dinge zur Auswahl stehen: dafür Checkboxen oder Radio-Buttons.
-- Für eine Aktion wie „Löschen“: dafür einen Button.
+- In einem Formular, das erst mit „Absenden“ gilt: dafür eine [Checkbox](checkbox).
+- Wenn mehrere Dinge zur Auswahl stehen: dafür [Checkboxen](checkbox) oder Radio-Buttons.
+- Für eine Aktion wie „Löschen“: dafür einen [Button](button).
 
 ## Häufige Fragen
 

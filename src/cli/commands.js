@@ -5,6 +5,14 @@
  * CLI arbeitet, statt `--help` zu parsen.
  */
 
+/**
+ * Detailstufen der Komponenten-Doku, je eine Frage: brief „Passt sie, was lässt sich
+ * einstellen?“, compact „Wie baue ich sie richtig ein?“, full „Wie ist sie gebaut, woher kommt
+ * sie?“. compact ist überall die Vorgabe: CLI, MCP, Markdown-Dateien und Website.
+ */
+export const DETAILS = /** @type {const} */ (['brief', 'compact', 'full']);
+export const DEFAULT_DETAIL = 'compact';
+
 export const GLOBAL_OPTIONS = [
 	{
 		flag: '--json',
@@ -15,9 +23,10 @@ export const GLOBAL_OPTIONS = [
 	{
 		flag: '--detail',
 		type: 'string',
-		choices: ['brief', 'compact', 'full'],
-		default: 'full',
-		description: 'Umfang der Doku-Ausgabe.'
+		choices: [...DETAILS],
+		default: DEFAULT_DETAIL,
+		description:
+			'Umfang der Komponenten-Doku: brief (passt sie?), compact (richtig einbauen), full (dazu Tokens, Anatomie, Herkunft).'
 	}
 ];
 

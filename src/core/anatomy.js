@@ -48,3 +48,40 @@ export function anatomy(def, css) {
 		}))
 	};
 }
+
+/** Gruppen für die Token-Übersicht, in dieser Reihenfolge; erstes passendes Präfix gewinnt. */
+const TOKEN_GROUPS = [
+	['Farben', /^--z-ds-color-/],
+	['Abstände', /^--z-ds-space-/],
+	['Schrift', /^--z-ds-(fontsize|lineheight|font)/],
+	['Radien', /^--z-ds-border-radius-/],
+	['Schatten', /^--z-ds-(boxshadow|shadow)/],
+	['Sonstige', /^--z-ds-/]
+];
+
+/**
+ * Welche Design-Tokens eine Komponente nutzt und wofür — gelesen aus ihrem CSS, nicht
+ * eingetragen. So wissen Agenten, welche Werte sie für Anpassungen nehmen dürfen.
+ * @param {string} css
+ * @returns {{ group: string, tokens: { name: string, properties: string[] }[] }[]}
+ */
+export function componentTokens(css) {
+	/** @type {Map<string, Set<string>>} */
+	const used = new Map();
+	const plain = css.replace(/\/\*[\s\S]*?\*\//g, '');
+	for (const [, prop, value] of plain.matchAll(/([a-z-]+)\s*:\s*([^;{}]+)/g))
+		for (const [, name] of value.matchAll(/var\((--z-ds-[\w-]+)/g)) {
+			if (name.endsWith('--rgb')) continue;
+			if (!used.has(name)) used.set(name, new Set());
+			used.get(name)?.add(prop);
+		}
+	const groups = TOKEN_GROUPS.map(([group]) => ({
+		group: /** @type {string} */ (group),
+		tokens: /** @type {{ name: string, properties: string[] }[]} */ ([])
+	}));
+	for (const [name, props] of [...used].sort(([a], [b]) => a.localeCompare(b))) {
+		const i = TOKEN_GROUPS.findIndex(([, re]) => /** @type {RegExp} */ (re).test(name));
+		groups[i].tokens.push({ name, properties: [...props].sort() });
+	}
+	return groups.filter((g) => g.tokens.length);
+}

@@ -89,7 +89,7 @@ a11y:
 
 ## Wann nicht
 
-- Hier sagen, wofür es etwas Besseres gibt.
+- Hier sagen, wofür es etwas Besseres gibt, in der Form „Situation: was stattdessen gilt“, zum Beispiel „Für eine Rückmeldung nach einer Handlung: dafür die [Notification](notification).“
 `;
 	return { [`${slug}.def.js`]: def, [`${slug}.css`]: css, [`${slug}.md`]: md };
 }

@@ -21,7 +21,7 @@ a11y:
 
 ## Wann nicht
 
-- Für Informationen, auf die keine Antwort folgt: dafür eine Notification oder eine Box.
+- Für Informationen, auf die keine Antwort folgt: dafür eine [Notification](notification) oder eine [Box](box).
 - Für Fehler in einem Formular: die stehen direkt am Feld.
 - Für Werbung oder Hinweise, die niemand ausgelöst hat.
 
@@ -36,10 +36,10 @@ Ja, das macht der Browser von selbst, sobald es mit `showModal()` geöffnet wurd
 **Wohin geht der Fokus?**
 Beim Öffnen in das Fenster, beim Schließen zurück zu dem Element, das es geöffnet hat. Auch das übernimmt der Browser.
 
+## Entscheidungen und Verlauf
+
 **Woher kommt das Markup?**
 Aus den Klassen im zeit.de-CSS abgeleitet; ob die Produktion genau dieses Markup schreibt, ist nicht nachgemessen. Deshalb steht die Komponente noch auf „Entwurf“.
-
-## Entscheidungen und Verlauf
 
 Abgleich mit Figma am 25.11.2026 (ZDS, Seite „Sheets & Dropdowns“, Komponente „Modal“):
 

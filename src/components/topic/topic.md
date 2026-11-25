@@ -19,7 +19,7 @@ a11y:
 
 ## Wann nicht
 
-- Als Knopf für eine Aktion — ein Topic ist immer ein Link.
+- Für eine Aktion: dafür ein [Button](button) oder [Text-Button](text-button); ein Topic ist immer ein Link.
 - Als Status- oder Zähl-Marke.
 - Als Filter-Umschalter in einer Liste.
 
@@ -27,6 +27,8 @@ a11y:
 
 **Warum wirkt der Hover nicht?**
 Die Produktion setzt Hover und Fokus nur an `a.z-topic`. Auf einem `<span>` oder `<button>` bleibt die Marke starr — `zds check` meldet das.
+
+## Entscheidungen und Verlauf
 
 **Woher stammen die Werte?**
 Wörtlich aus dem Stylesheet von zeit.de. Die frühere Doku hatte sie am gerenderten Element gemessen und dabei eine andere Rahmenfarbe und einen angeblich fehlenden Fokus-Rahmen notiert; beides stimmte nicht.

@@ -85,7 +85,8 @@ write(join(out, 'zds-forced-states.css'), forcedCss);
 const manifest = {
 	...api.manifest(),
 	components: [...COMPONENTS.keys()].map((slug) => ({
-		...api.component(slug),
+		...api.component(slug, { detail: 'full' }),
+		history: api.componentHistory(slug),
 		doc: api.componentDoc(slug)
 	})),
 	templates: api.listTemplates().map((t) => api.template(t.name)),

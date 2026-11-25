@@ -35,14 +35,36 @@ Faustregel: Ist es in Ordnung, wenn die Person die Meldung nicht bemerkt? Dann p
 ## Wann nicht
 
 - Für Fehler in einem Formular: die stehen direkt am Feld.
-- Für Inhalte, die man lesen muss, bevor es weitergeht: dafür ein Dialog.
+- Für Inhalte, die man lesen muss, bevor es weitergeht: dafür ein [Dialog](modal).
 - Für Werbung oder Hinweise, die niemand ausgelöst hat.
 - Wenn das Ergebnis nicht zu übersehen ist, etwa weil sich eine neue Seite öffnet: dann gar keine Meldung.
 - Für einen Vorgang im Hintergrund, den die Person nicht ausgelöst hat („Downloads abgeschlossen“): den Zustand am Element zeigen, zum Beispiel am Download-Icon.
 - Für die Folgen einer Handlung: Es gibt eine Meldung für die Handlung, keine für alles, was daraus folgt.
-- Wenn die Person entscheiden oder bestätigen muss, bevor es weitergeht, auch bei mehr als einer Action: dafür ein Dialog. Eine Handlung, die sich nicht zurücknehmen lässt, bekommt vorher eine Rückfrage, nicht hinterher eine Meldung.
+- Wenn die Person entscheiden oder bestätigen muss, bevor es weitergeht, auch bei mehr als einer Action: dafür ein [Dialog](modal). Eine Handlung, die sich nicht zurücknehmen lässt, bekommt vorher eine Rückfrage, nicht hinterher eine Meldung.
 
 Lässt sich eine Handlung zurücknehmen, führt man sie ohne Rückfrage aus und bietet danach „Rückgängig“ an.
+
+## Noch nicht umgesetzt
+
+Was Figma vorgibt und der Code heute anders macht. Unser CSS stammt von zeit.de; die Abweichungen sind offen und im Code nicht geändert.
+
+| Thema | Figma | Code heute |
+|---|---|---|
+| Dauer | 6 Sekunden, einstellbar auf 12, 24 oder nie | 4 Sekunden, nicht einstellbar (offen) |
+| Timer bei Maus oder Fokus | hält an, läuft danach neu | läuft weiter (offen) |
+| Ring | nur bei Dauer über 5 Sekunden | immer bei Countdown; Laufrichtung gegen den Uhrzeigersinn nicht nachgemessen (offen) |
+| Stapel | bis zu drei Meldungen, vierte ersetzt die erste | nur eine Meldung (offen) |
+| Position | oben bzw. oben rechts; unten nur, weil dort Bedienelemente liegen | Standard unten, oben und oben rechts als Variante (offen: Standard ändern?) |
+| Breite auf kleinen Fenstern | unter 768 px volle Breite | 90 % der Breite unter 520 px (offen) |
+| Umbruch | Text bricht um, Action darunter; Icon und Kreuz oben | Kreuz sitzt rechts mittig, Action nur daneben (offen) |
+| Escape, Fokus zurück | Escape schließt; Fokus geht zum Auslöser | nicht umgesetzt (offen) |
+| Ansage | role="alert" bei Fehlern, sonst role="status"; Container von Anfang an im DOM | nur höfliche Live-Region (offen) |
+| Fokusring | inverse Fokusfarbe auf dunkler Fläche (focus/outline-inverse) | weißer Ring um das Kreuz; Token noch nicht vorhanden |
+| Klickfläche | mindestens 24 × 24 px | Kreuz 26 × 26 px; Action ohne Mindestgröße (offen) |
+| Kontrast | Text 4,5 : 1, X und Fokus 3 : 1; heutige Fehlwerte erst in Phase 2 korrigiert | Warnung hell 1,3 : 1, Erfolg dunkel 4,0 : 1 (siehe Barrierefreiheit) |
+| Aufbau | Icon, Text, Action, Kreuz; Pflicht-Icon je Art | Icon ist ein Schalter; Kreuz steht im Markup nach der Action, optisch absolut rechts |
+| Arten | Bestätigung, mit Weg zum Ziel, mit Rückgängig, stehender Hinweis, Fehler | Typen Info, Erfolg, Warnung, Fehler; Rückgängig und stehender Hinweis nicht als eigene Beispiele (offen) |
+| Apps | Toasts ohne Timer haben ein X zusätzlich zur Wischgeste | nur Web, nicht Teil des Pakets |
 
 ## Wording
 
@@ -77,7 +99,7 @@ Was ist passiert, und was kann die Person tun? Ohne Schuldzuweisung, ohne Fehler
 | Fehler am Eingabefeld direkt am Feld, mit Grund und Lösung | Fehler am Eingabefeld als Meldung weit weg vom Feld |
 | Eine Bestätigung als Meldung | Eine Bestätigung im Dialog, den man wegklicken muss |
 
-## Arten von Meldungen
+## Varianten
 
 In Figma beschrieben. Im Code gibt es die Typen Info, Erfolg, Warnung und Fehler; die Arten unten unterscheiden sich nach Inhalt, Action und Dauer.
 
@@ -95,7 +117,7 @@ Das Icon zeigt, was passiert ist, möglichst dasselbe Icon wie am Auslöser im Z
 
 ## Verhalten
 
-In Figma beschrieben; was der Code davon kann, steht unter „Entscheidungen und Verlauf“.
+In Figma beschrieben; was der Code davon noch nicht kann, steht unter „Noch nicht umgesetzt“.
 
 - Eine Handlung, eine Meldung, höchstens drei Meldungen gleichzeitig. Eine vierte ersetzt die erste, die fünfte die zweite. Neue Meldungen docken unterhalb der vorherigen an; das Ersetzen wird sichtbar animiert.
 - Dauer: standardmäßig 6 Sekunden. Nutzer:innen können 12 oder 24 Sekunden oder „nie automatisch“ einstellen. Beim ersten Mal erscheint einmalig eine zweite Meldung, die dorthin führt; sie bleibt stehen, bis man sie schließt. Sie ist die einzige Ausnahme von „Eine Handlung, eine Meldung“.
@@ -111,9 +133,6 @@ In Figma beschrieben; was der Code davon kann, steht unter „Entscheidungen und
 
 ## Häufige Fragen
 
-**Woher kommt das Markup?**
-Aus den Klassen im zeit.de-CSS abgeleitet. Das Paket ruft keine Seiten von zeit.de ab; ob die Produktion genau dieses Markup schreibt, ist nicht nachgemessen. Deshalb steht die Komponente noch auf „Entwurf“.
-
 **Was ist mit z-toast-bottom?**
 zeit.de hat dafür eine ältere, zweite Umsetzung (z-toast-bottom, z-toast-inline) mit fast denselben Aufgaben. Dokumentiert ist hier nur die neuere Notification; die beiden sollten zusammengeführt werden.
 
@@ -128,24 +147,9 @@ Die kleine Schwester ohne feste Position: ein Hinweis direkt an einem Element, e
 
 ## Entscheidungen und Verlauf
 
-Abgleich mit der Figma-Doku „ZDS Guidelines (WIP)“, Knoten 89:9718. Unser CSS stammt von zeit.de; was Figma anders vorgibt, ist hier als offene Abweichung festgehalten und nicht im Code geändert.
+**Woher kommt das Markup?**
+Aus den Klassen im zeit.de-CSS abgeleitet. Das Paket ruft keine Seiten von zeit.de ab; ob die Produktion genau dieses Markup schreibt, ist nicht nachgemessen. Deshalb steht die Komponente noch auf „Entwurf“.
 
-| Thema | Figma | Code heute |
-|---|---|---|
-| Dauer | 6 Sekunden, einstellbar auf 12, 24 oder nie | 4 Sekunden, nicht einstellbar (offen) |
-| Timer bei Maus oder Fokus | hält an, läuft danach neu | läuft weiter (offen) |
-| Ring | nur bei Dauer über 5 Sekunden | immer bei Countdown; Laufrichtung gegen den Uhrzeigersinn nicht nachgemessen (offen) |
-| Stapel | bis zu drei Meldungen, vierte ersetzt die erste | nur eine Meldung (offen) |
-| Position | oben bzw. oben rechts; unten nur, weil dort Bedienelemente liegen | Standard unten, oben und oben rechts als Variante (offen: Standard ändern?) |
-| Breite auf kleinen Fenstern | unter 768 px volle Breite | 90 % der Breite unter 520 px (offen) |
-| Umbruch | Text bricht um, Action darunter; Icon und Kreuz oben | Kreuz sitzt rechts mittig, Action nur daneben (offen) |
-| Escape, Fokus zurück | Escape schließt; Fokus geht zum Auslöser | nicht umgesetzt (offen) |
-| Ansage | role="alert" bei Fehlern, sonst role="status"; Container von Anfang an im DOM | nur höfliche Live-Region (offen) |
-| Fokusring | inverse Fokusfarbe auf dunkler Fläche (focus/outline-inverse) | weißer Ring um das Kreuz; Token noch nicht vorhanden |
-| Klickfläche | mindestens 24 × 24 px | Kreuz 26 × 26 px; Action ohne Mindestgröße (offen) |
-| Kontrast | Text 4,5 : 1, X und Fokus 3 : 1; heutige Fehlwerte erst in Phase 2 korrigiert | Warnung hell 1,3 : 1, Erfolg dunkel 4,0 : 1 (siehe Barrierefreiheit) |
-| Aufbau | Icon, Text, Action, Kreuz; Pflicht-Icon je Art | Icon ist ein Schalter; Kreuz steht im Markup nach der Action, optisch absolut rechts |
-| Arten | Bestätigung, mit Weg zum Ziel, mit Rückgängig, stehender Hinweis, Fehler | Typen Info, Erfolg, Warnung, Fehler; Rückgängig und stehender Hinweis nicht als eigene Beispiele (offen) |
-| Apps | Toasts ohne Timer haben ein X zusätzlich zur Wischgeste | nur Web, nicht Teil des Pakets |
+Abgleich mit der Figma-Doku „ZDS Guidelines (WIP)“, Knoten 89:9718; die Abweichungen stehen unter „Noch nicht umgesetzt“.
 
 In Figma noch ausdrücklich offen oder „nicht gesichert“: ob Escape das Verdecken von Seiteninhalt löst, ob das Schließen nur per Geste bei kurzen Meldungen reicht, die Zeichengrenze für den Text, und ob die Meldung oben unterhalb von Kopfzeile und Navigation erscheinen muss (WCAG 2.4.11).
