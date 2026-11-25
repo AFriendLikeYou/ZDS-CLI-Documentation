@@ -69,14 +69,14 @@
 			<div class="cards">
 				{#each components as c (c.slug)}
 					<article class="card">
-						<div
-							class="card__stage stage"
-							class:stage--fill={c.preview === 'fill'}
-							class:stage--frame={c.preview === 'frame'}
-							inert
-							aria-hidden="true"
-						>
-							{@html c.html}
+						<div class="card__stage stage" inert aria-hidden="true">
+							<div
+								class="card__preview"
+								class:card__preview--fill={c.preview === 'fill'}
+								class:card__preview--frame={c.preview === 'frame'}
+							>
+								{@html c.html}
+							</div>
 						</div>
 						<div class="card__body">
 							<a class="card__title" href="/components/{c.slug}">{c.name}</a>
@@ -192,10 +192,33 @@ claude mcp add zds -- npx zds mcp`}
 		transform: scale(0.62);
 		transform-origin: top left;
 	}
-	/* Kleine Komponenten (Icon) in der Vorschau größer zeigen, damit die Karte nicht leer wirkt. */
-	.card__stage :global(svg.z-icon) {
-		width: 32px;
-		height: 32px;
+	/* Vorschau wie bei Astryx: Die Komponente wird in einem schmalen Ausschnitt in echter Größe
+	   gebaut und dann als Ganzes verkleinert. So passt auch Breites (Box, Modal) ganz hinein,
+	   statt am Kartenrand abgeschnitten zu werden. zoom statt transform, damit sich die Größe
+	   im Layout mit ändert und die Vorschau mittig bleibt. */
+	.card__preview {
+		display: flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: 400px;
+		zoom: 0.6;
+	}
+	.card__preview--fill > :global(*) {
+		flex: 1;
+		min-width: 0;
+	}
+	/* Komponenten am Fensterrand (Notification, Modal) bekommen ein eigenes Mini-Fenster. */
+	.card__preview--frame {
+		position: relative;
+		height: 240px;
+		contain: layout;
+		overflow: hidden;
+	}
+	/* Das Icon allein wäre verkleinert kaum zu sehen. */
+	.card__preview :global(svg.z-icon) {
+		width: 40px;
+		height: 40px;
 	}
 	.overview-bar__count-line {
 		margin: 0 0 12px;

@@ -129,7 +129,8 @@
 		text-align: center;
 	}
 	.home-hero__title {
-		max-width: 16ch;
+		/* Breit genug für zwei Zeilen auf dem Desktop; schmal bricht der Titel von selbst öfter um. */
+		max-width: 26ch;
 		margin: 0;
 		font-size: clamp(36px, 5.6vw, 64px);
 		font-weight: 600;

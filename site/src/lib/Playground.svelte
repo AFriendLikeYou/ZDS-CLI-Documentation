@@ -1,18 +1,19 @@
 <!--
-  Playground — Regler, Bühne, Raster und Code aus EINER Definition.
+  Playground — Bühne, Eigenschaften und Code aus EINER Definition.
 
   Das Markup kommt aus `instantiateState` des Pakets: derselben Funktion, die
   `zds render`, der MCP-Server und die Tests benutzen. Die Vorschau kann deshalb
   nichts zeigen, was die CLI nicht auch ausgibt.
 
-  Regler werden aus den Props abgeleitet (enum → Segmente, boolean → Schalter,
-  text → Feld), in der Reihenfolge Variante → Zustand → Inhalt. Erzwungene
-  Zustände (Hover, Focus) wirken über .zds-force-*-Klassen aus
-  dist/zds-forced-states.css; im Code-Block stehen sie nicht.
+  Aufbau wie im abgestimmten Entwurf: oben die Bühne mit Punkteraster und einer schwebenden
+  Werkzeugleiste (Hell / Dunkel / Beide, Breite, Zoom, Umrisse), darunter die Eigenschaften als
+  Tabelle (Name / Typ und Erklärung / Regler), abgesetzt der Zustand, der nur die Vorschau ändert.
+  Erzwungene Zustände (Hover, Focus) wirken über .zds-force-*-Klassen aus
+  dist/zds-forced-states.css; im Code stehen sie nicht.
 -->
 <script>
-	import Code from './Code.svelte';
 	import { instantiateState } from '@zeitonline/zds/instantiate';
+	import { highlight } from './highlight.js';
 	import CopyButton from './CopyButton.svelte';
 	import StageFrame from './StageFrame.svelte';
 
@@ -25,13 +26,12 @@
 	const propEntries = Object.entries(def.props).filter(
 		([, p]) => !(p.type === 'text' && p.internal)
 	);
-	const groups = ['enum', 'boolean', 'text']
-		.map((type) => propEntries.filter(([, p]) => p.type === type))
-		.filter((g) => g.length);
+	// Reihenfolge der Tabelle: Inhalt, Auswahl, Schalter.
+	const ordered = ['text', 'enum', 'boolean'].flatMap((type) =>
+		propEntries.filter(([, p]) => p.type === type)
+	);
 	const states = Object.entries(def.states).filter(([, s]) => s.implemented);
-	const missing = Object.values(def.states).filter((s) => !s.implemented);
 	const defaults = Object.fromEntries(Object.entries(def.props).map(([k, p]) => [k, p.default]));
-	const axis = Object.entries(def.props).find(([, p]) => p.type === 'enum');
 	const fill = def.preview === 'fill';
 	// Fest positionierte Komponenten (Notification) brauchen einen Rahmen statt des Fensters —
 	// und im Raster eine Zeile je Kombination, weil sie breiter sind als eine Rasterzelle.
@@ -39,8 +39,10 @@
 
 	let values = $state({ ...defaults });
 	let stateKey = $state(states[0][0]);
-	let view = $state('single');
+	/** @type {'light' | 'dark'} */
 	let stageTheme = $state('light');
+	let zoom = $state(1);
+	let outline = $state(false);
 	// 0 = volle Breite der Bühne; sonst ein eigenes Fenster in dieser Breite (StageFrame).
 	// Die Stufen liegen unter, zwischen und über den Umbruchpunkten des Pakets (520 und 768 px).
 	const WIDTHS = [
@@ -56,353 +58,606 @@
 		stateKey !== states[0][0] || Object.keys(defaults).some((k) => values[k] !== defaults[k])
 	);
 
-	// Raster: erste Enum-Achse × umgesetzte Zustände, mit den übrigen aktuellen
-	// Werten — ein getipptes Label steht also auch im Raster.
-	const rows = $derived(
-		(axis ? Object.entries(axis[1].options) : [['', { label: def.name }]]).map(
-			([value, option]) => ({
-				label: option.label,
-				cells: states.map(([key]) =>
-					instantiateState(def, key, axis ? { ...values, [axis[0]]: value } : values)
-				)
-			})
-		)
-	);
+	// Testtexte für Textfelder: zeigen, was ein langes Label mit der Komponente macht.
+	const LONG = [
+		'Jetzt kostenlos registrieren',
+		'Jetzt kostenlos registrieren und sofort weiterlesen'
+	];
+	const textProp = propEntries.find(([, p]) => p.type === 'text');
+
+	/** Typzeile der Tabelle: Art, Standardwert und was im Code dazukommt. */
+	function typeLine(/** @type {any} */ p) {
+		if (p.type === 'text') return { kind: 'Text', extra: `Standard: „${p.default}“` };
+		if (p.type === 'boolean')
+			return {
+				kind: 'boolean',
+				extra: [
+					`Standard: ${p.default}`,
+					p.class ? `.${p.class}` : p.attr ? `Attribut ${p.attr}` : ''
+				]
+					.filter(Boolean)
+					.join(' / ')
+			};
+		return null;
+	}
 
 	function reset() {
 		values = { ...defaults };
 		stateKey = states[0][0];
 	}
+
+	// Messwerte über der Bühne: Kontrast von Schrift zu Fläche und Höhe der Komponente.
+	/** @type {HTMLElement | undefined} */
+	let stageEl = $state();
+	let facts = $state(/** @type {{ contrast: number | null, height: number } | null} */ (null));
+	/** @param {string} rgb */
+	function luminance(rgb) {
+		const [r, g, b] = (rgb.match(/[\d.]+/g) ?? ['0', '0', '0']).slice(0, 3).map((x) => {
+			const v = Number(x) / 255;
+			return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+		});
+		return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+	}
+	const transparent = (/** @type {string} */ c) => /rgba\(.*,\s*0\)|transparent/.test(c);
+	$effect(() => {
+		void markup;
+		void zoom;
+		const root = /** @type {HTMLElement | null} */ (stageEl?.querySelector(`.${def.root}`));
+		if (!root || !stageEl) {
+			facts = null;
+			return;
+		}
+		const cs = getComputedStyle(root);
+		const bg = transparent(cs.backgroundColor)
+			? getComputedStyle(/** @type {HTMLElement} */ (root.closest('.stage'))).backgroundColor
+			: cs.backgroundColor;
+		const [a, b] = [luminance(cs.color), luminance(bg)].sort((x, y) => y - x);
+		const hasText = !!root.textContent?.trim();
+		facts = {
+			contrast: hasText && !values.disabled ? (a + 0.05) / (b + 0.05) : null,
+			height: Math.round(root.getBoundingClientRect().height / zoom)
+		};
+	});
+
+	// Was sich im Code gerade geändert hat, leuchtet kurz auf (das erste neue Wort).
+	let previous = '';
+	const codeHtml = $derived.by(() => {
+		const html = highlight(code, 'html');
+		const words = (/** @type {string} */ s) => s.split(/[\s"<>=]+/).filter(Boolean);
+		const old = new Set(words(previous));
+		const changed = previous ? words(code).find((w) => !old.has(w)) : undefined;
+		if (!changed) return html;
+		const needle = changed.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+		let done = false;
+		return html
+			.split(/(<[^>]+>)/)
+			.map((part) => {
+				if (done || part.startsWith('<')) return part;
+				const i = part.indexOf(needle);
+				if (i < 0) return part;
+				done = true;
+				return `${part.slice(0, i)}<mark class="playground__changed">${needle}</mark>${part.slice(i + needle.length)}`;
+			})
+			.join('');
+	});
+	$effect(() => {
+		previous = code;
+	});
 </script>
 
-<div class="panel playground">
-	<div class="panel-head">
-		<span class="seg" role="group" aria-label="Ansicht">
-			<button type="button" aria-pressed={view === 'single'} onclick={() => (view = 'single')}
-				>Einzeln</button
+<div class="panel playground" class:playground--outline={outline}>
+	<div class="playground__stage" bind:this={stageEl}>
+		{#if facts}
+			<p class="playground__facts" aria-live="polite">
+				{#if facts.contrast !== null}<span
+						>Kontrast <b class:is-pass={facts.contrast >= 4.5}
+							>{facts.contrast.toFixed(1).replace('.', ',')} : 1</b
+						></span
+					>{/if}
+				<span>Höhe <b>{facts.height} px</b></span>
+			</p>
+		{/if}
+		{#if stageWidth}
+			<StageFrame
+				{markup}
+				width={stageWidth}
+				theme={stageTheme}
+				{fill}
+				{frame}
+				title="Vorschau {def.name}, {stageWidth} px breit"
+			/>
+		{:else}
+			<div
+				class="stage zds-stage--{stageTheme} playground__canvas"
+				class:stage--fill={fill}
+				class:stage--frame={frame}
 			>
-			<button type="button" aria-pressed={view === 'all'} onclick={() => (view = 'all')}
-				>Alle Varianten</button
-			>
-		</span>
-		<span class="panel-head__end">
-			{#if view === 'single'}
-				<span class="seg" role="group" aria-label="Breite">
-					{#each WIDTHS as w (w.value)}
-						<button
-							type="button"
-							title={w.value ? `${w.value} px breit` : 'So breit wie die Bühne'}
-							aria-pressed={stageWidth === w.value}
-							onclick={() => (stageWidth = w.value)}>{w.label}</button
-						>
-					{/each}
-				</span>
-			{/if}
-			<span class="seg" role="group" aria-label="Bühne">
-				<button
-					type="button"
-					aria-pressed={stageTheme === 'light'}
-					onclick={() => (stageTheme = 'light')}>Hell</button
-				>
-				<button
-					type="button"
-					aria-pressed={stageTheme === 'dark'}
-					onclick={() => (stageTheme = 'dark')}>Dunkel</button
-				>
-			</span>
-		</span>
-	</div>
-
-	<div class="playground__body">
-		<div class="playground__stage">
-			{#if view === 'single' && stageWidth}
-				<StageFrame
-					{markup}
-					width={stageWidth}
-					theme={stageTheme}
-					{fill}
-					{frame}
-					title="Vorschau {def.name}, {stageWidth} px breit"
-				/>
-			{:else if view === 'single'}
-				<div
-					class="stage zds-stage--{stageTheme}"
-					class:stage--fill={fill}
-					class:stage--frame={frame}
-				>
+				<div class="playground__render" style:zoom>
 					<!-- Markup aus der Paket-Definition (vertrauenswürdig); Texteingaben maskiert instantiate selbst. -->
 					{@html markup}
 				</div>
-			{:else if frame}
-				<div class="stage zds-stage--{stageTheme} matrix-stage">
-					<div class="matrix matrix--rows">
-						{#each rows as row (row.label)}
-							{#each row.cells as cell, i (i)}
-								<span class="m-row">{row.label} / {states[i][1].label}</span>
-								<div class="m-cell m-cell--frame">{@html cell}</div>
-							{/each}
-						{/each}
-					</div>
-				</div>
-			{:else}
-				<div class="stage zds-stage--{stageTheme} matrix-stage" class:stage--fill={fill}>
-					<div
-						class="matrix"
-						style:grid-template-columns="88px repeat({states.length}, minmax(0, 1fr))"
+			</div>
+		{/if}
+		<div class="playground__tools" role="toolbar" aria-label="Bühne">
+			<span class="seg seg--small" role="group" aria-label="Hintergrund">
+				{#each [['light', 'Hell'], ['dark', 'Dunkel']] as [v, label] (v)}
+					<button type="button" aria-pressed={stageTheme === v} onclick={() => (stageTheme = v)}
+						>{label}</button
 					>
-						<span></span>
-						{#each states as [key, s] (key)}<span class="m-col">{s.label}</span>{/each}
-						{#each rows as row (row.label)}
-							<span class="m-row">{row.label}</span>
-							{#each row.cells as cell, i (i)}<div class="m-cell">{@html cell}</div>{/each}
-						{/each}
-					</div>
-				</div>
-				{#if missing.length}
-					<p class="matrix-missing">
-						Nicht im Raster, weil im CSS nicht umgesetzt: {missing.map((s) => s.label).join(', ')}.
-					</p>
-				{/if}
-			{/if}
-		</div>
-		<div class="controls" role="group" aria-label="Eigenschaften der Komponente">
-			{#each groups as group, g (g)}
-				{#if g > 0}<span class="rule" aria-hidden="true"></span>{/if}
-				{#each group as [key, p] (key)}
-					{#if p.type === 'enum'}
-						<span class="label" id="l-{key}">{key}</span>
-						<span class="control">
-							<span class="seg" role="group" aria-labelledby="l-{key}">
-								{#each Object.entries(p.options) as [value, option] (value)}
-									<button
-										type="button"
-										aria-pressed={values[key] === value}
-										onclick={() => (values[key] = value)}
-									>
-										{option.label}
-									</button>
-								{/each}
-							</span>
-						</span>
-					{:else if p.type === 'boolean'}
-						<span class="label" id="l-{key}">{key}</span>
-						<span class="control">
-							<button
-								type="button"
-								class="switch"
-								role="switch"
-								aria-checked={values[key] === true}
-								aria-labelledby="l-{key}"
-								onclick={() => (values[key] = !values[key])}
-							></button>
-						</span>
-					{:else}
-						<label class="label" for="f-{key}">{key}</label>
-						<span class="control">
-							<input
-								id="f-{key}"
-								class="field"
-								type="text"
-								maxlength="80"
-								bind:value={values[key]}
-							/>
-						</span>
-					{/if}
 				{/each}
-			{/each}
-			<span class="rule" aria-hidden="true"></span>
-			<span class="label" id="l-zustand">Zustand</span>
-			<span class="control">
-				<span class="seg" role="group" aria-labelledby="l-zustand">
-					{#each states as [key, s] (key)}
-						<button type="button" aria-pressed={stateKey === key} onclick={() => (stateKey = key)}
-							>{s.label}</button
-						>
+			</span>
+			<span class="playground__sep" aria-hidden="true"></span>
+			<span class="seg seg--small" role="group" aria-label="Breite">
+				{#each WIDTHS as w (w.value)}
+					<button
+						type="button"
+						title={w.value ? `${w.value} px breit` : 'So breit wie die Bühne'}
+						aria-pressed={stageWidth === w.value}
+						onclick={() => (stageWidth = w.value)}>{w.label}</button
+					>
+				{/each}
+			</span>
+			{#if !stageWidth}
+				<span class="playground__sep" aria-hidden="true"></span>
+				<span class="seg seg--small" role="group" aria-label="Zoom">
+					{#each [1, 2] as z (z)}
+						<button type="button" aria-pressed={zoom === z} onclick={() => (zoom = z)}>{z}×</button>
 					{/each}
 				</span>
-			</span>
-			<!-- Immer gerendert, nur unsichtbar: Sein Erscheinen soll keine Spalte aufreißen. -->
+				<button
+					type="button"
+					class="playground__icon"
+					aria-pressed={outline}
+					aria-label="Umrisse zeigen"
+					title="Umrisse zeigen"
+					onclick={() => (outline = !outline)}
+				>
+					<svg viewBox="0 0 16 16" aria-hidden="true"
+						><rect x="2.5" y="2.5" width="11" height="11" rx="2" stroke-dasharray="2 2" /></svg
+					>
+				</button>
+			{/if}
+		</div>
+	</div>
+	<div class="props" role="group" aria-label="Eigenschaften der Komponente">
+		<div class="props__head">
+			<h3>Eigenschaften</h3>
 			<button
 				type="button"
-				class="reset"
+				class="props__reset"
 				class:is-hidden={!dirty}
 				inert={!dirty}
-				aria-label="Zurücksetzen"
-				title="Zurücksetzen"
-				onclick={reset}
+				onclick={reset}>Zurücksetzen</button
 			>
-				<svg
-					width="14"
-					height="14"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg
-				>
-			</button>
 		</div>
+		{#each ordered as [key, p] (key)}
+			{@const t = typeLine(p)}
+			<div class="prop">
+				<span class="prop__name" id="l-{key}">{key}</span>
+				<div class="prop__info">
+					{#if t}<code class="prop__type">{t.kind} <i>({t.extra})</i></code>{/if}
+					<p>{p.description}</p>
+				</div>
+				<div class="prop__control">
+					{#if p.type === 'enum'}
+						<span class="select">
+							<select aria-labelledby="l-{key}" bind:value={values[key]}>
+								{#each Object.entries(p.options) as [value, option] (value)}
+									<option {value}>{option.label}</option>
+								{/each}
+							</select>
+						</span>
+					{:else if p.type === 'boolean'}
+						<button
+							type="button"
+							class="switch"
+							role="switch"
+							aria-checked={values[key] === true}
+							aria-labelledby="l-{key}"
+							onclick={() => (values[key] = !values[key])}
+						></button>
+					{:else}
+						<input
+							class="prop__field"
+							type="text"
+							maxlength="80"
+							aria-labelledby="l-{key}"
+							bind:value={values[key]}
+						/>
+						<span class="prop__stress" role="group" aria-label="Testtext">
+							<span>Testtext</span>
+							{#each [[p.default, 'Kurz'], [LONG[0], 'Lang'], [LONG[1], 'Sehr lang']] as [text, label], i (label)}
+								{#if i}<i aria-hidden="true">/</i>{/if}
+								<button
+									type="button"
+									aria-pressed={values[key] === text}
+									onclick={() => (values[key] = text)}>{label}</button
+								>
+							{/each}
+						</span>
+					{/if}
+				</div>
+			</div>
+		{/each}
+		{#if states.length > 1}
+			<p class="props__group">Nur in der Vorschau</p>
+			<div class="prop">
+				<span class="prop__name" id="l-zustand">Zustand</span>
+				<div class="prop__info">
+					<p>Zeigt den Zustand, ohne dass man ihn auslösen muss. Landet nicht im Code.</p>
+				</div>
+				<div class="prop__control">
+					<span class="select">
+						<select aria-labelledby="l-zustand" bind:value={stateKey}>
+							{#each states as [key, s] (key)}<option value={key}>{s.label}</option>{/each}
+						</select>
+					</span>
+				</div>
+			</div>
+		{/if}
 	</div>
 
 	<div class="codeblock">
-		<div class="panel-head">
+		<div class="codeblock__head">
 			<span class="code-title">HTML</span>
-			<span class="panel-head__end"><CopyButton text={code} class="link-button" /></span>
+			<CopyButton text={code} class="codeblock__copy"
+				><svg viewBox="0 0 16 16" aria-hidden="true"
+					><rect x="5.5" y="5.5" width="8" height="8" rx="2" /><path
+						d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"
+					/></svg
+				></CopyButton
+			>
 		</div>
-		<Code {code} lang="html" />
+		<!-- highlight() maskiert den Code selbst; dazu kommt nur unsere eigene Markierung. -->
+		<pre class="code"><code>{@html codeHtml}</code></pre>
 	</div>
 </div>
 
 <style>
-	/* Die Bühne ist das weiße Blatt über die volle Breite, kein Rahmen im Rahmen.
-	   Die Eigenschaften stehen als Zeilen darunter. */
-	.playground__stage {
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		gap: 12px;
-		min-width: 0;
+	.playground {
 		background: var(--site-bg);
 	}
-	.playground__stage .stage {
-		min-height: 320px;
+	/* Bühne: das Blatt mit Punkteraster; Werkzeuge und Messwerte schweben darüber. */
+	.playground__stage {
+		position: relative;
+		min-width: 0;
+	}
+	.playground__canvas {
+		position: relative;
+		min-height: 360px;
+		padding: 72px 28px 56px;
 	}
 	.playground__stage :global(.stage-frame) {
-		padding: 0;
+		padding: 72px 16px 40px;
 		border: 0;
 		background: transparent;
 	}
-
-	.matrix-stage {
-		padding: 28px 20px;
+	.playground__render {
+		max-width: 100%;
 	}
-	.matrix {
-		display: grid;
-		align-items: center;
-		justify-items: center;
-		gap: 18px 16px;
-		width: 100%;
-	}
-	.m-col {
-		font-size: 13px;
-		font-weight: 600;
-		color: var(--z-ds-color-text-55);
-	}
-	.m-row {
-		justify-self: start;
-		font-size: 13px;
-		font-weight: 600;
-		color: var(--z-ds-color-text-55);
-	}
-	.m-cell {
-		justify-self: stretch;
-		display: flex;
-		justify-content: center;
+	.playground__canvas.stage--fill .playground__render {
+		flex: 1;
 		min-width: 0;
 	}
-	.stage--fill .m-cell {
-		display: block;
+	.playground--outline .playground__render :global(*) {
+		outline: 1px dashed color-mix(in srgb, var(--site-annotation) 70%, transparent);
 	}
-	/* Beschriftung über der Zelle: Die Meldung bekommt die volle Breite. */
-	.matrix--rows {
-		grid-template-columns: minmax(0, 1fr);
-		row-gap: 6px;
+	.playground__tools {
+		position: absolute;
+		top: 12px;
+		right: 12px;
+		z-index: 2;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 4px;
+		max-width: calc(100% - 24px);
+		padding: 3px;
+		border-radius: var(--site-radius);
+		background: var(--site-bg);
+		box-shadow: var(--site-pop);
 	}
-	.matrix--rows .m-cell--frame {
-		margin-bottom: 14px;
+	.playground__tools .seg {
+		padding: 0;
+		background: transparent;
 	}
-	/* Jede Zelle ist ein eigener kleiner Rahmen (contain: layout fängt position: fixed). */
-	.m-cell--frame {
-		position: relative;
-		height: 76px;
-		contain: layout;
-		overflow: hidden;
-	}
-	.matrix-missing {
-		margin: 0;
+	.playground__tools .seg button {
+		height: 26px;
+		padding: 0 9px;
 		font-size: 13px;
+	}
+	.playground__sep {
+		width: 1px;
+		height: 14px;
+		margin: 0 2px;
+		background: var(--site-border);
+	}
+	.playground__icon {
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 26px;
+		border: 0;
+		border-radius: var(--site-radius-inner);
+		background: transparent;
 		color: var(--site-muted);
 	}
-	/* Je Eigenschaft eine Zeile: Name links, Bedienelement rechts, feine Linie dazwischen. */
-	.controls {
-		position: relative;
-		display: grid;
-		grid-template-columns: 160px minmax(0, 1fr);
-		padding: 0 20px;
-		border-top: 1px solid var(--site-border);
-	}
-	.label,
-	.control {
-		display: flex;
-		align-items: center;
-		min-height: 56px;
-		padding: 10px 0;
-		border-top: 1px solid var(--site-border);
-	}
-	.label:first-child,
-	.label:first-child + .control {
-		border-top: 0;
-	}
-	.label {
-		font-family: var(--site-mono);
-		font-size: 14px;
+	.playground__icon[aria-pressed='true'] {
+		background: var(--site-surface);
 		color: var(--site-text);
 	}
-	.control {
-		min-width: 0;
-		padding-right: 36px;
+	.playground__icon svg {
+		width: 15px;
+		height: 15px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.5;
 	}
-	.rule {
-		display: none;
-	}
-	.reset {
+	.playground__facts {
 		position: absolute;
 		top: 14px;
-		right: 14px;
-		width: 28px;
-		height: 28px;
-		border: 0;
+		left: 14px;
+		z-index: 2;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin: 0;
+		max-width: calc(100% - 360px);
+	}
+	.playground__facts span {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		height: 24px;
+		padding: 0 9px;
 		border-radius: var(--site-radius-field);
-		background: transparent;
+		background: var(--site-bg);
+		box-shadow: 0 0 0 1px var(--site-border);
+		font-size: 12px;
 		color: var(--site-muted);
+		white-space: nowrap;
 	}
-	@media (max-width: 600px) {
-		.controls {
-			grid-template-columns: minmax(0, 1fr);
-		}
-		.label {
-			min-height: 0;
-			padding-bottom: 0;
-		}
-		.control {
-			border-top: 0;
+	.playground__facts b {
+		font-weight: normal;
+		color: var(--site-text);
+	}
+	.playground__facts b.is-pass {
+		color: var(--site-ok);
+	}
+	@media (max-width: 640px) {
+		.playground__facts {
+			display: none;
 		}
 	}
-	.reset.is-hidden {
-		visibility: hidden;
-	}
-	.codeblock {
+
+	/* Eigenschaften wie bei Astryx: Name / Typ und Erklärung / Regler */
+	.props {
+		padding: 4px 20px 8px;
 		border-top: 1px solid var(--site-border);
 	}
-	.code-title {
-		font-size: 13px;
-		font-weight: 600;
-		color: var(--site-muted);
-		font-family: var(--site-mono);
+	.props__head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		padding: 14px 0 10px;
 	}
-	.codeblock :global(.link-button) {
-		height: 28px;
-		padding: 0 8px;
+	.props__head h3 {
+		margin: 0;
+		font-size: 15px;
+	}
+	.props__reset {
+		padding: 0;
 		border: 0;
-		border-radius: 6px;
-		background: transparent;
-		color: var(--site-text);
+		background: none;
+		color: var(--site-muted);
+		font: inherit;
 		font-size: 13px;
-		font-weight: 600;
+		text-decoration: underline;
+		text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+		text-underline-offset: 3px;
 	}
-	.codeblock :global(.link-button small) {
+	.props__reset.is-hidden {
+		visibility: hidden;
+	}
+	.prop {
+		display: grid;
+		grid-template-columns: 150px minmax(0, 1fr) 240px;
+		gap: 6px 24px;
+		padding: 16px 0;
+		border-top: 1px solid var(--site-border);
+	}
+	.prop__name {
+		font-family: var(--site-mono);
+		font-size: 14px;
+		font-weight: 600;
+		line-height: 1.6;
+	}
+	.prop__info p {
+		margin: 0;
+		font-size: 14px;
+		line-height: 1.5;
+		color: var(--site-muted);
+	}
+	.prop__type {
+		display: block;
+		margin-bottom: 6px;
+		font-family: var(--site-mono);
+		font-size: 13px;
+	}
+	.prop__type i {
+		font-style: normal;
+		color: var(--site-muted);
+	}
+	.prop__control {
+		display: grid;
+		gap: 8px;
+		align-content: start;
+	}
+	.prop__control .switch {
+		margin-top: 4px;
+	}
+	.select {
+		position: relative;
+		display: block;
+	}
+	.select select {
+		appearance: none;
+		width: 100%;
+		height: 36px;
+		padding: 0 36px 0 12px;
+		border: 1px solid var(--site-border);
+		border-radius: var(--site-radius-inner);
+		background: var(--site-bg);
+		color: var(--site-text);
+		font: inherit;
+		font-size: 14px;
+	}
+	.select::after {
+		content: '';
+		position: absolute;
+		right: 14px;
+		top: 50%;
+		width: 7px;
+		height: 7px;
+		border-right: 1.5px solid var(--site-muted);
+		border-bottom: 1.5px solid var(--site-muted);
+		translate: 0 -70%;
+		rotate: 45deg;
+		pointer-events: none;
+	}
+	.prop__field {
+		width: 100%;
+		height: 36px;
+		padding: 0 12px;
+		border: 1px solid var(--site-border);
+		border-radius: var(--site-radius-inner);
+		background: var(--site-bg);
+		color: var(--site-text);
+		font: inherit;
+		font-size: 14px;
+	}
+	.prop__stress {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 4px;
+		font-size: 12px;
+		color: var(--site-muted);
+	}
+	.prop__stress span {
+		margin-right: 4px;
+	}
+	.prop__stress i {
+		font-style: normal;
+		opacity: 0.5;
+	}
+	.prop__stress button {
+		padding: 0 2px;
+		border: 0;
+		background: none;
+		color: var(--site-muted);
+		font: inherit;
+	}
+	.prop__stress button[aria-pressed='true'] {
+		color: var(--site-text);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.props__group {
+		margin: 0;
+		padding: 22px 0 8px;
+		border-top: 1px solid var(--site-border);
+		font-size: 14px;
+		color: var(--site-muted);
+	}
+	.props__group + .prop {
+		border-top: 0;
+	}
+	@media (max-width: 720px) {
+		.prop {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.prop__control {
+			max-width: 320px;
+		}
+	}
+
+	.codeblock {
+		border-top: 1px solid var(--site-border);
+		background: var(--site-code);
+	}
+	/* Code: eine durchgehende Fläche, Kopf und Code mit derselben linken Kante */
+	.codeblock__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 12px 12px 0 20px;
+	}
+	.code-title {
+		font-size: 12px;
+		color: var(--site-muted);
+	}
+	.codeblock :global(.codeblock__copy) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		height: 28px;
+		padding: 0 10px;
+		border: 0;
+		border-radius: var(--site-radius-inner);
+		background: transparent;
+		color: var(--site-muted);
+		font-size: 13px;
+		transition:
+			background-color 150ms var(--site-ease),
+			color 150ms var(--site-ease);
+	}
+	@media (hover: hover) {
+		.codeblock :global(.codeblock__copy:hover) {
+			background: color-mix(in srgb, var(--site-text) 7%, transparent);
+			color: var(--site-text);
+		}
+	}
+	.codeblock :global(.codeblock__copy svg) {
+		width: 14px;
+		height: 14px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.codeblock :global(.codeblock__copy small) {
 		font-size: inherit;
+	}
+	.codeblock pre.code {
+		margin: 0;
+		padding: 10px 20px 20px;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		font-size: 13px;
+		line-height: 1.75;
+	}
+	.codeblock :global(.playground__changed) {
+		border-radius: 3px;
+		background: transparent;
+		color: inherit;
+		animation: playground-changed 1200ms var(--site-ease);
+	}
+	@keyframes playground-changed {
+		0%,
+		40% {
+			background: color-mix(in srgb, var(--site-warn) 30%, transparent);
+		}
+		100% {
+			background: transparent;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.codeblock :global(.playground__changed) {
+			animation: none;
+		}
 	}
 </style>

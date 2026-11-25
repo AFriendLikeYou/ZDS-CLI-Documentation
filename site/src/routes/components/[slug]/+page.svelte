@@ -1,12 +1,14 @@
 <script>
 	import Blocks from '$lib/Blocks.svelte';
-	import UsageTable from '$lib/UsageTable.svelte';
+	import PageBar from '$lib/PageBar.svelte';
+	import Code from '$lib/Code.svelte';
+	import TokenName from '$lib/TokenName.svelte';
 	import PageHead from '$lib/PageHead.svelte';
-	import { instantiate } from '@zeitonline/zds/instantiate';
 	import { resolve } from '$app/paths';
 	import Anatomy from '$lib/Anatomy.svelte';
 	import FigmaCompare from '$lib/FigmaCompare.svelte';
 	import Playground from '$lib/Playground.svelte';
+	import VariantMatrix from '$lib/VariantMatrix.svelte';
 
 	let { data } = $props();
 	const c = $derived(data.component);
@@ -60,18 +62,29 @@
 				? `${liveDiffs.length} ${liveDiffs.length === 1 ? 'Abweichung' : 'Abweichungen'}`
 				: 'identisch'
 	);
-	const STATUS = { ready: 'Bereit', draft: 'Entwurf', deprecated: 'Veraltet' };
-	// Im Seitenkopf: der Stand der Komponente, Abgleiche nur, wenn es einen gibt.
-	const headStatus = $derived([
-		STATUS[/** @type {keyof typeof STATUS} */ (c.status)] ?? c.status,
-		...(c.figma?.diff ? [`Figma: ${figmaShort}`] : []),
-		...(live ? [`zeit.de: ${liveShort}`] : []),
-		...(!c.figma?.diff && implemented.length < states.length
-			? [
-					`${states.length - implemented.length} ${states.length - implemented.length === 1 ? 'Zustand fehlt' : 'Zustände fehlen'} im CSS`
-				]
-			: [])
-	]);
+	const STATUS = {
+		ready: { label: 'Bereit', tone: 'badge--ok' },
+		draft: { label: 'Entwurf', tone: 'badge--info' },
+		deprecated: { label: 'Veraltet', tone: 'badge--warn' }
+	};
+	const status = $derived(
+		STATUS[/** @type {keyof typeof STATUS} */ (c.status)] ?? { label: c.status, tone: '' }
+	);
+	const missing = $derived(states.length - implemented.length);
+	/** Art der Vorschau je Token-Name. @param {string} name */
+	const tokenKind = (name) =>
+		/-color-/.test(name)
+			? 'color'
+			: /-space-/.test(name)
+				? 'space'
+				: /-radius-/.test(name)
+					? 'radius'
+					: /-(fontsize|lineheight)-/.test(name)
+						? 'type'
+						: 'none';
+	/** „1rem“ → „16 px“, Farben und anderes bleiben. @param {string | undefined} v */
+	const tokenValue = (v) =>
+		!v ? '' : /^[\d.]+rem$/.test(v) ? `${Math.round(parseFloat(v) * 16 * 100) / 100} px` : v;
 	const propEntries = $derived(
 		Object.entries(c.props).filter(([, p]) => !(p.type === 'text' && p.internal))
 	);
@@ -88,8 +101,10 @@
 			['', 'Guidelines und Usage'],
 			...(data.guidanceToc.length ? data.guidanceToc : [['verwendung', 'Verwendung und FAQ']]),
 			['', 'Specs'],
+			['einbinden', 'Einbinden'],
 			['anatomie', 'Anatomie'],
 			['eigenschaften', 'Eigenschaften'],
+			['tokens', 'Tokens'],
 			['a11y', 'Barrierefreiheit'],
 			['regeln', 'Regeln'],
 			['', 'Stand'],
@@ -99,25 +114,17 @@
 		].filter(
 			([id]) =>
 				(id !== 'anatomie' || c.anatomy) &&
-				(id !== 'varianten' || variants.length) &&
+				(id !== 'varianten' || hasVariants) &&
 				(id !== 'verlauf' || data.historyHtml) &&
+				(id !== 'tokens' || c.tokens?.length) &&
 				(id !== 'steckbrief' || data.facts.length)
 		)
 	);
 	const mdHref = $derived(resolve('/components/[slug].md', { slug: c.slug }));
-	// Varianten auf einen Blick: die erste Auswahl-Eigenschaft, jede Ausprägung einmal gerendert —
-	// dasselbe Markup wie `zds render`.
-	const variantAxis = $derived(
-		Object.entries(c.props).find(([, p]) => p.type === 'enum' && Object.keys(p.options).length > 1)
-	);
-	const variants = $derived(
-		variantAxis
-			? Object.entries(variantAxis[1].options).map(([value, option]) => ({
-					label: option.label,
-					cls: option.class,
-					html: instantiate(c, { [variantAxis[0]]: value })
-				}))
-			: []
+	// Varianten-Raster nur, wenn es etwas zu vergleichen gibt: eine Auswahl-Eigenschaft oder Zustände.
+	const hasVariants = $derived(
+		Object.values(c.props).some((p) => p.type === 'enum' && Object.keys(p.options).length > 1) ||
+			Object.values(c.states).filter((s) => s.implemented).length > 1
 	);
 
 	// Die Pflege-Abschnitte sind zugeklappt. Wer über einen Link dorthin springt, bekommt sie geöffnet.
@@ -145,48 +152,18 @@
 		title={c.name}
 		summary={c.summary}
 	/>
-	<ul class="status-line" aria-label="Stand">
+	<PageBar md={mdHref} command="npx --no-install zds component {c.slug}">
 		<!-- Nur was etwas aussagt: „kein Gegenstück“ und „nicht abgeglichen“ stehen unten unter „Stand“. -->
-		{#each headStatus as item (item)}
-			<li>{item}</li>
-		{/each}
-		{#if headStatus.length > 1}<li><a href="#abgleich">Details zum Abgleich</a></li>{/if}
-	</ul>
-	<UsageTable
-		rows={[
-			{
-				label: 'Im Projekt',
-				command: `npx zds add ${c.slug}`,
-				text: `npx zds add ${c.slug}`,
-				note: 'kopiert Markup und CSS der Komponente in dein Projekt'
-			},
-			{
-				label: 'KI-Assistent',
-				command: `npx zds component ${c.slug}`,
-				text: `npx zds component ${c.slug}`,
-				note: 'liefert alle Angaben dieser Seite als Daten'
-			},
-			{
-				label: 'Markdown',
-				href: mdHref,
-				text: `${c.slug}.md`,
-				note: 'diese Seite als Text, zum Einfügen in Prompts'
-			},
-			c.figma
-				? {
-						label: 'Figma',
-						href: c.figma.url,
-						text: 'In Figma öffnen',
-						note: 'die Komponente in der Bibliothek'
-					}
-				: {
-						label: 'Figma',
-						text: 'Nicht in Figma',
-						note: 'Im ZDS-Figma gibt es dazu keine eigene Komponente.',
-						missing: true
-					}
-		]}
-	/>
+		<span class="badge {status.tone}">{status.label}</span>
+		<span>Fassung <b>{data.version}</b></span>
+		{#if c.figma}
+			<span>Figma <a href={c.figma.url}>{c.figma.diff ? figmaShort : 'öffnen'} ↗</a></span>
+		{/if}
+		{#if live}<span>zeit.de <a href="#abgleich">{liveShort}</a></span>{/if}
+		{#if !c.figma?.diff && missing}
+			<span>{missing} {missing === 1 ? 'Zustand fehlt' : 'Zustände fehlen'} im CSS</span>
+		{/if}
+	</PageBar>
 
 	<p class="page-band">Überblick</p>
 	{#if data.facts.length}
@@ -207,26 +184,14 @@
 		{#key c.slug}<Playground component={c} />{/key}
 	</section>
 
-	{#if variants.length}
+	{#if hasVariants}
 		<section class="section" id="varianten" aria-labelledby="h-varianten">
 			<h2 id="h-varianten">Varianten</h2>
-			<div
-				class="variant-gallery"
-				class:variant-gallery--wide={c.preview === 'fill' || c.preview === 'frame'}
-			>
-				{#each variants as v (v.label)}
-					<figure class="variant-card" class:variant-card--frame={c.preview === 'frame'}>
-						<!-- Markup aus der Paket-Definition (vertrauenswürdig). inert: Die Karte zeigt die
-						     Variante, bedient wird im Playground. -->
-						<div class="stage zds-stage--light" class:stage--fill={c.preview === 'fill'} inert>
-							{@html v.html}
-						</div>
-						<figcaption>
-							{v.label}{#if v.cls}<code>.{v.cls}</code>{/if}
-						</figcaption>
-					</figure>
-				{/each}
-			</div>
+			<p>
+				Alle Kombinationen auf einen Blick. Zeilen und Spalten wählst du selbst, alles andere steht
+				auf dem Standardwert.
+			</p>
+			{#key c.slug}<VariantMatrix component={c} />{/key}
 		</section>
 	{/if}
 
@@ -237,6 +202,14 @@
 	</section>
 
 	<p class="page-band">Specs<span>aus der Definition im Paket erzeugt</span></p>
+	<section class="section" id="einbinden" aria-labelledby="h-einbinden">
+		<h2 id="h-einbinden">Einbinden</h2>
+		<p>
+			Kopiert CSS und Verhalten der Komponente in den Ordner <code>zds/</code> deines Projekts, dazu
+			ein Beispiel-Markup. Die Tokens kommen aus <code>@zeitonline/design-system</code>.
+		</p>
+		<Code lang="sh" code="npx --no-install zds add {c.slug}" />
+	</section>
 	{#if c.anatomy}
 		<section class="section" id="anatomie" aria-labelledby="h-anatomie">
 			<h2 id="h-anatomie">Anatomie</h2>
@@ -283,6 +256,43 @@
 			</table>
 		</div>
 	</section>
+
+	{#if c.tokens?.length}
+		<section class="section" id="tokens" aria-labelledby="h-tokens">
+			<h2 id="h-tokens">Tokens</h2>
+			<p>
+				Aus dem CSS der Komponente gelesen: Diese Rollen nutzt sie, und nur diese gehören in
+				Anpassungen.
+			</p>
+			<div class="token-use">
+				{#each c.tokens as group (group.group)}
+					<h3 class="token-use__group">{group.group}</h3>
+					<ul class="token-use__list">
+						{#each group.tokens as t (t.name)}
+							{@const v = data.tokenValues[t.name]}
+							{@const kind = tokenKind(t.name)}
+							<li class="token-use__row">
+								<!-- Vorschau aus dem echten Wert: Farbe hell/dunkel, Abstand als Balken, Radius als Ecke -->
+								<span
+									class="token-use__preview token-use__preview--{kind}"
+									style:--light={v?.light}
+									style:--dark={v?.dark ?? v?.light}
+									aria-hidden="true">{kind === 'type' ? 'Aa' : ''}</span
+								>
+								<span class="token-use__name"><TokenName name={t.name} /></span>
+								<span class="token-use__props">{t.properties.join(', ')}</span>
+								<span class="token-use__value"
+									>{tokenValue(v?.light)}{#if v && v.dark !== v.light}&nbsp;/ {tokenValue(
+											v.dark
+										)}{/if}</span
+								>
+							</li>
+						{/each}
+					</ul>
+				{/each}
+			</div>
+		</section>
+	{/if}
 
 	<section class="section" id="a11y" aria-labelledby="h-a11y">
 		<h2 id="h-a11y">Barrierefreiheit</h2>
@@ -425,7 +435,7 @@
 		<div>
 			<p class="rail-title">Auf dieser Seite</p>
 			<nav class="toc">
-				{#each toc as [id, label] (label)}
+				{#each toc as [id, label] (`${id}|${label}`)}
 					{#if id}<a href="#{id}">{label}</a>{:else}<span class="toc__group">{label}</span>{/if}
 				{/each}
 			</nav>

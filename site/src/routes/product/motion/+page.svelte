@@ -1,5 +1,5 @@
 <script>
-	import UsageTable from '$lib/UsageTable.svelte';
+	import PageBar from '$lib/PageBar.svelte';
 	import PageHead from '$lib/PageHead.svelte';
 	import EasingCurve from '$lib/EasingCurve.svelte';
 	import MotionDemo from '$lib/MotionDemo.svelte';
@@ -47,21 +47,12 @@
 			{data.zeitde?.distinctDurations} verschiedene Dauern und {data.zeitde?.distinctEasings} Kurven.
 			Der Vorschlag macht daraus {tokenCount} Tokens.
 		{/snippet}
-		<ul class="status-line" aria-label="Stand">
-			<li>Vorschlag</li>
-			<li>Noch nicht im Paket @zeitonline/design-system</li>
-			<li>zeit.de ausgewertet am {data.pulledAt}</li>
-		</ul>
-		<UsageTable
-			rows={[
-				{
-					label: 'KI-Assistent',
-					text: 'dist/motion.json',
-					note: 'heutige Werte, Zuordnung und Vorschlag als Daten'
-				}
-			]}
-		/>
 	</PageHead>
+	<PageBar md="/product/motion.md">
+		<span class="badge badge--info">Vorschlag</span>
+		<span>noch nicht im Paket</span>
+		<span>zeit.de ausgewertet <b>{data.pulledAt}</b></span>
+	</PageBar>
 
 	<section class="section" id="vorschlag" aria-labelledby="h-vorschlag">
 		<h2 id="h-vorschlag">Vorschlag</h2>

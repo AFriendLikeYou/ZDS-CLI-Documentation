@@ -15,10 +15,41 @@ import markenfarbenRaw from '/content/markenfarben.yml?raw';
 import galerienRaw from '/content/bildergalerien.yml?raw';
 import downloadsRaw from '/content/downloads.yml?raw';
 import { statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { blockList } from '$lib/server/blocks.js';
 import { findComponent } from '$lib/server/data.js';
 import { renderMarkdown } from '$lib/server/markdown.js';
+
+const MONTH = { month: 'long', year: 'numeric' };
+/**
+ * „04.06.2025“ oder „2025-06-04“ → „Juni 2025“, wie bei den Leitfäden; anderes bleibt, wie es ist.
+ * @param {string} text
+ */
+function monthYear(text) {
+	const de = text.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+	const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+	const [y, m] = de ? [de[3], de[2]] : iso ? [iso[1], iso[2]] : [];
+	return y ? new Date(Number(y), Number(m) - 1, 1).toLocaleDateString('de-DE', MONTH) : text;
+}
+
+/**
+ * Stand einer Seite: Monat der letzten Änderung laut Git („November 2026“), wie bei den Leitfäden.
+ * In der Redaktion lässt er sich mit „Stand“ überschreiben. Ohne Git oder in einer flachen Kopie
+ * (dort hätte jede Datei das Datum des letzten Commits) bleibt er leer.
+ * @param {string} file Pfad relativ zu site/
+ */
+function lastChange(file) {
+	try {
+		const git = (/** @type {string[]} */ ...args) =>
+			execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+		if (git('rev-parse', '--is-shallow-repository') === 'true') return '';
+		const iso = git('log', '-1', '--format=%cI', '--', file);
+		return iso ? new Date(iso).toLocaleDateString('de-DE', MONTH) : '';
+	} catch {
+		return '';
+	}
+}
 
 const files = import.meta.glob('/content/brand/*.md', {
 	eager: true,
@@ -30,7 +61,16 @@ export const BRAND = Object.entries(files)
 	.map(([path, raw]) => {
 		const slug = (path.split('/').at(-1) ?? '').replace(/\.md$/, '');
 		const { data, body } = splitFrontmatter(/** @type {string} */ (raw));
-		return { slug, title: data.title ?? slug, order: data.order ?? 99, ...data, body };
+		return {
+			slug,
+			title: data.title ?? slug,
+			order: data.order ?? 99,
+			...data,
+			updated: data.updated
+				? monthYear(String(data.updated))
+				: lastChange(`content/brand/${slug}.md`),
+			body
+		};
 	})
 	.sort((a, b) => a.order - b.order);
 

@@ -1,10 +1,10 @@
-# Sveltia CMS für Variante C. Bearbeitet Dateien IM PAKET (Pfade relativ zum
-# Repo-Root ~/zds-cli-version): Leitfäden und die redaktionellen Teile der Komponenten.
+# Sveltia CMS für die CLI-Version. Bearbeitet Dateien IM PAKET (Pfade relativ zum
+# Repo-Root ~/zds): Leitfäden und die redaktionellen Teile der Komponenten.
 # Eine Änderung ist damit Teil der nächsten Paketversion — `zds docs` und
 # `zds component` zeigen Agenten exakt denselben Text wie die Site.
 backend:
   name: github
-  repo: OWNER/zds-cli-version # TODO: echtes Repo eintragen
+  repo: AFriendLikeYou/ZDS-CLI-Documentation
   branch: main
 
 media_folder: site/static/media
@@ -26,6 +26,7 @@ collections:
       - { name: title, label: Titel, widget: string }
       - { name: order, label: Reihenfolge, widget: number, value_type: int, default: 99 }
       - { name: summary, label: Kurzbeschreibung, widget: text }
+      - { name: updated, label: 'Stand (z. B. November 2026, sonst aus Git)', widget: string, required: false }
       - { name: aufmacher, label: 'Aufmacher (Bild, 16:9)', widget: image, required: false }
       - { name: aufmacherAlt, label: 'Aufmacher: Bildbeschreibung', widget: string, required: false }
       - { name: video, label: Video, widget: file, required: false }
@@ -187,4 +188,7 @@ collections:
         fields:
           - { name: topic, label: Thema, widget: string }
           - { name: text, label: Beschreibung, widget: text }
-      - { name: body, label: Verwendung & FAQ, widget: markdown }
+      - name: body
+        label: Verwendung & FAQ
+        widget: markdown
+        hint: 'Nur die festen Überschriften (## Wann verwenden, ## Wann nicht …). Welche es gibt und was KI-Assistenten davon lesen: Leitfaden „Aufbau der Komponenten-Doku“.'

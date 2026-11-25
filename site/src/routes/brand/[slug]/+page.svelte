@@ -1,6 +1,7 @@
 <script>
 	import PageHead from '$lib/PageHead.svelte';
 	import Blocks from '$lib/Blocks.svelte';
+	import PageBar from '$lib/PageBar.svelte';
 
 	let { data } = $props();
 	const p = $derived(data.page);
@@ -13,6 +14,9 @@
 
 <main class="site-main site-main--text" id="inhalt">
 	<PageHead crumbs={[{ label: 'Brandhub', href: '/brand' }]} title={p.title} summary={p.summary} />
+	<PageBar md="/brand/{p.slug}.md">
+		{#if p.updated}<span>Stand <b>{p.updated}</b></span>{/if}
+	</PageBar>
 	{#if p.aufmacher}
 		<!-- Aufmacher: einmal je Seite, 16:9, breiter als die Lesespalte. Pflegt die Redaktion im Kopf der Seite. -->
 		<figure class="lead-image">
@@ -34,7 +38,6 @@
 		<Blocks blocks={data.blocks} />
 	</article>
 	<p class="meta page-foot">
-		<a href="/brand/{p.slug}.md">Als Markdown</a> ·
 		<a href="/admin/index.html#/collections/brand/entries/{p.slug}">In der Redaktion bearbeiten</a>
 	</p>
 </main>

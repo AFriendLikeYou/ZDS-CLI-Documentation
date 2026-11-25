@@ -1,5 +1,6 @@
 <script>
-	import UsageTable from '$lib/UsageTable.svelte';
+	import PageBar from '$lib/PageBar.svelte';
+	import Code from '$lib/Code.svelte';
 	import PageHead from '$lib/PageHead.svelte';
 	import TokenName from '$lib/TokenName.svelte';
 
@@ -9,7 +10,8 @@
 		['typografie', 'Typografie'],
 		['abstaende', 'Abstände'],
 		['radien', 'Eckenradien'],
-		['schatten', 'Schatten']
+		['schatten', 'Schatten'],
+		['einbinden', 'Einbinden']
 	];
 	const sample = 'Was heute wichtig ist';
 	// Benannte Stufen mit demselben Wert — für Design wichtig zu wissen.
@@ -28,32 +30,18 @@
 		title="Tokens"
 		summary="Die kleinsten Bausteine des Designsystems: {data.tokens
 			.count} feste Werte für Farben, Schrift, Abstände und Formen. Jede Komponente baut darauf auf. Ändert sich ein Token, ändern sich alle Komponenten mit."
-	>
-		<p class="meta">
-			Aus <code>{data.tokens.source}</code>
-			{data.tokens.version} / im CSS als <code>var(--z-ds-…)</code> / ein Name kopiert sich per Klick
-		</p>
-		<UsageTable
-			rows={[
-				{
-					label: 'Im Projekt',
-					text: `dist/${data.tokens.css}`,
-					note: 'alle Tokens als CSS-Variablen, hell und dunkel'
-				},
-				{
-					label: 'KI-Assistent',
-					text: `dist/${data.tokens.data}`,
-					note: 'dieselben Werte als Daten'
-				}
-			]}
-		/>
-	</PageHead>
+	/>
+
+	<PageBar md="/product/tokens.md">
+		<span>Aus <code>{data.tokens.source}</code> <b>{data.tokens.version}</b></span>
+		<span>im CSS als <code>var(--z-ds-…)</code></span>
+	</PageBar>
 
 	<section class="section" id="farben" aria-labelledby="h-farben">
 		<h2 id="h-farben">Farben</h2>
 		<p>
 			Jedes Feld zeigt links den Wert im hellen, rechts im dunklen Modus. Im Code steht immer
-			derselbe Token; der Modus wechselt von selbst.
+			derselbe Token; der Modus wechselt von selbst. Ein Klick auf einen Namen kopiert ihn.
 		</p>
 		{#each data.colorGroups as group (group.key)}
 			<h3 class="token-group__title">{group.title}</h3>
@@ -229,6 +217,18 @@
 			</ul>
 		</section>
 	{/if}
+
+	<section class="section" id="einbinden" aria-labelledby="h-einbinden">
+		<h2 id="h-einbinden">Einbinden</h2>
+		<p>
+			Alle Tokens als CSS-Variablen, hell und dunkel. Dieselben Werte als Daten stehen in
+			<code>dist/{data.tokens.data}</code>.
+		</p>
+		<Code
+			lang="html"
+			code={`<link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/${data.tokens.css}">`}
+		/>
+	</section>
 </main>
 
 <aside class="site-rail" aria-label="Auf dieser Seite">

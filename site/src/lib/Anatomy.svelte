@@ -14,14 +14,54 @@
 <script>
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
-	import { instantiate } from '@zeitonline/zds/instantiate';
+	import { instantiateState } from '@zeitonline/zds/instantiate';
 
 	let { component } = $props();
 	// svelte-ignore state_referenced_locally
 	const c = component;
 	const parts = c.anatomy.parts;
+	// Umschaltbar wie im Playground: die erste Auswahl-Eigenschaft und die umgesetzten Zustände.
+	const axis = Object.entries(c.props).find(
+		([, p]) => p.type === 'enum' && Object.keys(p.options).length > 1
+	);
+	const states = Object.entries(c.states).filter(([, s]) => s.implemented);
+	let variant = $state(axis ? (c.anatomy.values?.[axis[0]] ?? axis[1].default) : '');
+	let stateKey = $state(states[0]?.[0] ?? '');
 	// Ohne popover: Ein geöffnetes Popover legt der Browser über alles, auch über die Markierungen.
-	const html = instantiate(c, c.anatomy.values).replace(/\spopover(="[^"]*")?/g, '');
+	const html = $derived(
+		instantiateState(
+			c,
+			stateKey,
+			axis ? { ...c.anatomy.values, [axis[0]]: variant } : c.anatomy.values
+		).replace(/\spopover(="[^"]*")?/g, '')
+	);
+
+	/**
+	 * Token je Seite aus den Deklarationen des Wurzelelements, z. B. padding: var(--…-10) var(--…-16)
+	 * → oben/unten space-10, links/rechts space-16. Nur wenn jeder Teil ein Token ist.
+	 */
+	const sideTokens = (() => {
+		/** @type {Record<string, string | null>} */
+		const out = { top: null, right: null, bottom: null, left: null, radius: null };
+		const root = parts.filter((/** @type {any} */ p) => p.selector === `.${c.root}` && !p.target);
+		for (const d of root.flatMap((/** @type {any} */ p) => p.declarations)) {
+			const bits = d.value.trim().split(/\s+(?![^(]*\))/);
+			const names = bits.map((/** @type {string} */ b) => b.match(/^var\(--z-ds-([\w-]+)\)$/)?.[1]);
+			if (!names.every(Boolean)) continue;
+			const [a, b = a, cc = a, e = b] = names;
+			if (d.prop === 'padding') Object.assign(out, { top: a, right: b, bottom: cc, left: e });
+			else if (d.prop === 'padding-block') Object.assign(out, { top: a, bottom: b });
+			else if (d.prop === 'padding-inline') Object.assign(out, { left: a, right: b });
+			else if (/^padding-(top|right|bottom|left)$/.test(d.prop)) out[d.prop.slice(8)] = a;
+			else if (d.prop === 'border-radius') out.radius = a;
+		}
+		return out;
+	})();
+	/** Welches Innenabstand-Band gerade leuchtet: waagerecht (x) oder senkrecht (y). */
+	let band = $state(/** @type {'x' | 'y' | null} */ (null));
+	/** Pixelwerte der Tokens, an der Bühne gemessen (dort gelten die Tokens). */
+	let tokenPx = $state(/** @type {Record<string, string>} */ ({}));
+	let copied = $state('');
 
 	/** @type {HTMLElement | undefined} */
 	let stage = $state();
@@ -137,7 +177,54 @@
 				box.my = row ? bottom + 14 : top - 36;
 			}
 		}
+		// Pixelwerte der benutzten Tokens für die Liste („space-16“ → „16 px“).
+		const style = getComputedStyle(stage);
+		/** @type {Record<string, string>} */
+		const map = {};
+		for (const p of parts)
+			for (const d of p.declarations)
+				for (const [, name] of d.value.matchAll(/var\(--z-ds-([\w-]+)\)/g)) {
+					const v = style.getPropertyValue(`--z-ds-${name}`).trim();
+					if (/^[\d.]+(rem|px)$/.test(v)) map[name] = toPx(v);
+				}
+		tokenPx = map;
 	}
+
+	/** '1.625rem' → '26 px', '26px' → '26 px'; anderes bleibt leer. @param {string} v */
+	function toPx(v) {
+		const n = parseFloat(v);
+		if (/^[\d.]+rem$/.test(v)) return `${Math.round(n * 16 * 100) / 100} px`;
+		if (/^[\d.]+px$/.test(v)) return `${n} px`;
+		return '';
+	}
+
+	/** Pixelwert einer Deklaration: über die Tokens oder direkt aus rem/px. @param {string} value */
+	function pxOf(value) {
+		const names = [...value.matchAll(/var\(--z-ds-([\w-]+)\)/g)].map((m) => m[1]);
+		if (names.length)
+			return names
+				.map((n) => tokenPx[n] ?? '')
+				.filter(Boolean)
+				.join(' / ');
+		return value.split(/\s+/).map(toPx).filter(Boolean).join(' / ');
+	}
+
+	/** @param {string} name Token ohne --z-ds- */
+	async function copyToken(name) {
+		try {
+			await navigator.clipboard.writeText(`var(--z-ds-${name})`);
+			copied = name;
+		} catch {
+			copied = '';
+		}
+		setTimeout(() => (copied = ''), 1200);
+	}
+
+	// Neue Variante oder neuer Zustand: Bauteile wandern mit, also neu messen.
+	$effect(() => {
+		void html;
+		remeasure();
+	});
 
 	// Mehrere Anlässe in einem Bild ergeben nur eine Messung.
 	let frame = 0;
@@ -181,8 +268,25 @@
 				>Maße</button
 			>
 		</span>
-		<span class="panel-head__end anatomy__note">
-			{note}
+		<span class="panel-head__end">
+			{#if axis}
+				<span class="seg" role="group" aria-label={axis[0]}>
+					{#each Object.entries(axis[1].options) as [value, option] (value)}
+						<button type="button" aria-pressed={variant === value} onclick={() => (variant = value)}
+							>{option.label}</button
+						>
+					{/each}
+				</span>
+			{/if}
+			{#if states.length > 1}
+				<span class="seg" role="group" aria-label="Zustand">
+					{#each states as [key, s] (key)}
+						<button type="button" aria-pressed={stateKey === key} onclick={() => (stateKey = key)}
+							>{s.label}</button
+						>
+					{/each}
+				</span>
+			{/if}
 		</span>
 	</div>
 	<div
@@ -203,21 +307,27 @@
 			{@const hx = d.x >= 60 ? d.x - 16 : d.x + 16}
 			<!-- Maßlinien: rein visuell; dieselben Werte stehen als Text in der Liste darunter. -->
 			<svg class="anatomy__dims" aria-hidden="true">
-				<!-- Innenabstand als getönte Bänder -->
-				{#if d.pad[3] > 0}<rect x={d.x} y={d.y} width={d.pad[3]} height={d.h} />{/if}
-				{#if d.pad[1] > 0}<rect
+				<!-- Innenabstand als getönte Bänder, nur solange man auf die Zahl zeigt: sonst verdecken
+				     sie die echte Farbe der Komponente. -->
+				{#if band === 'x' && d.pad[3] > 0}<rect
+						x={d.x}
+						y={d.y}
+						width={d.pad[3]}
+						height={d.h}
+					/>{/if}
+				{#if band === 'x' && d.pad[1] > 0}<rect
 						x={d.x + d.w - d.pad[1]}
 						y={d.y}
 						width={d.pad[1]}
 						height={d.h}
 					/>{/if}
-				{#if d.pad[0] > 0}<rect
+				{#if band === 'y' && d.pad[0] > 0}<rect
 						x={d.x + d.pad[3]}
 						y={d.y}
 						width={d.w - d.pad[3] - d.pad[1]}
 						height={d.pad[0]}
 					/>{/if}
-				{#if d.pad[2] > 0}<rect
+				{#if band === 'y' && d.pad[2] > 0}<rect
 						x={d.x + d.pad[3]}
 						y={d.y + d.h - d.pad[2]}
 						width={d.w - d.pad[3] - d.pad[1]}
@@ -238,22 +348,60 @@
 						11}v10"
 				/>
 				<text x={d.x + d.w / 2} y={d.y + d.h + 34} text-anchor="middle">{px(d.w)}</text>
-				<!-- Innenabstand: Zahl über dem Band -->
-				{#if d.pad[3] > 0}<text x={d.x + d.pad[3] / 2} y={d.y - 8} text-anchor="middle"
-						>{px(d.pad[3])}</text
-					>{/if}
-				{#if d.pad[1] > 0 && d.pad[1] !== d.pad[3]}<text
-						x={d.x + d.w - d.pad[1] / 2}
-						y={d.y - 8}
-						text-anchor="middle">{px(d.pad[1])}</text
-					>{/if}
-				{#if d.pad[0] > 0}<text x={d.x + d.w + 8} y={d.y + d.pad[0] / 2} dominant-baseline="middle"
-						>{px(d.pad[0])}</text
-					>{/if}
-				<!-- Radius an der Ecke oben rechts -->
-				{#if d.radius > 0}<text x={d.x + d.w + 8} y={d.y - 8}>r {d.radius}</text>{/if}
 			</svg>
+			<!-- Innenabstand und Radius als kleine Marken: beim Zeigen erscheinen Token und Band.
+			     Dieselben Werte stehen als Text in der Liste darunter, deshalb aria-hidden. -->
+			{#if active === null}
+				{@const marks = [
+					d.pad[3] > 0 && {
+						key: 'l',
+						x: d.x + d.pad[3] / 2,
+						y: d.y - 14,
+						text: px(d.pad[3]),
+						token: sideTokens.left,
+						band: 'x'
+					},
+					d.pad[1] > 0 &&
+						d.pad[1] !== d.pad[3] && {
+							key: 'r',
+							x: d.x + d.w - d.pad[1] / 2,
+							y: d.y - 14,
+							text: px(d.pad[1]),
+							token: sideTokens.right,
+							band: 'x'
+						},
+					d.pad[0] > 0 && {
+						key: 't',
+						x: d.x + d.w + 22,
+						y: d.y + d.pad[0] / 2,
+						text: px(d.pad[0]),
+						token: sideTokens.top,
+						band: 'y'
+					},
+					d.radius > 0 && {
+						key: 'radius',
+						x: d.x + d.w + 22,
+						y: d.y - 14,
+						// 9999 px heißt „ganz rund“, die Zahl sagt niemandem etwas.
+						text: d.radius * zoom >= Math.min(d.w, d.h) / 2 ? 'rund' : `r ${d.radius}`,
+						token: sideTokens.radius,
+						band: null
+					}
+				].filter(Boolean)}
+				{#each marks as m (m.key)}
+					<span
+						class="anatomy__mark"
+						style:left="{m.x}px"
+						style:top="{m.y}px"
+						onpointerenter={() => (band = m.band)}
+						onpointerleave={() => (band = null)}
+						aria-hidden="true"
+						>{m.text}{#if m.token}<small>{m.token}</small>{/if}</span
+					>
+				{/each}
+			{/if}
 		{/if}
+		{#if note}<p class="anatomy__note">{note}</p>{/if}
 		{#each mode === 'parts' ? boxes : [] as box, i (i)}
 			{#if box}
 				<!-- Rahmen nur für den Eintrag, auf den gerade gezeigt wird -->
@@ -310,11 +458,30 @@
 							<span class="meta">{size(p.nr)}</span>
 						</div>
 						{#if p.declarations.length}
-							<ul class="anatomy__decl">
+							<!-- Eigenschaft / Wert (Tokens als Chips, Klick kopiert var(…)) / Pixel -->
+							<dl class="anatomy__decl">
 								{#each p.declarations as d (d.prop)}
-									<li><code>{d.prop}</code> <code class:is-token={d.token}>{d.value}</code></li>
+									{@const names = [...d.value.matchAll(/var\(--z-ds-([\w-]+)\)/g)].map((m) => m[1])}
+									<dt><code>{d.prop}</code></dt>
+									<dd>
+										{#if names.length}
+											{#each names as name, i (i)}
+												<button
+													type="button"
+													class="anatomy__token"
+													class:is-copied={copied === name}
+													title="var(--z-ds-{name}) kopieren"
+													onclick={() => copyToken(name)}
+													>{copied === name ? 'Kopiert' : name}</button
+												>
+											{/each}
+										{:else}
+											<code>{d.value}</code>
+										{/if}
+									</dd>
+									<dd class="anatomy__px">{pxOf(d.value)}</dd>
 								{/each}
-							</ul>
+							</dl>
 						{/if}
 					{/if}
 				</div>
@@ -327,10 +494,6 @@
 	.anatomy {
 		display: flex;
 		flex-direction: column;
-	}
-	.anatomy__note {
-		font-size: 13px;
-		color: var(--site-muted);
 	}
 	.anatomy__dims {
 		position: absolute;
@@ -362,14 +525,7 @@
 		min-height: 280px;
 		padding: 80px 32px 72px;
 		border-bottom: 1px solid var(--site-border);
-		/* Feines Punktraster wie auf einem Messblatt; folgt der Textfarbe der Bühne */
-		background-image: radial-gradient(
-			circle,
-			color-mix(in srgb, var(--z-ds-color-text-100) 14%, transparent) 1px,
-			transparent 1.2px
-		);
-		background-size: 16px 16px;
-		background-position: center;
+		/* Punktraster kommt von .stage (app.css) */
 	}
 	.anatomy__render {
 		position: relative;
@@ -509,23 +665,95 @@
 		font-size: 14px;
 		color: var(--site-muted);
 	}
+	/* Angaben in drei sauberen Spalten: Eigenschaft, Wert, Pixel */
 	.anatomy__decl {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
+		display: grid;
+		grid-template-columns: minmax(120px, max-content) minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 4px 16px;
+		margin: 8px 0 0;
 		font-size: 13px;
+	}
+	.anatomy__decl dt code {
+		color: var(--site-muted);
+	}
+	.anatomy__decl dd {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+		margin: 0;
+		min-width: 0;
 	}
 	.anatomy__decl code {
 		font-size: 13px;
+		overflow-wrap: anywhere;
 	}
-	.anatomy__decl code:first-child {
+	.anatomy__px {
+		justify-content: flex-end;
 		color: var(--site-muted);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
-	.is-token {
+	.anatomy__token {
+		height: 24px;
+		padding: 0 8px;
+		border: 0;
+		border-radius: var(--site-radius-field);
+		background: var(--site-surface);
 		color: var(--site-code-token);
+		font-family: var(--site-mono);
+		font-size: 12px;
+		cursor: pointer;
+		transition: background-color 150ms var(--site-ease);
+	}
+	@media (hover: hover) {
+		.anatomy__token:hover {
+			background: color-mix(in srgb, var(--site-text) 8%, var(--site-surface));
+		}
+	}
+	.anatomy__token.is-copied {
+		color: var(--site-ok);
+	}
+	/* Marken für Innenabstand und Radius; der Token erscheint beim Zeigen */
+	.anatomy__mark {
+		position: absolute;
+		z-index: 2;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		height: 20px;
+		padding: 0 7px;
+		translate: -50% -50%;
+		border-radius: var(--site-radius-field);
+		background: var(--site-annotation);
+		color: var(--site-on-annotation);
+		font-family: var(--site-font);
+		font-size: 12px;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+		cursor: default;
+	}
+	.anatomy__mark small {
+		display: none;
+		font-family: var(--site-mono);
+		font-size: 11px;
+		font-weight: 400;
+		opacity: 0.85;
+	}
+	.anatomy__mark:hover {
+		z-index: 3;
+	}
+	.anatomy__mark:hover small {
+		display: inline;
+	}
+	.anatomy__note {
+		position: absolute;
+		left: 16px;
+		bottom: 12px;
+		margin: 0;
+		font-size: 12px;
+		color: color-mix(in srgb, var(--z-ds-color-text-100) 55%, transparent);
 	}
 	@media (max-width: 800px) {
 		.anatomy__parts {

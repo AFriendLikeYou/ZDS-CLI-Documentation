@@ -1,6 +1,6 @@
 <script>
 	import Blocks from '$lib/Blocks.svelte';
-	import UsageTable from '$lib/UsageTable.svelte';
+	import PageBar from '$lib/PageBar.svelte';
 	import PageHead from '$lib/PageHead.svelte';
 	import { resolve } from '$app/paths';
 
@@ -96,31 +96,24 @@
 		title={d.title}
 		summary={d.summary}
 	/>
-	<div class="badges">
-		{#if d.updated}<span class="badge">Stand {d.updated}</span>{/if}
-		{#if d.source}<span class="meta"
-				>Quelle: {#if d.figma}<a href={d.figma}>Figma</a>{:else}{d.source}{/if}</span
+	<PageBar md={mdHref} command="npx --no-install zds docs {d.slug}">
+		{#if d.updated}<span>Stand <b>{d.updated}</b></span>{/if}
+		{#if d.source}<span
+				>Quelle {#if d.figma}<a href={d.figma}>Figma ↗</a>{:else}<b>{d.source}</b>{/if}</span
 			>{/if}
-		{#each data.checklists as c (c.hash)}
-			<a class="meta" href="{resolve('/docs/[slug]', { slug: c.slug })}#{c.hash}">{c.title}</a>
-		{/each}
-	</div>
-	<UsageTable
-		rows={[
-			{
-				label: 'KI-Assistent',
-				command: `npx zds docs ${d.slug}`,
-				text: `npx zds docs ${d.slug}`,
-				note: 'derselbe Text aus dem Paket'
-			},
-			{
-				label: 'Markdown',
-				href: mdHref,
-				text: `${d.slug}.md`,
-				note: 'diese Seite als Text, zum Einfügen in Prompts'
-			}
-		]}
-	/>
+		{#if data.checklists.length}
+			<!-- Ein Link statt einer Liste: führt zur ersten passenden Checkliste, die übrigen folgen dort darunter. -->
+			<span
+				><a
+					href="{resolve('/docs/[slug]', { slug: data.checklists[0].slug })}#{data.checklists[0]
+						.hash}"
+					>{data.checklists.length === 1
+						? 'Checkliste'
+						: `${data.checklists.length} Checklisten`}</a
+				></span
+			>
+		{/if}
+	</PageBar>
 	{#if total}
 		<p class="check-progress">
 			<span class="check-meter__bar" aria-hidden="true"
