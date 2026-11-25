@@ -3,7 +3,6 @@ title: Interaktion und Bedienungshilfen
 summary: "Anforderungen an interaktive Elemente und Touch Targets, die Tastaturbedienbarkeit sowie Umgang mit systemseitigen Bedienungshilfen."
 category: Accessibility
 order: 16
-mark: "⇥"
 updated: Mai 2026
 source: "Figma ☞ ZDS Guidelines (WIP) / Foundations / Accessibility / Interaktion und Bedienungshilfen"
 figma: https://www.figma.com/design/1BG47xGN5ygQ5eZdWSj6fV/%E2%98%9E-ZDS-Guidelines--WIP-?node-id=12-3162

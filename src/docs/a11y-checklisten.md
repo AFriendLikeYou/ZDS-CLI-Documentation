@@ -3,7 +3,6 @@ title: Checklisten
 summary: "Die wichtigsten Prüfpunkte je Thema zum Abhaken — für Design, Redaktion und Entwicklung."
 category: Accessibility
 order: 18
-mark: "✓"
 updated: April 2026
 source: "Figma ☞ ZDS Guidelines (WIP) / Foundations / Accessibility / Checklist"
 figma: https://www.figma.com/design/1BG47xGN5ygQ5eZdWSj6fV/%E2%98%9E-ZDS-Guidelines--WIP-?node-id=12-3285

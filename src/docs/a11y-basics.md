@@ -3,7 +3,6 @@ title: Accessibility Basics
 summary: Kurz und praxisnah — grundlegende Regeln und Prüfungen für barrierefreie Gestaltung und Umsetzung, damit DIE ZEIT von allen Menschen zuverlässig nutzbar ist.
 category: Accessibility
 order: 10
-mark: "a11y"
 updated: Mai 2026
 source: "Figma ❖ ZDS Überarbeitung · Foundations / Accessibility / Basics"
 figma: https://www.figma.com/design/DngOxzoruylNOFVY3cscEP/%E2%9D%96-ZDS-%C3%9Cberarbeitung?node-id=26002-9

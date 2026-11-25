@@ -3,7 +3,6 @@ title: Konsistenz
 summary: "Konsistenz sorgt dafür, dass sich gleiche Funktionen in jedem Kontext gleich verhalten und ähnlich aussehen. So lässt sich Gelerntes übertragen, Fehler vermeiden und das System schneller verstehen."
 category: Accessibility
 order: 13
-mark: "="
 updated: Mai 2026
 source: "Figma ☞ ZDS Guidelines (WIP) / Foundations / Accessibility / Konsistenz"
 figma: https://www.figma.com/design/1BG47xGN5ygQ5eZdWSj6fV/%E2%98%9E-ZDS-Guidelines--WIP-?node-id=12-2421
@@ -31,25 +30,25 @@ Inhaltliche Konsistenz adressiert u.a. die Tonalität und den Stil der Inhalte, 
 
 > **Do**
 >
-> ![Do-Beispiel zu „Konsistenz“, Karte mit Begründung](/media/a11y/12-2453.png)
+> ![Drei gleich beschriftete Buttons „Speichern“](/media/a11y/12-2453-1.png)
 >
 > **Inhaltliche Konsistenz**: Begriffe und Tonalität bleiben eindeutig und einheitlich.
 
 > **Don’t**
 >
-> ![Don’t-Beispiel zu „Konsistenz“, Karte mit Begründung](/media/a11y/12-2459.png)
+> ![Drei Buttons mit wechselnder Beschriftung („Speichern“, „Sichern“, „Abspeichern“), durchgestrichen](/media/a11y/12-2459-1.png)
 >
 > **Variierende Benennungen** erschweren Wahrnehmung einheitlicher Aktionen
 
 > **Do**
 >
-> ![Do-Beispiel zu „Konsistenz“, Karte mit Begründung](/media/a11y/12-2467.png)
+> ![Drei Button-Typen („Speichern“, „Folgen“, „Zur Seite“) mit jeweils eigenem Aktionstyp (Aktion 1 bis 3)](/media/a11y/12-2467-1.png)
 >
 > **Funktionale Konsistenz:** Jeder Button-Typ hat einen fest definierten Aktionstyp.
 
 > **Don’t**
 >
-> ![Don’t-Beispiel zu „Konsistenz“, Karte mit Begründung](/media/a11y/12-2476.png)
+> ![Drei Button-Typen mit jeweils „Folgen“, aber alle mit derselben Aktion (Aktion 2), durchgestrichen](/media/a11y/12-2476-1.png)
 >
 > **Inkonsistente Funktionszuweisung:** Verschiedene Button-Typen haben die gleiche Aktion.
 

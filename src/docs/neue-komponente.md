@@ -26,6 +26,15 @@ Das legt `src/components/hinweis-box/` an:
 | `hinweis-box.css` | Entwicklung | Aussehen, nur mit Tokens |
 | `hinweis-box.md` | Design, Redaktion | Zweck, Wann verwenden, Barrierefreiheit |
 
+Die Seite einer Komponente hat vier feste Teile: Überblick, Guidelines und Usage, Specs, Stand. Die Specs (Anatomie, Eigenschaften, Barrierefreiheit, Regeln) entstehen aus der Definition. In `hinweis-box.md` haben zwei Überschriften einen festen Platz, alles andere erscheint unter „Guidelines und Usage“:
+
+| Überschrift in der Datei | Erscheint | Schreibweise |
+|---|---|---|
+| `## Steckbrief` | im Überblick, als Tabelle | je Eintrag `### Begriff` und darunter der Text, zum Beispiel Synonyme oder Abgrenzung |
+| `## Entscheidungen und Verlauf` | unter „Stand“ | freier Text oder Tabelle |
+
+Ohne geschriebenen Steckbrief entfällt der Abschnitt. Kategorie, Varianten, Zustände und Bauteile zeigt die Seite ohnehin an anderer Stelle.
+
 Gleich danach gibt es die Seite unter „Inhalt“ in der Navigation, mit Playground. Und `npm run zds -- render hinweis-box` liefert fertiges Markup (in Projekten: `npx zds render hinweis-box`).
 
 ## 2. Eine Änderung, überall aktuell

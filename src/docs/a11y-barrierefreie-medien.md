@@ -3,7 +3,6 @@ title: Barrierefreie Medien
 summary: "Barrierefreie Medien stellen sicher, dass visuelle und audiovisuelle Inhalte auch ohne Sehen oder Hören zugänglich sind."
 category: Accessibility
 order: 12
-mark: "▶"
 updated: Mai 2026
 source: "Figma ☞ ZDS Guidelines (WIP) / Foundations / Accessibility / Barrierefreie Medien"
 figma: https://www.figma.com/design/1BG47xGN5ygQ5eZdWSj6fV/%E2%98%9E-ZDS-Guidelines--WIP-?node-id=187-14089
@@ -105,7 +104,9 @@ Ob ein ALT-Text verwendet wird hängt vom Kontext des Elements ab.
 
 > **Do**
 >
-> ![Do-Beispiel zu „Piktogramme & Icons“, Karte mit Begründung](/media/a11y/12-2230.png)
+> ![Drei Einträge (Merklisten-, Gefolgte-Inhalte- und Kommentar-Icon) mit sichtbarem Text und dem Vermerk „(Icon) kein alt Text“](/media/a11y/12-2230-1.png)
+>
+> ![Kopfzeile mit Burger-Menü- und Personen-Icon, beschriftet mit „aria-label="Navigation öffnen."“ und „alt="Nutzermenü öffnen."“](/media/a11y/12-2230-2.png)
 >
 > - Icons haben keinen eigenen Alt-Text, wenn klarer Text daneben steht. Der sichtbare Text ist der zugängliche Name, die Icons werden dekorativ behandelt.
 >
@@ -113,7 +114,9 @@ Ob ein ALT-Text verwendet wird hängt vom Kontext des Elements ab.
 
 > **Don’t**
 >
-> ![Don’t-Beispiel zu „Piktogramme & Icons“, Karte mit Begründung](/media/a11y/12-2275.png)
+> ![Drei Einträge mit sichtbarem Text, deren Icons zusätzlich einen alt-Text („Merkliste öffnen“ usw.) tragen, durchgestrichen](/media/a11y/12-2275-1.png)
+>
+> ![Kopfzeile mit Burger-Menü- und Personen-Icon, deren aria-label nur das Icon benennt („Burger-Menü Icon“, „Personen-Icon“), durchgestrichen](/media/a11y/12-2275-2.png)
 >
 > - Icons benötigen keinen zusätzlichen Alt-Text, wenn bereits ein eindeutiger Link- oder Buttontext steht. Das führt zu doppelten Ansagen im Screenreader und erschwert Orientierung.
 >

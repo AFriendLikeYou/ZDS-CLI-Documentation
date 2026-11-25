@@ -3,7 +3,6 @@ title: Gesetze und Standards
 summary: "Im Bereich digitaler Barrierefreiheit sorgen Gesetze und Standards dafür, dass Produkte und Dienstleistungen so gestaltet werden, dass möglichst alle Menschen sie gleichberechtigt nutzen können."
 category: Accessibility
 order: 11
-mark: "§"
 updated: Mai 2026
 source: "Figma ☞ ZDS Guidelines (WIP) / Foundations / Accessibility / Gesetze und Standards"
 figma: https://www.figma.com/design/1BG47xGN5ygQ5eZdWSj6fV/%E2%98%9E-ZDS-Guidelines--WIP-?node-id=12-1820

@@ -3,7 +3,6 @@ title: Technischer Hintergrund
 summary: "Die technische Umsetzung legt fest, wie Inhalte „unter der Haube“ aufgebaut sind. Für Barrierefreiheit ist das genauso wichtig wie Layout und Text, weil Screenreader, Tastatur und andere Hilfsmittel genau auf diese Struktur zugreifen."
 category: Accessibility
 order: 17
-mark: "</>"
 updated: Mai 2026
 source: "Figma ☞ ZDS Guidelines (WIP) / Foundations / Accessibility / Technik"
 figma: https://www.figma.com/design/1BG47xGN5ygQ5eZdWSj6fV/%E2%98%9E-ZDS-Guidelines--WIP-?node-id=12-1912

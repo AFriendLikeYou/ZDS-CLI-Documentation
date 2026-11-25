@@ -3,7 +3,6 @@ title: Links und Tools
 summary: "Praktische Tools zur Umsetzung und weitere Informationen"
 category: Accessibility
 order: 19
-mark: "↗"
 updated: April 2026
 source: "Figma ☞ ZDS Guidelines (WIP) / Foundations / Accessibility / Links und Tools"
 figma: https://www.figma.com/design/1BG47xGN5ygQ5eZdWSj6fV/%E2%98%9E-ZDS-Guidelines--WIP-?node-id=12-3464

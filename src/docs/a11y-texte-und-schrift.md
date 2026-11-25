@@ -3,7 +3,6 @@ title: Texte und Schrift
 summary: "Verständliche Sprache, gut lesbare Typografie und eine klare Struktur der Inhalte sind die Grundlage dafür, dass Informationen schnell erfasst und von möglichst vielen Nutzer:innen genutzt werden können."
 category: Accessibility
 order: 15
-mark: "Aa"
 updated: Mai 2026
 source: "Figma ☞ ZDS Guidelines (WIP) / Foundations / Accessibility / Texte und Schrift"
 figma: https://www.figma.com/design/1BG47xGN5ygQ5eZdWSj6fV/%E2%98%9E-ZDS-Guidelines--WIP-?node-id=12-3046
@@ -49,27 +48,27 @@ Leitfaden für eine verbesserte Wahrnehmbarkeit und Lesbarkeit von Texten:
 
 > **Do**
 >
-> ![Do-Beispiel zu „Praktische Anwendung“, Karte mit Begründung](/media/a11y/12-3082.png)
+> ![Dunkler Button „Speichern“ und Textlink „Zur Seite“ in serifenloser Schrift mit ausreichend Kontrast](/media/a11y/12-3082-1.png)
 >
 > - Serifenlose Schrift
 > - ausreichend Grauwert bzw. Kontrast
 
 > **Don’t**
 >
-> ![Don’t-Beispiel zu „Praktische Anwendung“, Karte mit Begründung](/media/a11y/12-3088.png)
+> ![Button „Speichern“ und Textlink „Zur Seite“ in Serifenschrift mit zu wenig Kontrast, durchgestrichen](/media/a11y/12-3088-1.png)
 >
 > - Serifen-Schrift
 > - nicht ausreichend Grauwert bzw. Kontrast
 
 > **Do**
 >
-> ![Do-Beispiel zu „Praktische Anwendung“, Karte mit Begründung](/media/a11y/12-3097.png)
+> ![Beispieltext in serifenloser Schrift, linksbündig, mit kurzen Zeilen, luftigem Zeilenabstand und Link „weiterlesen“](/media/a11y/12-3097-1.png)
 >
 > Verbesserte Leserlichkeit durch Flattertext, angemessener Schriftgröße und Zeilenabstand. Keine Versalien und übermäßige Hervorhebungen.
 
 > **Don’t**
 >
-> ![Don’t-Beispiel zu „Praktische Anwendung“, Karte mit Begründung](/media/a11y/12-3101.png)
+> ![Beispieltext in Versalien mit langen Zeilen, engem Zeilenabstand und Blocksatz, durchgestrichen](/media/a11y/12-3101-1.png)
 >
 > Verminderte Lesbarkeit durch Versalien, lange Zeilen, geringen Zeilenabstand und Blocksatz. Der Text wirkt dicht, unruhig und ist bei Vergrößerung schwer zu scannen.
 
@@ -106,14 +105,14 @@ Es sollten einfache und klare Sprache für Texte und Beschreibungen sowie für d
 
 > **Do**
 >
-> ![Do-Beispiel zu „Inhaltliche Richtlinien“, Karte mit Begründung](/media/a11y/12-3123.png)
+> ![Button „Tickets kaufen“ und Link „Datenschutzrichtlinie öffnen“ mit klaren Beschriftungen](/media/a11y/12-3123-1.png)
 >
 > - Klare CTAs
 > - Zielort von Links ausformulieren
 
 > **Don’t**
 >
-> ![Don’t-Beispiel zu „Inhaltliche Richtlinien“, Karte mit Begründung](/media/a11y/12-3129.png)
+> ![Button „Jetzt noch Tickets sichern“ und Link „Mehr“ mit zu langer bzw. vager Beschriftung, durchgestrichen](/media/a11y/12-3129-1.png)
 >
 > - unnötig lange Button-Texte
 > - vage Formulierungen
