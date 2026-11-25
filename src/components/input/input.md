@@ -23,7 +23,7 @@ a11y:
 ## Wann nicht
 
 - Für längeren Text über mehrere Zeilen: dafür ein Textfeld mit mehreren Zeilen.
-- Für eine Auswahl aus festen Möglichkeiten: dafür Auswahlfeld, [Schalter](toggle) oder [Kästchen](checkbox).
+- Für eine Auswahl aus festen Möglichkeiten: dafür Auswahlfeld, [Toggle](toggle) oder [Checkbox](checkbox).
 - Für Passwörter: noch nicht abgedeckt, es fehlt das Anzeigen und Verbergen.
 
 ## Häufige Fragen
@@ -50,4 +50,4 @@ In Figma gibt es beides (Clear Icon, Dropdown). Im Code ist beides nicht umgeset
 - Hover ist in Figma nicht vorhanden und im Code nicht gestaltet.
 - Figma-Zustand „Active“ ist im Code der Fokus.
 - Fehlerfarbe: `error-70` (in Figma `Feedback/Error`).
-- Nicht in Figma: `typ`, `wert`, Hinweis- und Fehlertext als Eigenschaften des Eingabefelds selbst (dort nur im Form Item).
+- Nicht in Figma: `typ`, `wert`, Hinweis- und Fehlertext als Eigenschaften des Inputs selbst (dort nur im Form Item).

@@ -23,4 +23,4 @@ a11y:
 
 Neu im Paket (13.10.2026) als Beispiel für `npm run new`. In Figma und auf zeit.de gibt es kein Vorbild; Werte nur aus Tokens.
 
-Ob Hinweis-Box und Box zusammengeführt werden, ist offen.
+Ob Notice Box und Box zusammengeführt werden, ist offen.

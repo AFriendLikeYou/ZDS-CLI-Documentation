@@ -19,7 +19,7 @@ a11y:
 
 ## Wann nicht
 
-- Für eine Aktion: dafür ein [Button](button) oder [Text-Button](text-button); ein Topic ist immer ein Link.
+- Für eine Aktion: dafür ein [Button](button) oder [Text Button](text-button); ein Topic ist immer ein Link.
 - Als Status- oder Zähl-Marke.
 - Als Filter-Umschalter in einer Liste.
 

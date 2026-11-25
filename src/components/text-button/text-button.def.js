@@ -2,7 +2,7 @@
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
 	slug: 'text-button',
-	name: 'Text-Button',
+	name: 'Text Button',
 	category: 'Aktionen',
 	root: 'z-text-button',
 	// Weitere Modifier der Produktion, die das Beispiel nicht zeigt (brauchen ein Icon aus z-icon):

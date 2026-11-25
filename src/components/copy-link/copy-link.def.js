@@ -7,7 +7,7 @@
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
 	slug: 'copy-link',
-	name: 'Link kopieren',
+	name: 'Copy Link',
 	category: 'Aktionen',
 	root: 'z-copy-link',
 	extraClasses: ['z-copy-link__hint', 'z-copy-link--copied'],

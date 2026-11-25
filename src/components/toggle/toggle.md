@@ -1,13 +1,13 @@
 ---
 status: draft
-summary: Schalter für eine Einstellung, die sofort wirkt — zum Beispiel „Benachrichtigungen“ an oder aus.
+summary: Toggle für eine Einstellung, die sofort wirkt — zum Beispiel „Benachrichtigungen“ an oder aus.
 a11y:
   - topic: Rolle
     text: Natives <input type="checkbox"> mit role="switch". Screenreader sagen „Schalter, an“ oder „Schalter, aus“; den Zustand liefert das Element selbst.
   - topic: Beschriftung
-    text: Der Text steht im selben <label>. Ein Klick darauf schaltet um, und der Schalter hat einen Namen.
+    text: Der Text steht im selben <label>. Ein Klick darauf schaltet um, und der Toggle hat einen Namen.
   - topic: Tastatur
-    text: Tab erreicht den Schalter, die Leertaste legt ihn um.
+    text: Tab erreicht den Toggle, die Leertaste legt ihn um.
   - topic: Fokus
     text: Ring von 2px in focus-100 um die Schiene, nur bei Tastaturbedienung (:focus-visible).
   - topic: Kontrast
@@ -33,15 +33,15 @@ a11y:
 ## Häufige Fragen
 
 **Was ist der Unterschied zur Checkbox?**
-Ein Schalter wirkt sofort, wenn man ihn umlegt. Eine Checkbox ist eine Angabe, die erst mit dem Absenden des Formulars zählt.
+Ein Toggle wirkt sofort, wenn man ihn umlegt. Eine Checkbox ist eine Angabe, die erst mit dem Absenden des Formulars zählt.
 
 **Wo steht die Beschriftung?**
-Standardmäßig rechts vom Schalter. Mit `labelStart` steht sie links, zum Beispiel in einer Liste mit Einstellungen, in der alle Schalter am rechten Rand untereinander sitzen.
+Standardmäßig rechts vom Toggle. Mit `labelStart` steht sie links, zum Beispiel in einer Liste mit Einstellungen, in der alle Toggles am rechten Rand untereinander sitzen.
 
 **Gibt es eine Fassung für iOS?**
 In Figma ja (Platform=iOS, größer, 51 × 31 px). Im Code gibt es nur die Web-Fassung.
 
-**Darf der Schalter ohne Text stehen?**
+**Darf der Toggle ohne Text stehen?**
 Nein. Ohne Beschriftung weiß niemand, was er schaltet. Die Regel `toggle/label` meldet das.
 
 ## Entscheidungen und Verlauf

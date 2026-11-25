@@ -180,7 +180,7 @@ export const COMMANDS = [
 			{ flag: '--category', type: 'string', default: 'Inhalt' }
 		],
 		responseType: 'new-result',
-		examples: ['npm run new -- hinweis-box --name "Hinweis-Box" --category Inhalt']
+		examples: ['npm run new -- hinweis-box --name "Notice Box" --category Inhalt']
 	},
 	{
 		name: 'figma',

@@ -12,7 +12,7 @@ Eine Komponente besteht aus **drei Dateien** in einem Ordner. Alles andere entst
 
 ```
 cd ~/zds-cli-version
-npm run new -- hinweis-box --name "Hinweis-Box"
+npm run new -- hinweis-box --name "Notice Box"
 npm run build
 ```
 
@@ -36,7 +36,7 @@ Gleich danach gibt es die Seite unter „Inhalt“ in der Navigation, mit Playgr
 
 ## 2. Eine Änderung, überall aktuell
 
-Zum Ausprobieren in der Hinweis-Box-CSS den Radius ändern, zum Beispiel von `--z-ds-border-radius-4` auf `--z-ds-border-radius-8`. Danach `npm run build` — und an keiner zweiten Stelle etwas anfassen:
+Zum Ausprobieren in der CSS der Notice Box den Radius ändern, zum Beispiel von `--z-ds-border-radius-4` auf `--z-ds-border-radius-8`. Danach `npm run build` — und an keiner zweiten Stelle etwas anfassen:
 
 - **Website:** Playground, Raster aller Varianten und Anatomie zeigen den neuen Radius.
 - **Entwicklung:** `dist/components/hinweis-box/hinweis-box.css` und `dist/zds.css` sind neu.
@@ -47,4 +47,4 @@ Dasselbe gilt für alles in der Definition: Eine neue Variante erscheint als Kno
 
 ## 3. Aufräumen
 
-Die Hinweis-Box ist nur ein Beispiel. Ordner löschen, `npm run build` — und sie ist überall wieder verschwunden.
+Die Notice Box ist nur ein Beispiel. Ordner löschen, `npm run build` — und sie ist überall wieder verschwunden.

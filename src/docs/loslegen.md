@@ -112,7 +112,7 @@ Damit kennt der Assistent die Komponenten, schreibt Markup nach den Regeln und p
 Im Ordner `zds`:
 
 ```bash
-npm run new -- hinweis-box --name "Hinweis-Box"
+npm run new -- hinweis-box --name "Notice Box"
 npm run build
 ```
 

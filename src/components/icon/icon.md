@@ -3,7 +3,7 @@ status: ready
 summary: Icons aus @zeitonline/icons, eingebunden wie auf zeit.de — als Symbol aus einem Sprite, Linien-Icons in der Textfarbe.
 a11y:
   - topic: Schmückend
-    text: Neben einem Text (z. B. im Text-Button) ist das Icon Beiwerk — aria-hidden="true".
+    text: Neben einem Text (z. B. im Text Button) ist das Icon Beiwerk — aria-hidden="true".
   - topic: Allein stehend
     text: Trägt das Icon die Bedeutung allein, bekommt es role="img" und ein aria-label.
   - topic: Farbe
@@ -17,7 +17,7 @@ a11y:
 
 ## Wann nicht
 
-- Als einziger Hinweis auf eine Funktion, deren Symbol nicht allgemein verständlich ist: die Beschriftung sichtbar daneben schreiben, etwa im [Text-Button](text-button); ein `aria-label` allein genügt nicht.
+- Als einziger Hinweis auf eine Funktion, deren Symbol nicht allgemein verständlich ist: die Beschriftung sichtbar daneben schreiben, etwa im [Text Button](text-button); ein `aria-label` allein genügt nicht.
 - Bei den Bezahlarten: nicht umfärben, die Icons bleiben in den Farben der Anbieter, denn es sind deren Logos.
 
 ## Häufige Fragen

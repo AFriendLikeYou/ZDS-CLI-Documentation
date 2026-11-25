@@ -32,7 +32,7 @@ a11y:
 **Welche Varianten gibt es in der Produktion noch?**
 Zwei weitere Modifier: `--icon` für einen Button nur mit Icon (Innenabstand 4px, braucht `aria-label`) und `--unpadded`, der den Innenabstand per negativem Rand ausgleicht, damit der Button bündig mit Text steht. Beide brauchen ein Icon aus dem Icon-System (`z-icon`), das hier noch nicht dokumentiert ist.
 
-**Wie sperre ich einen Text-Button, der ein Link ist?**
+**Wie sperre ich einen Text Button, der ein Link ist?**
 `disabled` wirkt auf `<a>` nicht. Die Produktion kennt dafür `z-text-button--disabled` und `data-disabled="true"` — dazu `aria-disabled="true"` und `tabindex="-1"`, damit der Link auch für Tastatur und Screenreader gesperrt ist.
 
 **Gibt es einen Lade-Zustand?**

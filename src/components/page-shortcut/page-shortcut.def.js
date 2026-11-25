@@ -7,7 +7,7 @@ const ICON =
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
 	slug: 'page-shortcut',
-	name: 'Seiten-Shortcut',
+	name: 'Page Shortcut',
 	category: 'Navigation',
 	root: 'z-page-shortcut',
 	files: { css: 'page-shortcut.css' },

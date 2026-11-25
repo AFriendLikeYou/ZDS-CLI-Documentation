@@ -21,8 +21,8 @@ a11y:
 
 ## Wann nicht
 
-- Für große Zahlen oder genaue Werte wie Jahreszahlen: dafür ein normales [Eingabefeld](input).
-- Für eine Auswahl zwischen festen Möglichkeiten: dafür Auswahlfelder oder [Schalter](toggle).
+- Für große Zahlen oder genaue Werte wie Jahreszahlen: dafür ein normales [Input](input).
+- Für eine Auswahl zwischen festen Möglichkeiten: dafür Auswahlfelder oder [Toggle](toggle).
 - Für Fortschritt in einer Strecke („Schritt 2 von 4“): das ist eine Schrittanzeige, kein Stepper.
 
 ## Häufige Fragen

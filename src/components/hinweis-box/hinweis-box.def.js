@@ -5,7 +5,7 @@
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
 	slug: 'hinweis-box',
-	name: 'Hinweis-Box',
+	name: 'Notice Box',
 	category: 'Rückmeldung',
 	root: 'z-hinweis-box',
 	extraClasses: ['z-hinweis-box__text'],

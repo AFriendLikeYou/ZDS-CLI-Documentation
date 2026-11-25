@@ -188,8 +188,7 @@
 		<section class="section" id="varianten" aria-labelledby="h-varianten">
 			<h2 id="h-varianten">Varianten</h2>
 			<p>
-				Alle Kombinationen auf einen Blick. Zeilen und Spalten wählst du selbst, alles andere steht
-				auf dem Standardwert.
+				Alle Varianten in allen Zuständen auf einen Blick, alles andere steht auf dem Standardwert.
 			</p>
 			{#key c.slug}<VariantMatrix component={c} />{/key}
 		</section>

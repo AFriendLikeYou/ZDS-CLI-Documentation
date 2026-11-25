@@ -63,22 +63,21 @@
 		'Jetzt kostenlos registrieren',
 		'Jetzt kostenlos registrieren und sofort weiterlesen'
 	];
-	const textProp = propEntries.find(([, p]) => p.type === 'text');
+	// Testtexte am sichtbaren Text, nicht an Kennungen (modal-titel): das erste Feld mit Leerzeichen.
+	const textProp =
+		propEntries.find(([, p]) => p.type === 'text' && /\s/.test(String(p.default ?? ''))) ??
+		propEntries.find(([, p]) => p.type === 'text');
 
 	/** Typzeile der Tabelle: Art, Standardwert und was im Code dazukommt. */
+	/**
+	 * Kurze Typzeile, nur wo sie etwas sagt: was ein Schalter im Code setzt (Klasse oder Attribut)
+	 * und ob er von Haus aus an ist. Text und Auswahl erklären sich über ihr Feld selbst.
+	 */
 	function typeLine(/** @type {any} */ p) {
-		if (p.type === 'text') return { kind: 'Text', extra: `Standard: „${p.default}“` };
-		if (p.type === 'boolean')
-			return {
-				kind: 'boolean',
-				extra: [
-					`Standard: ${p.default}`,
-					p.class ? `.${p.class}` : p.attr ? `Attribut ${p.attr}` : ''
-				]
-					.filter(Boolean)
-					.join(' / ')
-			};
-		return null;
+		if (p.type !== 'boolean') return '';
+		return [p.class ? `.${p.class}` : p.attr ? p.attr : '', p.default ? 'Standard: an' : '']
+			.filter(Boolean)
+			.join(' / ');
 	}
 
 	function reset() {
@@ -235,7 +234,7 @@
 			<div class="prop">
 				<span class="prop__name" id="l-{key}">{key}</span>
 				<div class="prop__info">
-					{#if t}<code class="prop__type">{t.kind} <i>({t.extra})</i></code>{/if}
+					{#if t}<code class="prop__type">{t}</code>{/if}
 					<p>{p.description}</p>
 				</div>
 				<div class="prop__control">
@@ -264,17 +263,19 @@
 							aria-labelledby="l-{key}"
 							bind:value={values[key]}
 						/>
-						<span class="prop__stress" role="group" aria-label="Testtext">
-							<span>Testtext</span>
-							{#each [[p.default, 'Kurz'], [LONG[0], 'Lang'], [LONG[1], 'Sehr lang']] as [text, label], i (label)}
-								{#if i}<i aria-hidden="true">/</i>{/if}
-								<button
-									type="button"
-									aria-pressed={values[key] === text}
-									onclick={() => (values[key] = text)}>{label}</button
-								>
-							{/each}
-						</span>
+						{#if key === textProp?.[0]}
+							<span class="prop__stress" role="group" aria-label="Testtext">
+								<span>Testtext</span>
+								{#each [[p.default, 'Kurz'], [LONG[0], 'Lang'], [LONG[1], 'Sehr lang']] as [text, label], i (label)}
+									{#if i}<i aria-hidden="true">/</i>{/if}
+									<button
+										type="button"
+										aria-pressed={values[key] === text}
+										onclick={() => (values[key] = text)}>{label}</button
+									>
+								{/each}
+							</span>
+						{/if}
 					{/if}
 				</div>
 			</div>
@@ -334,6 +335,12 @@
 	}
 	.playground__render {
 		max-width: 100%;
+	}
+	/* Fest oder absolut platzierte Komponenten (Modal, Notification) beziehen sich auf diesen Rahmen:
+	   Er füllt die Bühne unterhalb der Werkzeugleiste, damit nichts herausragt. */
+	.playground__canvas.stage--frame .playground__render {
+		position: absolute;
+		inset: 64px 0 16px;
 	}
 	.playground__canvas.stage--fill .playground__render {
 		flex: 1;
@@ -464,7 +471,7 @@
 		display: grid;
 		grid-template-columns: 150px minmax(0, 1fr) 240px;
 		gap: 6px 24px;
-		padding: 16px 0;
+		padding: 12px 0;
 		border-top: 1px solid var(--site-border);
 	}
 	.prop__name {
@@ -481,13 +488,10 @@
 	}
 	.prop__type {
 		display: block;
-		margin-bottom: 6px;
+		margin-bottom: 4px;
+		color: var(--site-muted);
 		font-family: var(--site-mono);
 		font-size: 13px;
-	}
-	.prop__type i {
-		font-style: normal;
-		color: var(--site-muted);
 	}
 	.prop__control {
 		display: grid;

@@ -9,7 +9,7 @@ const SEARCH =
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
 	slug: 'input',
-	name: 'Eingabefeld',
+	name: 'Input',
 	category: 'Formular',
 	root: 'z-input',
 	extraClasses: [

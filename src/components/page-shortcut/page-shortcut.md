@@ -28,7 +28,7 @@ a11y:
 
 ## Häufige Fragen
 
-**Ist der Seiten-Shortcut ein Button?**
+**Ist der Page Shortcut ein Button?**
 Nein. Er bringt Leser an einen anderen Ort und ist deshalb ein Link (`<a href>`). Eine Aktion wie „Speichern“ gehört in einen Button.
 
 **Darf ich nur ein Icon zeigen?**

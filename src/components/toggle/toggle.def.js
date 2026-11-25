@@ -2,7 +2,7 @@
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
 	slug: 'toggle',
-	name: 'Schalter',
+	name: 'Toggle',
 	category: 'Formular',
 	root: 'z-toggle',
 	extraClasses: ['z-toggle__input', 'z-toggle__track', 'z-toggle__label'],
