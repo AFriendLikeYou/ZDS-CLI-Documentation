@@ -1,0 +1,16 @@
+# Netlify: baut die Doku-Website und schützt sie mit einer Passwortabfrage.
+# Zugangsdaten stehen nicht hier, sondern in Netlify unter Site configuration → Environment
+# variables: ZUGANG_NAME und ZUGANG_PASSWORT. Ohne beide liefert die Seite nichts aus.
+
+[build]
+  # Das Paket im Repo-Root baut beim Installieren dist/ (prepare), die Website liest daraus.
+  command = "npm ci --prefix site && npm run site:build"
+  publish = "site/build"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Die Passwortabfrage läuft vor jeder Anfrage, auch vor Schriften, Bildern und Downloads.
+[[edge_functions]]
+  path = "/*"
+  function = "zugang"
