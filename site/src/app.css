@@ -493,7 +493,7 @@ h1.display {
 	line-height: 1.55;
 }
 .section {
-	margin-top: 64px;
+	margin-top: 56px;
 	scroll-margin-top: 80px;
 }
 .section > h2 {
@@ -503,7 +503,7 @@ h1.display {
 }
 .section > p {
 	max-width: 65ch;
-	margin: -8px 0 16px;
+	margin: -6px 0 20px;
 	color: var(--site-muted);
 }
 .meta {
@@ -874,7 +874,7 @@ h1.display {
 	font-size: 14px;
 }
 .table th {
-	padding: 12px 16px;
+	padding: 0 16px 10px;
 	text-align: left;
 	font-size: 13px;
 	font-weight: 400;
@@ -888,7 +888,13 @@ h1.display {
 .table td {
 	padding: 12px 16px;
 	border-top: 1px solid var(--site-border);
-	vertical-align: middle;
+	vertical-align: top;
+}
+/* Tabellen stehen frei, ohne Kasten drumherum */
+.panel:has(> .table) {
+	border: 0;
+	border-radius: 0;
+	background: transparent;
 }
 .table code {
 	font-size: 13px;
@@ -903,13 +909,27 @@ h1.display {
 }
 .checklist li {
 	display: grid;
-	grid-template-columns: 140px minmax(0, 1fr);
-	gap: 12px;
-	padding: 12px 16px;
-	font-size: 14px;
+	grid-template-columns: 160px minmax(0, 1fr);
+	gap: 16px;
+	padding: 12px 0;
+	border-bottom: 1px solid var(--site-border);
+	font-size: 15px;
+	line-height: 1.5;
 }
-.checklist li + li {
-	border-top: 1px solid var(--site-border);
+.checklist li:first-child {
+	padding-top: 0;
+}
+/* Listen wie Tabellen: frei an der Textkante, ohne Kasten */
+.panel:has(> .checklist) {
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+}
+@media (max-width: 600px) {
+	.checklist li {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 4px;
+	}
 }
 .rule-id {
 	font-family: var(--site-mono);
@@ -931,8 +951,13 @@ h1.display {
 
 /* Redaktion der Komponenten (Verwendung, FAQ) */
 .prose h2 {
-	margin: 40px 0 12px;
+	margin: 56px 0 16px;
 	font-size: 20px;
+	letter-spacing: -0.01em;
+}
+/* Erste Überschrift eines Abschnitts: Abstand kommt vom Abschnitt, nicht doppelt. */
+.prose h2:first-child {
+	margin-top: 0;
 }
 .prose ul {
 	padding-left: 20px;
@@ -1023,19 +1048,30 @@ h1.display {
 }
 /* Abbildungen aus Figma: immer auf hellem Grund, sonst verschwinden dunkle Beschriftungen im
    dunklen Modus. Fester Wert, weil die Bilder selbst hell gezeichnet sind. */
+/* Tabellen: an der Textkante ausgerichtet (keine Einrückung links und rechts), nur Linien
+   zwischen den Zeilen, Kopfzeile leise. Gilt für Text-Tabellen und .table gleichermaßen. */
 :is(.prose, .prose-long) table {
 	width: 100%;
-	margin: 0 0 18px;
+	margin: 8px 0 24px;
 	border-collapse: collapse;
-	font-size: 16px;
+	font-size: 15px;
+	line-height: 1.5;
 }
 :is(.prose, .prose-long) th,
 :is(.prose, .prose-long) td {
+	padding: 12px 16px;
 	border-bottom: 1px solid var(--site-border);
-	padding: 8px 10px;
-	border-top: 1px solid var(--site-border);
 	text-align: left;
 	vertical-align: top;
+}
+:is(.prose, .prose-long, .table) :is(th, td):first-child {
+	padding-left: 0;
+}
+:is(.prose, .prose-long, .table) :is(th, td):last-child {
+	padding-right: 0;
+}
+:is(.prose, .prose-long) td code {
+	font-size: 13px;
 }
 .prose-long li:has(> input[type='checkbox']) {
 	list-style: none;
@@ -1216,9 +1252,11 @@ h1.display {
 	padding: clamp(16px, 5%, 40px);
 }
 :is(.prose, .prose-long) th {
-	border-top: 0;
+	padding-block: 0 10px;
 	font-size: 13px;
+	font-weight: normal;
 	color: var(--site-muted);
+	white-space: nowrap;
 }
 .page-foot {
 	margin-top: 48px;
@@ -1986,6 +2024,10 @@ h1.display {
 .page-band + .section,
 .page-band + .maintenance {
 	margin-top: 32px;
+}
+/* Direkt unter dem Seitenkopf: Die Kopfzeile bringt schon Abstand mit. */
+.page-bar + .page-band {
+	margin-top: 0;
 }
 .toc__group {
 	margin-top: 14px;

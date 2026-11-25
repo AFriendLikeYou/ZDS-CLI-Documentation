@@ -22,34 +22,31 @@
 	/** @type {'light' | 'dark'} */
 	let stageTheme = $state('light');
 
-	// Zeilen: die erste Auswahl-Eigenschaft (z. B. variant), Spalten: die Zustände. Ohne Auswahl-
-	// Eigenschaft stehen die Zustände untereinander.
+	// Je Ausprägung der ersten Auswahl-Eigenschaft (z. B. variant) eine Gruppe, darin jeder Zustand
+	// als eigene Kachel. Ohne Auswahl-Eigenschaft gibt es eine Gruppe mit allen Zuständen.
 	const axis = propEntries.find(([, p]) => p.type === 'enum' && Object.keys(p.options).length > 1);
-	const stateCols = states.length > 1 ? states : [states[0]];
-	const cols = axis
-		? stateCols.map(([v, s]) => ({ v, label: states.length > 1 ? s.label : '' }))
-		: [{ v: '', label: '' }];
-	const rows = (
+	const groups = (
 		axis
-			? Object.entries(axis[1].options).map(([v, o]) => ({ v, label: o.label, state: '' }))
-			: stateCols.map(([v, s]) => ({ v: '', label: s.label, state: v }))
-	).map((r) => ({
-		label: r.label,
-		cells: cols.map((c) =>
-			instantiateState(
-				def,
-				r.state || c.v || states[0][0],
-				axis ? { ...defaults, [axis[0]]: r.v } : defaults
-			)
-		)
+			? Object.entries(axis[1].options).map(([v, o]) => ({ v, label: o.label, cls: o.class ?? '' }))
+			: [{ v: '', label: '', cls: '' }]
+	).map((g) => ({
+		...g,
+		tiles: states.map(([key, st]) => ({
+			label: st.label,
+			html: instantiateState(def, key, axis ? { ...defaults, [axis[0]]: g.v } : defaults)
+		}))
 	}));
-	const corner = [axis?.[0], axis && states.length > 1 ? 'Zustand' : !axis ? 'Zustand' : '']
+	const summary = [
+		axis && `${groups.length} Varianten`,
+		states.length > 1 && `${states.length} Zustände`
+	]
 		.filter(Boolean)
 		.join(' / ');
 </script>
 
 <div class="panel variants">
-	<div class="panel-head variants__head">
+	<div class="panel-head">
+		<span class="variants__summary">{summary}</span>
 		<span class="panel-head__end seg" role="group" aria-label="Bühne">
 			<button
 				type="button"
@@ -63,108 +60,112 @@
 			>
 		</span>
 	</div>
-	{#if frame}
-		<div class="stage zds-stage--{stageTheme} matrix-stage">
-			<div class="matrix matrix--rows">
-				{#each rows as row, r (r)}
-					{#each row.cells as html, i (i)}
-						<span class="m-row">{[row.label, cols[i].label].filter(Boolean).join(' / ')}</span>
-						<div class="m-cell m-cell--frame">{@html html}</div>
+	<div class="variants__body">
+		{#each groups as g (g.v)}
+			<section class="variants__group">
+				{#if g.label}
+					<h3 class="variants__title">
+						{g.label}{#if g.cls}<code>.{g.cls}</code>{/if}
+					</h3>
+				{/if}
+				<div
+					class="variants__grid"
+					class:variants__grid--wide={fill || frame}
+					style:--count={g.tiles.length}
+				>
+					{#each g.tiles as t (t.label)}
+						<figure class="variants__tile">
+							<!-- Markup aus der Paket-Definition (vertrauenswürdig); inert: hier wird nur gezeigt. -->
+							<div
+								class="stage zds-stage--{stageTheme} variants__stage"
+								class:stage--fill={fill}
+								class:variants__stage--frame={frame}
+								inert
+							>
+								{@html t.html}
+							</div>
+							{#if states.length > 1}<figcaption>{t.label}</figcaption>{/if}
+						</figure>
 					{/each}
-				{/each}
-			</div>
-		</div>
-	{:else}
-		<div class="stage zds-stage--{stageTheme} matrix-stage" class:stage--fill={fill}>
-			<div
-				class="matrix"
-				style:grid-template-columns="auto repeat({cols.length}, {fill ? 'minmax(0, 1fr)' : 'auto'})"
-			>
-				<span class="m-corner">{corner}</span>
-				{#each cols as c, i (i)}<span class="m-col">{c.label}</span>{/each}
-				{#each rows as row, r (r)}
-					<span class="m-row">{row.label}</span>
-					{#each row.cells as html, i (i)}<div class="m-cell">{@html html}</div>{/each}
-				{/each}
-			</div>
-		</div>
-	{/if}
-	{#if missing.length}
-		<p class="matrix-missing">
-			Nicht im Raster, weil im CSS nicht umgesetzt: {missing.map((s) => s.label).join(', ')}.
-		</p>
-	{/if}
+				</div>
+			</section>
+		{/each}
+		{#if missing.length}
+			<p class="variants__missing">
+				Nicht gezeigt, weil im CSS nicht umgesetzt: {missing.map((s) => s.label).join(', ')}.
+			</p>
+		{/if}
+	</div>
 </div>
 
 <style>
 	.variants {
 		background: var(--site-bg);
 	}
-	.variants__head {
-		flex-wrap: wrap;
-		gap: 8px 24px;
-		padding-block: 8px;
-	}
-	.matrix-stage {
-		display: block;
-		padding: 28px 20px;
-		overflow-x: auto;
-	}
-	.matrix {
-		display: grid;
-		align-items: center;
-		justify-items: center;
-		gap: 18px 20px;
-		width: max-content;
-		min-width: 100%;
-	}
-	.m-corner,
-	.m-col,
-	.m-row {
-		font-size: 12px;
-		color: var(--z-ds-color-text-55);
-	}
-	.m-corner,
-	.m-row {
-		justify-self: start;
-	}
-	.m-cell {
-		display: flex;
-		justify-content: center;
-		min-width: 0;
-	}
-	/* Füllende Komponenten (Accordion) bleiben in der Breite der Bühne und brechen um. */
-	.stage--fill .matrix {
-		width: 100%;
-	}
-	.stage--fill .m-cell {
-		display: block;
-		justify-self: stretch;
-	}
-	/* Beschriftung über der Zelle: Die Meldung bekommt die volle Breite. */
-	.matrix--rows {
-		grid-template-columns: minmax(0, 1fr);
-		row-gap: 6px;
-		width: 100%;
-	}
-	.matrix--rows .m-cell--frame {
-		margin-bottom: 14px;
-	}
-	/* Jede Zelle ist ein eigener kleiner Rahmen (contain: layout fängt position: fixed). */
-	.m-cell--frame {
-		position: relative;
-		justify-self: stretch;
-		height: 76px;
-		contain: layout;
-		overflow: hidden;
-	}
-	.matrix-missing {
-		margin: 0;
-		padding: 10px 20px 0;
+	.variants__summary {
 		font-size: 13px;
 		color: var(--site-muted);
 	}
-	.matrix-missing {
-		padding-bottom: 12px;
+	.variants__body {
+		display: grid;
+		gap: 28px;
+		padding: 20px;
+	}
+	.variants__title {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+		margin: 0 0 10px;
+		font-size: 15px;
+	}
+	.variants__title code {
+		font-size: 12px;
+		font-weight: normal;
+		color: var(--site-muted);
+	}
+	/* Kacheln umbrechen statt seitlich auszulaufen; breite Komponenten bekommen breitere Kacheln. */
+	/* Alle Zustände einer Variante in einer Zeile, solange sie passen; schmal brechen sie um. */
+	.variants__grid {
+		display: grid;
+		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+		gap: 10px;
+	}
+	@media (max-width: 900px) {
+		.variants__grid {
+			grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		}
+	}
+	.variants__grid--wide {
+		grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+	}
+	.variants__tile {
+		display: grid;
+		gap: 8px;
+		margin: 0;
+		min-width: 0;
+	}
+	.variants__stage {
+		min-height: 104px;
+		padding: 20px 8px;
+		border-radius: var(--site-radius);
+		box-shadow: inset 0 0 0 1px var(--site-border);
+		overflow: hidden;
+	}
+	/* Fest oder absolut platzierte Komponenten (Modal, Notification) stehen in der Kachel im Fluss. */
+	.variants__stage--frame > :global(*) {
+		position: relative;
+		inset: auto;
+		margin: 0 auto;
+		translate: none;
+		transform: none;
+	}
+	.variants__tile figcaption {
+		font-size: 13px;
+		color: var(--site-muted);
+	}
+	.variants__missing {
+		margin: 0;
+		font-size: 13px;
+		color: var(--site-muted);
 	}
 </style>

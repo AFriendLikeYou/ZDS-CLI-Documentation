@@ -1,5 +1,5 @@
 import { BRAND } from '$lib/server/brand.js';
-import { COMPONENTS, DOCS, VERSION } from '$lib/server/data.js';
+import { DOCS, LISTED, VERSION } from '$lib/server/data.js';
 
 const A11Y = 'Accessibility';
 
@@ -19,7 +19,7 @@ const nav = {
 		items: items.map(({ slug, title }) => ({ slug, title }))
 	})),
 	// Komponenten als eine Liste, alphabetisch.
-	components: COMPONENTS.map(({ slug, name }) => ({ slug, name })).sort((a, b) =>
+	components: LISTED.map(({ slug, name }) => ({ slug, name })).sort((a, b) =>
 		a.name.localeCompare(b.name, 'de')
 	)
 };

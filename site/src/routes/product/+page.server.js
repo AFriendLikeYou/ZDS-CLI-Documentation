@@ -1,11 +1,11 @@
 import { instantiate } from '@zeitonline/zds/instantiate';
-import { COMPONENTS, DOCS, manifest, missingStates, TEMPLATES } from '$lib/server/data.js';
+import { DOCS, LISTED, manifest, missingStates, TEMPLATES } from '$lib/server/data.js';
 import { tiles } from '$lib/server/tiles.js';
 
 // Die Vorschau der Karten entsteht hier auf dem Server; der Browser bekommt nur fertiges HTML.
 export const load = () => ({
 	tiles: tiles(['bookmark', 'play', 'search', 'share']),
-	components: COMPONENTS.map((c) => ({
+	components: LISTED.map((c) => ({
 		slug: c.slug,
 		name: c.name,
 		summary: c.summary,
