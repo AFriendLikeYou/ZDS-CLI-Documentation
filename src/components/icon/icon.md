@@ -10,6 +10,12 @@ a11y:
     text: Linien-Icons folgen der Textfarbe und damit Hell/Dunkel; manche Icons sind fest schwarz oder weiß gezeichnet.
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Symbol, Piktogramm
+
 ## Wann verwenden
 
 - Neben einer Beschriftung, um eine Aktion schneller erkennbar zu machen (Merken, Teilen, Kommentar).

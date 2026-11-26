@@ -3,6 +3,7 @@
  * Anatomie: Bauteile aus der Definition, ihre Deklarationen aus dem echten CSS.
  * Die Doku schreibt also nie ab, welcher Token an welchem Teil hängt — sie liest es.
  */
+import { requiredParts } from './check.js';
 import { topLevelRules } from './forced-states.js';
 
 /**
@@ -39,11 +40,19 @@ export function declarations(rules, selector, properties) {
 export function anatomy(def, css) {
 	if (!def.anatomy) return null;
 	const rules = topLevelRules(css);
+	const required = new Set(requiredParts(def));
+	/** Pflicht: die Wurzel und Teile, die in jeder Ausprägung im Markup stehen; null bei Selektoren ohne eigene Klasse. */
+	const isRequired = (/** @type {string} */ selector) => {
+		const cls = /^\.([\w-]+)$/.exec(selector)?.[1];
+		if (!cls) return null;
+		return cls === def.root || required.has(cls);
+	};
 	return {
 		values: def.anatomy.values ?? {},
 		parts: def.anatomy.parts.map((part, i) => ({
 			nr: i + 1,
 			...part,
+			required: isRequired(part.selector),
 			declarations: declarations(rules, part.css ?? part.selector, part.properties)
 		}))
 	};

@@ -8,6 +8,16 @@ a11y:
     text: Standard (Textfarbe auf Background/10) und betont (helle Schrift auf Textfarbe) liegen in Hell und Dunkel deutlich über 4,5 zu 1.
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Hinweis-Box, Hinweis, Callout
+
+### Nicht verwechseln mit
+
+[Box](box): mit Titel oder Schließen-Knopf. [Notification](notification): Rückmeldung nach einer Handlung.
+
 ## Wann verwenden
 
 - Für einen kurzen Zusatz neben dem Fließtext: eine Einordnung, einen Stand, eine Quelle.

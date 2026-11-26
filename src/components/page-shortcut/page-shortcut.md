@@ -14,6 +14,16 @@ a11y:
     text: Etwa 34px hoch — unter der Empfehlung von 44px; als Reihe mit Abstand setzen.
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Seiten-Shortcut, Sprunglink, Shortcut
+
+### Nicht verwechseln mit
+
+[Topic](topic): Schlagwort, das zu einer Themenseite führt. [Button](button): löst eine Aktion aus.
+
 ## Wann verwenden
 
 - Als kurzer Sprung zu einer verwandten Seite oder einem Abschnitt: „Zum Liveblog“, „Alle Folgen“, „Zu den Kommentaren“.

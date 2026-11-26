@@ -3,43 +3,57 @@ title: Neue Komponente
 summary: Eine Komponente in fünf Minuten anlegen — und sehen, wie eine einzige Änderung überall ankommt.
 category: Erste Schritte
 order: 2
-updated: Oktober 2026
+updated: November 2026
 ---
 
 Eine Komponente besteht aus **drei Dateien** in einem Ordner. Alles andere entsteht von selbst: die Seite auf dieser Website, der Eintrag in der Navigation, das Markup für Entwicklung, die Prüfung, die Hilfe für KI-Assistenten.
+
+## Vorher: Braucht es eine neue Komponente?
+
+- **Erst bei der zweiten Stelle.** Etwas wird Komponente, wenn zwei unabhängige Stellen es brauchen, etwa Kasse und Merkliste. Bis dahin bleibt es im Projekt, gebaut aus vorhandenen Komponenten.
+- **Zwei Ebenen.** Komponenten sind Grundbausteine (Button, Accordion). Templates setzen mehrere Komponenten zu einem Seitenbaustein zusammen (`src/templates`). Ein Template nutzt Komponenten, nie umgekehrt.
+- **Erst suchen.** `npm run zds -- search <stichwort>` findet auch andere Namen. Gibt es etwas Ähnliches, lieber eine Variante ergänzen als eine zweite Komponente anlegen.
+
+## Namen
+
+KI-Assistenten suchen zuerst nach dem Namen, bevor sie etwas lesen. Deshalb:
+
+- **Englisch und nach dem, was es ist:** `card`, nicht `pricing-card-pro`. Seite, Produkt und Variante gehören nicht in den Namen.
+- **Varianten als Eigenschaft:** Groß, betont oder dunkel ist eine Eigenschaft (`--set size=large`), keine neue Komponente und keine neue Klasse.
+- **Andere Namen in den Steckbrief:** Unter `### Andere Namen` stehen die Wörter, unter denen andere suchen, etwa „Toast“ oder der Name in Figma. Die Suche findet die Komponente dann auch darüber. Unter `### Nicht verwechseln mit` steht, welche Komponente ähnlich aussieht und wann die andere passt.
 
 ## 1. Anlegen
 
 ```
 cd ~/zds-cli-version
-npm run new -- hinweis-box --name "Notice Box"
+npm run new -- fact-box --name "Fact Box"
 npm run build
 ```
 
 Die erste Zeile wechselt in den Ordner des Pakets — ohne sie findet npm die Befehle nicht. (`npx zds …` gilt in Projekten, die das Paket installiert haben; im Paket selbst heißt es `npm run zds -- …`, für neue Komponenten kurz `npm run new -- …`.)
 
-Das legt `src/components/hinweis-box/` an:
+Das legt `src/components/fact-box/` an:
 
 | Datei | Wer pflegt sie | Was steht drin |
 |---|---|---|
-| `hinweis-box.def.js` | Entwicklung | Varianten, Zustände, Markup, Regeln |
-| `hinweis-box.css` | Entwicklung | Aussehen, nur mit Tokens |
-| `hinweis-box.md` | Design, Redaktion | Zweck, Wann verwenden, Barrierefreiheit |
+| `fact-box.def.js` | Entwicklung | Varianten, Zustände, Markup, Regeln |
+| `fact-box.css` | Entwicklung | Aussehen, nur mit Tokens |
+| `fact-box.md` | Design, Redaktion | Zweck, Wann verwenden, Barrierefreiheit |
 
-Die Seite einer Komponente hat vier feste Teile: Überblick, Guidelines und Usage, Specs, Stand. Die Specs (Anatomie, Eigenschaften, Tokens, Barrierefreiheit, Regeln) entstehen aus Definition und CSS. In `hinweis-box.md` schreibst du nur, was sich nicht aus dem Code ablesen lässt.
+Die Seite einer Komponente hat vier feste Teile: Überblick, Guidelines und Usage, Specs, Stand. Die Specs (Anatomie, Eigenschaften, Tokens, Barrierefreiheit, Regeln) entstehen aus Definition und CSS. In `fact-box.md` schreibst du nur, was sich nicht aus dem Code ablesen lässt.
 
-Aus derselben Datei entsteht auch die Fassung für KI-Assistenten (`npx zds component hinweis-box`). Pflicht sind nur `## Wann verwenden` und `## Wann nicht`. Welche Überschriften es sonst gibt, wer welche liest und warum, steht in [Aufbau der Komponenten-Doku](/docs/aufbau-der-komponenten-doku).
+Aus derselben Datei entsteht auch die Fassung für KI-Assistenten (`npx zds component fact-box`). Pflicht sind nur `## Wann verwenden` und `## Wann nicht`. Welche Überschriften es sonst gibt, wer welche liest und warum, steht in [Aufbau der Komponenten-Doku](/docs/aufbau-der-komponenten-doku).
 
 Ohne geschriebenen Steckbrief entfällt der Abschnitt. Kategorie, Varianten, Zustände und Bauteile zeigt die Seite ohnehin an anderer Stelle.
 
-Gleich danach gibt es die Seite unter „Inhalt“ in der Navigation, mit Playground. Und `npm run zds -- render hinweis-box` liefert fertiges Markup (in Projekten: `npx zds render hinweis-box`).
+Gleich danach gibt es die Seite unter „Inhalt“ in der Navigation, mit Playground. Und `npm run zds -- render fact-box` liefert fertiges Markup (in Projekten: `npx zds render fact-box`).
 
 ## 2. Eine Änderung, überall aktuell
 
-Zum Ausprobieren in der CSS der Notice Box den Radius ändern, zum Beispiel von `--z-ds-border-radius-4` auf `--z-ds-border-radius-8`. Danach `npm run build` — und an keiner zweiten Stelle etwas anfassen:
+Zum Ausprobieren in der CSS der Fact Box den Radius ändern, zum Beispiel von `--z-ds-border-radius-4` auf `--z-ds-border-radius-8`. Danach `npm run build` — und an keiner zweiten Stelle etwas anfassen:
 
 - **Website:** Playground, Raster aller Varianten und Anatomie zeigen den neuen Radius.
-- **Entwicklung:** `dist/components/hinweis-box/hinweis-box.css` und `dist/zds.css` sind neu.
+- **Entwicklung:** `dist/components/fact-box/fact-box.css` und `dist/zds.css` sind neu.
 - **KI-Assistenten:** Manifest, `llms.txt` und der MCP-Server kennen den neuen Stand.
 - **Prüfung:** `npm test` prüft, dass alle Beispiele die Regeln der Komponente einhalten.
 
@@ -47,4 +61,4 @@ Dasselbe gilt für alles in der Definition: Eine neue Variante erscheint als Kno
 
 ## 3. Aufräumen
 
-Die Notice Box ist nur ein Beispiel. Ordner löschen, `npm run build` — und sie ist überall wieder verschwunden.
+Die Fact Box ist nur ein Beispiel. Ordner löschen, `npm run build` — und sie ist überall wieder verschwunden.

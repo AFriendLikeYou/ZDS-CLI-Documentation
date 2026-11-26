@@ -8,24 +8,45 @@
  */
 import postcss from 'postcss';
 
-/** Die Regeln als Daten — dieselben Sätze stehen in dist/AGENTS.md. */
+/**
+ * Die Regeln als Daten — dieselben Sätze stehen in dist/AGENTS.md, die Ausnahmen auch. So kennen
+ * Agenten die Ausnahmen, statt sie zu erraten.
+ */
 export const STYLE_RULES = [
+	{
+		id: 'style/restyle-component',
+		level: /** @type {const} */ ('error'),
+		text: 'Eigenes CSS platziert Komponenten, es gestaltet sie nicht um. An Selektoren mit z-Klassen nur Abstand nach außen, Breite und Platz im Layout ändern; alles andere über Varianten und Eigenschaften.',
+		exceptions: [
+			'Erlaubt an Komponenten: margin, width, min-width, max-width, Position (position, inset, top, right, bottom, left, z-index) und der Platz in Flex und Grid (flex, order, align-self, justify-self, grid-area, grid-column, grid-row).'
+		]
+	},
 	{
 		id: 'style/fixed-color',
 		level: /** @type {const} */ ('warn'),
-		text: 'Farben kommen aus den Tokens (var(--z-ds-color-…)), nicht als fester Wert — sonst stimmen sie im dunklen Modus nicht.'
+		text: 'Farben kommen aus den Tokens (var(--z-ds-color-…)), nicht als fester Wert — sonst stimmen sie im dunklen Modus nicht.',
+		exceptions: [
+			'Eigene CSS-Variablen (--name: …) dürfen feste Werte tragen; dort wird ein Wert benannt, nicht benutzt.',
+			'Der Ersatzwert in var(--z-ds-…, Ersatz) zählt nicht.'
+		]
 	},
 	{
 		id: 'style/fixed-spacing',
 		level: /** @type {const} */ ('warn'),
-		text: 'Abstände (padding, margin, gap) kommen aus der Abstandsskala (var(--z-ds-space-…)).'
+		text: 'Abstände (padding, margin, gap) kommen aus der Abstandsskala (var(--z-ds-space-…)).',
+		exceptions: ['0 braucht keinen Token.']
 	},
 	{
 		id: 'style/fixed-radius',
 		level: /** @type {const} */ ('warn'),
-		text: 'Eckenradien kommen aus den Tokens (var(--z-ds-border-radius-…)).'
+		text: 'Eckenradien kommen aus den Tokens (var(--z-ds-border-radius-…)).',
+		exceptions: ['Ganz runde Formen (Pille, Kreis) ab 6rem bzw. 96px: dafür gibt es keinen Token.']
 	}
 ];
+
+/** Was eigenes CSS an einer Komponente ändern darf: ihren Platz, nicht ihr Aussehen. */
+const LAYOUT =
+	/^(?:margin(?:-.+)?|width|min-width|max-width|position|inset(?:-.+)?|top|right|bottom|left|z-index|order|flex|flex-grow|flex-shrink|flex-basis|align-self|justify-self|place-self|grid-area|grid-column(?:-.+)?|grid-row(?:-.+)?)$/;
 
 const COLOR =
 	/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\([^)]*\)|\b(?:white|black)\b/gi;
@@ -102,16 +123,22 @@ function fixedLengths(value, scale, max = Infinity) {
  * @param {import('node-html-parser').HTMLElement} root
  * @param {(el: import('node-html-parser').HTMLElement) => number | undefined} line
  * @param {{ name: string, light: string }[]} tokens
+ * @param {Set<string>} [componentClasses]  Klassen der Komponenten; Regeln daran prüft restyle-component
  * @returns {import('./types.js').Finding[]}
  */
-export function checkStyles(root, line, tokens) {
-	if (!tokens.length) return [];
+export function checkStyles(root, line, tokens, componentClasses = new Set()) {
 	const { colors, spaces, radii } = tables(tokens);
 	/** @type {import('./types.js').Finding[]} */
 	const findings = [];
+	/** @param {string} text */
+	const componentsIn = (text) =>
+		[...text.matchAll(/\.?(z-[\w-]+)/g)].map((m) => m[1]).filter((c) => componentClasses.has(c));
 
-	/** @param {string} css @param {number | undefined} firstLine */
-	const scan = (css, firstLine) => {
+	/**
+	 * @param {string} css @param {number | undefined} firstLine
+	 * @param {string[]} [owner]  Komponenten-Klassen des Elements (bei style-Attributen)
+	 */
+	const scan = (css, firstLine, owner) => {
 		let ast;
 		try {
 			ast = postcss.parse(css);
@@ -126,6 +153,20 @@ export function checkStyles(root, line, tokens) {
 			// Was schon aus einem Token kommt, zählt nicht — auch nicht dessen Ersatzwert.
 			const value = decl.value.replace(/var\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '');
 			const prop = decl.prop.toLowerCase();
+
+			const parent = /** @type {any} */ (decl.parent);
+			const targets =
+				owner ?? (parent?.type === 'rule' ? componentsIn(String(parent.selector)) : []);
+			if (targets.length && !LAYOUT.test(prop))
+				findings.push({
+					rule: 'style/restyle-component',
+					level: 'error',
+					line: at,
+					message: `Eigenes CSS ändert .${targets[0]} (${prop}).`,
+					suggestion:
+						'Passende Variante oder Eigenschaft nehmen (zds component <slug>). Fehlt sie, die Lücke nennen, statt die Komponente umzubauen.'
+				});
+			if (!tokens.length) return;
 
 			for (const [color] of value.matchAll(COLOR)) {
 				const names = colors.get(colorKey(color)) ?? [];
@@ -168,6 +209,11 @@ export function checkStyles(root, line, tokens) {
 	};
 
 	for (const el of root.querySelectorAll('style')) scan(el.text, line(el));
-	for (const el of root.querySelectorAll('[style]')) scan(el.getAttribute('style') ?? '', line(el));
+	for (const el of root.querySelectorAll('[style]'))
+		scan(
+			el.getAttribute('style') ?? '',
+			line(el),
+			(el.getAttribute('class') ?? '').split(/\s+/).filter((c) => componentClasses.has(c))
+		);
 	return findings;
 }

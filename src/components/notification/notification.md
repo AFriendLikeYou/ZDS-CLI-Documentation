@@ -22,6 +22,16 @@ a11y:
     text: Einblenden in 180 ms; prefers-reduced-motion schaltet die Bewegung ab.
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Toast, Toast Message (Figma), Snackbar (Android), Drop Message (ZEIT-Apps), Status Message
+
+### Nicht verwechseln mit
+
+Push-Benachrichtigung: Nachricht des Systems außerhalb der Seite. [Modal](modal): verlangt eine Entscheidung. [Notice Box](notice-box): steht fest im Text.
+
 ## Wann verwenden
 
 - Als Bestätigung nach einer Handlung: „Zur Merkliste hinzugefügt“, „Einstellungen gespeichert“.

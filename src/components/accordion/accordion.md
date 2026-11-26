@@ -16,6 +16,16 @@ a11y:
     text: prefers-reduced-motion schaltet die Übergänge ab.
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Aufklapper, Akkordeon, Ausklappbereich, Disclosure
+
+### Nicht verwechseln mit
+
+Tabs: wechseln zwischen gleichrangigen Ansichten; dafür gibt es noch keine Komponente.
+
 ## Wann verwenden
 
 - Lange Listen gleichartiger Abschnitte kürzen: FAQ, Hilfe, Rechtliches.

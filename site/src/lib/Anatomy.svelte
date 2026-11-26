@@ -451,6 +451,7 @@
 				<span class="anatomy__nr" aria-hidden="true">{p.nr}</span>
 				<div>
 					<strong>{p.label}</strong>
+					{#if p.required === false}<span class="anatomy__optional">optional</span>{/if}
 					{#if mode === 'parts'}<p>{p.text}</p>{/if}
 					{#if mode === 'dims'}
 						<div class="anatomy__head">
@@ -491,6 +492,12 @@
 </div>
 
 <style>
+	/* Pflichtteile errechnet das Paket; markiert wird nur, was fehlen darf. */
+	.anatomy__optional {
+		margin-left: 8px;
+		font-size: 13px;
+		color: var(--site-muted);
+	}
 	.anatomy {
 		display: flex;
 		flex-direction: column;

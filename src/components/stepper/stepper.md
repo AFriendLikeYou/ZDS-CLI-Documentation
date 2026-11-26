@@ -14,6 +14,16 @@ a11y:
     text: "Die Knöpfe sind 26 × 26 px groß, damit über dem Minimum von 24 px, aber unter der Empfehlung von 44 px. Auf Touch-Flächen Abstand einplanen."
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Mengenwahl, Zähler, Number Stepper
+
+### Nicht verwechseln mit
+
+Schrittanzeige („Schritt 2 von 4“): zeigt Fortschritt; dafür gibt es noch keine Komponente. [Input](input): für große Zahlen oder genaue Werte.
+
 ## Wann verwenden
 
 - Wenn jemand eine kleine Menge wählt, zum Beispiel wie viele Exemplare oder Tickets.

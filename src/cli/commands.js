@@ -155,7 +155,14 @@ export const COMMANDS = [
 		args: [
 			{ name: 'files', required: true, variadic: true, description: 'Dateien oder - für stdin' }
 		],
-		options: [],
+		options: [
+			{
+				flag: '--hook',
+				type: 'boolean',
+				description:
+					'Für den Hook von Claude Code: liest dessen Meldung von stdin, prüft die bearbeitete Datei, bei Befund Exit-Code 2.'
+			}
+		],
 		responseType: 'check-result',
 		examples: ['zds check src/page.html', 'cat teaser.html | zds check -']
 	},
@@ -180,7 +187,7 @@ export const COMMANDS = [
 			{ flag: '--category', type: 'string', default: 'Inhalt' }
 		],
 		responseType: 'new-result',
-		examples: ['npm run new -- hinweis-box --name "Notice Box" --category Inhalt']
+		examples: ['npm run new -- fact-box --name "Fact Box" --category Inhalt']
 	},
 	{
 		name: 'figma',
@@ -216,6 +223,42 @@ export const COMMANDS = [
 		],
 		responseType: 'skill',
 		examples: ['zds skill', 'zds skill install', 'zds skill install --to .claude/skills']
+	},
+	{
+		name: 'index',
+		summary:
+			'Kurzverzeichnis für die AGENTS.md eines Projekts: alle Bausteine in je einer Zeile und die wichtigsten Regeln; mit „install“ in die Datei schreiben.',
+		args: [
+			{
+				name: 'action',
+				required: false,
+				description: 'install: in AGENTS.md einsetzen statt ausgeben'
+			}
+		],
+		options: [{ flag: '--to', type: 'string', description: 'Zieldatei (Standard: ./AGENTS.md)' }],
+		responseType: 'index',
+		examples: ['zds index', 'zds index install', 'zds index install --to docs/AGENTS.md']
+	},
+	{
+		name: 'hook',
+		summary:
+			'Prüfung nach jedem Bearbeiten für Claude Code: zeigt den Hook; mit „install“ in .claude/settings.json eintragen.',
+		args: [
+			{
+				name: 'action',
+				required: false,
+				description: 'install: in die Einstellungen schreiben statt ausgeben'
+			}
+		],
+		options: [
+			{
+				flag: '--to',
+				type: 'string',
+				description: 'Einstellungsdatei (Standard: ./.claude/settings.json)'
+			}
+		],
+		responseType: 'hook',
+		examples: ['zds hook', 'zds hook install']
 	},
 	{
 		name: 'manifest',
@@ -266,5 +309,6 @@ export const ERROR_CODES = {
 	ERR_INVALID_SLUG: 'Name nicht erlaubt (Kleinbuchstaben, Ziffern, Bindestriche).',
 	ERR_COMPONENT_EXISTS: 'Die Komponente gibt es schon.',
 	ERR_NOT_BUILT: 'Das Paket ist noch nicht gebaut (dist/ fehlt).',
-	ERR_NOT_IN_PACKAGE: 'Nur im Repo des Pakets möglich, nicht in einem installierten Paket.'
+	ERR_NOT_IN_PACKAGE: 'Nur im Repo des Pakets möglich, nicht in einem installierten Paket.',
+	ERR_INVALID_SETTINGS: 'Die Einstellungsdatei ist kein gültiges JSON.'
 };

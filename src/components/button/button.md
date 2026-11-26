@@ -12,6 +12,16 @@ a11y:
     text: 40px Höhe — unter der Empfehlung von 44px; auf Touch-Flächen Abstand einplanen.
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Schaltfläche, Knopf, Call to Action, CTA
+
+### Nicht verwechseln mit
+
+[Text Button](text-button): ohne Fläche, für nachrangige Aktionen. Link: führt zu einer anderen Seite, statt etwas auszulösen.
+
 ## Wann verwenden
 
 - Für die wichtigste Aktion in einem Kontext: **Primary**, pro Gruppe nur einmal.

@@ -10,6 +10,16 @@ a11y:
     text: Noch nicht nachgemessen. Vor der Freigabe prüfen, besonders die durchscheinende Variante auf hellen Bildern.
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Label, Badge, Marke
+
+### Nicht verwechseln mit
+
+[Topic](topic): führt zu einer Themenseite; ein Tag lässt sich nicht anklicken.
+
 ## Wann verwenden
 
 - Um etwas kurz zu benennen: „Podcast“, „Neu“, „Plus“.

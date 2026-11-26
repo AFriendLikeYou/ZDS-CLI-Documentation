@@ -65,7 +65,8 @@
 	const STATUS = {
 		ready: { label: 'Bereit', tone: 'badge--ok' },
 		draft: { label: 'Entwurf', tone: 'badge--info' },
-		deprecated: { label: 'Veraltet', tone: 'badge--warn' }
+		deprecated: { label: 'Veraltet', tone: 'badge--warn' },
+		test: { label: 'Test, nicht verwenden', tone: 'badge--warn' }
 	};
 	const status = $derived(
 		STATUS[/** @type {keyof typeof STATUS} */ (c.status)] ?? { label: c.status, tone: '' }

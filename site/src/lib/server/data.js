@@ -14,7 +14,7 @@ const HIDDEN = new Set([
 	'box',
 	'modal',
 	'card',
-	'hinweis-box',
+	'notice-box',
 	'topic',
 	'copy-link',
 	'page-shortcut',

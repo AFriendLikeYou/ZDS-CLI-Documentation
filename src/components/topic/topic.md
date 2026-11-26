@@ -12,6 +12,16 @@ a11y:
     text: 26px hoch — unter der Empfehlung von 44px; als Reihe mit Abstand setzen.
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Schlagwort, Thema, Themen-Link
+
+### Nicht verwechseln mit
+
+[Tag](tag): markiert nur und lässt sich nicht anklicken. [Page Shortcut](page-shortcut): springt zu einer verwandten Seite.
+
 ## Wann verwenden
 
 - Zur Verschlagwortung am Ende eines Artikels — der typische Einsatz auf zeit.de.

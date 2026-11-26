@@ -12,20 +12,50 @@
  * @property {string} run          Aufruf der CLI, z. B. „npx zds“
  * @property {string} name         Paketname
  * @property {string} version
- * @property {{ slug: string, summary: string }[]} components
+ * @property {GuideComponent[]} components  ohne Test-Komponenten
+ * @property {{ name: string, description: string, uses: string[] }[]} templates
  * @property {{ slug: string, title: string, summary: string, category: string }[]} docs
- * @property {{ id: string, level: string, text: string }[]} rules       Regeln der Komponenten
- * @property {{ id: string, level: string, text: string }[]} styleRules  Regeln für eigenes CSS
+ * @property {Rule[]} rules       Regeln der Komponenten und Regeln für alle Komponenten
+ * @property {Rule[]} styleRules  Regeln für eigenes CSS, mit Ausnahmen
+ * @property {{ name: string, properties: string[] }[]} colorTokens  Farb-Tokens, wie die Komponenten sie nutzen
  * @property {number} tokenCount
+ *
+ * @typedef {{ slug: string, name: string, status: string, summary: string, aliases: string[], confusedWith: string | null }} GuideComponent
+ * @typedef {{ id: string, level: string, text: string, exceptions?: string[] }} Rule
  */
 
+/** `[Name](slug)` → „Name (\`slug\`)“, wie in der Komponenten-Doku für Agenten. */
+const links = (/** @type {string} */ text) =>
+	text.replace(/\[([^\]]+)\]\(([a-z0-9-]+)\)/g, '$1 (\`$2\`)').replace(/\s*\n\s*/g, ' ');
+
+/** @param {Rule} r */
+const ruleLine = (r) =>
+	[
+		`- \`${r.id}\` (${r.level}): ${r.text}`,
+		...(r.exceptions ?? []).map((e) => `  - Ausnahme: ${e}`)
+	].join('\n');
+
+/** @param {GuideComponent} c */
+const componentLine = (c) =>
+	`- \`${c.slug}\` — ${c.summary}${c.status === 'deprecated' ? ' (wird abgelöst: nicht neu einsetzen)' : ''}${c.aliases.length ? ` Auch: ${c.aliases.join(', ')}.` : ''}`;
+
 /** @param {GuideInput} input */
-export function guideText({ run, name, version, components, docs, rules, styleRules, tokenCount }) {
+export function guideText({
+	run,
+	name,
+	version,
+	components,
+	templates,
+	docs,
+	rules,
+	styleRules,
+	colorTokens,
+	tokenCount
+}) {
 	/** @type {Record<string, typeof docs>} */
 	const byCategory = {};
 	for (const d of docs) (byCategory[d.category] ??= []).push(d);
-	const ruleLine = (/** @type {{ id: string, level: string, text: string }} */ r) =>
-		`- \`${r.id}\` (${r.level}): ${r.text}`;
+	const confusable = components.filter((c) => c.confusedWith);
 	return [
 		'# ZEIT-Designsystem — Anleitung für KI-Assistenten',
 		'',
@@ -55,19 +85,49 @@ export function guideText({ run, name, version, components, docs, rules, styleRu
 		'',
 		'## Oberflächen bauen',
 		'',
-		`1. Nachschlagen statt raten: \`${run} search <stichwort>\`, dann \`${run} component <slug>\`. Nennt „Wann nicht“ eine andere Komponente (Slug in Klammern), schlag sie nach. Steht dort, dass es noch keine Komponente gibt, bau nichts Eigenes, sondern nenne die Lücke. Steht im Kopf ein Status mit Einschränkung, sag sie dazu.`,
-		`2. Markup erzeugen statt erfinden: \`${run} render <slug> --set key=value\`.`,
-		`3. Prüfen: \`${run} check <datei>\`. Fehler beheben, Warnungen nur mit Begründung stehen lassen. \`check\` prüft das Markup, nicht ob die Komponente zur Aufgabe passt; das entscheidet „Wann verwenden“ und „Wann nicht“.`,
-		'4. Ansehen: Das Ergebnis im Browser öffnen oder fotografieren, auch bei 360 px Breite. Passt es zur Aufgabe, ist die wichtigste Aktion sofort erkennbar, läuft nichts über den Rand?',
-		'5. Begrenzen: Höchstens drei Runden aus Prüfen und Ansehen. Danach berichten, was offen bleibt, statt weiter zu raten.',
-		'6. Lücken melden: Fehlt eine Komponente oder ein Token, nichts erfinden. Die Lücke im Bericht nennen.',
+		`1. Nachschlagen statt raten: \`${run} search <stichwort>\`, dann \`${run} component <slug>\`. Die Suche kennt auch andere Namen (etwa „Toast“ für die Notification). Nennt „Wann nicht“ eine andere Komponente (Slug in Klammern), schlag sie nach. Steht dort, dass es noch keine Komponente gibt, bau nichts Eigenes, sondern nenne die Lücke. Steht im Kopf ein Status mit Einschränkung, sag sie dazu.`,
+		`2. Erst Templates, dann Einzelteile: Brauchst du mehrere Komponenten zusammen, schau zuerst in \`${run} template --list\`.`,
+		`3. Markup erzeugen statt erfinden: \`${run} render <slug> --set key=value\`. Danach nur Texte und Eigenschaften ändern; keine Teile weglassen und keine z-Klassen erfinden.`,
+		'4. Platzieren, nicht umgestalten: Eigenes CSS ändert an einer Komponente nur den Abstand nach außen, die Breite und den Platz im Layout. Passt keine Variante, nenne die Lücke, statt die Komponente umzubauen.',
+		`5. Prüfen: \`${run} check <datei>\`. Fehler beheben, Warnungen nur mit Begründung stehen lassen. Jede Meldung sagt, was stattdessen gilt. \`check\` prüft das Markup, nicht ob die Komponente zur Aufgabe passt; das entscheidet „Wann verwenden“ und „Wann nicht“.`,
+		'6. Ansehen: Das Ergebnis im Browser öffnen oder fotografieren, bei 360 und bei 1280 px Breite. Passt es zur Aufgabe, ist die wichtigste Aktion sofort erkennbar, läuft nichts über den Rand?',
+		'7. Begrenzen: Höchstens drei Runden aus Prüfen und Ansehen. Danach berichten, was offen bleibt, statt weiter zu raten.',
+		'8. Lücken melden: Fehlt eine Komponente, eine Variante oder ein Token, nichts erfinden. Die Lücke im Bericht nennen.',
+		'9. Ehrlich berichten: Sag getrennt, was du geprüft und angesehen hast und was nicht. Was du nicht angesehen hast, heißt „ungeprüft“.',
 		'',
 		`Für Werkzeuge statt Befehle gibt es denselben Umfang als MCP-Server: \`claude mcp add zds -- ${run} mcp\``,
 		'',
+		'## Aufbau',
+		'',
+		'- Der Code im Paket ist die gültige Fassung. Figma-Entwürfe, Screenshots und alte Seiten können älter sein; im Zweifel gilt das Paket.',
+		'- Zwei Ebenen: Komponenten sind Grundbausteine (Button, Accordion), Templates setzen mehrere Komponenten zu einem Seitenbaustein zusammen. Ein Template nutzt Komponenten, nie umgekehrt.',
+		'- Varianten stehen in Eigenschaften, nicht im Namen: \`--set variant=primary\` statt einer neuen Klasse wie \`.z-button-primary-big\`.',
+		'- Etwas wird erst Komponente, wenn zwei unabhängige Stellen es brauchen. Bis dahin bleibt es im Projekt, aus vorhandenen Komponenten gebaut.',
+		'',
 		'## Komponenten',
 		'',
-		...components.map((c) => `- \`${c.slug}\` — ${c.summary}`),
+		...components.map(componentLine),
 		'',
+		...(confusable.length
+			? [
+					'## Leicht zu verwechseln',
+					'',
+					'Vor der Wahl kurz prüfen, ob nicht die andere gemeint ist:',
+					'',
+					...confusable.map(
+						(c) => `- **${c.name}** (\`${c.slug}\`): ${links(c.confusedWith ?? '')}`
+					),
+					''
+				]
+			: []),
+		...(templates.length
+			? [
+					'## Templates',
+					'',
+					...templates.map((t) => `- \`${t.name}\` — ${t.description} (aus: ${t.uses.join(', ')})`),
+					''
+				]
+			: []),
 		'## Leitfäden',
 		'',
 		...Object.entries(byCategory).flatMap(([category, list]) => [
@@ -80,15 +140,29 @@ export function guideText({ run, name, version, components, docs, rules, styleRu
 		'',
 		`${tokenCount} Design-Tokens (Farben hell und dunkel, Schriftgrößen, Abstände, Radien, Schatten). Im CSS als \`var(--z-ds-…)\`; die Liste mit Werten steht in \`dist/tokens.json\` im Paket. Keine festen Werte schreiben, wo es einen Token gibt.`,
 		'',
+		'Der Name sagt die Aufgabe, die Zahl die Abstufung: \`text-…\` für Schrift und Icons, \`background-…\` für Flächen, \`border-…\` für Linien, \`focus-…\` für den Fokusrahmen, \`error-…\` für Fehler, \`accent-…\` für den Markenakzent. Wähle nach Aufgabe, nicht nach dem Farbwert: Zwei Tokens können heute gleich aussehen und sich im dunklen Modus unterscheiden.',
+		'',
+		...(colorTokens.length
+			? [
+					'So nutzen die Komponenten die Farb-Tokens:',
+					'',
+					...colorTokens.map((t) => `- \`${t.name}\`: ${t.properties.join(', ')}`),
+					''
+				]
+			: []),
 		'## Regeln',
 		'',
 		...rules.map(ruleLine),
 		'',
 		'## Eigenes CSS',
 		'',
-		`\`${run} check\` schaut auch in \`<style>\`-Blöcke und \`style\`-Attribute der Datei:`,
+		`\`${run} check\` schaut auch in \`<style>\`-Blöcke und \`style\`-Attribute der Datei. Die Ausnahmen stehen bei der Regel; andere gibt es nicht:`,
 		'',
 		...styleRules.map(ruleLine),
+		'',
+		'## Regeln verbessern',
+		'',
+		'Musstest du bei dieser Arbeit etwas mehr als einmal korrigieren, oder hat die Person dich korrigiert? Dann schlag am Ende eine Regel für das Designsystem vor: ein Satz, so genau, dass er sich prüfen lässt (nicht „sauber gestalten“, sondern „keine festen Farben“), dazu, wo er hingehört (Komponente, Leitfaden oder Prüfregel) und welche Korrektur dahintersteht. Ändere das Paket nicht selbst.',
 		''
 	].join('\n');
 }
@@ -142,7 +216,14 @@ export function setupPromptText({ name }) {
 		'',
 		'## Claude Code',
 		'',
-		'Führe `npx --no-install zds skill install` aus. Der Befehl legt den Skill unter `~/.claude/skills/zds` an. Gibt es dort schon eine andere Fassung, überschreib sie nicht ungefragt: Zeig der Person den Unterschied und frag nach. Mach danach mit Schritt 3 weiter.',
+		'Führe `npx --no-install zds skill install` aus. Der Befehl legt den Skill unter `~/.claude/skills/zds` an. Gibt es dort schon eine andere Fassung, überschreib sie nicht ungefragt: Zeig der Person den Unterschied und frag nach.',
+		'',
+		'Biete danach zwei Ergänzungen an, die Dateien im Projekt ändern. Frag vorher und führe sie nur nach einem Ja aus:',
+		'',
+		'- `npx --no-install zds index install` schreibt ein Kurzverzeichnis aller Bausteine und die wichtigsten Regeln in die AGENTS.md des Projekts. Das lesen Assistenten bei jedem Lauf. Liest der Assistent CLAUDE.md, muss dort `@AGENTS.md` stehen; der Befehl sagt es, falls es fehlt.',
+		'- `npx --no-install zds hook install` trägt in `.claude/settings.json` ein, dass jede bearbeitete HTML- oder Vorlagendatei automatisch geprüft wird. Die Meldungen kommen direkt beim Assistenten an.',
+		'',
+		'Mach danach mit Schritt 3 weiter.',
 		'',
 		'## Assistenten mit lokalen MCP-Servern',
 		'',
@@ -153,4 +234,87 @@ export function setupPromptText({ name }) {
 		'Führe `npx --no-install zds guide` im Projekt aus und folge der Anleitung. Mehr ist nicht nötig.',
 		''
 	].join('\n');
+}
+
+/** Marken um den Block in AGENTS.md: Alles dazwischen schreibt `zds index install` neu. */
+export const INDEX_START =
+	'<!-- zds:start (von `zds index install` geschrieben, nicht von Hand ändern) -->';
+export const INDEX_END = '<!-- zds:end -->';
+
+/**
+ * Kurzverzeichnis für die AGENTS.md eines Projekts: Agenten lesen diese Datei bei jedem Lauf.
+ * Deshalb steht hier nur das Nötigste: wo die Anleitung steht, welche Bausteine es gibt und die
+ * Regeln, die nie fehlen dürfen. Alles Weitere steht in `zds guide`.
+ * @param {{ run: string, components: GuideComponent[], templates: { name: string, description: string }[] }} input
+ */
+export function indexText({ run, components, templates }) {
+	return [
+		INDEX_START,
+		'## ZEIT-Designsystem',
+		'',
+		`Bevor du eine Oberfläche baust oder änderst: \`${run} guide\` ausführen (oder den Skill „zds“ laden) und der Anleitung folgen. Details zu einem Baustein: \`${run} component <slug>\`.`,
+		'',
+		'Komponenten:',
+		'',
+		...components.map(componentLine),
+		'',
+		...(templates.length
+			? ['Templates:', '', ...templates.map((t) => `- \`${t.name}\` — ${t.description}`), '']
+			: []),
+		'Regeln:',
+		'',
+		`- Markup mit \`${run} render <slug>\` erzeugen, nicht abschreiben oder erfinden.`,
+		`- Nach jeder Änderung \`${run} check <datei>\`. Jede Meldung sagt, was stattdessen gilt.`,
+		'- Werte nur aus Tokens (`var(--z-ds-…)`), keine festen Farben, Abstände oder Radien.',
+		'- Komponenten platzieren, nicht umgestalten: Eigenes CSS ändert nur Abstand nach außen, Breite und Platz im Layout.',
+		'- Fehlt eine Komponente, eine Variante oder ein Token, nichts nachbauen: die Lücke nennen.',
+		'- Was du nicht angesehen hast, heißt „ungeprüft“.',
+		INDEX_END
+	].join('\n');
+}
+
+/**
+ * Den Block in eine vorhandene AGENTS.md einsetzen: ersetzt einen früheren Block, sonst ans Ende.
+ * @param {string} existing  bisheriger Inhalt ('' wenn die Datei fehlt)
+ * @param {string} block
+ */
+export function mergeIndex(existing, block) {
+	const start = existing.indexOf(INDEX_START.slice(0, 14));
+	const end = existing.indexOf(INDEX_END);
+	if (start >= 0 && end > start)
+		return existing.slice(0, start) + block + existing.slice(end + INDEX_END.length);
+	return existing.trim() ? `${existing.trimEnd()}\n\n${block}\n` : `${block}\n`;
+}
+
+/** Dateien, die `zds check` lesen kann: HTML und Vorlagen, deren Markup wie HTML aussieht. */
+export const HOOK_FILES = /\.(?:html?|svelte|vue|astro|njk|hbs|twig)$/i;
+
+/**
+ * Hook für Claude Code: Nach jedem Bearbeiten einer Datei prüft `zds check --hook` sie, damit der
+ * Assistent nicht daran denken muss. Meldungen gehen an den Assistenten zurück.
+ * @param {{ run: string }} input
+ */
+export function hookCommand({ run }) {
+	return `${run} check --hook`;
+}
+
+/**
+ * Den Hook in eine vorhandene .claude/settings.json einsetzen, ohne anderes zu verändern.
+ * Steht derselbe Befehl schon drin, bleibt alles, wie es ist.
+ * @param {Record<string, any>} settings
+ * @param {string} command
+ */
+export function mergeHook(settings, command) {
+	const next = structuredClone(settings);
+	next.hooks ??= {};
+	next.hooks.PostToolUse ??= [];
+	const present = next.hooks.PostToolUse.some((/** @type {any} */ m) =>
+		(m.hooks ?? []).some((/** @type {any} */ h) => h.command === command)
+	);
+	if (!present)
+		next.hooks.PostToolUse.push({
+			matcher: 'Edit|MultiEdit|Write',
+			hooks: [{ type: 'command', command }]
+		});
+	return { settings: next, changed: !present };
 }

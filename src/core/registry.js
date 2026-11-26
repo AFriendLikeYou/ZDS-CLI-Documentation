@@ -7,6 +7,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import { partsRule } from './check.js';
 import { EDITORIAL_FIELDS, splitFrontmatter } from './frontmatter.js';
 import { buildIcons } from './icons.js';
 
@@ -15,6 +16,9 @@ export const ROOT = join(here, '..', '..');
 export const COMPONENTS_DIR = join(ROOT, 'src', 'components');
 export const TEMPLATES_DIR = join(ROOT, 'src', 'templates');
 export const DOCS_DIR = join(ROOT, 'src', 'docs');
+
+/** Erlaubte Status; „test“ zeigt nur den Aufbau und fehlt deshalb in Index, Suche und Anleitung. */
+export const STATUSES = ['draft', 'ready', 'deprecated', 'test'];
 
 /**
  * @typedef {object} Entry
@@ -51,8 +55,12 @@ async function loadComponents() {
 		};
 		for (const k of ['summary', 'status'])
 			if (!def[k]) throw new Error(`${slug}: „${k}“ fehlt (Frontmatter von ${slug}.md).`);
+		if (!STATUSES.includes(def.status))
+			throw new Error(`${slug}: Status „${def.status}“ gibt es nicht (${STATUSES.join(', ')}).`);
 		def.a11y ??= [];
 		def.related ??= [];
+		// Pflichtteile errechnet das Paket aus den Varianten; die Regel steht neben den eigenen.
+		def.rules = [...(def.rules ?? []), ...partsRule(def)];
 		map.set(slug, {
 			def,
 			dir,

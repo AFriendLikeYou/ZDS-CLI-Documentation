@@ -60,7 +60,8 @@ export const SECTION_TITLES = [...DECIDE, ...GUIDE, ...MAINTENANCE];
 const STATUS = {
 	draft: 'Entwurf: einsetzbar, aber noch nicht abgenommen',
 	ready: 'fertig',
-	deprecated: 'wird abgelöst: nicht neu einsetzen'
+	deprecated: 'wird abgelöst: nicht neu einsetzen',
+	test: 'Test: zeigt nur, wie ein Baustein im Paket aufgebaut ist; nicht in Produkten verwenden'
 };
 
 /**
@@ -88,6 +89,34 @@ export function editorialSections(md) {
 		guide: [...ordered(GUIDE), ...all.filter((s) => !SECTION_TITLES.includes(s.title))],
 		maintenance: ordered(MAINTENANCE)
 	};
+}
+
+/**
+ * Einträge im Steckbrief (`### Begriff` und darunter der Text), z. B. „Andere Namen“ und
+ * „Nicht verwechseln mit“. Suche, Anleitung und Index lesen sie von hier.
+ * @param {string} md
+ * @returns {Record<string, string>}
+ */
+export function factsOf(md) {
+	const text = editorialSections(md).decide.find((s) => s.title === 'Steckbrief')?.text ?? '';
+	return Object.fromEntries(
+		[...text.matchAll(/^### (.+)\n([\s\S]*?)(?=^### |(?![\s\S]))/gm)].map(([, key, body]) => [
+			key.trim(),
+			body.trim()
+		])
+	);
+}
+
+/**
+ * „Andere Namen“ als Liste: getrennt durch Kommas, Zusätze in Klammern fallen weg
+ * („Toast Message (Figma)“ → „Toast Message“).
+ * @param {string} md
+ */
+export function aliasesOf(md) {
+	return (factsOf(md)['Andere Namen'] ?? '')
+		.split(',')
+		.map((a) => a.replace(/\([^)]*\)/g, '').trim())
+		.filter(Boolean);
 }
 
 /**
@@ -248,7 +277,7 @@ export function componentMarkdown(entry, detail = /** @type {Detail} */ (DEFAULT
 		lines.push('## Anatomie', '');
 		for (const part of anatomyInfo.parts)
 			lines.push(
-				`${part.nr}. **${part.label}** (\`${part.selector}${part.target === 'text' ? ' › Text' : ''}\`): ${part.text}${part.declarations.length ? ` — ${part.declarations.map((/** @type {any} */ d) => `${d.prop}: ${d.value}`).join('; ')}` : ''}`
+				`${part.nr}. **${part.label}** (\`${part.selector}${part.target === 'text' ? ' › Text' : ''}\`${part.required === null ? '' : part.required ? ', Pflicht' : ', optional'}): ${part.text}${part.declarations.length ? ` — ${part.declarations.map((/** @type {any} */ d) => `${d.prop}: ${d.value}`).join('; ')}` : ''}`
 			);
 		lines.push('');
 	}

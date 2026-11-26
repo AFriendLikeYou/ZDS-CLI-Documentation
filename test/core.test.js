@@ -210,7 +210,7 @@ test('Redaktion im Frontmatter überschreibt die Definition, Text bleibt getrenn
 	assert.match(e.def.summary, /^Löst eine Aktion aus/);
 	assert.equal(e.def.a11y[0].topic, 'Rolle');
 	assert.doesNotMatch(e.md, /^---/, 'Frontmatter gehört nicht in den Redaktionstext');
-	assert.match(e.md, /^## Wann verwenden/);
+	assert.match(e.md, /^## (Steckbrief|Wann verwenden)\n/);
 });
 
 test('Leitfäden: geladen, gesucht, im Manifest', () => {
@@ -326,7 +326,8 @@ test('check meldet feste Werte im eigenen CSS als Warnung — mit passendem Toke
 
 test('guide nennt jede Komponente und jeden Leitfaden, skill verweist nur darauf', () => {
 	const guide = api.guide({ run: 'npx zds' });
-	for (const c of api.listComponents()) assert.ok(guide.includes(`\`${c.slug}\``), c.slug);
+	for (const c of api.listComponents())
+		assert.equal(guide.includes(`- \`${c.slug}\``), c.status !== 'test', c.slug);
 	for (const d of api.listDocs()) assert.ok(guide.includes(`\`${d.slug}\``), d.slug);
 	assert.match(guide, /npx zds check/);
 	const skill = api.skill({ run: 'npx zds' });
@@ -441,4 +442,87 @@ test('Erklärseite „Aufbau der Komponenten-Doku“ zeigt die echte Datei und d
 			assert.ok(found > at, `Ausgabe für Assistenten enthält nicht (an dieser Stelle): ${line}`);
 			at = found;
 		}
+});
+
+test('Pflichtteile: errechnet aus den Varianten, fehlender Teil ist ein Fehler', () => {
+	const rule = COMPONENTS.get('accordion').def.rules.find((r) => r.id === 'accordion/missing-part');
+	assert.ok(rule, 'Accordion hat die Regel');
+	assert.match(rule.text, /\.z-accordion__content/);
+	const full = api.check(api.render('accordion'));
+	assert.ok(!full.findings.some((f) => f.rule === 'accordion/missing-part'));
+	const broken = api.render('accordion').replace(/class="z-accordion__content"/, 'class="inhalt"');
+	assert.ok(api.check(broken).findings.some((f) => f.rule === 'accordion/missing-part'));
+	// Optional ist, was eine Eigenschaft abschalten kann (Icon der Notification).
+	const parts = api.component('notification', { detail: 'full' }).anatomy.parts;
+	assert.equal(parts.find((p) => p.selector === '.z-notification__icon').required, false);
+	assert.equal(parts.find((p) => p.selector === '.z-notification__message').required, true);
+});
+
+test('Eigenes CSS platziert Komponenten, gestaltet sie aber nicht um', () => {
+	const rule = (html) =>
+		api.check(html).findings.filter((f) => f.rule === 'style/restyle-component');
+	const button = api.render('button');
+	assert.equal(rule(`<style>.z-button { margin-top: 0; width: 100%; }</style>${button}`).length, 0);
+	assert.equal(rule(`<style>.z-button { border-radius: 0; }</style>${button}`).length, 1);
+	assert.equal(rule(`<style>.liste .z-button { color: red; }</style>`).length, 1);
+	assert.equal(
+		rule(button.replace('class="z-button', 'style="padding: 0" class="z-button')).length,
+		1
+	);
+	assert.equal(rule('<style>.eigen { border-radius: 0; }</style>').length, 0);
+});
+
+test('Erfundene z-Klassen fallen auf, bekannte nicht', () => {
+	const unknown = (html) => api.check(html).findings.filter((f) => f.rule === 'zds/unknown-class');
+	assert.equal(unknown('<div class="z-card-pro"></div>').length, 1);
+	assert.equal(unknown(api.render('notification')).length, 0);
+});
+
+test('Andere Namen: Suche und Fehlermeldung führen zur Komponente; Test-Komponenten fehlen', () => {
+	assert.equal(api.search('toast')[0].name, 'notification');
+	assert.throws(
+		() => api.component('snackbar'),
+		(e) => e.code === 'ERR_UNKNOWN_COMPONENT' && e.suggestions[0].name === 'notification'
+	);
+	assert.ok(!api.search('card').some((r) => r.kind === 'component' && r.name === 'card'));
+	assert.ok(!api.index().includes('`card`'));
+});
+
+test('Kurzverzeichnis ersetzt den eigenen Block und lässt den Rest der AGENTS.md stehen', () => {
+	const first = api.index({ existing: '# Projekt\n\nEigene Regeln.\n' });
+	assert.match(first, /^# Projekt\n\nEigene Regeln\.\n\n<!-- zds:start/);
+	const again = api.index({ existing: first.replace('Komponenten:', 'Alt:') });
+	assert.equal(again, first, 'ein zweiter Lauf ersetzt nur den Block');
+	assert.match(api.index(), /npx zds guide/);
+});
+
+test('Hook: einmal eintragen, andere Einstellungen bleiben; Prüfung nur für lesbare Dateien', () => {
+	const settings = { permissions: { allow: ['Bash(ls)'] } };
+	const once = api.hook({ settings });
+	assert.equal(once.changed, true);
+	assert.deepEqual(once.settings.permissions, settings.permissions);
+	assert.equal(once.settings.hooks.PostToolUse[0].hooks[0].command, 'npx zds check --hook');
+	assert.equal(api.hook({ settings: once.settings }).changed, false);
+	const input = (file) => JSON.stringify({ tool_input: { file_path: file } });
+	assert.equal(
+		api.hookCheck(input('notes.md'), () => ''),
+		null
+	);
+	assert.equal(
+		api.hookCheck('kein json', () => ''),
+		null
+	);
+	const result = api.hookCheck(input('page.html'), () => '<div class="z-card-pro"></div>');
+	assert.ok(result?.findings.some((f) => f.rule === 'zds/unknown-class'));
+});
+
+test('Ebenen: Templates nutzen nur Komponenten, die sie nennen, und bestehen die Prüfung', () => {
+	const owner = new Map([...COMPONENTS.values()].flatMap(({ def }) => [[def.root, def.slug]]));
+	for (const t of TEMPLATES.values()) {
+		const { html } = api.template(t.name);
+		for (const [, cls] of html.matchAll(/class="([^"]*)"/g))
+			for (const c of cls.split(/\s+/))
+				if (owner.has(c)) assert.ok(t.uses.includes(owner.get(c)), `${t.name} nutzt ${c}`);
+		assert.ok(api.check(html).ok, `${t.name} besteht zds check`);
+	}
 });

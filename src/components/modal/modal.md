@@ -14,6 +14,16 @@ a11y:
     text: "Die Beschriftung des Hauptknopfs nennt die Handlung („Entfernen“), nicht „OK“."
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Dialog, Alert, Overlay, Pop-up
+
+### Nicht verwechseln mit
+
+[Notification](notification): informiert, ohne zu unterbrechen, und verlangt keine Entscheidung.
+
 ## Wann verwenden
 
 - Wenn eine Entscheidung nötig ist, bevor es weitergeht: „Downloads entfernen?“

@@ -7,7 +7,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as api from '../core/api.js';
@@ -39,6 +39,7 @@ const { values: opts, positionals } = parseArgs({
 		svg: { type: 'boolean', default: false },
 		to: { type: 'string' },
 		http: { type: 'boolean', default: false },
+		hook: { type: 'boolean', default: false },
 		port: { type: 'string' },
 		host: { type: 'string' },
 		help: { type: 'boolean', short: 'h', default: false }
@@ -98,6 +99,33 @@ function parseSet(pairs) {
 function cliCall() {
 	const self = fileURLToPath(import.meta.url);
 	return self.includes(`${sep}node_modules${sep}`) ? 'npx --no-install zds' : `node ${self}`;
+}
+
+/** @param {{ file: string, findings: import('../core/types.js').Finding[] }[]} files */
+function findingsText(files) {
+	return files
+		.flatMap((f) =>
+			f.findings.length
+				? f.findings.map(
+						(x) =>
+							`${f.file}:${x.line ?? '?'}  ${x.level === 'error' ? 'Fehler ' : 'Warnung'}  ${x.rule}  ${x.message}${x.suggestion ? `\n    → ${x.suggestion}` : ''}`
+					)
+				: [`${f.file}: ok`]
+		)
+		.join('\n');
+}
+
+/**
+ * `zds check --hook`: von Claude Code nach jedem Bearbeiten aufgerufen. Ohne Befund still;
+ * mit Befund Exit-Code 2, damit Claude Code die Meldungen an den Assistenten zurückgibt.
+ */
+function hookCheck() {
+	const result = api.hookCheck(readFileSync(0, 'utf8'), (f) => readFileSync(f, 'utf8'));
+	if (!result?.findings.length) return;
+	process.stderr.write(
+		`zds check hat in ${result.file} etwas gefunden. Fehler beheben, Warnungen nur mit Begründung stehen lassen:\n${findingsText([result])}\n`
+	);
+	process.exit(2);
 }
 
 const commands = {
@@ -325,24 +353,92 @@ const commands = {
 		out('template', t, t.html);
 	},
 	check() {
+		if (opts.hook) return hookCheck();
 		if (!args.length) throw new api.ZdsError('ERR_NO_INPUT', 'Datei angeben (oder - für stdin).');
 		const files = args.map((file) => {
 			const html = file === '-' ? readFileSync(0, 'utf8') : readFileSync(file, 'utf8');
 			return { file, ...api.check(html) };
 		});
 		const ok = files.every((f) => f.ok);
-		const text = files
-			.flatMap((f) =>
-				f.findings.length
-					? f.findings.map(
-							(x) =>
-								`${f.file}:${x.line ?? '?'}  ${x.level === 'error' ? 'Fehler ' : 'Warnung'}  ${x.rule}  ${x.message}${x.suggestion ? `\n    → ${x.suggestion}` : ''}`
-						)
-					: [`${f.file}: ok`]
-			)
-			.join('\n');
-		out('check-result', { ok, files }, text);
+		out('check-result', { ok, files }, findingsText(files));
 		if (!ok) process.exitCode = 1;
+	},
+	index() {
+		const target = resolve(opts.to ?? 'AGENTS.md');
+		if (args[0] !== 'install') {
+			const text = api.index({ run: cliCall() });
+			return out('index', { markdown: text }, text);
+		}
+		const before = existsSync(target) ? readFileSync(target, 'utf8') : '';
+		const after = api.index({ run: cliCall(), existing: before });
+		writeFileSync(target, after);
+		// Claude Code liest CLAUDE.md, nicht AGENTS.md: Fehlt der Verweis, sagen, was zu tun ist.
+		const claude = join(dirname(target), 'CLAUDE.md');
+		const hint =
+			existsSync(claude) && !readFileSync(claude, 'utf8').includes('AGENTS.md')
+				? [
+						'',
+						`Claude Code liest CLAUDE.md. Dort die Zeile @AGENTS.md ergänzen, damit es das Verzeichnis kennt.`
+					]
+				: [];
+		out(
+			'index',
+			{ file: target, changed: before !== after },
+			[
+				before === after ? `= ${target} (unverändert)` : `${before ? '~' : '+'} ${target}`,
+				'',
+				'Das Kurzverzeichnis steht zwischen den zds-Marken. Nach einem Update des Pakets diesen Befehl wieder ausführen.',
+				...hint
+			].join('\n')
+		);
+	},
+	hook() {
+		const file = resolve(opts.to ?? join('.claude', 'settings.json'));
+		const before = existsSync(file) ? readFileSync(file, 'utf8') : '';
+		/** @type {Record<string, any>} */
+		let settings = {};
+		try {
+			settings = before.trim() ? JSON.parse(before) : {};
+		} catch {
+			throw new api.ZdsError(
+				'ERR_INVALID_SETTINGS',
+				`${file} ist kein gültiges JSON. Erst reparieren, dann noch einmal.`
+			);
+		}
+		const result = api.hook({ run: cliCall(), settings });
+		if (args[0] !== 'install')
+			return out(
+				'hook',
+				result,
+				JSON.stringify(
+					{
+						hooks: {
+							PostToolUse: [
+								{
+									matcher: 'Edit|MultiEdit|Write',
+									hooks: [{ type: 'command', command: result.command }]
+								}
+							]
+						}
+					},
+					null,
+					2
+				)
+			);
+		if (result.changed) {
+			mkdirSync(dirname(file), { recursive: true });
+			writeFileSync(file, `${JSON.stringify(result.settings, null, 2)}\n`);
+		}
+		out(
+			'hook',
+			{ file, command: result.command, changed: result.changed },
+			[
+				result.changed ? `~ ${file}` : `= ${file} (Hook war schon eingetragen)`,
+				'',
+				`Nach jedem Bearbeiten einer HTML- oder Vorlagendatei läuft jetzt: ${result.command}`,
+				'Meldungen gehen direkt an den Assistenten. Wirkt ab der nächsten Sitzung von Claude Code.'
+			].join('\n')
+		);
 	},
 	add() {
 		const e = api.entry(args[0]);

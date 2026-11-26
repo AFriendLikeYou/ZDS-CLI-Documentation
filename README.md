@@ -77,11 +77,11 @@ Accordion, Topic, Icon, Notification), **Card** und **„Link kopieren“** sind
 ## Eine neue Komponente anlegen
 
 ```bash
-npm run new -- hinweis-box --name "Hinweis-Box"
+npm run new -- fact-box --name "Fact Box"
 npm run build
 ```
 
-Das legt drei Dateien in `src/components/hinweis-box/` an. Danach gibt es von selbst: die
+Das legt drei Dateien in `src/components/fact-box/` an. Danach gibt es von selbst: die
 Seite in der Doku mit Playground, den Eintrag in der Navigation, `zds render`, die Prüfung,
 den MCP-Zugang und das Manifest. Eine Anleitung steht auf der Website als Leitfaden
 **„Neue Komponente“**.

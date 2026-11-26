@@ -79,7 +79,7 @@
  * @property {string} slug
  * @property {string} name
  * @property {string} category
- * @property {'draft'|'ready'|'deprecated'} status
+ * @property {'draft'|'ready'|'deprecated'|'test'} status  test: zeigt nur den Aufbau im Paket, nicht in Produkten verwenden
  * @property {string} summary         Zweck in einem Satz
  * @property {string} root            Wurzel-Klasse, z. B. 'z-button'
  * @property {string[]} [extraClasses] Weitere erlaubte Klassen des Blocks (Elemente, Zustandsklassen)

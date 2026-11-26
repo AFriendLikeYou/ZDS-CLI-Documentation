@@ -1,17 +1,17 @@
 // @ts-check
-// Angelegt mit `npm run new -- hinweis-box`. Alles, was hier steht, erscheint automatisch auf der
+// Angelegt mit `npm run new -- notice-box`. Alles, was hier steht, erscheint automatisch auf der
 // Doku-Seite, in der CLI, im MCP-Server und im Manifest.
 
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
-	slug: 'hinweis-box',
+	slug: 'notice-box',
 	name: 'Notice Box',
 	category: 'Rückmeldung',
-	root: 'z-hinweis-box',
-	extraClasses: ['z-hinweis-box__text'],
-	files: { css: 'hinweis-box.css' },
+	root: 'z-notice-box',
+	extraClasses: ['z-notice-box__text'],
+	files: { css: 'notice-box.css' },
 	// Das Markup. {classes} setzt die Klassen der Varianten ein, {text} den Text.
-	template: '<div class="z-hinweis-box{classes}"><p class="z-hinweis-box__text">{text}</p></div>',
+	template: '<div class="z-notice-box{classes}"><p class="z-notice-box__text">{text}</p></div>',
 	props: {
 		variante: {
 			type: 'enum',
@@ -19,7 +19,7 @@ export default {
 			description: 'Wie auffällig die Komponente ist.',
 			options: {
 				standard: { label: 'Standard' },
-				betont: { label: 'Betont', class: 'z-hinweis-box--emphasized' }
+				betont: { label: 'Betont', class: 'z-notice-box--emphasized' }
 			}
 		},
 		text: {

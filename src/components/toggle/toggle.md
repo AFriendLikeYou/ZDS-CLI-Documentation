@@ -18,6 +18,16 @@ a11y:
     text: Der Knopf gleitet in 150 ms. Wer weniger Bewegung eingestellt hat, sieht ihn sofort umspringen.
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Schalter, Switch, Umschalter
+
+### Nicht verwechseln mit
+
+[Checkbox](checkbox): gilt erst nach dem Absenden eines Formulars.
+
 ## Wann verwenden
 
 - Wenn eine Einstellung **sofort wirkt**, ohne dass jemand „Speichern“ drückt: Benachrichtigungen an, Dunkelmodus, Newsletter pausieren.

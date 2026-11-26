@@ -10,6 +10,16 @@ a11y:
     text: "Der Text liegt auf der Fläche background-10. Der Kontrast ist noch nicht nachgemessen, vor der Freigabe in hellem und dunklem Modus prüfen."
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Infokasten, Kasten, Infobox
+
+### Nicht verwechseln mit
+
+[Notice Box](notice-box): kurzer Zusatz ohne Titel und ohne Schließen-Knopf. [Notification](notification): Rückmeldung nach einer Handlung.
+
 ## Wann verwenden
 
 - Für einen Hinweis im Artikel, der aus dem Fließtext herausgehoben wird: „Gut zu wissen“, Hinweise zur Recherche, Quellen oder Methode.
@@ -18,7 +28,7 @@ a11y:
 ## Wann nicht
 
 - Für eine Rückmeldung nach einer Handlung („Gespeichert“): dafür die [Notification](notification).
-- Für einen kurzen Zusatz ohne Titel und ohne Schließen-Knopf: dafür die [Notice Box](hinweis-box).
+- Für einen kurzen Zusatz ohne Titel und ohne Schließen-Knopf: dafür die [Notice Box](notice-box).
 - Für Warnungen, die die ganze Seite betreffen: dafür gibt es noch keine Komponente.
 - Für Pflichtinformationen, ohne die der Artikel nicht verständlich ist: die gehören in den Text.
 

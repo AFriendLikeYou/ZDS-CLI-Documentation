@@ -97,7 +97,7 @@ export default {
 			}
 		]
 	},
-	related: ['hinweis-box', 'notification'],
+	related: ['notice-box', 'notification'],
 	provenance: {
 		source:
 			'zeit.de-Stylesheet (base.css), lokale Kopie, Stand Februar 2026; Markup aus den Klassen abgeleitet'

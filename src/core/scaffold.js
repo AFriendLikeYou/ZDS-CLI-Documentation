@@ -6,7 +6,7 @@
  * Manifest) entsteht danach von selbst.
  */
 
-/** 'hinweis-box' → 'Hinweis Box' */
+/** 'fact-box' → 'Fact Box' */
 export const titleFromSlug = (/** @type {string} */ slug) =>
 	slug
 		.split('-')

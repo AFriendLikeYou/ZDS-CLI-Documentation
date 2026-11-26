@@ -14,6 +14,16 @@ a11y:
     text: "40px Höhe, unter der Empfehlung von 44px. Die Beschriftung gehört zur klickbaren Fläche."
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Eingabefeld, Textfeld, Text Field
+
+### Nicht verwechseln mit
+
+[Stepper](stepper): für kleine Mengen mit Plus und Minus.
+
 ## Wann verwenden
 
 - Wenn jemand einen kurzen Text eingeben soll: Name, Ort, E-Mail-Adresse, Suchbegriff.

@@ -1,5 +1,5 @@
 ---
-status: draft
+status: test
 summary: "Test-Komponente: eine einfache, ganz klickbare Card mit Titel und Anriss."
 a11y:
   - topic: Rolle
@@ -9,6 +9,12 @@ a11y:
   - topic: Kontrast
     text: "Anriss in text-70 auf background-10, im hellen und dunklen Modus über 4,5 : 1."
 ---
+
+## Steckbrief
+
+### Andere Namen
+
+Karte, Kachel
 
 ## Wann verwenden
 

@@ -16,6 +16,16 @@ a11y:
     text: Eine gesperrte Checkbox ist blasser und lässt sich nicht ändern. Sie wird von der Tastatur übersprungen.
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Kontrollkästchen, Ankreuzfeld
+
+### Nicht verwechseln mit
+
+[Toggle](toggle): wirkt sofort, ohne Absenden.
+
 ## Wann verwenden
 
 - Wenn jemand mehrere Dinge unabhängig voneinander wählen darf, zum Beispiel Themen für einen Newsletter.

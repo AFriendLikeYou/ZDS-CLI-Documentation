@@ -7,13 +7,28 @@
  */
 import { COMMANDS, DEFAULT_DETAIL, DETAILS, ERROR_CODES, GLOBAL_OPTIONS } from '../cli/commands.js';
 import { anatomy, componentTokens } from './anatomy.js';
-import { allowedClasses, checkMarkup } from './check.js';
+import { allowedClasses, checkMarkup, MARKUP_RULES } from './check.js';
 import { figmaDiff, normalizeSnapshot } from './figma.js';
-import { guideText, setupPromptText, skillText } from './guide.js';
+import {
+	guideText,
+	HOOK_FILES,
+	hookCommand,
+	indexText,
+	mergeHook,
+	mergeIndex,
+	setupPromptText,
+	skillText
+} from './guide.js';
 import { STYLE_RULES } from './style-check.js';
 import { ZdsError, similar } from './errors.js';
 import { examples, instantiate, instantiateState, matrix } from './instantiate.js';
-import { componentMarkdown, editorialSections, examplesFor } from './markdown.js';
+import {
+	aliasesOf,
+	componentMarkdown,
+	editorialSections,
+	examplesFor,
+	factsOf
+} from './markdown.js';
 import { buildSprite, ICON_GROUPS, iconMarkup } from './icons.js';
 import { COMPONENTS, DOCS, ICONS, PACKAGE, TEMPLATES, TOKENS, ZEITDE } from './registry.js';
 import { motionDeclarations } from './motion.js';
@@ -28,13 +43,18 @@ const MAX_ZEITDE_DAYS = 14;
 
 /** @param {string} slug */
 export function entry(slug) {
-	const e = COMPONENTS.get(String(slug ?? '').toLowerCase());
-	if (!e)
-		throw new ZdsError(
-			'ERR_UNKNOWN_COMPONENT',
-			`Keine Komponente „${slug}“.`,
-			similar(String(slug ?? ''), [...COMPONENTS.keys()])
-		);
+	const q = String(slug ?? '').toLowerCase();
+	const e = COMPONENTS.get(q);
+	if (!e) {
+		// Heißt die Komponente anders („toast“ → notification), zuerst diesen Treffer vorschlagen.
+		const byAlias = [...COMPONENTS.values()]
+			.filter((c) => aliasesOf(c.md).some((a) => a.toLowerCase() === q))
+			.map((c) => ({ name: c.def.slug, reason: `heißt auch „${slug}“` }));
+		throw new ZdsError('ERR_UNKNOWN_COMPONENT', `Keine Komponente „${slug}“.`, [
+			...byAlias,
+			...similar(q, [...COMPONENTS.keys()]).filter((s) => !byAlias.some((a) => a.name === s.name))
+		]);
+	}
 	return e;
 }
 
@@ -50,12 +70,14 @@ function assertDetail(detail) {
 }
 
 export function listComponents() {
-	return [...COMPONENTS.values()].map(({ def }) => ({
+	return [...COMPONENTS.values()].map(({ def, md }) => ({
 		slug: def.slug,
 		name: def.name,
 		category: def.category,
 		status: def.status,
 		summary: def.summary,
+		aliases: aliasesOf(md),
+		confusedWith: factsOf(md)['Nicht verwechseln mit'] ?? null,
 		missingStates: Object.values(def.states)
 			.filter((s) => !s.implemented)
 			.map((s) => s.label)
@@ -334,12 +356,11 @@ export function search(query, { limit = 10 } = {}) {
 	const hit = (text, weight) => (text.toLowerCase().includes(q) ? weight : 0);
 	const results = [];
 	for (const { def, md } of COMPONENTS.values()) {
+		// Test-Komponenten zeigen nur den Aufbau; wer sucht, soll sie nicht als Lösung finden.
+		if (def.status === 'test') continue;
 		// „### Andere Namen“ im Steckbrief zählt fast wie der Name; Pflege-Wissen wird nicht durchsucht.
 		const { decide, guide } = editorialSections(md);
-		const facts =
-			/### Andere Namen\n([\s\S]*?)(?=\n### |$)/.exec(
-				decide.find((s) => s.title === 'Steckbrief')?.text ?? ''
-			)?.[1] ?? '';
+		const facts = factsOf(md)['Andere Namen'] ?? '';
 		const text = [...decide, ...guide].map((s) => s.text).join('\n');
 		const score =
 			(def.slug === q || def.name.toLowerCase() === q ? 100 : 0) +
@@ -482,7 +503,7 @@ export function template(name) {
 
 /**
  * Vorlage für eine neue Komponente (schreibt nichts — das tut `zds new`).
- * @param {string} slug  Kleinbuchstaben mit Bindestrich, z. B. 'hinweis-box'
+ * @param {string} slug  Kleinbuchstaben mit Bindestrich, z. B. 'fact-box'
  * @param {{ name?: string, category?: string }} [opts]
  */
 export function newComponent(slug, { name, category } = {}) {
@@ -490,7 +511,7 @@ export function newComponent(slug, { name, category } = {}) {
 	if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(s))
 		throw new ZdsError(
 			'ERR_INVALID_SLUG',
-			`„${s}“ geht nicht als Name: nur Kleinbuchstaben, Ziffern und Bindestriche, z. B. hinweis-box.`
+			`„${s}“ geht nicht als Name: nur Kleinbuchstaben, Ziffern und Bindestriche, z. B. fact-box.`
 		);
 	if (COMPONENTS.has(s))
 		throw new ZdsError(
@@ -522,12 +543,77 @@ export function guide({ run = 'npx zds' } = {}) {
 		run,
 		name: PACKAGE.name,
 		version: PACKAGE.version,
-		components: listComponents(),
+		components: usableComponents(),
+		templates: listTemplates(),
 		docs: listDocs(),
-		rules: [...COMPONENTS.values()].flatMap(({ def }) => def.rules),
+		rules: [
+			...[...COMPONENTS.values()]
+				.filter(({ def }) => def.status !== 'test')
+				.flatMap(({ def }) => def.rules),
+			...MARKUP_RULES
+		],
 		styleRules: STYLE_RULES,
+		colorTokens: colorTokenUsage(),
 		tokenCount: TOKENS.length
 	});
+}
+
+/** Komponenten für Anleitung und Index: ohne Test-Komponenten, die nur den Aufbau zeigen. */
+const usableComponents = () => listComponents().filter((c) => c.status !== 'test');
+
+/**
+ * Wofür die Komponenten jeden Farb-Token nutzen (Eigenschaften im CSS) — gelesen, nicht
+ * eingetragen. So sieht ein Agent, dass text-100 Schrift färbt, ohne den Wert zu kennen.
+ */
+function colorTokenUsage() {
+	/** @type {Map<string, Set<string>>} */
+	const used = new Map();
+	for (const { def, css } of COMPONENTS.values()) {
+		if (def.status === 'test') continue;
+		for (const group of componentTokens(css))
+			for (const t of group.tokens)
+				if (t.name.startsWith('--z-ds-color-'))
+					for (const p of t.properties) used.set(t.name, (used.get(t.name) ?? new Set()).add(p));
+	}
+	return [...used]
+		.sort(([a], [b]) => a.localeCompare(b))
+		.map(([name, props]) => ({ name, properties: [...props].sort() }));
+}
+
+/**
+ * Kurzverzeichnis für die AGENTS.md eines Projekts (`zds index`); mit `existing` gleich in den
+ * bisherigen Inhalt der Datei eingesetzt.
+ * @param {{ run?: string, existing?: string }} [opts]
+ */
+export function index({ run = 'npx zds', existing } = {}) {
+	const block = indexText({ run, components: usableComponents(), templates: listTemplates() });
+	return existing === undefined ? block : mergeIndex(existing, block);
+}
+
+/**
+ * Hook für Claude Code (`zds hook`): Befehl und die Einstellungen, in die er eingesetzt wird.
+ * @param {{ run?: string, settings?: Record<string, any> }} [opts]
+ */
+export function hook({ run = 'npx zds', settings = {} } = {}) {
+	const command = hookCommand({ run });
+	return { command, ...mergeHook(settings, command) };
+}
+
+/**
+ * Prüfung für den Hook: Aus der Meldung von Claude Code (JSON auf stdin) die bearbeitete Datei
+ * nehmen. null, wenn es keine Datei ist, die `check` lesen kann.
+ * @param {string} input  JSON des Hooks
+ * @param {(file: string) => string} read
+ */
+export function hookCheck(input, read) {
+	let file;
+	try {
+		file = JSON.parse(input)?.tool_input?.file_path;
+	} catch {
+		return null;
+	}
+	if (typeof file !== 'string' || !HOOK_FILES.test(file)) return null;
+	return { file, ...check(read(file)) };
 }
 
 /** Skill-Datei (SKILL.md) als Text. @param {{ run?: string }} [opts] */

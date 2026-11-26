@@ -105,14 +105,37 @@ npx --no-install zds skill install                    # Skill nach ~/.claude/ski
 claude mcp add zds -- npx --no-install zds mcp        # oder als MCP-Server
 ```
 
-Damit kennt der Assistent die Komponenten, schreibt Markup nach den Regeln und prüft es selbst — immer passend zur installierten Fassung. Für andere Projekte liegt unter `node_modules/@zeitonline/zds/dist/AGENTS.md` ein kurzer Hinweistext zum Einbinden.
+Damit kennt der Assistent die Komponenten, schreibt Markup nach den Regeln und prüft es selbst — immer passend zur installierten Fassung.
+
+Zwei Ergänzungen im eigenen Projekt machen das verlässlicher:
+
+```bash
+npx --no-install zds index install   # Kurzverzeichnis aller Bausteine und Regeln in die AGENTS.md
+npx --no-install zds hook install    # Claude Code prüft jede bearbeitete Datei automatisch
+```
+
+Das Kurzverzeichnis liest der Assistent bei jedem Lauf, auch wenn er den Skill nicht lädt. Der Hook führt nach jedem Bearbeiten `zds check` aus und gibt die Meldungen direkt an den Assistenten. Er muss also nicht daran denken.
+
+### Gut fragen
+
+- **Bausteine nennen:** „Drei Buttons nebeneinander, der erste Primary“ statt „mach es schöner“.
+- **Sagen, was sich ändern soll:** „Abstand oben auf space-16, sonst nichts ändern“ statt „so wie auf dem Screenshot“. Ein Bild lädt dazu ein, alles anzupassen.
+- **Nach dem Ansehen fragen:** „Was hast du angesehen, was nicht?“ Was nicht angesehen wurde, heißt „ungeprüft“.
+
+### Regeln aus Korrekturen
+
+Was Assistenten immer wieder falsch machen, wird zur Regel. Nach einer längeren Arbeit lohnt sich dieser Auftrag:
+
+> Schau dir diese Unterhaltung an. Was musstest du mehr als einmal korrigieren, oder wo habe ich dich korrigiert? Schlag für jeden Fall eine Regel für das ZEIT-Designsystem vor: ein prüfbarer Satz, wo er hingehört (Komponente, Leitfaden oder Prüfregel) und welche Korrektur dahintersteht. Ändere selbst nichts.
+
+Die Vorschläge gehen an das Team des Designsystems.
 
 ## Eine Komponente hinzufügen
 
 Im Ordner `zds`:
 
 ```bash
-npm run new -- hinweis-box --name "Notice Box"
+npm run new -- fact-box --name "Fact Box"
 npm run build
 ```
 

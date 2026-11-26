@@ -41,7 +41,7 @@ Die Datei wird an ihren Überschriften (`## …`) aufgeteilt. Jede Überschrift 
 
 Andere Überschriften gibt es nicht; der Test lehnt sie ab. So landet nichts aus Versehen an der falschen Stelle, etwa ein „Verlauf“ beim Assistenten.
 
-- **Steckbrief:** je Eintrag `### Begriff` und darunter der Text. Den Eintrag `### Andere Namen` wertet die Suche fast wie den Namen der Komponente.
+- **Steckbrief:** je Eintrag `### Begriff` und darunter der Text. Zwei Einträge haben eine feste Aufgabe: `### Andere Namen` (durch Kommas getrennt, Zusätze in Klammern) wertet die Suche fast wie den Namen der Komponente. `### Nicht verwechseln mit` nennt ähnliche Komponenten und wann die andere passt; die Anleitung für Assistenten sammelt diese Einträge unter „Leicht zu verwechseln“.
 - **Noch nicht umgesetzt:** was Figma oder die Guidelines vorsehen, der Code aber noch nicht kann. Ein Assistent muss das wissen, sonst verlässt er sich darauf.
 - **Varianten, Wording, Verhalten, Im Code einbinden:** wofür es die Varianten gibt, Regeln für Texte, Dauer, Stapeln und Bewegung, Einbindung in Frameworks.
 
@@ -51,7 +51,7 @@ Die Faustregel: Hilft ein Text beim **Auswählen oder Einbauen**, liest ihn auch
 
 Ganz oben, zwischen zwei Linien aus `---`, stehen drei Angaben, die Website und Assistent an fester Stelle zeigen:
 
-- **`status`:** `draft` (Entwurf: einsetzbar, aber noch nicht abgenommen), `ready` (fertig) oder `deprecated` (wird abgelöst: nicht neu einsetzen). Erscheint als Badge auf der Seite und mit seiner Bedeutung im Kopf für Assistenten.
+- **`status`:** `draft` (Entwurf: einsetzbar, aber noch nicht abgenommen), `ready` (fertig) oder `deprecated` (wird abgelöst: nicht neu einsetzen) oder `test` (zeigt nur, wie ein Baustein im Paket aufgebaut ist; fehlt in Suche, Index und Anleitung für Assistenten). Erscheint als Badge auf der Seite und mit seiner Bedeutung im Kopf für Assistenten.
 - **`summary`:** ein Satz, was die Komponente ist und wofür. Erscheint in Übersicht und Suche und als erste Zeile für Assistenten.
 - **`a11y`:** Hinweise zur Barrierefreiheit, je Eintrag ein `topic` (Thema) und ein `text`. Erscheint im Abschnitt „Barrierefreiheit“, beim Assistenten ab `compact`.
 
@@ -72,6 +72,16 @@ a11y:
     text: "Der Text liegt auf der Fläche background-10. Der Kontrast ist noch nicht nachgemessen, vor der Freigabe in hellem und dunklem Modus prüfen."
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Infokasten, Kasten, Infobox
+
+### Nicht verwechseln mit
+
+[Notice Box](notice-box): kurzer Zusatz ohne Titel und ohne Schließen-Knopf. [Notification](notification): Rückmeldung nach einer Handlung.
+
 ## Wann verwenden
 
 - Für einen Hinweis im Artikel, der aus dem Fließtext herausgehoben wird: „Gut zu wissen“, Hinweise zur Recherche, Quellen oder Methode.
@@ -80,7 +90,7 @@ a11y:
 ## Wann nicht
 
 - Für eine Rückmeldung nach einer Handlung („Gespeichert“): dafür die [Notification](notification).
-- Für einen kurzen Zusatz ohne Titel und ohne Schließen-Knopf: dafür die [Notice Box](hinweis-box).
+- Für einen kurzen Zusatz ohne Titel und ohne Schließen-Knopf: dafür die [Notice Box](notice-box).
 - Für Warnungen, die die ganze Seite betreffen: dafür gibt es noch keine Komponente.
 - Für Pflichtinformationen, ohne die der Artikel nicht verständlich ist: die gehören in den Text.
 
@@ -156,7 +166,7 @@ Status: draft (Entwurf: einsetzbar, aber noch nicht abgenommen) · Kategorie: In
 ## Wann nicht
 
 - Für eine Rückmeldung nach einer Handlung („Gespeichert“): dafür die Notification (`notification`).
-- Für einen kurzen Zusatz ohne Titel und ohne Schließen-Knopf: dafür die Notice Box (`hinweis-box`).
+- Für einen kurzen Zusatz ohne Titel und ohne Schließen-Knopf: dafür die Notice Box (`notice-box`).
 - …
 
 ## Einbinden
@@ -223,5 +233,4 @@ Punkte unter „Wann nicht“ ohne Doppelpunkt meldet der Test als Hinweis, ohne
 
 - **Prüflauf mit echten Aufgaben:** Ein erster Lauf (November 2026, fünf Aufträge, nur mit der CLI) hat jede Aufgabe mit der richtigen Komponente gelöst und die fehlende seitenweite Warnung als Lücke gemeldet. Offen sind eine feste Aufgabenliste im Repo und der Vergleich ohne diese Doku. Gezählt wird, ob der Assistent die richtige Komponente wählt und ob `npx zds check` danach keine Fehler meldet.
 - **„Wann nicht“ vervollständigen:** Einige Punkte nennen noch keine Alternative; `npm test` listet sie.
-- **Andere Namen:** Bisher hat keine Komponente den Eintrag `### Andere Namen` im Steckbrief.
 - **Kürzere Fassung** (nur Felder, kein Fließtext): erst, wenn der Prüflauf zeigt, dass `compact` zu lang ist.

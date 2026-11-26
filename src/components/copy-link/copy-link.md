@@ -1,5 +1,5 @@
 ---
-status: draft
+status: test
 summary: "Proof of Concept für eine Web Component: ein Button, der einen Link kopiert und kurz „Link kopiert“ zeigt."
 a11y:
   - topic: Rolle
@@ -13,6 +13,10 @@ a11y:
 ---
 
 ## Steckbrief
+
+### Andere Namen
+
+Link kopieren, Teilen-Link
 
 ### Art
 

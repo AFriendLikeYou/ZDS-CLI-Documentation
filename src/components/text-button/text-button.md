@@ -16,6 +16,16 @@ a11y:
     text: 34px hoch — unter der Empfehlung von 44px; auf Touch-Flächen Abstand einplanen.
 ---
 
+## Steckbrief
+
+### Andere Namen
+
+Ghost Button, Tertiary Button, Textknopf
+
+### Nicht verwechseln mit
+
+[Button](button): mit Fläche, für die Hauptaktion. Link: führt zu einer anderen Seite.
+
 ## Wann verwenden
 
 - Für nachrangige, dezente Aktionen neben einem Button: „Mehr anzeigen“, „Teilen“, „Merken“.
