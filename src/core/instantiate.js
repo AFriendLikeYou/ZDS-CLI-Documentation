@@ -31,7 +31,7 @@ export function instantiate(def, values = {}) {
 		if (!(key in def.props))
 			throw new ZdsError(
 				'ERR_UNKNOWN_PROP',
-				`${def.name} hat keine Eigenschaft "${key}".`,
+				`${def.name} hat keine Eigenschaft "${key}" (vorhanden: ${Object.keys(def.props).join(', ')}).`,
 				similar(key, Object.keys(def.props))
 			);
 	const v = { ...defaults(def), ...values };
@@ -39,6 +39,8 @@ export function instantiate(def, values = {}) {
 	const attrs = [];
 	/** @type {Record<string, string>} */
 	const vars = {};
+	/** @type {Record<string, string>} */
+	const texts = {};
 	for (const [key, p] of Object.entries(def.props)) {
 		const value = v[key];
 		if (p.type === 'enum') {
@@ -52,20 +54,36 @@ export function instantiate(def, values = {}) {
 			if (option.class) classes.push(option.class);
 			Object.assign(vars, option.vars);
 		} else if (p.type === 'boolean') {
+			// Streng: „yes“ oder „1“ still als „aus“ zu lesen, verbirgt Fehler von Agenten.
+			if (![true, false, 'true', 'false', undefined].includes(/** @type {any} */ (value)))
+				throw new ZdsError(
+					'ERR_INVALID_VALUE',
+					`${def.name}.${key} ist ein Schalter: true oder false, nicht "${value}".`,
+					[
+						{ name: 'true', reason: 'an' },
+						{ name: 'false', reason: 'aus' }
+					]
+				);
 			const on = value === true || value === 'true';
 			if (on && p.class) classes.push(p.class);
 			if (on && p.attr) attrs.push(p.attr);
 			for (const [name, [off, onValue]] of Object.entries(p.vars ?? {}))
 				vars[name] = on ? onValue : off;
 		} else {
-			vars[key] = escapeHtml(String(value));
+			texts[key] = escapeHtml(String(value));
 		}
 	}
 	const withClasses = def.template
 		.replaceAll('{classes}', classes.length ? ` ${classes.join(' ')}` : '')
 		.replaceAll('{attrs}', attrs.map((a) => ` ${a}`).join(''));
-	// EIN Durchgang: Ein eingesetzter Wert kann keinen weiteren Platzhalter erzeugen.
-	return withClasses.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? vars[name] : match));
+	// Erst die Bausteine aus der Definition, dann die Texte. Bausteine dürfen Platzhalter enthalten
+	// (ein Layout mit {href} oder einem weiteren Baustein), deshalb bis zu drei Ebenen tief. Texte
+	// kommen zuletzt: Ein eingesetzter Text kann keinen weiteren Platzhalter erzeugen.
+	const fill = (/** @type {string} */ html, /** @type {Record<string, string>} */ map) =>
+		html.replace(/\{(\w+)\}/g, (match, name) => (name in map ? map[name] : match));
+	let html = withClasses;
+	for (let depth = 0; depth < 3; depth++) html = fill(html, vars);
+	return fill(html, texts);
 }
 
 /**

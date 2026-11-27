@@ -12,6 +12,7 @@ import { createServer } from 'node:http';
 import { createInterface } from 'node:readline';
 import { DEFAULT_DETAIL, DETAILS } from '../cli/commands.js';
 import * as api from '../core/api.js';
+import { similar } from '../core/errors.js';
 import { PACKAGE } from '../core/registry.js';
 
 /**
@@ -24,6 +25,70 @@ import { PACKAGE } from '../core/registry.js';
 
 /** @type {Tool[]} */
 export const TOOLS = [
+	{
+		name: 'zds_list',
+		description:
+			'Katalog: alle Komponenten mit Status (ready = abgenommen, draft = einsetzbar mit Einschränkung, test = nur Anschauung), Zweck, anderen Namen und Verwechslungsgefahr. Zuerst lesen, wenn unklar ist, was es gibt.',
+		inputSchema: { type: 'object', properties: {} },
+		run: () => {
+			const list = api.listComponents().filter((c) => c.status !== 'test');
+			return {
+				text: list
+					.map(
+						(c) =>
+							`${c.slug} (${c.status}): ${c.summary}${c.aliases.length ? ` Auch: ${c.aliases.join(', ')}.` : ''}`
+					)
+					.join('\n'),
+				data: { components: list }
+			};
+		}
+	},
+	{
+		name: 'zds_suggest',
+		description:
+			'Vorauswahl für ein beschriebenes Element (Zweck, nicht Aussehen, z. B. "Meldung nach dem Speichern"): passende Komponenten und Vorlagen aus dem Katalog mit Begründung, Warnhinweisen aus „Wann nicht“ und Sicherheit. result "keine" heißt: nichts nachbauen, die Lücke nennen und nachfragen. Nur unter diesen Kandidaten vorschlagen.',
+		inputSchema: {
+			type: 'object',
+			properties: { text: { type: 'string' }, limit: { type: 'number' } },
+			required: ['text']
+		},
+		run: ({ text, limit }) => {
+			const s = api.suggest(text, { limit });
+			return {
+				text: [
+					`Ergebnis: ${s.result}`,
+					...s.candidates.map(
+						(c) =>
+							`${c.kind} ${c.slug} (${c.status}, Sicherheit ${c.confidence}): ${c.reasons.join(' / ')}${c.cautions.length ? ` | Wann nicht: ${c.cautions.join(' / ')}` : ''}`
+					),
+					s.next
+				].join('\n'),
+				data: s
+			};
+		}
+	},
+	{
+		name: 'zds_tokens',
+		description:
+			'Design-Tokens mit Ebene und Zweck (Text, Fläche, Linie, Fokus, Status, Abstand, Schriftgröße, Zeilenhöhe, Rundung). Ebene "rolle" zuerst nehmen; "palette" (Grundfarben) nur, wenn keine Rolle passt. Nie feste Werte statt Tokens.',
+		inputSchema: {
+			type: 'object',
+			properties: { purpose: { type: 'string' }, query: { type: 'string' } }
+		},
+		run: ({ purpose, query }) => {
+			const list = api.tokens({ purpose, query });
+			return {
+				text:
+					list
+						.map(
+							(t) =>
+								`${t.name} (${t.purpose}, ${t.tier}): ${t.light}${t.dark && t.dark !== t.light ? ` / dunkel ${t.dark}` : ''}`
+						)
+						.join('\n') || 'Keine Tokens.',
+				data: { tokens: list }
+			};
+		}
+	},
 	{
 		name: 'zds_search',
 		description: 'Komponenten und Templates des ZEIT-Designsystems nach Stichwort finden.',
@@ -64,15 +129,25 @@ export const TOOLS = [
 		inputSchema: {
 			type: 'object',
 			properties: {
-				slug: { type: 'string' },
-				values: { type: 'object' },
-				state: { type: 'string' }
+				slug: { type: 'string', description: 'Komponente, z. B. button' },
+				values: {
+					type: 'object',
+					description:
+						'Eigenschaften mit Wert, z. B. {"variant": "primary", "label": "Speichern"}. Namen und erlaubte Werte stehen in zds_component. Entspricht --set in der CLI.'
+				},
+				state: { type: 'string', description: 'Zustand, z. B. disabled' }
 			},
 			required: ['slug']
 		},
 		run: ({ slug, values = {}, state }) => {
 			const html = api.render(slug, values, { state });
-			return { text: html, data: { slug, html } };
+			const kept = api.keptDefaults(slug, values);
+			return {
+				text: kept.length
+					? `${html}\n\nNoch Vorgabetext (in values ersetzen, wenn er nicht passt): ${kept.map((k) => `${k.key}="${k.value}"`).join(', ')}`
+					: html,
+				data: { slug, html, keptDefaults: kept }
+			};
 		}
 	},
 	{
@@ -130,10 +205,21 @@ export const TOOLS = [
 	{
 		name: 'zds_check',
 		description:
-			'HTML gegen die ZDS-Regeln prüfen. Liefert Befunde mit Zeile, Regel und Vorschlag.',
-		inputSchema: { type: 'object', properties: { html: { type: 'string' } }, required: ['html'] },
-		run: ({ html }) => {
-			const result = api.check(html);
+			'HTML (oder CSS) gegen die ZDS-Regeln prüfen. Liefert Befunde mit Zeile, Regel und Vorschlag. Nach jedem Bauen aufrufen; Fehler beheben, Warnungen nur mit Begründung stehen lassen (zds-ignore <regel> – Grund). type "css" für Stylesheets.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				html: { type: 'string', description: 'Der Inhalt der Datei: HTML oder CSS' },
+				type: {
+					type: 'string',
+					enum: ['html', 'css'],
+					description: 'Dateiart; ohne Angabe geraten (Regeln ohne Tag gelten als CSS)'
+				}
+			},
+			required: ['html']
+		},
+		run: ({ html, type }) => {
+			const result = api.check(html, { type });
 			const text = result.findings.length
 				? result.findings
 						.map(
@@ -144,11 +230,140 @@ export const TOOLS = [
 				: 'Keine Befunde.';
 			return { text, data: result };
 		}
+	},
+	{
+		name: 'zds_gap',
+		description:
+			'Eintrag für die Liste der Lücken (ein Element, für das es keinen Baustein gibt), mit den nächsten Kandidaten und einer bekannten Lücke, falls die Redaktion sie benennt. Schreibt nichts: Den Text legt der Assistent erst ab, wenn die Person es will.',
+		inputSchema: {
+			type: 'object',
+			properties: { element: { type: 'string' }, context: { type: 'string' } },
+			required: ['element']
+		},
+		run: ({ element, context }) => {
+			const g = api.gapEntry(element, { context });
+			return { text: g.markdown, data: g };
+		}
 	}
 ];
 
-const INSTRUCTIONS =
-	'ZEIT-Designsystem. Vor dem Schreiben von Markup zds_component lesen oder zds_render nutzen; danach mit zds_check prüfen. Klassen folgen .z-<komponente>, .z-<komponente>__<teil>, .z-<komponente>--<variante>.';
+/**
+ * Die Agenten-Aufträge nennen CLI-Befehle. Über MCP heißen sie wie die Werkzeuge; diese Zeile
+ * steht vor jedem Auftrag, der über den Server kommt.
+ */
+const VIA_MCP =
+	'Über diesen MCP-Server heißen die CLI-Befehle in diesen Texten so: `zds suggest` → zds_suggest, `zds search` → zds_search, `zds component <slug> --detail brief` → zds_component (detail "brief"), `zds render` → zds_render, `zds check` → zds_check (type "css" für Stylesheets), `zds tokens` → zds_tokens, `zds gap` → zds_gap. `zds preview` gibt es hier nicht: Kannst du die Seite nicht anders ansehen, ist die Ansicht ungeprüft.';
+
+/**
+ * Angaben gegen das Schema prüfen: Unbekannte Namen (etwa `set` statt `values`) und fehlende
+ * Pflichtangaben sind ein Fehler. Sonst baut ein Agent still mit den Vorgaben weiter.
+ * @param {Tool} tool @param {Record<string, unknown>} args
+ */
+function checkArguments(tool, args) {
+	const schema = /** @type {{ properties?: Record<string, unknown>, required?: string[] }} */ (
+		tool.inputSchema
+	);
+	const known = Object.keys(schema.properties ?? {});
+	for (const key of Object.keys(args))
+		if (!known.includes(key))
+			throw new api.ZdsError(
+				'ERR_UNKNOWN_ARGUMENT',
+				`${tool.name} kennt die Angabe "${key}" nicht (bekannt: ${known.join(', ') || 'keine'}).`,
+				similar(key, known).length
+					? similar(key, known)
+					: known.map((name) => ({ name, reason: 'bekannte Angabe' }))
+			);
+	for (const key of schema.required ?? [])
+		if (args[key] === undefined || args[key] === '')
+			throw new api.ZdsError('ERR_NO_INPUT', `${tool.name} braucht die Angabe "${key}".`);
+}
+
+/** Alle Werkzeuge lesen nur; keins schreibt Dateien oder ändert etwas. */
+const ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+
+/**
+ * Anleitung, die jeder Assistent beim Verbinden bekommt: das Kurzverzeichnis (immer im Blick, wie
+ * Vercels Messung empfiehlt) und die Regeln, die nie fehlen dürfen. Die ausführliche Anleitung
+ * steht als Resource zds://guide bereit.
+ */
+function instructions() {
+	return [
+		`ZEIT-Designsystem (${PACKAGE.name} ${PACKAGE.version}). Nichts erfinden: nur Komponenten, Eigenschaften, Werte und Tokens aus diesem Server.`,
+		'Ablauf: Unklar, was passt → zds_suggest (Zweck beschreiben) oder zds_search. Vor dem Bauen zds_component lesen. Markup nur über zds_render. Danach zds_check; Fehler beheben.',
+		'Passt nichts: nicht nachbauen, sondern die Lücke nennen und die Person fragen. Varianten wählen, Komponenten nie per eigenem CSS umgestalten; eigenes CSS nur zum Platzieren (Abstand, Raster) und nur mit Tokens (zds_tokens).',
+		'Was nicht ausgeführt oder angesehen wurde, heißt „ungeprüft“. Ausführliche Anleitung: Resource zds://guide. Arbeitsaufträge: Prompts zds-bauen, zds-vorschlagen, zds-pruefen.',
+		VIA_MCP,
+		'',
+		api.index({ run: 'npx --no-install zds' })
+	].join('\n');
+}
+
+/** Resources: lange Texte, die ein Assistent bei Bedarf liest. */
+function resources() {
+	return [
+		{
+			uri: 'zds://guide',
+			name: 'Anleitung für Assistenten',
+			mimeType: 'text/markdown',
+			text: () => `${VIA_MCP}\n\n${api.guide({ run: 'npx --no-install zds' })}`
+		},
+		{
+			uri: 'zds://index',
+			name: 'Kurzverzeichnis aller Bausteine',
+			mimeType: 'text/markdown',
+			text: () => api.index({ run: 'npx --no-install zds' })
+		},
+		...api.agents({ run: 'zds' }).map((a) => ({
+			uri: `zds://agents/${a.name}`,
+			name: a.title,
+			mimeType: 'text/markdown',
+			text: () => `${VIA_MCP}\n\n${a.body}`
+		}))
+	];
+}
+
+/** Prompts: fertige Arbeitsaufträge. Die Agenten-Aufträge sind dieselben wie in `zds agents`. */
+function prompts() {
+	const agents = api.agents({ run: 'zds' });
+	const pick = (/** @type {string} */ name) =>
+		`${VIA_MCP}\n\n${agents.find((a) => a.name === name)?.body ?? ''}`;
+	return [
+		{
+			name: 'zds-bauen',
+			description: 'Layout oder Seite nach den Regeln des Designsystems bauen, nichts erfinden.',
+			arguments: [{ name: 'auftrag', description: 'Was gebaut werden soll', required: true }],
+			text: (/** @type {Record<string, string>} */ a) =>
+				`Auftrag: ${a.auftrag}\n\nBau nur mit Bausteinen aus diesem Server. Ablauf: je Element zds_suggest, dann zds_component (detail "brief"), Markup nur aus zds_render, eigenes CSS nur zum Platzieren und nur mit Tokens aus zds_tokens. Passt nichts, nenn die Lücke (zds_gap) und frag nach, statt nachzubauen. Am Ende zds_check und ein ehrlicher Bericht: geprüft / ungeprüft. Die ausführliche Anleitung steht in der Resource zds://guide.`
+		},
+		{
+			name: 'zds-vorschlagen',
+			description:
+				'Entwurf, Wireframe oder Aufgabe in Vorschläge aus dem Designsystem übersetzen. Schlägt nur vor und fragt.',
+			arguments: [
+				{
+					name: 'entwurf',
+					description: 'Beschreibung, Link oder Elemente des Entwurfs',
+					required: true
+				}
+			],
+			text: (/** @type {Record<string, string>} */ a) =>
+				`${pick('zds-co-designer')}\n\n---\n\nEntwurf: ${a.entwurf ?? ''}`
+		},
+		{
+			name: 'zds-pruefen',
+			description:
+				'Gebautes gegen das Designsystem prüfen (Kontroll-Agent). Ändert nichts, berichtet.',
+			arguments: [
+				{ name: 'dateien', description: 'Welche Dateien oder welches Markup', required: true }
+			],
+			text: (/** @type {Record<string, string>} */ a) =>
+				`${pick('zds-pruefer')}\n\n---\n\nZu prüfen: ${a.dateien ?? ''}`
+		}
+	];
+}
+
+/** Protokollversionen, die dieser Server spricht; die neueste ist die Vorgabe. */
+const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 /**
  * Eine JSON-RPC-Nachricht beantworten. Pur und ohne I/O, damit testbar.
@@ -168,10 +383,12 @@ export function handle(msg) {
 	switch (msg.method) {
 		case 'initialize':
 			return reply({
-				protocolVersion: msg.params?.protocolVersion ?? '2025-06-18',
-				capabilities: { tools: {} },
+				protocolVersion: PROTOCOLS.includes(msg.params?.protocolVersion)
+					? msg.params.protocolVersion
+					: PROTOCOLS[0],
+				capabilities: { tools: {}, resources: {}, prompts: {} },
 				serverInfo: { name: 'zds', version: PACKAGE.version },
-				instructions: INSTRUCTIONS
+				instructions: instructions()
 			});
 		case 'ping':
 			return reply({});
@@ -180,15 +397,55 @@ export function handle(msg) {
 				tools: TOOLS.map(({ name, description, inputSchema }) => ({
 					name,
 					description,
-					inputSchema
+					inputSchema: { ...inputSchema, additionalProperties: false },
+					annotations: ANNOTATIONS
 				}))
 			});
+		case 'resources/list':
+			return reply({
+				resources: resources().map(({ uri, name, mimeType }) => ({ uri, name, mimeType }))
+			});
+		case 'resources/templates/list':
+			return reply({ resourceTemplates: [] });
+		case 'resources/read': {
+			const res = resources().find((x) => x.uri === msg.params?.uri);
+			if (!res) return error(-32602, `Unbekannte Resource: ${msg.params?.uri}`);
+			return reply({ contents: [{ uri: res.uri, mimeType: res.mimeType, text: res.text() }] });
+		}
+		case 'prompts/list':
+			return reply({
+				prompts: prompts().map(({ name, description, arguments: args }) => ({
+					name,
+					description,
+					arguments: args
+				}))
+			});
+		case 'prompts/get': {
+			const p = prompts().find((x) => x.name === msg.params?.name);
+			if (!p) return error(-32602, `Unbekannter Prompt: ${msg.params?.name}`);
+			const given = msg.params?.arguments ?? {};
+			const missing = p.arguments.filter((a) => a.required && !String(given[a.name] ?? '').trim());
+			if (missing.length)
+				return error(-32602, `Angabe fehlt: ${missing.map((a) => a.name).join(', ')}`);
+			return reply({
+				description: p.description,
+				messages: [
+					{ role: 'user', content: { type: 'text', text: p.text(msg.params?.arguments ?? {}) } }
+				]
+			});
+		}
 		case 'tools/call': {
 			const tool = TOOLS.find((t) => t.name === msg.params?.name);
 			if (!tool) return error(-32602, `Unbekanntes Tool: ${msg.params?.name}`);
 			try {
-				const { text, data } = tool.run(msg.params?.arguments ?? {});
-				return reply({ content: [{ type: 'text', text }], structuredContent: data });
+				const args = msg.params?.arguments ?? {};
+				checkArguments(tool, args);
+				const { text, data } = tool.run(args);
+				// Version in jedem Ergebnis: Agenten sehen, gegen welchen Stand sie gearbeitet haben.
+				return reply({
+					content: [{ type: 'text', text }],
+					structuredContent: { ...data, zdsVersion: PACKAGE.version }
+				});
 			} catch (err) {
 				const e = err instanceof api.ZdsError ? err : new api.ZdsError('ERR_INTERNAL', String(err));
 				return reply({

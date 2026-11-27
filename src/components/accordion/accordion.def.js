@@ -19,30 +19,30 @@ export default {
 	preview: 'fill',
 	template: [
 		'<section class="z-accordion{classes}">',
-		'\t<h2 class="z-accordion__title">',
+		'\t<{headingLevel} class="z-accordion__title">',
 		'\t\t<button class="z-accordion__button" type="button" aria-expanded="{expanded}" aria-controls="{panelId}">',
-		`\t\t\t{titel}${ARROW}`,
+		`\t\t\t{title}${ARROW}`,
 		'\t\t</button>',
-		'\t</h2>',
+		'\t</{headingLevel}>',
 		'\t<div class="z-accordion__content" id="{panelId}">',
-		'\t\t<p>{inhalt}</p>',
+		'\t\t<p>{content}</p>',
 		'\t</div>',
 		'</section>'
 	].join('\n'),
 	props: {
-		offen: {
+		open: {
 			type: 'boolean',
 			default: false,
 			description: 'Startet geöffnet. Setzt is-active und aria-expanded gemeinsam.',
 			class: 'is-active',
 			vars: { expanded: ['false', 'true'] }
 		},
-		titel: {
+		title: {
 			type: 'text',
 			default: 'Wie kündige ich mein Abo?',
 			description: 'Muss den Inhalt verraten — zugeklappt ist er das Einzige, was man sieht.'
 		},
-		inhalt: {
+		content: {
 			type: 'text',
 			default:
 				'Schreiben Sie an abo@zeit.de oder nutzen Sie das Kündigungsformular in Ihrem Kundenkonto.',
@@ -53,11 +53,18 @@ export default {
 			default: 'z-accordion-panel-1',
 			description: 'id der Inhaltsfläche, auf die aria-controls zeigt. Je Seite eindeutig.',
 			internal: true
+		},
+		headingLevel: {
+			type: 'text',
+			default: 'h2',
+			description:
+				'Überschriftenebene des Titels (h2 bis h6), eine Stufe unter der Überschrift darüber: unter einer h2 also h3.',
+			internal: true
 		}
 	},
 	states: {
-		zu: { label: 'Zu', implemented: true },
-		auf: { label: 'Auf', implemented: true, values: { offen: true } },
+		closed: { label: 'Zu', implemented: true },
+		open: { label: 'Auf', implemented: true, values: { open: true } },
 		hover: {
 			label: 'Hover',
 			implemented: true,
@@ -138,17 +145,18 @@ export default {
 						level: 'warn',
 						line: line(el),
 						message: `.z-accordion__title auf <${el.tagName.toLowerCase()}>.`,
-						suggestion: 'Eine Überschrift passender Ebene verwenden (in der Produktion <h2>).'
+						suggestion:
+							'Eine Überschrift passender Ebene verwenden: Eigenschaft ebene (h2 bis h6), eine Stufe unter der Überschrift darüber.'
 					}))
 		}
 	],
 	anatomy: {
-		values: { offen: true },
+		values: { open: true },
 		parts: [
 			{
 				selector: '.z-accordion__title',
 				label: 'Titel',
-				text: 'Überschrift (h2) mit Trennlinie oben — gehört zur Dokumentgliederung.',
+				text: 'Überschrift (Standard h2, per ebene einstellbar) mit Trennlinie oben — gehört zur Dokumentgliederung.',
 				properties: ['color', 'font-size', 'font-weight', 'line-height']
 			},
 			{

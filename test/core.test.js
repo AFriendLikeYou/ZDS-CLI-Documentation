@@ -36,7 +36,7 @@ test('instantiate maskiert Text und setzt keine Platzhalter aus Eingaben ein', (
 });
 
 test('instantiate: Boolean mit Variablen hält Klasse und ARIA gemeinsam', () => {
-	const open = instantiate(accordion, { offen: true });
+	const open = instantiate(accordion, { open: true });
 	assert.match(open, /class="z-accordion is-active"/);
 	assert.match(open, /aria-expanded="true"/);
 	assert.match(instantiate(accordion), /aria-expanded="false"/);
@@ -86,7 +86,7 @@ test('Raster: Enum-Achse × umgesetzte Zustände, Fehlendes benannt', () => {
 	);
 	assert.deepEqual(
 		m.columns.map((c) => c.key),
-		['ruhe', 'hover', 'focus', 'disabled', 'active']
+		['default', 'hover', 'focus', 'disabled', 'active']
 	);
 	// Active kommt seit dem Abgleich mit zeit.de aus dem echten CSS; Loading gibt es nirgends.
 	assert.deepEqual(
@@ -196,7 +196,7 @@ test('Anatomie: Deklarationen kommen aus dem Pattern-CSS', () => {
 		{ prop: 'background-color', value: 'var(--z-ds-color-background-10)', token: true }
 	);
 	const acc = api.component('accordion', { detail: 'full' }).anatomy;
-	assert.deepEqual(acc.values, { offen: true });
+	assert.deepEqual(acc.values, { open: true });
 	assert.equal(acc.parts.length, 4);
 	assert.ok(
 		acc.parts.every((p) => p.declarations.length > 0),
@@ -224,7 +224,7 @@ test('Leitfäden: geladen, gesucht, im Manifest', () => {
 
 test('Zustand über Klasse (Text-Button aktiv) und zwei Figma-Achsen', () => {
 	const tb = COMPONENTS.get('text-button').def;
-	assert.match(instantiateState(tb, 'aktiv'), /class="z-text-button z-text-button--active"/);
+	assert.match(instantiateState(tb, 'active'), /class="z-text-button z-text-button--active"/);
 	const v = api
 		.figma('text-button')
 		.diff.variants.find((x) => x.name === 'State=Hover, Size=Large, Weight=Bold');
@@ -529,5 +529,222 @@ test('Ebenen: Templates nutzen nur Komponenten, die sie nennen, und bestehen die
 			for (const c of cls.split(/\s+/))
 				if (owner.has(c)) assert.ok(t.uses.includes(owner.get(c)), `${t.name} nutzt ${c}`);
 		assert.ok(api.check(html).ok, `${t.name} besteht zds check`);
+	}
+});
+
+test('Vorauswahl (suggest): nur aus dem Katalog, ehrlich „keine“, Test-Komponenten nie', () => {
+	const toast = api.suggest('Meldung nach dem Speichern, die von selbst verschwindet');
+	assert.equal(toast.candidates[0].slug, 'toast-message');
+	assert.notEqual(toast.result, 'keine');
+	assert.ok(toast.candidates.length <= 3);
+	const known = new Set([...COMPONENTS.keys(), ...TEMPLATES.keys()]);
+	for (const c of toast.candidates) assert.ok(known.has(c.slug), `${c.slug} steht im Katalog`);
+	// Was es nicht gibt, wird nicht passend gemacht.
+	const none = api.suggest('Karussell mit Bildern zum Wischen');
+	assert.equal(none.result, 'keine');
+	assert.deepEqual(none.candidates, []);
+	assert.match(none.next, /Lücke/);
+	// Test-Komponenten sind keine Lösung, auch wenn der Name passt.
+	assert.ok(!api.suggest('Link kopieren').candidates.some((c) => c.slug === 'copy-link'));
+	assert.equal(api.suggest('Anzahl erhöhen und verringern').candidates[0].slug, 'stepper');
+	assert.throws(
+		() => api.suggest(' '),
+		(e) => e.code === 'ERR_NO_INPUT'
+	);
+});
+
+test('Vorauswahl: fester Satz von Anfragen (Tippfehler, Wortteile, bekannte Lücken)', () => {
+	// [Anfrage, erwarteter erster Kandidat oder „keine“, Komponente mit dem Lücken-Satz]
+	const cases = [
+		['Meldung nach dem Speichern', 'toast-message'],
+		['Akordeon', 'accordion'],
+		['aufklappbarer Bereich Häufige Fragen', 'accordion'],
+		['Häkchen', 'checkbox'],
+		['Suchfeld', 'input'],
+		['E-Mail-Feld', 'input'],
+		['Schalter an aus', 'toggle'],
+		['Dialog mit Rückfrage', 'modal'],
+		['Schlagwort', 'topic'],
+		['Plus und Minus für die Anzahl', 'stepper'],
+		['für', 'keine'],
+		['Karussell', 'keine'],
+		['Dropdown', 'keine', 'input'],
+		['Tabs', 'keine', 'accordion'],
+		['Fortschrittsanzeige', 'keine', 'stepper'],
+		['Schritte im Bestellprozess', 'keine', 'stepper']
+	];
+	for (const [query, expected, gapSource] of cases) {
+		const r = api.suggest(query);
+		const got = r.result === 'keine' ? 'keine' : r.candidates[0]?.slug;
+		assert.equal(got, expected, `„${query}“`);
+		if (gapSource)
+			assert.ok(
+				r.knownGaps.some((g) => g.source === gapSource),
+				`„${query}“: Lücken-Satz aus ${gapSource}`
+			);
+	}
+	// Wer mehr Wörter abdeckt, steht vorn; ein Tippfehler im Namen ist so gut wie der Name.
+	assert.equal(api.suggest('Akordeon').result, 'eindeutig');
+	// Ein klarer Treffer kommt ohne Mitläufer; ein schwacher einzelner heißt „unsicher“.
+	assert.equal(api.suggest('Dialog mit Rückfrage').candidates.length, 1);
+	for (const q of ['Plus und Minus für die Anzahl', 'Seitenblättern unten', 'Schalter an aus']) {
+		const r = api.suggest(q);
+		assert.equal(
+			r.result === 'mehrere',
+			r.candidates.length > 1,
+			`„${q}“: mehrere ⇔ mehr als einer`
+		);
+	}
+	// „Anmeldung“ ist keine „Meldung“.
+	assert.ok(
+		!api.suggest('Newsletter-Anmeldung').candidates.some((c) => c.slug === 'toast-message')
+	);
+});
+
+test('Tokens mit Ebene und Zweck: Rollen vor Grundfarben', () => {
+	const all = api.tokens();
+	assert.ok(all.length > 50);
+	assert.ok(all.every((t) => t.purpose && (t.tier === 'rolle' || t.tier === 'palette')));
+	assert.ok(
+		all.filter((t) => t.tier === 'palette').every((t) => t.name.includes('color-general-'))
+	);
+	assert.ok(api.tokens({ purpose: 'Abstand' }).every((t) => t.name.startsWith('--z-ds-space-')));
+});
+
+test('Agenten: Prüfer und Co-Designer, beide ohne Schreibrechte', () => {
+	const list = api.agents({ run: 'npx zds' });
+	assert.deepEqual(
+		list.map((a) => a.name),
+		['zds-pruefer', 'zds-co-designer']
+	);
+	for (const a of list) {
+		assert.doesNotMatch(a.tools, /Edit|Write/, `${a.name} darf nichts schreiben`);
+		assert.match(a.content, /^---\nname: /);
+		assert.match(a.body, /ungeprüft/);
+	}
+	const co = list.find((a) => a.name === 'zds-co-designer');
+	assert.match(co.body, /npx zds suggest/);
+	assert.match(co.body, /entscheidest nie/);
+});
+
+test('Lücke festhalten: Eintrag mit den nächsten Kandidaten', () => {
+	const g = api.gapEntry('Bildstrecke zum Wischen', { context: 'Startseite', date: '2026-11-27' });
+	assert.match(g.markdown, /^## Bildstrecke zum Wischen/);
+	assert.match(g.markdown, /2026-11-27/);
+	assert.match(g.markdown, /Entscheidung: offen/);
+	assert.throws(
+		() => api.gapEntry(''),
+		(e) => e.code === 'ERR_NO_INPUT'
+	);
+});
+
+test('Prüfregeln nach outtrue: nachgebaut, Icon ohne Namen, !important, Ausnahme nur mit Grund, CSS', () => {
+	const rules = (/** @type {string} */ html) => api.check(html).findings.map((f) => f.rule);
+	assert.ok(rules('<button>Speichern</button>').includes('zds/rebuilt-element'));
+	assert.ok(rules('<input type="checkbox">').includes('zds/rebuilt-element'));
+	assert.ok(
+		rules('<button class="z-button"><svg aria-hidden="true"></svg></button>').includes(
+			'zds/icon-button-label'
+		)
+	);
+	assert.ok(
+		!rules(
+			'<button class="z-button" aria-label="Teilen"><svg aria-hidden="true"></svg></button>'
+		).includes('zds/icon-button-label')
+	);
+	assert.ok(rules('<p style="margin: 0 !important">x</p>').includes('style/important'));
+	// Ausnahme gilt nur mit Grund.
+	assert.ok(
+		!rules('<button>X</button><!-- zds-ignore zds/rebuilt-element – Altformular -->').includes(
+			'zds/rebuilt-element'
+		)
+	);
+	assert.ok(
+		rules('<button>X</button><!-- zds-ignore zds/rebuilt-element -->').includes(
+			'zds/rebuilt-element'
+		)
+	);
+	// Reines CSS wird wie ein <style>-Block geprüft.
+	assert.ok(rules('.z-button { background: red; }').includes('style/restyle-component'));
+	// Nachgebaute Bedienelemente und Links ohne Ziel; ein Anker ohne href ist in Ordnung.
+	assert.ok(rules('<div role="button">Speichern</div>').includes('zds/fake-control'));
+	assert.ok(rules('<span onclick="go()">Weiter</span>').includes('zds/fake-control'));
+	assert.ok(rules('<a href="#">Weiter</a>').includes('zds/fake-control'));
+	assert.ok(!rules('<a id="oben"></a><a href="/abo">Abo</a>').includes('zds/fake-control'));
+	// Mit Dateiart: CSS bleibt CSS, auch mit < im Kommentar.
+	assert.ok(
+		api
+			.check('/* a < b */ .z-button { background: red; }', { type: 'css' })
+			.findings.some((f) => f.rule === 'style/restyle-component')
+	);
+});
+
+test('Prüfung aus dem Agenten-Test: Bild ohne alt, erfundener Token, Schriftgröße, Sprite, falsch benannter Teil', () => {
+	const rules = (/** @type {string} */ html, /** @type {any} */ opts) =>
+		api.check(html, opts).findings.map((f) => f.rule);
+	assert.ok(rules('<img src="a.jpg">').includes('zds/img-alt'));
+	assert.ok(!rules('<img src="a.jpg" alt="">').includes('zds/img-alt'));
+	const css = api.check(
+		'.a { color: var(--z-ds-color-txt-100); font-size: 16px; color: #252525 }',
+		{
+			type: 'css'
+		}
+	);
+	const unknown = css.findings.find((f) => f.rule === 'style/unknown-token');
+	assert.match(unknown?.suggestion ?? '', /--z-ds-color-text-100/);
+	assert.match(
+		css.findings.find((f) => f.rule === 'style/fixed-font-size')?.suggestion ?? '',
+		/--z-ds-fontsize-16/
+	);
+	// Textfarbe schlägt Text-Tokens vor, keine Flächen.
+	assert.doesNotMatch(
+		css.findings.find((f) => f.rule === 'style/fixed-color')?.suggestion ?? '',
+		/background/
+	);
+	assert.ok(
+		!rules(':root { --z-ds-eigen: 4px } .a { margin: var(--z-ds-eigen) }', {
+			type: 'css'
+		}).includes('style/unknown-token')
+	);
+	const page = '<html><body><svg><use href="#svg-bookmark"></use></svg></body></html>';
+	assert.ok(rules(page).includes('zds/icon-sprite'));
+	assert.ok(!rules('<svg><use href="#svg-bookmark"></use></svg>').includes('zds/icon-sprite'));
+	const wrong = api.render('accordion').replace('z-accordion__button', 'z-accordion__trigger');
+	const parts = api.check(wrong).findings.filter((f) => f.rule === 'accordion/missing-part');
+	assert.equal(parts.length, 1, 'ein Befund je Komponente, nicht je fehlendem Teil');
+	assert.match(parts[0].message, /falsch benannt: \.z-accordion__trigger/);
+});
+
+test('render nennt Texte, die auf der Vorgabe stehen geblieben sind', () => {
+	const kept = api.keptDefaults('input', { label: 'E-Mail', type: 'email' });
+	assert.ok(kept.some((k) => k.key === 'placeholder'));
+	assert.ok(!kept.some((k) => k.key === 'label'));
+});
+
+test('Schalter-Werte sind streng: true oder false, sonst Fehler mit Vorschlag', () => {
+	assert.match(api.render('toggle', { checked: 'true' }), /checked/);
+	assert.throws(
+		() => api.render('toggle', { checked: 'yes' }),
+		(e) => e.code === 'ERR_INVALID_VALUE' && e.suggestions[0].name === 'true'
+	);
+});
+
+test('Namen englisch: Eigenschaften, Werte und Zustände; kein Platzhalter bleibt leer', () => {
+	// Häufige deutsche Bezeichner aus früheren Fassungen; sichtbare Texte und Labels bleiben deutsch.
+	const GERMAN = new Set(
+		'offen titel inhalt ebene kennung beschriftung platzhalter wert typ hinweis hinweistext fehler fehlertext variante aktion abbrechen unterzeile nachricht stil schliessen ruhe aktiv kopiert gefuellt fokus erfolg warnung rahmen betont unten oben zu auf an gross kleiner erste mitte seite weiter gemerkt aktuell jahrgang anriss autor bildtext standard'.split(
+			' '
+		)
+	);
+	for (const { def } of COMPONENTS.values()) {
+		const names = [
+			...Object.keys(def.props),
+			...Object.values(def.props).flatMap((p) => (p.type === 'enum' ? Object.keys(p.options) : [])),
+			...Object.keys(def.states)
+		];
+		for (const n of names)
+			assert.ok(!GERMAN.has(n.toLowerCase()), `${def.slug}: „${n}“ ist deutsch, bitte englisch`);
+		for (const ex of examples(def))
+			assert.doesNotMatch(ex.html, /\{[A-Za-z]\w*\}/, `${def.slug}/${ex.title}: Platzhalter leer`);
 	}
 });

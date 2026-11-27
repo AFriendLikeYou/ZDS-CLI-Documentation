@@ -27,46 +27,46 @@ export default {
 	preview: 'fill',
 	template: [
 		'<div class="z-input{classes}">',
-		'\t<label class="z-input__label" for="{kennung}">{beschriftung}</label>',
+		'\t<label class="z-input__label" for="{id}">{label}</label>',
 		'\t<div class="z-input__box">',
-		'{symbol}\t\t<input class="z-input__field" id="{kennung}" type="{typ}" placeholder="{platzhalter}" value="{wert}" aria-describedby="{kennung}-hinweis {kennung}-fehler"{ungueltig}{attrs}>',
+		'{symbol}\t\t<input class="z-input__field" id="{id}" type="{type}" placeholder="{placeholder}" value="{value}" aria-describedby="{id}-hinweis {id}-fehler"{ungueltig}{attrs}>',
 		'\t</div>',
-		'\t<p class="z-input__hint" id="{kennung}-hinweis"{hinweisVersteckt}>{hinweistext}</p>',
-		'\t<p class="z-input__error" id="{kennung}-fehler"{fehlerVersteckt}>{fehlertext}</p>',
+		'\t<p class="z-input__hint" id="{id}-hinweis"{hinweisVersteckt}>{hintText}</p>',
+		'\t<p class="z-input__error" id="{id}-fehler"{fehlerVersteckt}>{errorText}</p>',
 		'</div>'
 	].join('\n'),
 	props: {
-		kennung: {
+		id: {
 			type: 'text',
 			default: 'eingabe-ort',
 			description:
 				'Kennung des Feldes; verbindet Beschriftung, Hinweis und Fehlertext mit ihm. Je Feld auf einer Seite eindeutig wählen.'
 		},
-		beschriftung: {
+		label: {
 			type: 'text',
 			default: 'Ort',
 			description: 'Sichtbare Beschriftung über dem Feld. Sagt, was hineingehört.'
 		},
-		platzhalter: {
+		placeholder: {
 			type: 'text',
 			default: 'Zum Beispiel Hamburg',
 			description: 'Beispiel im leeren Feld. Ersetzt die Beschriftung nicht.'
 		},
-		wert: {
+		value: {
 			type: 'text',
 			default: '',
 			description: 'Eingegebener Text. Leer = das Feld zeigt den Platzhalter.'
 		},
-		typ: {
+		type: {
 			type: 'enum',
 			default: 'text',
 			description: 'Art der Eingabe. Sie bestimmt die Tastatur auf dem Handy und die Prüfung.',
 			options: {
-				text: { label: 'Text', vars: { typ: 'text' } },
-				email: { label: 'E-Mail', vars: { typ: 'email' } },
-				search: { label: 'Suche', vars: { typ: 'search' } },
-				tel: { label: 'Telefon', vars: { typ: 'tel' } },
-				url: { label: 'Webadresse', vars: { typ: 'url' } }
+				text: { label: 'Text', vars: { type: 'text' } },
+				email: { label: 'E-Mail', vars: { type: 'email' } },
+				search: { label: 'Suche', vars: { type: 'search' } },
+				tel: { label: 'Telefon', vars: { type: 'tel' } },
+				url: { label: 'Webadresse', vars: { type: 'url' } }
 			}
 		},
 		icon: {
@@ -77,19 +77,19 @@ export default {
 			figma: 'Leading Icon',
 			vars: { symbol: ['', `\t\t${SEARCH}\n`] }
 		},
-		hinweis: {
+		hint: {
 			type: 'boolean',
 			default: false,
 			description:
 				'Zeigt einen Hinweistext unter dem Feld. Ohne Hinweis bleibt der Absatz im Markup, ist aber versteckt.',
 			vars: { hinweisVersteckt: [' hidden', ''] }
 		},
-		hinweistext: {
+		hintText: {
 			type: 'text',
 			default: 'Nur der Ort, ohne Straße.',
 			description: 'Kurze Hilfe, was gemeint ist oder wie es aussehen soll.'
 		},
-		fehler: {
+		error: {
 			type: 'boolean',
 			default: false,
 			description: 'Markiert das Feld als falsch ausgefüllt und zeigt den Fehlertext.',
@@ -97,7 +97,7 @@ export default {
 			figma: 'State=Error',
 			vars: { ungueltig: ['', ' aria-invalid="true"'], fehlerVersteckt: [' hidden', ''] }
 		},
-		fehlertext: {
+		errorText: {
 			type: 'text',
 			default: 'Bitte gib einen Ort ein.',
 			description: 'Sagt, was falsch ist und was zu tun ist. Nicht nur „Fehler“.'
@@ -112,24 +112,24 @@ export default {
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true, figma: 'Default' },
-		fokus: {
+		default: { label: 'Ruhe', implemented: true, figma: 'Default' },
+		focus: {
 			label: 'Fokus',
 			implemented: true,
 			force: [':focus', ':focus-visible'],
 			target: 'z-input__field',
 			figma: 'Active'
 		},
-		gefuellt: {
+		filled: {
 			label: 'Gefüllt',
 			implemented: true,
-			values: { wert: 'Hamburg' },
+			values: { value: 'Hamburg' },
 			figma: 'Filled'
 		},
-		fehler: {
+		error: {
 			label: 'Fehler',
 			implemented: true,
-			values: { fehler: true },
+			values: { error: true },
 			figma: 'Error'
 		},
 		disabled: {

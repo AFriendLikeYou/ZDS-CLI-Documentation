@@ -64,7 +64,7 @@ test('CLI: render mit --set und --state', () => {
 		zds(['render', 'button', '--set', 'variant=zplus', '--set', 'label=Z+ lesen']).trim(),
 		'<button type="button" class="z-button z-button--zplus">Z+ lesen</button>'
 	);
-	assert.match(zds(['render', 'accordion', '--state', 'auf']), /aria-expanded="true"/);
+	assert.match(zds(['render', 'accordion', '--state', 'open']), /aria-expanded="true"/);
 });
 
 test('CLI: check über stdin, Exit-Code 1 bei Fehlern', () => {
@@ -106,13 +106,17 @@ test('MCP: handle() — initialize, tools/list, tools/call, Fehler als isError',
 	assert.deepEqual(
 		list.result.tools.map((t) => t.name),
 		[
+			'zds_list',
+			'zds_suggest',
+			'zds_tokens',
 			'zds_search',
 			'zds_component',
 			'zds_render',
 			'zds_docs',
 			'zds_icon',
 			'zds_template',
-			'zds_check'
+			'zds_check',
+			'zds_gap'
 		]
 	);
 	const call = handle({
@@ -264,4 +268,103 @@ test('MCP über HTTP: dieselben Werkzeuge, nur POST, fremde Herkunft abgewiesen'
 	} finally {
 		server.close();
 	}
+});
+
+test('MCP: Anleitung mit Kurzverzeichnis, Resources, Prompts, Version in Ergebnissen', () => {
+	const init = handle({
+		jsonrpc: '2.0',
+		id: 1,
+		method: 'initialize',
+		params: { protocolVersion: '1999-01-01' }
+	});
+	assert.equal(init.result.protocolVersion, '2025-06-18');
+	assert.match(init.result.instructions, /Nichts erfinden/);
+	assert.match(init.result.instructions, /toast-message/);
+	assert.ok(init.result.capabilities.prompts && init.result.capabilities.resources);
+	const tools = handle({ jsonrpc: '2.0', id: 2, method: 'tools/list' }).result.tools;
+	assert.ok(tools.every((t) => t.annotations.readOnlyHint === true));
+	const res = handle({ jsonrpc: '2.0', id: 3, method: 'resources/list' }).result.resources;
+	assert.ok(res.some((r) => r.uri === 'zds://guide'));
+	const guide = handle({
+		jsonrpc: '2.0',
+		id: 4,
+		method: 'resources/read',
+		params: { uri: 'zds://guide' }
+	});
+	assert.match(guide.result.contents[0].text, /zds check|zds_check/);
+	const prompts = handle({ jsonrpc: '2.0', id: 5, method: 'prompts/list' }).result.prompts;
+	assert.deepEqual(
+		prompts.map((p) => p.name),
+		['zds-bauen', 'zds-vorschlagen', 'zds-pruefen']
+	);
+	const co = handle({
+		jsonrpc: '2.0',
+		id: 6,
+		method: 'prompts/get',
+		params: { name: 'zds-vorschlagen', arguments: { entwurf: 'Kopf mit Suche' } }
+	});
+	assert.match(co.result.messages[0].content.text, /Kopf mit Suche/);
+	const call = handle({
+		jsonrpc: '2.0',
+		id: 7,
+		method: 'tools/call',
+		params: { name: 'zds_suggest', arguments: { text: 'Karussell mit Bildern' } }
+	});
+	assert.equal(call.result.structuredContent.result, 'keine');
+	assert.ok(call.result.structuredContent.zdsVersion);
+	// Agenten-Aufträge über MCP nennen die Werkzeuge, nicht die CLI.
+	const viaMcp = handle({
+		jsonrpc: '2.0',
+		id: 30,
+		method: 'prompts/get',
+		params: { name: 'zds-vorschlagen', arguments: { entwurf: 'Startseite' } }
+	});
+	assert.match(viaMcp.result.messages[0].content.text, /zds_suggest/);
+	assert.doesNotMatch(viaMcp.result.messages[0].content.text, /npx/);
+	const missing = handle({
+		jsonrpc: '2.0',
+		id: 31,
+		method: 'prompts/get',
+		params: { name: 'zds-pruefen', arguments: {} }
+	});
+	assert.equal(missing.error.code, -32602);
+	assert.deepEqual(handle({ jsonrpc: '2.0', id: 32, method: 'resources/templates/list' }).result, {
+		resourceTemplates: []
+	});
+	const gap = handle({
+		jsonrpc: '2.0',
+		id: 33,
+		method: 'tools/call',
+		params: { name: 'zds_gap', arguments: { element: 'Tabs' } }
+	});
+	assert.match(gap.result.content[0].text, /Schon bekannt/);
+	const css = handle({
+		jsonrpc: '2.0',
+		id: 34,
+		method: 'tools/call',
+		params: {
+			name: 'zds_check',
+			arguments: { html: '/* a < b */ .x { color: #fff; }', type: 'css' }
+		}
+	});
+	assert.ok(
+		css.result.structuredContent.findings.length > 0,
+		'CSS mit < im Kommentar wird als CSS geprüft'
+	);
+	// Unbekannte Angaben (set statt values) sind ein Fehler, kein stiller Standard-Button.
+	const wrongArg = handle({
+		jsonrpc: '2.0',
+		id: 35,
+		method: 'tools/call',
+		params: { name: 'zds_render', arguments: { slug: 'button', set: { variant: 'primary' } } }
+	});
+	assert.equal(wrongArg.result.isError, true);
+	assert.equal(wrongArg.result.structuredContent.code, 'ERR_UNKNOWN_ARGUMENT');
+	const guideRes = handle({
+		jsonrpc: '2.0',
+		id: 36,
+		method: 'resources/read',
+		params: { uri: 'zds://guide' }
+	});
+	assert.match(guideRes.result.contents[0].text, /zds_suggest/);
 });

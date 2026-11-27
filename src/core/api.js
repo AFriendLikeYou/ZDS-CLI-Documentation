@@ -20,6 +20,8 @@ import {
 	skillText
 } from './guide.js';
 import { STYLE_RULES } from './style-check.js';
+import { suggestFor } from './suggest.js';
+import { agentFile, agentSpecs } from './agents.js';
 import { ZdsError, similar } from './errors.js';
 import { examples, instantiate, instantiateState, matrix } from './instantiate.js';
 import {
@@ -338,6 +340,18 @@ export function render(slug, values = {}, { state } = {}) {
 		: instantiate(def, values);
 }
 
+/**
+ * Texte, die beim Rendern auf der Vorgabe geblieben sind (Beispieltexte, ids). Ein Agent, der nur
+ * die Beschriftung setzt, liefert sonst „Zum Beispiel Hamburg“ in einem E-Mail-Feld aus.
+ * @param {string} slug @param {Record<string, unknown>} [values]
+ * @returns {{ key: string, value: string }[]}
+ */
+export function keptDefaults(slug, values = {}) {
+	return Object.entries(entry(slug).def.props)
+		.filter(([key, p]) => p.type === 'text' && !(key in values) && String(p.default ?? '') !== '')
+		.map(([key, p]) => ({ key, value: String(p.default) }));
+}
+
 /** @param {string} slug */
 export function variantMatrix(slug) {
 	return matrix(entry(slug).def);
@@ -418,6 +432,56 @@ export function search(query, { limit = 10 } = {}) {
 			});
 	}
 	return results.sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.min(50, limit)));
+}
+
+/**
+ * Vorauswahl für ein beschriebenes Element: passende Komponenten und Vorlagen aus dem Katalog,
+ * mit Treffern, Begründung und Warnhinweisen aus „Wann nicht“. Grundlage des Vorschlags-Agenten.
+ * @param {string} text
+ * @param {{ limit?: number }} [opts]
+ */
+export function suggest(text, { limit = 3 } = {}) {
+	if (!String(text ?? '').trim())
+		throw new ZdsError(
+			'ERR_NO_INPUT',
+			'Beschreibung des Elements fehlt, z. B. „Meldung nach dem Speichern“.'
+		);
+	return suggestFor(text, [...COMPONENTS.values()], [...TEMPLATES.values()], { limit });
+}
+
+/**
+ * Tokens mit Ebene und Zweck. Ebene „rolle“: nach Bedeutung benannt (Text, Fläche, Linie …) und
+ * erste Wahl. Ebene „palette“: Grundfarben ohne Bedeutung, nur wenn keine Rolle passt.
+ * @param {{ purpose?: string, query?: string }} [opts]
+ */
+export function tokens({ purpose, query } = {}) {
+	const list = TOKENS.map((t) => ({ ...t, ...tokenRole(t.name) }));
+	const q = String(query ?? '').toLowerCase();
+	return list.filter(
+		(t) =>
+			(!purpose || t.purpose.toLowerCase() === String(purpose).toLowerCase()) &&
+			(!q || t.name.includes(q) || t.purpose.toLowerCase().includes(q))
+	);
+}
+
+/** Ebene und Zweck aus dem Namen eines Tokens. @param {string} name */
+function tokenRole(name) {
+	const n = name.replace(/^--z-ds-/, '');
+	const rules = /** @type {[RegExp, string, "rolle" | "palette"][]} */ ([
+		[/^color-general-/, 'Grundfarbe', 'palette'],
+		[/^color-background-/, 'Fläche', 'rolle'],
+		[/^color-text-/, 'Text', 'rolle'],
+		[/^color-border-/, 'Linie', 'rolle'],
+		[/^color-focus-/, 'Fokus', 'rolle'],
+		[/^color-(error|success|warning)/, 'Status', 'rolle'],
+		[/^color-/, 'Farbe', 'rolle'],
+		[/^space-/, 'Abstand', 'rolle'],
+		[/^fontsize-/, 'Schriftgröße', 'rolle'],
+		[/^lineheight-/, 'Zeilenhöhe', 'rolle'],
+		[/^border-radius-/, 'Rundung', 'rolle']
+	]);
+	const [, purpose, tier] = rules.find(([re]) => re.test(n)) ?? [null, 'Sonstiges', 'rolle'];
+	return { purpose, tier };
 }
 
 /** Leitfäden — redaktionelle Seiten, die nicht an einer Komponente hängen (wie `astryx docs`). */
@@ -525,10 +589,18 @@ export function newComponent(slug, { name, category } = {}) {
 	};
 }
 
-/** @param {string} html */
-export function check(html) {
+/**
+ * @param {string} html  HTML; reines CSS geht auch (wird wie ein <style>-Block geprüft)
+ * @param {{ type?: 'html' | 'css' }} [opts]  Dateiart; ohne Angabe geraten
+ */
+export function check(html, { type } = {}) {
+	const text = String(html ?? '');
+	// CSS ohne Zeilenumbruch einwickeln, damit Zeilen stimmen. Ohne Angabe gilt als CSS, was
+	// Regeln, aber kein Tag enthält.
+	const css = type ? type === 'css' : !text.includes('<') && text.includes('{');
+	const input = css ? `<style>${text}</style>` : text;
 	return checkMarkup(
-		String(html ?? ''),
+		input,
 		[...COMPONENTS.values()].map((e) => e.def),
 		TOKENS
 	);
@@ -599,6 +671,12 @@ export function hook({ run = 'npx zds', settings = {} } = {}) {
 	return { command, ...mergeHook(settings, command) };
 }
 
+/** Dateien, die check lesen kann (Hook und Ordner-Prüfung). */
+export { HOOK_FILES };
+
+/** Dateiart nach Endung: .css ist CSS, alles andere Markup. @param {string} file */
+export const typeOf = (file) => (/\.css$/i.test(file) ? 'css' : 'html');
+
 /**
  * Prüfung für den Hook: Aus der Meldung von Claude Code (JSON auf stdin) die bearbeitete Datei
  * nehmen. null, wenn es keine Datei ist, die `check` lesen kann.
@@ -613,7 +691,52 @@ export function hookCheck(input, read) {
 		return null;
 	}
 	if (typeof file !== 'string' || !HOOK_FILES.test(file)) return null;
-	return { file, ...check(read(file)) };
+	return { file, ...check(read(file), { type: typeOf(file) }) };
+}
+
+/**
+ * Die mitgelieferten Agenten (Kontroll-Agent, Vorschlags-Agent): Auftrag als Text und als Datei
+ * für Claude Code (.claude/agents/<name>.md).
+ * @param {{ run?: string }} [opts]
+ */
+export function agents({ run = 'npx zds' } = {}) {
+	return agentSpecs({ run }).map((spec) => ({
+		...spec,
+		file: `${spec.name}.md`,
+		content: agentFile(spec)
+	}));
+}
+
+/**
+ * Eintrag für die Liste der Lücken (Elemente ohne passenden Baustein), mit den nächstliegenden
+ * Kandidaten aus der Vorauswahl. Schreibt nichts, das tut `zds gap` auf Wunsch der Person.
+ * @param {string} element
+ * @param {{ context?: string, date?: string }} [opts]
+ */
+export function gapEntry(
+	element,
+	{ context = '', date = new Date().toISOString().slice(0, 10) } = {}
+) {
+	const text = String(element ?? '').trim();
+	if (!text)
+		throw new ZdsError('ERR_NO_INPUT', 'Element fehlt, z. B. zds gap "Karussell mit Bildern".');
+	const s = suggest(`${text} ${context}`);
+	const nearest = s.candidates.length
+		? s.candidates.map((c) => `\`${c.slug}\` (${c.confidence})`).join(', ')
+		: 'keiner';
+	const markdown = [
+		`## ${text}`,
+		'',
+		`- Datum: ${date}`,
+		context ? `- Wo und wofür: ${context}` : null,
+		`- Nächste Kandidaten: ${nearest}`,
+		...s.knownGaps.map((g) => `- Schon bekannt (aus \`${g.source}\`): ${g.text}`),
+		'- Entscheidung: offen (Wunsch an das Designsystem, vorhandenen Baustein anpassen oder bewusst eigene Lösung)',
+		''
+	]
+		.filter((l) => l !== null)
+		.join('\n');
+	return { element: text, context, nearest: s.candidates.map((c) => c.slug), markdown };
 }
 
 /** Skill-Datei (SKILL.md) als Text. @param {{ run?: string }} [opts] */

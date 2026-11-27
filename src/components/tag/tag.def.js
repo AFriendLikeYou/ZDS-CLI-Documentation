@@ -21,7 +21,7 @@ export default {
 			description:
 				'Das Wort auf dem Tag, kurz und ohne Satzzeichen. Beim Icon-Tag ist es nur für Screenreader sichtbar und beschreibt, was das Icon bedeutet.'
 		},
-		typ: {
+		type: {
 			type: 'enum',
 			default: 'label',
 			figma: 'Type',
@@ -31,7 +31,7 @@ export default {
 				icon: { label: 'Icon', figma: 'Icon', class: 'z-tag--icon', vars: { symbol: ICON } }
 			}
 		},
-		stil: {
+		style: {
 			type: 'enum',
 			default: 'default',
 			figma: 'Style',
@@ -44,7 +44,7 @@ export default {
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true }
+		default: { label: 'Ruhe', implemented: true }
 	},
 	rules: [
 		{

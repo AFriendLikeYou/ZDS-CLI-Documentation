@@ -20,7 +20,7 @@ a11y:
 
 ### Andere Namen
 
-Kontrollkästchen, Ankreuzfeld
+Kontrollkästchen, Ankreuzfeld, Häkchen, Haken
 
 ### Nicht verwechseln mit
 

@@ -31,7 +31,7 @@ export default {
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true, figma: 'Unchecked' },
+		default: { label: 'Ruhe', implemented: true, figma: 'Unchecked' },
 		checked: {
 			label: 'Checked',
 			implemented: true,

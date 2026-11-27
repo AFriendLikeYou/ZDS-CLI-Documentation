@@ -53,7 +53,7 @@ export default {
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true, figma: 'Default' },
+		default: { label: 'Ruhe', implemented: true, figma: 'Default' },
 		hover: { label: 'Hover', implemented: true, force: [':hover'], figma: 'Hover' },
 		focus: { label: 'Focus', implemented: true, force: [':focus', ':focus-visible'] },
 		disabled: {
@@ -62,7 +62,7 @@ export default {
 			values: { disabled: true },
 			figma: 'Disabled'
 		},
-		aktiv: {
+		active: {
 			label: 'Aktiv',
 			implemented: true,
 			class: 'z-text-button--active',

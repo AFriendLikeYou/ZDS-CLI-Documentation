@@ -48,6 +48,33 @@ export const COMMANDS = [
 		examples: ['zds search aufklapper', 'zds search primary --json']
 	},
 	{
+		name: 'suggest',
+		summary:
+			'Vorauswahl für ein beschriebenes Element: passende Komponenten und Vorlagen aus dem Katalog, mit Begründung und Sicherheit. Grundlage des Vorschlags-Agenten.',
+		args: [
+			{
+				name: 'text',
+				required: true,
+				description: 'Zweck des Elements, z. B. "Meldung nach dem Speichern"'
+			}
+		],
+		options: [{ flag: '--limit', type: 'number', default: 3 }],
+		responseType: 'suggestion',
+		examples: [
+			'zds suggest "Meldung nach dem Speichern"',
+			'zds suggest "Fragen und Antworten aufklappen" --json'
+		]
+	},
+	{
+		name: 'tokens',
+		summary:
+			'Design-Tokens mit Ebene (rolle oder palette) und Zweck (Text, Fläche, Linie, Abstand …), hell und dunkel. Rollen zuerst nehmen.',
+		args: [{ name: 'query', required: false }],
+		options: [{ flag: '--purpose', type: 'string', description: 'nur ein Zweck, z. B. Text' }],
+		responseType: 'tokens',
+		examples: ['zds tokens', 'zds tokens --purpose Abstand', 'zds tokens text --json']
+	},
+	{
 		name: 'component',
 		summary: 'Doku einer Komponente: Einbinden, Eigenschaften, Beispiele, Regeln, Zustände, A11y.',
 		args: [{ name: 'slug', required: true }],
@@ -261,6 +288,29 @@ export const COMMANDS = [
 		examples: ['zds hook', 'zds hook install']
 	},
 	{
+		name: 'agents',
+		summary:
+			'Mitgelieferte Agenten zeigen: Kontroll-Agent (zds-pruefer) und Vorschlags-Agent (zds-co-designer); mit „install“ nach .claude/agents/ schreiben.',
+		args: [
+			{ name: 'action', required: false, description: 'install: Dateien schreiben statt ausgeben' }
+		],
+		options: [{ flag: '--to', type: 'string', default: '.claude/agents' }],
+		responseType: 'agents',
+		examples: ['zds agents', 'zds agents install']
+	},
+	{
+		name: 'gap',
+		summary:
+			'Lücke festhalten: ein Element ohne passenden Baustein, mit den nächsten Kandidaten. Hängt an zds-luecken.md an (nur auf Wunsch der Person).',
+		args: [{ name: 'element', required: true }],
+		options: [
+			{ flag: '--context', type: 'string', description: 'wo und wofür' },
+			{ flag: '--to', type: 'string', default: 'zds-luecken.md' }
+		],
+		responseType: 'gap',
+		examples: ['zds gap "Karussell mit Bildern" --context "Startseite, Bildstrecke"']
+	},
+	{
 		name: 'manifest',
 		summary: 'Diese Beschreibung der CLI als JSON.',
 		args: [],
@@ -304,6 +354,8 @@ export const ERROR_CODES = {
 	ERR_UNKNOWN_STATE: 'Die Komponente hat diesen Zustand nicht.',
 	ERR_INVALID_DETAIL: 'Unbekannte Detailstufe.',
 	ERR_NO_INPUT: 'Pflichtangabe fehlt.',
+	ERR_UNKNOWN_ARGUMENT: 'Das MCP-Werkzeug kennt diese Angabe nicht.',
+	ERR_FILE_NOT_FOUND: 'Datei oder Ordner nicht gefunden.',
 	ERR_NO_FIGMA: 'Die Komponente hat kein Figma-Gegenstück.',
 	ERR_FILE_EXISTS: 'Datei existiert; ohne --force wird nichts überschrieben.',
 	ERR_INVALID_SLUG: 'Name nicht erlaubt (Kleinbuchstaben, Ziffern, Bindestriche).',

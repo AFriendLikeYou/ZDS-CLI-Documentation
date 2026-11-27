@@ -16,25 +16,25 @@ export default {
 	files: { css: 'box.css' },
 	template: [
 		'<div class="z-box{classes}">',
-		'{schliessen}\t<{ebene} class="z-box__title">{titel}</{ebene}>',
+		'{dismissible}\t<{headingLevel} class="z-box__title">{title}</{headingLevel}>',
 		'\t<p>{text}</p>',
 		'</div>'
 	].join('\n'),
 	props: {
-		titel: {
+		title: {
 			type: 'text',
 			default: 'Gut zu wissen',
 			description: 'Überschrift der Box.'
 		},
-		ebene: {
+		headingLevel: {
 			type: 'enum',
 			default: 'h3',
 			description:
 				'Überschriften-Ebene des Titels; eine Stufe unter der Zwischenüberschrift, in der die Box steht.',
 			options: {
-				h2: { label: 'H2', vars: { ebene: 'h2' } },
-				h3: { label: 'H3', vars: { ebene: 'h3' } },
-				h4: { label: 'H4', vars: { ebene: 'h4' } }
+				h2: { label: 'H2', vars: { headingLevel: 'h2' } },
+				h3: { label: 'H3', vars: { headingLevel: 'h3' } },
+				h4: { label: 'H4', vars: { headingLevel: 'h4' } }
 			}
 		},
 		text: {
@@ -42,12 +42,12 @@ export default {
 			default: 'Die Zahlen stammen aus der Erhebung von 2025 und wurden von der Redaktion geprüft.',
 			description: 'Der Hinweistext.'
 		},
-		schliessen: {
+		dismissible: {
 			type: 'boolean',
 			default: false,
 			description: 'Zeigt einen Knopf, mit dem die Leserin die Box ausblendet (rechts oben).',
 			vars: {
-				schliessen: [
+				dismissible: [
 					'',
 					`\t<button class="z-box__close-button" type="button" aria-label="Hinweis schließen">${CROSS}</button>\n`
 				]
@@ -55,7 +55,7 @@ export default {
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true }
+		default: { label: 'Ruhe', implemented: true }
 	},
 	rules: [
 		{
@@ -75,7 +75,7 @@ export default {
 		}
 	],
 	anatomy: {
-		values: { schliessen: true },
+		values: { dismissible: true },
 		parts: [
 			{
 				selector: '.z-box',

@@ -20,7 +20,7 @@ export default {
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true, figma: 'Default' },
+		default: { label: 'Ruhe', implemented: true, figma: 'Default' },
 		hover: { label: 'Hover', implemented: true, force: [':hover'], figma: 'Hover' },
 		focus: {
 			label: 'Focus',

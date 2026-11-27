@@ -26,31 +26,31 @@ export default {
 	// Das Fenster ist ein <dialog> mit Top-Layer-Position — die Vorschau braucht einen Rahmen.
 	preview: 'frame',
 	template: [
-		'<dialog class="z-modal" aria-labelledby="{kennung}" open>',
+		'<dialog class="z-modal" aria-labelledby="{id}" open>',
 		'\t<button class="z-modal__close-button" type="button" aria-label="Dialog schließen">',
 		`\t\t${CROSS}`,
 		'\t</button>',
-		'\t<h2 class="z-modal__title" id="{kennung}">{titel}</h2>',
-		'\t<p class="z-modal__subline">{unterzeile}</p>',
+		'\t<h2 class="z-modal__title" id="{id}">{title}</h2>',
+		'\t<p class="z-modal__subline">{subtitle}</p>',
 		'\t<div class="z-modal__content">{text}</div>',
 		'\t<div class="z-modal__footer">',
-		'{abbrechen}\t\t<button class="z-button z-button--primary" type="button">{aktion}</button>',
+		'{cancel}\t\t<button class="z-button z-button--primary" type="button">{action}</button>',
 		'\t</div>',
 		'</dialog>'
 	].join('\n'),
 	props: {
-		kennung: {
+		id: {
 			type: 'text',
 			default: 'modal-titel',
 			description:
 				'Kennung des Titels; verbindet ihn mit dem Dialog (aria-labelledby). Je Dialog auf einer Seite eindeutig wählen.'
 		},
-		titel: {
+		title: {
 			type: 'text',
 			default: 'Downloads entfernen?',
 			description: 'Die Frage oder Aufgabe des Fensters; zugleich sein Name für Screenreader.'
 		},
-		unterzeile: {
+		subtitle: {
 			type: 'text',
 			default: 'Das gilt nur für dieses Gerät.',
 			description:
@@ -62,23 +62,23 @@ export default {
 				'Alle heruntergeladenen Ausgaben werden gelöscht. Du kannst sie jederzeit erneut laden.',
 			description: 'Inhalt des Fensters.'
 		},
-		aktion: {
+		action: {
 			type: 'text',
 			default: 'Entfernen',
 			description: 'Beschriftung des Hauptknopfs: ein Verb, das sagt, was passiert.'
 		},
-		abbrechen: {
+		cancel: {
 			type: 'boolean',
 			default: true,
 			description: 'Zweiter Knopf „Abbrechen“ vor dem Hauptknopf.',
 			vars: {
-				abbrechen: ['', '\t\t<button class="z-button" type="button">Abbrechen</button>\n']
+				cancel: ['', '\t\t<button class="z-button" type="button">Abbrechen</button>\n']
 			}
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true },
-		schliessenFokus: {
+		default: { label: 'Ruhe', implemented: true },
+		closeFocus: {
 			label: 'Schließen Fokus',
 			implemented: true,
 			force: [':focus-visible'],

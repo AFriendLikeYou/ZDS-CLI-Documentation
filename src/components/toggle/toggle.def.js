@@ -37,8 +37,8 @@ export default {
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true },
-		an: {
+		default: { label: 'Ruhe', implemented: true },
+		on: {
 			label: 'An',
 			implemented: true,
 			values: { checked: true },

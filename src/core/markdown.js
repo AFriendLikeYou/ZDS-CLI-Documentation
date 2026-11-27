@@ -128,6 +128,11 @@ export function agentLinks(text) {
 	return text.replace(/\[([^\]]+)\]\(([a-z0-9-]+)\)/g, '$1 (`$2`)');
 }
 
+/** Slugs der Komponenten, auf die ein Text mit `[Name](slug)` verweist. @param {string} text */
+export function linksOf(text) {
+	return [...text.matchAll(/\[[^\]]+\]\(([a-z0-9-]+)\)/g)].map((m) => m[1]);
+}
+
 /**
  * Ändert dieses Beispiel mehr als eine Klasse? Was nur eine Klasse setzt, steht schon in der
  * Spalte „Wirkung“ der Eigenschaften und braucht kein eigenes Beispiel.
@@ -208,11 +213,12 @@ export function componentMarkdown(entry, detail = /** @type {Detail} */ (DEFAULT
 		'| Name | Typ | Default | Klasse/Attribut | Beschreibung |',
 		'|---|---|---|---|---|'
 	);
+	// Technische Werte (ids, Überschriftenebene) stehen auch hier: Ohne sie baut ein Agent zwei
+	// Accordions mit derselben id. Auf der Website sind sie kein Regler.
 	for (const [key, p] of Object.entries(def.props))
-		if (!(p.type === 'text' && p.internal) || detail === 'full')
-			lines.push(
-				`| ${key} | ${propType(p)} | ${JSON.stringify(p.default)} | ${propClass(p)} | ${p.description} |`
-			);
+		lines.push(
+			`| ${key} | ${propType(p)}${p.type === 'text' && p.internal ? ' (technisch)' : ''} | ${JSON.stringify(p.default)} | ${propClass(p)} | ${p.description} |`
+		);
 	lines.push('');
 	if (detail === 'brief') {
 		lines.push(

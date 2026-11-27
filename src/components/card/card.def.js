@@ -12,21 +12,21 @@ export default {
 	files: { css: 'card.css' },
 	template: [
 		'<article class="z-card{classes}">',
-		'\t<h3 class="z-card__title"><a class="z-card__link" href="{href}">{titel}</a></h3>',
+		'\t<h3 class="z-card__title"><a class="z-card__link" href="{href}">{title}</a></h3>',
 		'\t<p class="z-card__text">{text}</p>',
 		'</article>'
 	].join('\n'),
 	props: {
-		variante: {
+		variant: {
 			type: 'enum',
-			default: 'standard',
+			default: 'default',
 			description: 'Graue Fläche oder heller Grund mit Rahmen.',
 			options: {
-				standard: { label: 'Standard' },
-				rahmen: { label: 'Mit Rahmen', class: 'z-card--outlined' }
+				default: { label: 'Standard' },
+				outlined: { label: 'Mit Rahmen', class: 'z-card--outlined' }
 			}
 		},
-		titel: {
+		title: {
 			type: 'text',
 			default: 'Was heute wichtig ist',
 			description: 'Überschrift und Link zugleich: Die ganze Card ist klickbar.'
@@ -38,13 +38,13 @@ export default {
 		},
 		href: {
 			type: 'text',
-			default: '#',
+			default: '/beispiel-artikel',
 			description: 'Ziel des Links.',
 			internal: true
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true },
+		default: { label: 'Ruhe', implemented: true },
 		hover: {
 			label: 'Hover',
 			implemented: true,

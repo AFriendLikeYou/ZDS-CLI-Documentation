@@ -44,7 +44,7 @@ function ansagen(text) {
 const timer = new WeakMap();
 
 /** @param {Element} el */
-const istOffen = (el) => {
+const isOpen = (el) => {
 	try {
 		return el.matches(':popover-open');
 	} catch {
@@ -57,9 +57,9 @@ const istOffen = (el) => {
  * (etwa in der Doku) bleibt stehen.
  * @param {HTMLElement} el
  */
-export function schliesseToastMessage(el) {
+export function closeToastMessage(el) {
 	clearTimeout(timer.get(el));
-	if (!istOffen(el)) return;
+	if (!isOpen(el)) return;
 	el.hidePopover();
 	el.remove();
 }
@@ -68,21 +68,21 @@ export function schliesseToastMessage(el) {
  * Meldung zeigen: ins Dokument setzen, als Popover öffnen, ansagen und — mit
  * Countdown-Knopf — nach Ablauf wieder schließen.
  * @param {HTMLElement} el  Markup aus `zds render toast-message`
- * @param {{ dauer?: number }} [optionen]  Dauer in ms; sonst aus --z-notification-duration
+ * @param {{ duration?: number }} [optionen]  Dauer in ms; sonst aus --z-notification-duration
  */
-export function zeigeToastMessage(el, { dauer } = {}) {
+export function showToastMessage(el, { duration } = {}) {
 	if (!el.isConnected) document.body.append(el);
-	if (typeof el.showPopover === 'function' && !istOffen(el)) el.showPopover();
+	if (typeof el.showPopover === 'function' && !isOpen(el)) el.showPopover();
 	ansagen(el.querySelector(NACHRICHT)?.textContent?.trim() ?? '');
 	if (!el.querySelector(COUNTDOWN)) return;
 	const ms =
-		dauer ??
+		duration ??
 		alsMillisekunden(getComputedStyle(el).getPropertyValue('--z-notification-duration')) ??
 		STANDARD_DAUER_MS;
 	clearTimeout(timer.get(el));
 	timer.set(
 		el,
-		setTimeout(() => schliesseToastMessage(el), ms)
+		setTimeout(() => closeToastMessage(el), ms)
 	);
 }
 
@@ -96,7 +96,7 @@ export function initToastMessage() {
 		const ziel = ereignis.target;
 		if (!(ziel instanceof Element)) return;
 		const wurzel = ziel.closest(SCHLIESSEN)?.closest(WURZEL);
-		if (wurzel instanceof HTMLElement) schliesseToastMessage(wurzel);
+		if (wurzel instanceof HTMLElement) closeToastMessage(wurzel);
 	});
 }
 

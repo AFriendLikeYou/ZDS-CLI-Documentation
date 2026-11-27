@@ -21,7 +21,7 @@ export default {
 		},
 		href: {
 			type: 'text',
-			default: '#',
+			default: '/beispiel-artikel#kommentare',
 			description: 'Adresse der Seite oder des Abschnitts, zu dem der Shortcut springt.'
 		},
 		icon: {
@@ -32,7 +32,7 @@ export default {
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true, figma: 'Enabled' },
+		default: { label: 'Ruhe', implemented: true, figma: 'Enabled' },
 		hover: {
 			label: 'Hover',
 			implemented: true,
@@ -40,7 +40,7 @@ export default {
 			note: 'Auf zeit.de dunklere Linie; in Figma nicht gezeichnet.'
 		},
 		focus: { label: 'Focus', implemented: true, force: [':focus', ':focus-visible'] },
-		aktiv: {
+		active: {
 			label: 'Aktiv',
 			implemented: false,
 			figma: 'Aktive',

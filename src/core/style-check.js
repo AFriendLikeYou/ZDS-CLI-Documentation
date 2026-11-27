@@ -7,6 +7,7 @@
  * Alles Warnungen: Ein fester Wert kann richtig sein, er braucht nur einen Grund.
  */
 import postcss from 'postcss';
+import { similar } from './errors.js';
 
 /**
  * Die Regeln als Daten — dieselben Sätze stehen in dist/AGENTS.md, die Ausnahmen auch. So kennen
@@ -41,7 +42,25 @@ export const STYLE_RULES = [
 		level: /** @type {const} */ ('warn'),
 		text: 'Eckenradien kommen aus den Tokens (var(--z-ds-border-radius-…)).',
 		exceptions: ['Ganz runde Formen (Pille, Kreis) ab 6rem bzw. 96px: dafür gibt es keinen Token.']
+	},
+	{
+		id: 'style/fixed-font-size',
+		level: /** @type {const} */ ('warn'),
+		text: 'Schriftgrößen kommen aus den Tokens (var(--z-ds-fontsize-…)).'
+	},
+	{
+		id: 'style/unknown-token',
+		level: /** @type {const} */ ('warn'),
+		text: 'var(--z-ds-…) nennt nur Tokens, die es gibt. Ein vertippter Name fällt still auf den Ersatzwert oder auf nichts zurück.',
+		exceptions: ['Variablen, die in derselben Datei selbst festgelegt werden (--z-ds-name: …).']
 	}
+];
+
+/** Welche Token-Gruppe zu welcher Eigenschaft passt: Textfarbe zu text, Hintergrund zu background. */
+const COLOR_ROLE = [
+	[/^(?:color|fill|stroke|caret-color|text-decoration-color)$/, '-text-'],
+	[/^background/, '-background-'],
+	[/^(?:border|outline|box-shadow|column-rule)/, '-border-']
 ];
 
 /** Was eigenes CSS an einer Komponente ändern darf: ihren Platz, nicht ihr Aussehen. */
@@ -85,6 +104,8 @@ function tables(tokens) {
 	const spaces = [];
 	/** @type {{ name: string, rem: number }[]} */
 	const radii = [];
+	/** @type {{ name: string, rem: number }[]} */
+	const fontSizes = [];
 	for (const t of tokens) {
 		if (t.name.startsWith('--z-ds-color-') && !t.name.endsWith('--rgb')) {
 			const key = colorKey(t.light);
@@ -96,8 +117,9 @@ function tables(tokens) {
 		if (/^--z-ds-space-\d+$/.test(t.name)) spaces.push({ name: t.name, rem: Number(rem[1]) });
 		if (t.name.startsWith('--z-ds-border-radius-'))
 			radii.push({ name: t.name, rem: Number(rem[1]) });
+		if (/^--z-ds-fontsize-\d+$/.test(t.name)) fontSizes.push({ name: t.name, rem: Number(rem[1]) });
 	}
-	return { colors, spaces, radii };
+	return { colors, spaces, radii, fontSizes, names: new Set(tokens.map((t) => t.name)) };
 }
 
 /** @param {{ name: string, rem: number }[]} scale @param {number} rem */
@@ -127,7 +149,14 @@ function fixedLengths(value, scale, max = Infinity) {
  * @returns {import('./types.js').Finding[]}
  */
 export function checkStyles(root, line, tokens, componentClasses = new Set()) {
-	const { colors, spaces, radii } = tables(tokens);
+	const { colors, spaces, radii, fontSizes, names: tokenNames } = tables(tokens);
+	// Selbst festgelegte --z-ds-Variablen gelten als bekannt (Ausnahme zu unknown-token).
+	const ownVars = new Set(
+		[
+			...root.querySelectorAll('style').map((el) => el.text),
+			...root.querySelectorAll('[style]').map((el) => el.getAttribute('style') ?? '')
+		].flatMap((css) => [...css.matchAll(/(--z-ds-[\w-]+)\s*:/g)].map((m) => m[1]))
+	);
 	/** @type {import('./types.js').Finding[]} */
 	const findings = [];
 	/** @param {string} text */
@@ -146,10 +175,24 @@ export function checkStyles(root, line, tokens, componentClasses = new Set()) {
 			return; // Kaputtes CSS ist nicht Sache dieser Prüfung.
 		}
 		ast.walkDecls((decl) => {
-			// Eigene Variablen dürfen feste Werte tragen — dort wird ein Wert benannt, nicht benutzt.
-			if (decl.prop.startsWith('--')) return;
 			const at =
 				firstLine === undefined ? undefined : firstLine + (decl.source?.start?.line ?? 1) - 1;
+			if (tokens.length)
+				for (const [, name] of decl.value.matchAll(/var\(\s*(--z-ds-[\w-]+)/g))
+					if (!tokenNames.has(name) && !ownVars.has(name)) {
+						const [hint] = similar(name, [...tokenNames]);
+						findings.push({
+							rule: 'style/unknown-token',
+							level: 'warn',
+							line: at,
+							message: `Token ${name} gibt es nicht.`,
+							suggestion: hint
+								? `Gemeint: var(${hint.name})?`
+								: 'Passenden Token mit zds tokens suchen.'
+						});
+					}
+			// Eigene Variablen dürfen feste Werte tragen — dort wird ein Wert benannt, nicht benutzt.
+			if (decl.prop.startsWith('--')) return;
 			// Was schon aus einem Token kommt, zählt nicht — auch nicht dessen Ersatzwert.
 			const value = decl.value.replace(/var\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '');
 			const prop = decl.prop.toLowerCase();
@@ -168,8 +211,12 @@ export function checkStyles(root, line, tokens, componentClasses = new Set()) {
 				});
 			if (!tokens.length) return;
 
+			const role = COLOR_ROLE.find(([re]) => re.test(prop))?.[1];
 			for (const [color] of value.matchAll(COLOR)) {
-				const names = colors.get(colorKey(color)) ?? [];
+				// Erst Tokens der passenden Rolle, dann Grundfarben; Rollen anderer Art fallen weg.
+				const names = (colors.get(colorKey(color)) ?? [])
+					.filter((n) => !role || n.includes(role) || n.includes('-general-'))
+					.sort((a, b) => Number(!role || !a.includes(role)) - Number(!role || !b.includes(role)));
 				findings.push({
 					rule: 'style/fixed-color',
 					level: 'warn',
@@ -179,8 +226,12 @@ export function checkStyles(root, line, tokens, componentClasses = new Set()) {
 						? `Gleicher Wert als Token: ${names
 								.slice(0, 3)
 								.map((n) => `var(${n})`)
-								.join(' oder ')}`
-						: 'Den passenden Farb-Token wählen (Liste in tokens.json).'
+								.join(' oder ')}${
+								names.every((n) => n.includes('-general-'))
+									? '. Das ist eine Grundfarbe; passt eine Rolle (zds tokens), die nehmen, sonst stimmt der dunkle Modus nicht.'
+									: ''
+							}`
+						: 'Den passenden Farb-Token wählen: zds tokens zeigt sie mit Zweck.'
 				});
 			}
 			if (SPACING.test(prop))
@@ -190,6 +241,17 @@ export function checkStyles(root, line, tokens, componentClasses = new Set()) {
 						level: 'warn',
 						line: at,
 						message: `Fester Abstand ${hit.text} bei ${prop}.`,
+						suggestion: hit.exact
+							? `Gleicher Wert als Token: var(${hit.token})`
+							: `Nicht auf der Skala. Nächste Stufe: var(${hit.token})`
+					});
+			if (prop === 'font-size' || prop === 'font')
+				for (const hit of fixedLengths(value, fontSizes))
+					findings.push({
+						rule: 'style/fixed-font-size',
+						level: 'warn',
+						line: at,
+						message: `Feste Schriftgröße ${hit.text}.`,
 						suggestion: hit.exact
 							? `Gleicher Wert als Token: var(${hit.token})`
 							: `Nicht auf der Skala. Nächste Stufe: var(${hit.token})`

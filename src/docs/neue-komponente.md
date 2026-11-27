@@ -19,6 +19,7 @@ Eine Komponente besteht aus **drei Dateien** in einem Ordner. Alles andere entst
 KI-Assistenten suchen zuerst nach dem Namen, bevor sie etwas lesen. Deshalb:
 
 - **Englisch und nach dem, was es ist:** `card`, nicht `pricing-card-pro`. Seite, Produkt und Variante gehören nicht in den Namen.
+- **Namen englisch:** Slug, Eigenschaften, Werte und Zustände englisch (`label`, `variant`, `open`). Beschreibungen und sichtbare Texte bleiben deutsch.
 - **Varianten als Eigenschaft:** Groß, betont oder dunkel ist eine Eigenschaft (`--set size=large`), keine neue Komponente und keine neue Klasse.
 - **Andere Namen in den Steckbrief:** Unter `### Andere Namen` stehen die Wörter, unter denen andere suchen, etwa „Toast“ oder der Name in Figma. Die Suche findet die Komponente dann auch darüber. Unter `### Nicht verwechseln mit` steht, welche Komponente ähnlich aussieht und wann die andere passt.
 

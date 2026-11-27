@@ -15,18 +15,18 @@ export default {
 	template: [
 		'<zon-copy-link class="z-copy-link" url="{url}">',
 		'\t<button type="button" class="z-button{classes}">{label}</button>',
-		'\t<span class="z-notification-inline z-copy-link__hint" role="status">{hinweis}</span>',
+		'\t<span class="z-notification-inline z-copy-link__hint" role="status">{hint}</span>',
 		'</zon-copy-link>'
 	].join('\n'),
 	props: {
-		variante: {
+		variant: {
 			type: 'enum',
-			default: 'standard',
+			default: 'default',
 			description:
 				'Wie beim Button: Standard für nachrangige Aktionen, Primary für die Hauptaktion.',
 			figma: 'Variante',
 			options: {
-				standard: { label: 'Standard' },
+				default: { label: 'Standard' },
 				primary: { label: 'Primary', class: 'z-button--primary' }
 			}
 		},
@@ -36,7 +36,7 @@ export default {
 			description: 'Beschriftung des Knopfs.',
 			figma: 'Beschriftung'
 		},
-		hinweis: {
+		hint: {
 			type: 'text',
 			default: 'Link kopiert',
 			description: 'Kurzer Hinweis nach dem Klick; wird auch vorgelesen.',
@@ -51,7 +51,7 @@ export default {
 	// Die Schlüssel hover und focus sind dieselben wie beim Button: So greifen dessen
 	// erzwungene Zustände (.z-button.zds-force-hover) auch hier.
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true, figma: 'Ruhe' },
+		default: { label: 'Ruhe', implemented: true, figma: 'Ruhe' },
 		hover: {
 			label: 'Hover',
 			implemented: true,
@@ -60,7 +60,7 @@ export default {
 			figma: 'Hover'
 		},
 		focus: { label: 'Focus', implemented: true, force: [':focus-visible'], target: 'z-button' },
-		kopiert: {
+		copied: {
 			label: 'Kopiert',
 			implemented: true,
 			class: 'z-copy-link--copied',

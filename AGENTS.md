@@ -23,10 +23,27 @@ Pilot: ZEIT-Designsystem als Paket nach dem Astryx-Prinzip. Überblick und Begr�
   Regeln für die Arbeit an diesem Repo stehen in dieser `AGENTS.md` im Repo-Root.
 - CLI-Kommandos stehen als Daten in `src/cli/commands.js`; `zds manifest` gibt genau das
   aus. Neues Kommando = Eintrag dort + Fall in `zds.js` + API-Funktion.
+- **Bezeichner englisch:** Slugs, Eigenschaften, Auswahlwerte, Zustände, Templates, exportierte
+  Funktionen und Tokens heißen englisch (`label`, `headingLevel`, `open`). Deutsch bleiben
+  sichtbare Texte, Beschreibungen und die Labels der Zustände. Ein Test hält das fest.
 - Fehler immer als `ZdsError(code, message, suggestions)`; neue Codes in `ERROR_CODES`.
 - Pattern-CSS: flache Regeln, At-Rules nur für Medienbedingungen (werden beim Klonen
   der Zustände übersprungen).
 - Animationen: starke ease-out, < 300 ms, `prefers-reduced-motion` beachten.
+
+## Wo was liegt
+
+- `src/components/<slug>/` — je Komponente `<slug>.def.js` (Daten: Eigenschaften, Zustände, Regeln),
+  `<slug>.md` (Redaktion: Steckbrief, Wann verwenden / Wann nicht, Wording), `<slug>.css`, optional `<slug>.js`.
+- `src/core/` — die Logik, alles über `api.js` erreichbar:
+  - `registry.js` lädt Komponenten, Vorlagen, Leitfäden, Icons und Tokens.
+  - `instantiate.js` erzeugt Markup (einzige Stelle), `check.js` und `style-check.js` prüfen es.
+  - `suggest.js` ist die Vorauswahl für den Co-Designer, `agents.js` die Aufträge der beiden Agenten.
+  - `guide.js` schreibt Anleitung, Skill, Kurzverzeichnis und Hook (daraus entsteht `dist/AGENTS.md`).
+  - `markdown.js` liest die Redaktion, `anatomy.js`, `motion.js`, `figma.js`, `zeitde.js` die Fachdaten.
+- `src/cli/` — `commands.js` (Befehle als Daten), `zds.js` (dünne Hülle um `api.js`).
+- `src/mcp/server.js` — dieselben Funktionen als MCP-Werkzeuge, dazu Resources und Prompts.
+- `src/docs/` — Leitfäden als Markdown. `scripts/build.js` schreibt `dist/`. `site/` liest nur `dist/`.
 
 ## Code-Stil
 
@@ -60,7 +77,7 @@ Gilt gleichlautend in der Doku-Version — beide Abschnitte gleich halten.
 ## Gate vor „fertig“
 
 ```bash
-npm test            # node:test, 29+ Tests
+npm test            # node:test, 68 Tests
 npm run site:build  # baut dist/ und prerendert die Site
 npm run format:check
 ```

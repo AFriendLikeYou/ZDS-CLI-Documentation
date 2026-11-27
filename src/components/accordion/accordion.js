@@ -10,15 +10,15 @@
  */
 
 /** Zustandsklasse der Produktion. */
-export const OFFEN_KLASSE = 'is-active';
+export const OPEN_CLASS = 'is-active';
 const AUSLOESER = '.z-accordion__button';
 const WURZEL = '.z-accordion';
 
 let laufendeNummer = 0;
 
 /** @param {Element} wurzel */
-export function istOffen(wurzel) {
-	return wurzel.classList.contains(OFFEN_KLASSE);
+export function isOpen(wurzel) {
+	return wurzel.classList.contains(OPEN_CLASS);
 }
 
 /**
@@ -26,8 +26,8 @@ export function istOffen(wurzel) {
  * @param {Element} wurzel
  * @param {boolean} offen
  */
-export function setzeOffen(wurzel, offen) {
-	wurzel.classList.toggle(OFFEN_KLASSE, offen);
+export function setOpen(wurzel, offen) {
+	wurzel.classList.toggle(OPEN_CLASS, offen);
 	wurzel.querySelector(AUSLOESER)?.setAttribute('aria-expanded', String(offen));
 }
 
@@ -35,12 +35,12 @@ export function setzeOffen(wurzel, offen) {
  * aria-controls ↔ id verbinden, nur wo das Markup sie nicht mitbringt.
  * @param {Element} wurzel
  */
-export function verdrahteAria(wurzel) {
+export function wireAria(wurzel) {
 	const knopf = wurzel.querySelector(AUSLOESER);
 	const inhalt = wurzel.querySelector('.z-accordion__content');
 	if (!knopf || !inhalt) return;
 	if (!knopf.hasAttribute('aria-expanded'))
-		knopf.setAttribute('aria-expanded', String(istOffen(wurzel)));
+		knopf.setAttribute('aria-expanded', String(isOpen(wurzel)));
 	if (!knopf.getAttribute('aria-controls')) {
 		const id = inhalt.id || `z-accordion-panel-${++laufendeNummer}`;
 		inhalt.id = id;
@@ -60,8 +60,8 @@ export function initAccordion() {
 		const knopf = ziel.closest(AUSLOESER);
 		const wurzel = knopf?.closest(WURZEL);
 		if (!knopf || !wurzel) return;
-		verdrahteAria(wurzel);
-		setzeOffen(wurzel, !istOffen(wurzel));
+		wireAria(wurzel);
+		setOpen(wurzel, !isOpen(wurzel));
 	});
 }
 

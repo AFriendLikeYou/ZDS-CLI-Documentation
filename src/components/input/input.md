@@ -18,7 +18,7 @@ a11y:
 
 ### Andere Namen
 
-Eingabefeld, Textfeld, Text Field
+Eingabefeld, Textfeld, Text Field, Suchfeld, E-Mail-Feld
 
 ### Nicht verwechseln mit
 
@@ -27,13 +27,13 @@ Eingabefeld, Textfeld, Text Field
 ## Wann verwenden
 
 - Wenn jemand einen kurzen Text eingeben soll: Name, Ort, E-Mail-Adresse, Suchbegriff.
-- Mit `typ` die passende Art wählen, zum Beispiel E-Mail. Dann zeigt das Handy die passende Tastatur.
+- Mit `type` die passende Art wählen, zum Beispiel E-Mail. Dann zeigt das Handy die passende Tastatur.
 - Mit Lupe vor dem Text für eine Suche.
 
 ## Wann nicht
 
 - Für längeren Text über mehrere Zeilen: dafür ein Textfeld mit mehreren Zeilen.
-- Für eine Auswahl aus festen Möglichkeiten: dafür Auswahlfeld, [Toggle](toggle) oder [Checkbox](checkbox).
+- Für eine Auswahl aus festen Möglichkeiten (Auswahlfeld, Dropdown, Select): dafür gibt es noch keine Komponente; bei wenigen Möglichkeiten [Toggle](toggle) oder [Checkbox](checkbox).
 - Für Passwörter: noch nicht abgedeckt, es fehlt das Anzeigen und Verbergen.
 
 ## Häufige Fragen
@@ -51,7 +51,7 @@ Wenn vorab etwas unklar sein könnte, zum Beispiel das Format. Der Hinweis steht
 Sie sind per `hidden` versteckt, damit sich die Zustände ohne Umbau schalten lassen. Wer sie nie braucht, entfernt den Absatz samt Verweis in `aria-describedby`. Ein verstecktes Element mit Text wird von manchen Screenreadern trotzdem vorgelesen.
 
 **Was ist mit Löschen-Kreuz und Auswahl-Pfeil?**
-In Figma gibt es beides (Clear Icon, Dropdown). Im Code ist beides nicht umgesetzt: Das Kreuz bräuchte Skript, der Pfeil gehört zu einem Auswahlfeld. Die Suche (`typ` = Suche) zeigt in manchen Browsern ein eigenes Kreuz.
+In Figma gibt es beides (Clear Icon, Dropdown). Im Code ist beides nicht umgesetzt: Das Kreuz bräuchte Skript, der Pfeil gehört zu einem Auswahlfeld. Die Suche (`type` = search) zeigt in manchen Browsern ein eigenes Kreuz.
 
 ## Entscheidungen und Verlauf
 
@@ -60,4 +60,4 @@ In Figma gibt es beides (Clear Icon, Dropdown). Im Code ist beides nicht umgeset
 - Hover ist in Figma nicht vorhanden und im Code nicht gestaltet.
 - Figma-Zustand „Active“ ist im Code der Fokus.
 - Fehlerfarbe: `error-70` (in Figma `Feedback/Error`).
-- Nicht in Figma: `typ`, `wert`, Hinweis- und Fehlertext als Eigenschaften des Inputs selbst (dort nur im Form Item).
+- Nicht in Figma: `type`, `value`, Hinweis- und Fehlertext als Eigenschaften des Inputs selbst (dort nur im Form Item).

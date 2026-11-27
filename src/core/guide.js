@@ -85,17 +85,23 @@ export function guideText({
 		'',
 		'## Oberflächen bauen',
 		'',
+		`0. Aus einem Entwurf oder einer Aufgabe bauen? Erst je Element den Zweck in einem Satz beschreiben und \`${run} suggest "<Zweck>"\` fragen. Die Vorauswahl kommt fest aus dem Katalog; schlag nur unter diesen Kandidaten vor. Ergebnis „mehrere“: die Person wählen lassen. „unsicher“: der eine Kandidat ist schwach belegt, als Frage stellen. „keine“: nichts nachbauen, die Lücke nennen und fragen. Ein Element aus mehreren Teilen (Formular mit Feld, Häkchen und Knopf) in Teile zerlegen und je Teil fragen.`,
 		`1. Nachschlagen statt raten: \`${run} search <stichwort>\`, dann \`${run} component <slug>\`. Die Suche kennt auch andere Namen (etwa „Toast“ für die Toast Message). Nennt „Wann nicht“ eine andere Komponente (Slug in Klammern), schlag sie nach. Steht dort, dass es noch keine Komponente gibt, bau nichts Eigenes, sondern nenne die Lücke. Steht im Kopf ein Status mit Einschränkung, sag sie dazu.`,
 		`2. Erst Templates, dann Einzelteile: Brauchst du mehrere Komponenten zusammen, schau zuerst in \`${run} template --list\`.`,
-		`3. Markup erzeugen statt erfinden: \`${run} render <slug> --set key=value\`. Danach nur Texte und Eigenschaften ändern; keine Teile weglassen und keine z-Klassen erfinden.`,
+		`3. Markup erzeugen statt erfinden: \`${run} render <slug> --set key=value\`. Danach nur Texte und Eigenschaften ändern; keine Teile weglassen und keine z-Klassen erfinden. \`render\` nennt Texte, die noch auf der Vorgabe stehen (Beispieltexte, ids): ersetzen, wo sie nicht passen.`,
 		'4. Platzieren, nicht umgestalten: Eigenes CSS ändert an einer Komponente nur den Abstand nach außen, die Breite und den Platz im Layout. Passt keine Variante, nenne die Lücke, statt die Komponente umzubauen.',
+		`   Seitenlayout (Raster, Spalten, Seitenbreiten, Abstände zwischen Abschnitten) hat das Designsystem noch nicht. Bis dahin: schlichtes CSS mit Flexbox oder Grid, Abstände nur aus \`${run} tokens --purpose Abstand\`, keine eigenen z-Klassen, und im Bericht sagen, dass das Layout nicht aus dem Paket kommt.`,
 		`5. Prüfen: \`${run} check <datei>\`. Fehler beheben, Warnungen nur mit Begründung stehen lassen. Jede Meldung sagt, was stattdessen gilt. \`check\` prüft das Markup, nicht ob die Komponente zur Aufgabe passt; das entscheidet „Wann verwenden“ und „Wann nicht“.`,
 		'6. Ansehen: Das Ergebnis im Browser öffnen oder fotografieren, bei 360 und bei 1280 px Breite. Passt es zur Aufgabe, ist die wichtigste Aktion sofort erkennbar, läuft nichts über den Rand?',
 		'7. Begrenzen: Höchstens drei Runden aus Prüfen und Ansehen. Danach berichten, was offen bleibt, statt weiter zu raten.',
-		'8. Lücken melden: Fehlt eine Komponente, eine Variante oder ein Token, nichts erfinden. Die Lücke im Bericht nennen.',
+		`8. Lücken melden: Fehlt eine Komponente, eine Variante oder ein Token, nichts erfinden. Die Lücke im Bericht nennen; auf Wunsch der Person mit \`${run} gap "<element>" --context "<wo>"\` festhalten.`,
 		'9. Ehrlich berichten: Sag getrennt, was du geprüft und angesehen hast und was nicht. Was du nicht angesehen hast, heißt „ungeprüft“.',
 		'',
 		`Für Werkzeuge statt Befehle gibt es denselben Umfang als MCP-Server: \`claude mcp add zds -- ${run} mcp\``,
+		'',
+		'## Mitgelieferte Agenten',
+		'',
+		`Zwei Agenten mit festem Auftrag, beide nur lesend: \`zds-co-designer\` übersetzt einen Entwurf in Vorschläge aus dem Katalog und fragt nach, statt zu entscheiden; \`zds-pruefer\` prüft Gebautes über \`check\` hinaus (Einsatz, Ansicht, ehrliche Lücken). Einrichten für Claude Code: \`${run} agents install\`. Im MCP-Server als Prompts zds-vorschlagen und zds-pruefen.`,
 		'',
 		'## Aufbau',
 		'',
@@ -138,7 +144,7 @@ export function guideText({
 		]),
 		'## Tokens',
 		'',
-		`${tokenCount} Design-Tokens (Farben hell und dunkel, Schriftgrößen, Abstände, Radien, Schatten). Im CSS als \`var(--z-ds-…)\`; die Liste mit Werten steht in \`dist/tokens.json\` im Paket. Keine festen Werte schreiben, wo es einen Token gibt.`,
+		`${tokenCount} Design-Tokens (Farben hell und dunkel, Schriftgrößen, Abstände, Radien, Schatten). Im CSS als \`var(--z-ds-…)\`; \`${run} tokens\` zeigt sie mit Zweck und Ebene (\`--purpose Abstand\`). Keine festen Werte schreiben, wo es einen Token gibt. Ebene „rolle“ zuerst; die Grundfarben \`color-general-…\` (Ebene „palette“) nur, wenn keine Rolle passt.`,
 		'',
 		'Der Name sagt die Aufgabe, die Zahl die Abstufung: \`text-…\` für Schrift und Icons, \`background-…\` für Flächen, \`border-…\` für Linien, \`focus-…\` für den Fokusrahmen, \`error-…\` für Fehler, \`accent-…\` für den Markenakzent. Wähle nach Aufgabe, nicht nach dem Farbwert: Zwei Tokens können heute gleich aussehen und sich im dunklen Modus unterscheiden.',
 		'',
@@ -156,7 +162,7 @@ export function guideText({
 		'',
 		'## Eigenes CSS',
 		'',
-		`\`${run} check\` schaut auch in \`<style>\`-Blöcke und \`style\`-Attribute der Datei. Die Ausnahmen stehen bei der Regel; andere gibt es nicht:`,
+		`\`${run} check\` schaut auch in \`<style>\`-Blöcke, \`style\`-Attribute und CSS-Dateien. Eine begründete Ausnahme steht als Kommentar in der Datei: \`<!-- zds-ignore <regel> – Grund -->\` (in CSS \`/* … */\`); ohne Grund gilt sie nicht. Die Ausnahmen der Regeln selbst stehen bei der Regel:`,
 		'',
 		...styleRules.map(ruleLine),
 		'',
@@ -286,8 +292,8 @@ export function mergeIndex(existing, block) {
 	return existing.trim() ? `${existing.trimEnd()}\n\n${block}\n` : `${block}\n`;
 }
 
-/** Dateien, die `zds check` lesen kann: HTML und Vorlagen, deren Markup wie HTML aussieht. */
-export const HOOK_FILES = /\.(?:html?|svelte|vue|astro|njk|hbs|twig)$/i;
+/** Dateien, die `zds check` lesen kann: HTML, Vorlagen, deren Markup wie HTML aussieht, und CSS. */
+export const HOOK_FILES = /\.(?:html?|svelte|vue|astro|njk|hbs|twig|css)$/i;
 
 /**
  * Hook für Claude Code: Nach jedem Bearbeiten einer Datei prüft `zds check --hook` sie, damit der

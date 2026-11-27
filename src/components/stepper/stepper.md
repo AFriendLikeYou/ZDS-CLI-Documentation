@@ -18,7 +18,7 @@ a11y:
 
 ### Andere Namen
 
-Mengenwahl, Zähler, Number Stepper
+Mengenwahl, Zähler, Plus-Minus-Feld, Number Stepper
 
 ### Nicht verwechseln mit
 

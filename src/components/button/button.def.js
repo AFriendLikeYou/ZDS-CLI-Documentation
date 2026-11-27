@@ -41,7 +41,7 @@ export default {
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true, figma: 'Default' },
+		default: { label: 'Ruhe', implemented: true, figma: 'Default' },
 		hover: { label: 'Hover', implemented: true, force: [':hover', ':focus'], figma: 'Hover' },
 		focus: { label: 'Focus', implemented: true, force: [':focus', ':focus-visible'] },
 		disabled: {

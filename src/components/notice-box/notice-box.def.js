@@ -13,13 +13,13 @@ export default {
 	// Das Markup. {classes} setzt die Klassen der Varianten ein, {text} den Text.
 	template: '<div class="z-notice-box{classes}"><p class="z-notice-box__text">{text}</p></div>',
 	props: {
-		variante: {
+		variant: {
 			type: 'enum',
-			default: 'standard',
+			default: 'default',
 			description: 'Wie auffällig die Komponente ist.',
 			options: {
-				standard: { label: 'Standard' },
-				betont: { label: 'Betont', class: 'z-notice-box--emphasized' }
+				default: { label: 'Standard' },
+				emphasized: { label: 'Betont', class: 'z-notice-box--emphasized' }
 			}
 		},
 		text: {
@@ -29,7 +29,7 @@ export default {
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true }
+		default: { label: 'Ruhe', implemented: true }
 	},
 	rules: [],
 	related: [],

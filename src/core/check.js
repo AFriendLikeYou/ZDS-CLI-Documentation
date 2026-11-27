@@ -15,6 +15,46 @@ export const MARKUP_RULES = [
 		id: 'zds/unknown-class',
 		level: /** @type {const} */ ('warn'),
 		text: 'Klassen mit z- gehören zu einer Komponente im Paket. Eine z-Klasse, die keine Komponente kennt, ist erfunden oder nicht beschrieben: nicht nachbauen, sondern die Lücke nennen.'
+	},
+	{
+		id: 'zds/rebuilt-element',
+		level: /** @type {const} */ ('warn'),
+		text: 'Ein nacktes <button>, <input type="checkbox"> oder Textfeld baut nach, was das Paket als Komponente hat. Markup aus zds render nehmen; bewusste Ausnahmen mit zds-ignore und Grund.'
+	},
+	{
+		id: 'zds/fake-control',
+		level: /** @type {const} */ ('warn'),
+		text: 'Bedienelemente nicht aus <div> oder <span> bauen (role="button", onclick) und keine Links ohne Ziel (href="#"): Tastatur und Screenreader gehen sonst leer aus. Für Handlungen <button>, für Wege <a href>.'
+	},
+	{
+		id: 'zds/img-alt',
+		level: /** @type {const} */ ('error'),
+		text: 'Jedes <img> hat ein alt-Attribut: beschreibend, oder alt="" wenn das Bild nur schmückt.'
+	},
+	{
+		id: 'zds/icon-sprite',
+		level: /** @type {const} */ ('warn'),
+		text: 'Icons verweisen mit <use href="#svg-…"> auf das Sprite (dist/icons-sprite.svg). Eine ganze Seite muss es einbinden, sonst bleiben die Icons leer.'
+	},
+	{
+		id: 'zds/icon-button-label',
+		level: /** @type {const} */ ('error'),
+		text: 'Ein Button oder Text Button nur mit Icon braucht aria-label, das die Aktion nennt.'
+	},
+	{
+		id: 'zds/duplicate-id',
+		level: /** @type {const} */ ('error'),
+		text: 'Jede id nur einmal im Dokument. Mehrere Komponenten derselben Art brauchen je eine eigene Kennung.'
+	},
+	{
+		id: 'zds/ignore-without-reason',
+		level: /** @type {const} */ ('warn'),
+		text: 'Eine Ausnahme (zds-ignore <regel> – Grund) gilt nur mit Grund ab zehn Zeichen und nur für Warnungen; Fehler lassen sich nicht abschalten.'
+	},
+	{
+		id: 'style/important',
+		level: /** @type {const} */ ('warn'),
+		text: 'Kein !important: Es erzwingt einen Stil gegen das System. Für Komponenten eine Variante wählen.'
 	}
 ];
 
@@ -54,11 +94,15 @@ function inInteractive(el) {
 /** @param {import('./types.js').ComponentDef} def */
 export function allowedClasses(def) {
 	const set = new Set([def.root, ...(def.extraClasses ?? [])]);
+	// Ein Wert kann mehrere Klassen setzen („z-teaser--standard z-teaser--printbox“).
+	const add = (cls) => {
+		for (const c of String(cls ?? '').split(/\s+/)) if (c) set.add(c);
+	};
 	for (const p of Object.values(def.props)) {
-		if (p.type === 'enum') for (const o of Object.values(p.options)) if (o.class) set.add(o.class);
-		if (p.type === 'boolean' && p.class) set.add(p.class);
+		if (p.type === 'enum') for (const o of Object.values(p.options)) add(o.class);
+		if (p.type === 'boolean') add(p.class);
 	}
-	for (const s of Object.values(def.states)) if (s.class) set.add(s.class);
+	for (const s of Object.values(def.states)) add(s.class);
 	return set;
 }
 
@@ -106,17 +150,29 @@ export function partsRule(def) {
 			level: 'error',
 			text: `Pflichtteile: ${parts.map((p) => `.${p}`).join(', ')}. Fehlt einer, sieht ${def.name} oft richtig aus, funktioniert aber nicht.`,
 			check: ({ byClass, line }) =>
-				byClass(def.root).flatMap((el) =>
-					parts
-						.filter((p) => !el.querySelector(`.${p}`))
-						.map((p) => ({
+				byClass(def.root).flatMap((el) => {
+					const missing = parts.filter((p) => !el.querySelector(`.${p}`));
+					if (!missing.length) return [];
+					// Ein falsch benannter Teil zieht oft mehrere Lücken nach sich: ein Befund mit der Ursache.
+					const allowed = allowedClasses(def);
+					const misnamed = [
+						...new Set(
+							el
+								.querySelectorAll('[class]')
+								.flatMap((n) => (n.getAttribute('class') ?? '').split(/\s+/))
+								.filter((c) => c.startsWith(`${def.root}__`) && !allowed.has(c))
+						)
+					];
+					return [
+						{
 							rule: id,
 							level: /** @type {const} */ ('error'),
 							line: line(el),
-							message: `${def.name} ohne Pflichtteil .${p}.`,
+							message: `${def.name} ohne Pflichtteil ${missing.map((p) => `.${p}`).join(', ')}.${misnamed.length ? ` Vermutlich falsch benannt: ${misnamed.map((c) => `.${c}`).join(', ')}.` : ''}`,
 							suggestion: `Vollständiges Markup mit zds render ${def.slug} erzeugen und nur Texte und Eigenschaften ändern.`
-						}))
-				)
+						}
+					];
+				})
 		}
 	];
 }
@@ -196,7 +252,264 @@ export function checkMarkup(html, defs, tokens = []) {
 				});
 			}
 
+	findings.push(...rebuiltElements(root, line, defs));
+	findings.push(...fakeControls(root, line));
+	findings.push(...imagesAndIcons(root, line));
+	findings.push(...iconOnlyButtons(root, line, defs));
+	findings.push(...importantRules(root, line));
+	findings.push(...duplicateIds(root, line));
 	findings.push(...checkStyles(root, line, tokens, known));
 	findings.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
-	return { ok: !findings.some((f) => f.level === 'error'), findings };
+	return applyIgnores(html, findings);
+}
+
+/**
+ * Begründete Ausnahmen: nur in Kommentaren, nur für Warnungen, nur mit Grund (ab 10 Zeichen):
+ * <!-- zds-ignore regel – Grund --> bzw. in CSS /* zds-ignore regel – Grund *\/. Sie gelten für
+ * die ganze Datei und stehen im Ergebnis (ignored), damit Prüfer sie sehen. Fehler lassen sich
+ * nicht abschalten: Die Meldung bleibt, dazu ein Hinweis.
+ * @param {string} html
+ * @param {import('./types.js').Finding[]} findings
+ */
+function applyIgnores(html, findings) {
+	const lineOf = (/** @type {number} */ offset) => html.slice(0, offset).split('\n').length;
+	/** @type {{ rule: string, reason: string, line: number }[]} */
+	const ignored = [];
+	/** @type {import('./types.js').Finding[]} */
+	const notes = [];
+	for (const m of html.matchAll(/<!--([\s\S]*?)-->|\/\*([\s\S]*?)\*\//g)) {
+		const body = m[1] ?? m[2] ?? '';
+		for (const x of body.matchAll(/zds-ignore\s+([\w/-]+)(?:\s*[–—:-]\s*(.*))?/g)) {
+			const rule = x[1];
+			const reason = (x[2] ?? '').replace(/\s*-*$/, '').trim();
+			const at = lineOf(m.index ?? 0);
+			if (reason.length < 10)
+				notes.push({
+					rule: 'zds/ignore-without-reason',
+					level: 'warn',
+					line: at,
+					message: `Ausnahme für ${rule} ohne ausreichenden Grund, sie gilt nicht.`,
+					suggestion: `Grund nennen: <!-- zds-ignore ${rule} – warum es hier richtig ist -->`
+				});
+			else ignored.push({ rule, reason, line: at });
+		}
+	}
+	const rules = new Set(ignored.map((i) => i.rule));
+	for (const rule of rules)
+		if (findings.some((f) => f.rule === rule && f.level === 'error'))
+			notes.push({
+				rule: 'zds/ignore-not-allowed',
+				level: 'warn',
+				line: ignored.find((i) => i.rule === rule)?.line,
+				message: `${rule} ist ein Fehler und lässt sich nicht abschalten.`,
+				suggestion: 'Den Fehler beheben; bei einer echten Lücke im Designsystem die Lücke nennen.'
+			});
+	const kept = [
+		...findings.filter((f) => !(rules.has(f.rule) && f.level === 'warn')),
+		...notes
+	].sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
+	return { ok: !kept.some((f) => f.level === 'error'), findings: kept, ignored };
+}
+
+/**
+ * Doppelte ids: Zwei Accordions aus zds render tragen sonst dieselbe id, aria-controls zeigt dann
+ * auf das falsche Element.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ */
+function duplicateIds(root, line) {
+	/** @type {Map<string, any[]>} */
+	const seen = new Map();
+	for (const el of root.querySelectorAll('[id]')) {
+		const id = el.getAttribute('id');
+		if (id) seen.set(id, [...(seen.get(id) ?? []), el]);
+	}
+	return [...seen]
+		.filter(([, els]) => els.length > 1)
+		.map(([id, els]) => ({
+			rule: 'zds/duplicate-id',
+			level: /** @type {const} */ ('error'),
+			line: line(els[1]),
+			message: `Die id „${id}“ steht ${els.length}-mal im Dokument.`,
+			suggestion:
+				'Jede id nur einmal; bei mehreren Komponenten derselben Art eine eigene Kennung setzen (Eigenschaft der Komponente oder id und aria-controls von Hand anpassen).'
+		}));
+}
+
+/**
+ * Nachgebaute Elemente: ein nacktes <button>, <input type="checkbox"> oder Textfeld, wo das Paket
+ * eine Komponente hat. Warnung, weil manche Projekte bewusst eigene Elemente haben; die
+ * Begründung gehört dann als zds-ignore in die Datei.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @param {import('./types.js').ComponentDef[]} defs
+ */
+function rebuiltElements(root, line, defs) {
+	const has = new Set(defs.filter((d) => d.status !== 'test').map((d) => d.slug));
+	const zClass = (/** @type {any} */ el) =>
+		(el.getAttribute('class') ?? '').split(/\s+/).some((c) => c.startsWith('z-'));
+	// Teil einer Komponente: steckt in einem z-Element oder gehört zu einem z-Label (Text Button als
+	// Schalter mit verstecktem Feld).
+	const partOfComponent = (/** @type {any} */ el) => {
+		if (ancestor(el, (/** @type {any} */ a) => a.tagName === 'LABEL' && zClass(a))) return true;
+		const id = el.getAttribute('id');
+		return Boolean(
+			id && root.querySelectorAll('label').some((l) => l.getAttribute('for') === id && zClass(l))
+		);
+	};
+	/** @type {[string, (el: any) => boolean, string, string][]} */
+	const map = [
+		['button', () => true, 'button', 'Button (oder Text Button für leise Aktionen)'],
+		[
+			'input',
+			(el) => (el.getAttribute('type') ?? '').toLowerCase() === 'checkbox',
+			'checkbox',
+			'Checkbox'
+		],
+		[
+			'input',
+			(el) =>
+				['', 'text', 'email', 'search', 'tel', 'url', 'password', 'number'].includes(
+					(el.getAttribute('type') ?? '').toLowerCase()
+				),
+			'input',
+			'Input'
+		]
+	];
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const [tag, test, slug, name] of map) {
+		if (!has.has(slug)) continue;
+		for (const el of root.querySelectorAll(tag))
+			if (test(el) && !zClass(el) && !partOfComponent(el))
+				out.push({
+					rule: 'zds/rebuilt-element',
+					level: 'warn',
+					line: line(el),
+					message: `<${tag}> ohne ZDS-Klasse baut nach, was das Paket als ${name} hat.`,
+					suggestion: `Markup aus zds render ${slug} nehmen. Ist es Absicht, mit <!-- zds-ignore zds/rebuilt-element – Grund --> begründen.`
+				});
+	}
+	return out;
+}
+
+/**
+ * Bilder ohne alt; Icons, deren Sprite auf einer ganzen Seite fehlt (in Ausschnitten kann es
+ * woanders eingebunden sein, dort wird nicht gewarnt).
+ * @param {any} root @param {(el: any) => number | undefined} line
+ */
+function imagesAndIcons(root, line) {
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const el of root.querySelectorAll('img'))
+		if (!el.hasAttribute('alt'))
+			out.push({
+				rule: 'zds/img-alt',
+				level: 'error',
+				line: line(el),
+				message: 'Bild ohne alt-Attribut: Screenreader lesen sonst den Dateinamen vor.',
+				suggestion: 'alt="was zu sehen ist" setzen, oder alt="" wenn das Bild nur schmückt.'
+			});
+	const wholePage = Boolean(root.querySelector('html, body'));
+	const uses = root
+		.querySelectorAll('use')
+		.filter((u) => /^#svg-/.test(u.getAttribute('href') ?? u.getAttribute('xlink:href') ?? ''));
+	if (wholePage && uses.length) {
+		const ids = new Set(root.querySelectorAll('[id]').map((n) => n.getAttribute('id')));
+		const missing = uses.filter(
+			(u) => !ids.has((u.getAttribute('href') ?? u.getAttribute('xlink:href') ?? '').slice(1))
+		);
+		if (missing.length)
+			out.push({
+				rule: 'zds/icon-sprite',
+				level: 'warn',
+				line: line(missing[0]),
+				message: `${missing.length} Icon(s) verweisen auf ein Sprite, das auf der Seite fehlt; sie bleiben leer.`,
+				suggestion:
+					'Den Inhalt von dist/icons-sprite.svg (@zeitonline/zds) am Anfang von <body> einfügen, oder das Icon als SVG-Datei nehmen: zds icon <name> --svg.'
+			});
+	}
+	return out;
+}
+
+/**
+ * Nachgebaute Bedienelemente: <div>/<span> mit role="button" oder onclick, Links ohne Ziel.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ */
+function fakeControls(root, line) {
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	const push = (
+		/** @type {any} */ el,
+		/** @type {string} */ message,
+		/** @type {string} */ suggestion
+	) => out.push({ rule: 'zds/fake-control', level: 'warn', line: line(el), message, suggestion });
+	for (const el of root.querySelectorAll('div, span, li, p, img, td'))
+		if (el.getAttribute('role') === 'button' || el.hasAttribute('onclick'))
+			push(
+				el,
+				`<${el.tagName.toLowerCase()}> als Knopf: Ohne Weiteres nicht mit der Tastatur erreichbar und für Screenreader kein Knopf.`,
+				'Ein <button> nehmen, am besten aus zds render button oder zds render text-button.'
+			);
+	for (const el of root.querySelectorAll('a')) {
+		const href = (el.getAttribute('href') ?? '').trim();
+		// Ein <a> ohne href ist ein Anker oder Platzhalter, kein Link.
+		if (el.hasAttribute('href') && (href === '#' || href === '' || /^javascript:/i.test(href)))
+			push(
+				el,
+				'Link ohne Ziel: Er führt nirgendwohin, löst aber eine Handlung aus.',
+				'Für eine Handlung <button> nehmen; ein Link braucht ein echtes Ziel in href.'
+			);
+	}
+	return out;
+}
+
+/**
+ * Knöpfe nur mit Icon brauchen einen Namen, sonst sagt der Screenreader nichts an.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @param {import('./types.js').ComponentDef[]} defs
+ */
+function iconOnlyButtons(root, line, defs) {
+	// Text Button hat dafür eine eigene Regel (text-button/icon-label); keine doppelte Meldung.
+	const roots = new Set(['z-button'].filter((r) => defs.some((d) => d.root === r)));
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const el of root.querySelectorAll('button, a')) {
+		const classes = (el.getAttribute('class') ?? '').split(/\s+/);
+		if (!classes.some((c) => roots.has(c))) continue;
+		const text = el.textContent.replace(/\s+/g, '');
+		const named =
+			el.getAttribute('aria-label') ||
+			el.getAttribute('aria-labelledby') ||
+			el.getAttribute('title');
+		if (!text && el.querySelector('svg, img') && !named)
+			out.push({
+				rule: 'zds/icon-button-label',
+				level: 'error',
+				line: line(el),
+				message: 'Der Knopf zeigt nur ein Icon, ein Screenreader hat nichts anzusagen.',
+				suggestion: 'aria-label ergänzen, das die Aktion nennt, z. B. aria-label="Teilen".'
+			});
+	}
+	return out;
+}
+
+/**
+ * !important erzwingt einen Stil gegen das System.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ */
+function importantRules(root, line) {
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const el of [...root.querySelectorAll('[style]'), ...root.querySelectorAll('style')]) {
+		const css = el.tagName === 'STYLE' ? el.textContent : (el.getAttribute('style') ?? '');
+		if (/!\s*important/i.test(css))
+			out.push({
+				rule: 'style/important',
+				level: 'warn',
+				line: line(el),
+				message: '!important erzwingt einen Stil gegen das Designsystem.',
+				suggestion:
+					'Die Regel finden, gegen die es kämpft, und dort ansetzen; für Komponenten eine Variante wählen statt sie zu überstimmen.'
+			});
+	}
+	return out;
 }

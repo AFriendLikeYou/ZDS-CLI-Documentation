@@ -5,7 +5,15 @@
  * Argumente lesen, API aufrufen, als Text oder JSON-Umschlag ausgeben.
  */
 import { execFileSync, spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+	copyFileSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	statSync,
+	writeFileSync
+} from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,6 +50,8 @@ const { values: opts, positionals } = parseArgs({
 		hook: { type: 'boolean', default: false },
 		port: { type: 'string' },
 		host: { type: 'string' },
+		purpose: { type: 'string' },
+		context: { type: 'string' },
 		help: { type: 'boolean', short: 'h', default: false }
 	}
 });
@@ -101,6 +111,25 @@ function cliCall() {
 	return self.includes(`${sep}node_modules${sep}`) ? 'npx --no-install zds' : `node ${self}`;
 }
 
+/**
+ * Dateien zum Prüfen: eine Datei direkt, ein Ordner mit allem, was check lesen kann.
+ * @param {string} path
+ * @returns {string[]}
+ */
+function filesIn(path) {
+	if (!existsSync(path)) throw new api.ZdsError('ERR_FILE_NOT_FOUND', `Nicht gefunden: ${path}`);
+	if (!statSync(path).isDirectory()) return [path];
+	return readdirSync(path, { withFileTypes: true }).flatMap((d) =>
+		d.name.startsWith('.') || d.name === 'node_modules'
+			? []
+			: d.isDirectory()
+				? filesIn(join(path, d.name))
+				: api.HOOK_FILES.test(d.name)
+					? [join(path, d.name)]
+					: []
+	);
+}
+
 /** @param {{ file: string, findings: import('../core/types.js').Finding[] }[]} files */
 function findingsText(files) {
 	return files
@@ -122,8 +151,10 @@ function findingsText(files) {
 function hookCheck() {
 	const result = api.hookCheck(readFileSync(0, 'utf8'), (f) => readFileSync(f, 'utf8'));
 	if (!result?.findings.length) return;
+	// Kurzer Pfad: Die Meldung landet bei jedem Bearbeiten im Gespräch des Assistenten.
+	const file = relative(process.cwd(), result.file) || result.file;
 	process.stderr.write(
-		`zds check hat in ${result.file} etwas gefunden. Fehler beheben, Warnungen nur mit Begründung stehen lassen:\n${findingsText([result])}\n`
+		`zds check hat in ${file} etwas gefunden. Fehler beheben, Warnungen nur mit Begründung stehen lassen:\n${findingsText([{ ...result, file }])}\n`
 	);
 	process.exit(2);
 }
@@ -149,6 +180,63 @@ const commands = {
 				: 'Keine Treffer.'
 		);
 	},
+	suggest() {
+		const s = api.suggest(args.join(' '), { limit: opts.limit ? Number(opts.limit) : 3 });
+		const lines = s.candidates.map((c) =>
+			[
+				`${c.kind === 'template' ? 'Vorlage' : 'Komponente'} ${c.slug} (${c.name}, ${c.status}) — Sicherheit ${c.confidence}`,
+				...c.reasons.map((r) => `  + ${r}`),
+				...c.cautions.map((r) => `  ! Wann nicht: ${r}`)
+			].join('\n')
+		);
+		out('suggestion', s, [`Ergebnis: ${s.result}`, ...lines, '', s.next].join('\n'));
+	},
+	tokens() {
+		const list = api.tokens({ purpose: opts.purpose, query: args[0] });
+		out(
+			'tokens',
+			list,
+			list
+				.map(
+					(t) =>
+						`${t.name.padEnd(36)} ${t.purpose.padEnd(13)} ${t.tier.padEnd(8)} ${t.light}${t.dark && t.dark !== t.light ? ` / ${t.dark}` : ''}`
+				)
+				.join('\n') || 'Keine Tokens.'
+		);
+	},
+	agents() {
+		const list = api.agents({ run: cliCall() });
+		if (args[0] !== 'install')
+			return out(
+				'agents',
+				list.map(({ name, title, description, tools }) => ({ name, title, description, tools })),
+				list.map((a) => `${a.name}  ${a.title}\n  ${a.description}`).join('\n\n') +
+					'\n\nMit „zds agents install“ nach .claude/agents/ schreiben (Claude Code). Andere Assistenten: als MCP-Prompts im Server.'
+			);
+		const dir = resolve(opts.to ?? join('.claude', 'agents'));
+		mkdirSync(dir, { recursive: true });
+		const written = list.map((a) => {
+			const file = join(dir, a.file);
+			const before = existsSync(file) ? readFileSync(file, 'utf8') : null;
+			if (before !== a.content) writeFileSync(file, a.content);
+			return { file, changed: before !== a.content };
+		});
+		out(
+			'agents',
+			written,
+			written.map((w) => `${w.changed ? '+' : '='} ${w.file}`).join('\n') +
+				'\n\nBeide Agenten lesen und prüfen nur, sie schreiben keine Dateien. Wirkt ab der nächsten Sitzung von Claude Code.'
+		);
+	},
+	gap() {
+		const entry = api.gapEntry(args.join(' '), { context: opts.context ?? '' });
+		const file = resolve(opts.to ?? 'zds-luecken.md');
+		const before = existsSync(file)
+			? readFileSync(file, 'utf8')
+			: '# Lücken im Designsystem\n\nElemente ohne passenden Baustein. Gesammelt mit zds gap, entschieden von Menschen.\n';
+		writeFileSync(file, `${before.trimEnd()}\n\n${entry.markdown}`);
+		out('gap', { file, ...entry }, `+ ${file}\n\n${entry.markdown}`);
+	},
 	component() {
 		out(
 			'component',
@@ -157,8 +245,15 @@ const commands = {
 		);
 	},
 	render() {
-		const html = api.render(args[0], parseSet(opts.set ?? []), { state: opts.state });
-		out('markup', { slug: args[0], html }, html);
+		const values = parseSet(opts.set ?? []);
+		const html = api.render(args[0], values, { state: opts.state });
+		const kept = api.keptDefaults(args[0], values);
+		out('markup', { slug: args[0], html, keptDefaults: kept }, html);
+		// Hinweis auf stderr: Das Markup auf stdout bleibt sauber zum Weiterleiten.
+		if (kept.length && !opts.json)
+			process.stderr.write(
+				`Noch Vorgabetext (mit --set ersetzen, wenn er nicht passt): ${kept.map((k) => `${k.key}="${k.value}"`).join(', ')}\n`
+			);
 	},
 	preview() {
 		const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
@@ -355,10 +450,13 @@ const commands = {
 	check() {
 		if (opts.hook) return hookCheck();
 		if (!args.length) throw new api.ZdsError('ERR_NO_INPUT', 'Datei angeben (oder - für stdin).');
-		const files = args.map((file) => {
-			const html = file === '-' ? readFileSync(0, 'utf8') : readFileSync(file, 'utf8');
-			return { file, ...api.check(html) };
-		});
+		// Ordner werden durchsucht (ohne node_modules und versteckte Ordner).
+		const files = args
+			.flatMap((arg) => (arg === '-' ? ['-'] : filesIn(arg)))
+			.map((file) => {
+				const html = file === '-' ? readFileSync(0, 'utf8') : readFileSync(file, 'utf8');
+				return { file, ...api.check(html, { type: file === '-' ? undefined : api.typeOf(file) }) };
+			});
 		const ok = files.every((f) => f.ok);
 		out('check-result', { ok, files }, findingsText(files));
 		if (!ok) process.exitCode = 1;

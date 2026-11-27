@@ -24,7 +24,7 @@ export default {
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true }
+		default: { label: 'Ruhe', implemented: true }
 	},
 	rules: [
 		{

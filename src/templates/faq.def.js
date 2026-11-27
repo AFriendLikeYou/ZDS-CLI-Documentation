@@ -10,15 +10,17 @@ export default {
 			'<section class="faq">',
 			'\t<h2>Häufige Fragen</h2>',
 			render('accordion', {
-				titel: 'Wie kündige ich mein Abo?',
-				inhalt:
+				title: 'Wie kündige ich mein Abo?',
+				content:
 					'Schreiben Sie an abo@zeit.de oder nutzen Sie das Kündigungsformular in Ihrem Kundenkonto.',
-				panelId: 'faq-panel-1'
+				panelId: 'faq-panel-1',
+				headingLevel: 'h3'
 			}),
 			render('accordion', {
-				titel: 'Kann ich mein Abo pausieren?',
-				inhalt: '[ANTWORT DER REDAKTION]',
-				panelId: 'faq-panel-2'
+				title: 'Kann ich mein Abo pausieren?',
+				content: '[ANTWORT DER REDAKTION]',
+				panelId: 'faq-panel-2',
+				headingLevel: 'h3'
 			}),
 			render('button', { label: 'Weitere Frage stellen' }),
 			'</section>'

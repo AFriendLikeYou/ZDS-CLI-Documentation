@@ -179,16 +179,16 @@ Oder ins Projekt kopieren: `npx zds add box`
 
 | Name | Typ | Default | Klasse/Attribut | Beschreibung |
 |---|---|---|---|---|
-| titel | string | "Gut zu wissen" | — | Überschrift der Box. |
+| title | string | "Gut zu wissen" | — | Überschrift der Box. |
 …
 
 ## Beispiele
 
 ### Standard
 …
-### H2 (`--set ebene=h2`)
+### H2 (`--set headingLevel=h2`)
 …
-### schliessen (`--set schliessen=true`)
+### dismissible (`--set dismissible=true`)
 …
 
 ## Regeln

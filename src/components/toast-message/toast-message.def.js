@@ -38,32 +38,32 @@ export default {
 	preview: 'frame',
 	template: [
 		'<div class="z-notification{classes}" popover="manual">',
-		'{icon}\t<span class="z-notification__message">{nachricht}</span>',
-		'{aktion}\t<button class="z-notification__close-btn{timer}" type="button" aria-label="Hinweis schließen">',
+		'{icon}\t<span class="z-notification__message">{message}</span>',
+		'{action}\t<button class="z-notification__close-btn{timer}" type="button" aria-label="Hinweis schließen">',
 		`\t\t{ring}${CROSS}`,
 		'\t</button>',
 		'</div>'
 	].join('\n'),
 	props: {
-		typ: {
+		type: {
 			type: 'enum',
 			default: 'info',
 			description: 'Art der Rückmeldung; bestimmt die Hintergrundfarbe.',
 			options: {
 				info: { label: 'Info', class: 'z-notification--info' },
-				erfolg: { label: 'Erfolg', class: 'z-notification--success' },
-				warnung: { label: 'Warnung', class: 'z-notification--warning' },
-				fehler: { label: 'Fehler', class: 'z-notification--error' }
+				success: { label: 'Erfolg', class: 'z-notification--success' },
+				warning: { label: 'Warnung', class: 'z-notification--warning' },
+				error: { label: 'Fehler', class: 'z-notification--error' }
 			}
 		},
 		position: {
 			type: 'enum',
-			default: 'unten',
+			default: 'bottom',
 			description: 'Wo die Meldung am Fensterrand erscheint.',
 			options: {
-				unten: { label: 'Unten', class: 'z-notification--bottom' },
-				oben: { label: 'Oben', class: 'z-notification--top' },
-				'oben-rechts': { label: 'Oben rechts', class: 'z-notification--top-right' }
+				bottom: { label: 'Unten', class: 'z-notification--bottom' },
+				top: { label: 'Oben', class: 'z-notification--top' },
+				'top-right': { label: 'Oben rechts', class: 'z-notification--top-right' }
 			}
 		},
 		icon: {
@@ -73,12 +73,12 @@ export default {
 				'Icon vor der Nachricht. Das CSS füllt die Form mit der Textfarbe: geschlossene Formen wie das Lesezeichen gehen, reine Linien (Häkchen, Kreuz) nicht.',
 			vars: { icon: ['', `\t${ICON}\n`] }
 		},
-		aktion: {
+		action: {
 			type: 'boolean',
 			default: false,
 			description: 'Link zu einer Folgeaktion, hier zur Merkliste (Beispiel-Adresse).',
 			vars: {
-				aktion: [
+				action: [
 					'',
 					'\t<a class="z-notification__action-btn" href="/merkliste">Zur Merkliste</a>\n'
 				]
@@ -94,22 +94,22 @@ export default {
 				ring: ['', RING]
 			}
 		},
-		nachricht: {
+		message: {
 			type: 'text',
 			default: 'Zur Merkliste hinzugefügt',
 			description: 'Eine Zeile: was gerade passiert ist, nicht was man tun soll.'
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true },
+		default: { label: 'Ruhe', implemented: true },
 		linkHover: {
 			label: 'Link Hover',
 			implemented: true,
 			force: [':hover'],
 			target: 'z-notification__action-btn',
-			values: { aktion: true }
+			values: { action: true }
 		},
-		schliessenFokus: {
+		closeFocus: {
 			label: 'Schließen Fokus',
 			implemented: true,
 			force: [':focus-visible'],
@@ -228,7 +228,7 @@ export default {
 		}
 	],
 	anatomy: {
-		values: { icon: true, aktion: true },
+		values: { icon: true, action: true },
 		parts: [
 			{
 				selector: '.z-notification',

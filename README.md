@@ -56,7 +56,7 @@ dafür einbinden muss, sind vier Zeilen — sie stehen in [`examples/README.md`]
 ### 3. Prüfen, ob alles läuft
 
 ```bash
-npm test            # 40 Tests, u. a.: jedes Beispiel besteht den eigenen Check
+npm test            # 68 Tests, u. a.: jedes Beispiel besteht den eigenen Check
 npm run build       # erzeugt dist/ (CSS, Manifest, llms.txt, Icons, …)
 ```
 
@@ -64,7 +64,8 @@ npm run build       # erzeugt dist/ (CSS, Manifest, llms.txt, Icons, …)
 
 | Bereich | Inhalt |
 |---|---|
-| **Komponenten** (8) | Button, Text-Button, Accordion, Topic, Icon, Toast Message, Card, „Link kopieren“ |
+| **Komponenten** (17, davon 2 nur zur Anschauung) | Accordion, Box, Button, Card, Checkbox, Copy Link, Icon, Input, Modal, Notice Box, Page Shortcut, Stepper, Tag, Text Button, Toast Message, Toggle, Topic (`zds list` zeigt den Status) |
+| **Für Agenten** | Anleitung (`zds guide`), Kurzverzeichnis für die AGENTS.md (`zds index`), Skill, Prüfung nach jedem Bearbeiten (`zds hook`), Vorauswahl aus dem Katalog (`zds suggest`), Tokens mit Zweck (`zds tokens`), zwei Agenten zum Einrichten (`zds agents`: Prüfer und Co-Designer), MCP-Server mit Werkzeugen, Anleitung und Arbeitsaufträgen |
 | **Grundlagen** | Tokens (Farben, Typografie, Abstände, Radien, Schatten), Bewegung (Dauern, Kurven, Vorschlag für einheitliche Tokens), Icon-Übersicht |
 | **Leitfäden** | Loslegen, Accessibility Basics, Neue Komponente |
 | **Brandhub** | Strategie, Logo, Farbe — redaktionell gepflegt in `site/content/brand/` |

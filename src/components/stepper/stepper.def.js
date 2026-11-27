@@ -19,7 +19,7 @@ export default {
 	template: [
 		'<div class="z-stepper" role="group" aria-label="{label}">',
 		`\t<button class="z-stepper__button" type="button" aria-label="Weniger"{disabled}>${MINUS}</button>`,
-		'\t<input class="z-stepper__value" type="number" value="{wert}" min="{min}" max="{max}" aria-label="{label}"{disabled}>',
+		'\t<input class="z-stepper__value" type="number" value="{value}" min="{min}" max="{max}" aria-label="{label}"{disabled}>',
 		`\t<button class="z-stepper__button" type="button" aria-label="Mehr"{disabled}>${PLUS}</button>`,
 		'</div>'
 	].join('\n'),
@@ -30,7 +30,7 @@ export default {
 			description:
 				'Name der Gruppe und der Zahl für Screenreader: Was wird gezählt? Zum Beispiel „Anzahl Exemplare“.'
 		},
-		wert: {
+		value: {
 			type: 'text',
 			default: '2',
 			description: 'Die Zahl beim Start (in Figma die Textebene „Placeholder“, keine Property).'
@@ -56,7 +56,7 @@ export default {
 		}
 	},
 	states: {
-		ruhe: { label: 'Ruhe', implemented: true, figma: 'Default' },
+		default: { label: 'Ruhe', implemented: true, figma: 'Default' },
 		hover: {
 			label: 'Hover',
 			implemented: true,
