@@ -4,7 +4,7 @@
 	let { data } = $props();
 </script>
 
-<svelte:head><title>Accessibility · ZDS</title></svelte:head>
+<svelte:head><title>Accessibility / ZEIT Design</title></svelte:head>
 
 <main class="site-main site-main--wide" id="inhalt">
 	<PageCover

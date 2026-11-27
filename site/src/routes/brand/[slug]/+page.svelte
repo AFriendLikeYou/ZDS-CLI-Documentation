@@ -8,7 +8,7 @@
 </script>
 
 <svelte:head>
-	<title>{p.title} · Brandhub · ZDS</title>
+	<title>{p.title} / Brandhub / ZEIT Design</title>
 	<link rel="alternate" type="text/markdown" href="/brand/{p.slug}.md" />
 </svelte:head>
 

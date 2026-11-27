@@ -33,7 +33,7 @@
 	const states = Object.entries(def.states).filter(([, s]) => s.implemented);
 	const defaults = Object.fromEntries(Object.entries(def.props).map(([k, p]) => [k, p.default]));
 	const fill = def.preview === 'fill';
-	// Fest positionierte Komponenten (Notification) brauchen einen Rahmen statt des Fensters —
+	// Fest positionierte Komponenten (Toast Message) brauchen einen Rahmen statt des Fensters —
 	// und im Raster eine Zeile je Kombination, weil sie breiter sind als eine Rasterzelle.
 	const frame = def.preview === 'frame';
 
@@ -336,7 +336,7 @@
 	.playground__render {
 		max-width: 100%;
 	}
-	/* Fest oder absolut platzierte Komponenten (Modal, Notification) beziehen sich auf diesen Rahmen:
+	/* Fest oder absolut platzierte Komponenten (Modal, Toast Message) beziehen sich auf diesen Rahmen:
 	   Er füllt die Bühne unterhalb der Werkzeugleiste, damit nichts herausragt. */
 	.playground__canvas.stage--frame .playground__render {
 		position: absolute;

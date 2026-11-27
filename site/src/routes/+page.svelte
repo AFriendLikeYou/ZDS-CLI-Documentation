@@ -5,7 +5,7 @@
 	let { data } = $props();
 </script>
 
-<svelte:head><title>ZDS</title></svelte:head>
+<svelte:head><title>ZEIT Design / Marke, Design-System und Barrierefreiheit</title></svelte:head>
 
 <main class="site-main site-main--wide home" id="inhalt">
 	<header class="home-hero">

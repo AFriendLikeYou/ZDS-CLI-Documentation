@@ -1,8 +1,8 @@
 <!--
-  Wortmarke im Seitenkopf: „ZDS“ (Name vorerst, 25.11.2026). Ein echtes Logo später hier als
+  Wortmarke im Seitenkopf: „ZEIT Design“ (Name seit 26.11.2026). Ein echtes Logo später hier als
   eingebettetes SVG mit fill="currentColor" einsetzen, damit es Hell/Dunkel übernimmt.
 -->
-<span class="site-logo__mark">ZDS</span>
+<span class="site-logo__mark">ZEIT Design</span>
 
 <style>
 	.site-logo__mark {

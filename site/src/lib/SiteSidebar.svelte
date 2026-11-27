@@ -4,31 +4,16 @@
 -->
 <script>
 	import { page } from '$app/state';
+	import { FOUNDATIONS } from '$lib/nav.js';
 
 	/**
-	 * @typedef {{ slug: string, title: string }} Doc
 	 * @type {{
 	 *   area: 'brand' | 'a11y' | 'product',
 	 *   open: boolean,
-	 *   nav: {
-	 *     brand: Doc[],
-	 *     a11y: Doc[],
-	 *     docGroups: { title: string, items: Doc[] }[],
-	 *     components: { slug: string, name: string }[]
-	 *   }
+	 *   nav: import('$lib/nav.js').SiteNav
 	 * }}
 	 */
 	let { area, open, nav } = $props();
-
-	// Grundlagen: die Abschnitte der Token-Seite als eigene Einträge, dazu Icons und Bewegung.
-	const FOUNDATIONS = [
-		['/product/tokens', 'farben', 'Farben'],
-		['/product/tokens', 'typografie', 'Typografie'],
-		['/product/tokens', 'abstaende', 'Abstände'],
-		['/product/tokens', 'radien', 'Formen'],
-		['/product/icons', '', 'Icons'],
-		['/product/motion', '', 'Bewegung']
-	];
 
 	/** @param {string} href */
 	const current = (href) => (page.url.pathname === href ? 'page' : undefined);

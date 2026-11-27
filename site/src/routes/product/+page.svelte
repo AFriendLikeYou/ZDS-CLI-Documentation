@@ -17,7 +17,7 @@
 	);
 </script>
 
-<svelte:head><title>Design-System · ZDS</title></svelte:head>
+<svelte:head><title>Design-System / ZEIT Design</title></svelte:head>
 
 <main class="site-main site-main--wide" id="inhalt">
 	<PageCover
@@ -208,7 +208,7 @@ claude mcp add zds -- npx zds mcp`}
 		flex: 1;
 		min-width: 0;
 	}
-	/* Komponenten am Fensterrand (Notification, Modal) bekommen ein eigenes Mini-Fenster. */
+	/* Komponenten am Fensterrand (Toast Message, Modal) bekommen ein eigenes Mini-Fenster. */
 	.card__preview--frame {
 		position: relative;
 		height: 240px;

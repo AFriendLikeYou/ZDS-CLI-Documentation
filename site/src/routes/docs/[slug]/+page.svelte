@@ -84,7 +84,7 @@
 </script>
 
 <svelte:head>
-	<title>{d.title} · ZDS</title>
+	<title>{d.title} / ZEIT Design</title>
 	<link rel="alternate" type="text/markdown" href={mdHref} />
 </svelte:head>
 

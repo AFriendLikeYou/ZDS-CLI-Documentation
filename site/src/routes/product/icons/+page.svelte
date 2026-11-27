@@ -7,7 +7,7 @@
 	let { data } = $props();
 </script>
 
-<svelte:head><title>Icons · ZDS</title></svelte:head>
+<svelte:head><title>Icons / ZEIT Design</title></svelte:head>
 
 <main class="site-main site-main--wide" id="inhalt">
 	<PageHead

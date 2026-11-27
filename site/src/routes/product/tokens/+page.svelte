@@ -22,7 +22,7 @@
 	);
 </script>
 
-<svelte:head><title>Tokens · ZDS</title></svelte:head>
+<svelte:head><title>Tokens / ZEIT Design</title></svelte:head>
 
 <main class="site-main site-main--component" id="inhalt">
 	<PageHead

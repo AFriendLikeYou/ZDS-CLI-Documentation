@@ -164,7 +164,7 @@
 		// stehen zwei zu dicht, rückt die rechte weiter.
 		const top = dims ? dims.y : 0;
 		const bottom = dims ? dims.y + dims.h : 0;
-		// Steht die Komponente unten am Rand (z. B. Notification), passt keine Nummer darunter.
+		// Steht die Komponente unten am Rand (z. B. Toast Message), passt keine Nummer darunter.
 		if (bottom + 40 > base.height) for (const box of boxes) if (box) box.below = false;
 		for (const row of [false, true]) {
 			const inRow = /** @type {any[]} */ (boxes.filter((b) => b && b.below === row)).sort(
@@ -237,7 +237,7 @@
 		// Der Observer meldet sich beim Anmelden sofort: das ist die erste Messung.
 		const observer = new ResizeObserver(remeasure);
 		if (stage) observer.observe(stage);
-		// Komponenten mit Einblendung (z. B. Notification) stehen erst nach der Bewegung an ihrem
+		// Komponenten mit Einblendung (z. B. Toast Message) stehen erst nach der Bewegung an ihrem
 		// Platz: dann noch einmal messen. Nur Bewegungen der Komponente selbst zählen, nicht das
 		// Ein- und Ausblenden der eigenen Nummern und Linien.
 		const render = stage?.querySelector('.anatomy__render');
@@ -450,8 +450,10 @@
 			>
 				<span class="anatomy__nr" aria-hidden="true">{p.nr}</span>
 				<div>
-					<strong>{p.label}</strong>
-					{#if p.required === false}<span class="anatomy__optional">optional</span>{/if}
+					<strong
+						>{p.label}{#if p.required === false}<span class="anatomy__optional">optional</span
+							>{/if}</strong
+					>
 					{#if mode === 'parts'}<p>{p.text}</p>{/if}
 					{#if mode === 'dims'}
 						<div class="anatomy__head">
@@ -496,6 +498,7 @@
 	.anatomy__optional {
 		margin-left: 8px;
 		font-size: 13px;
+		font-weight: normal;
 		color: var(--site-muted);
 	}
 	.anatomy {
@@ -538,7 +541,7 @@
 		position: relative;
 		z-index: 0;
 	}
-	/* Fest platzierte Komponenten (Notification) kleben sonst am Rand der Bühne: Hier stehen sie
+	/* Fest platzierte Komponenten (Toast Message) kleben sonst am Rand der Bühne: Hier stehen sie
 	   wie jedes andere Objekt mittig, damit Nummern und Maße Platz haben. */
 	.anatomy__render--frame > :global(*) {
 		position: relative;

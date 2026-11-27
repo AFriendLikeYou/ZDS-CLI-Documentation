@@ -17,7 +17,7 @@
 	const missing = Object.values(def.states).filter((s) => !s.implemented);
 	const defaults = Object.fromEntries(Object.entries(def.props).map(([k, p]) => [k, p.default]));
 	const fill = def.preview === 'fill';
-	// Fest positionierte Komponenten (Notification) bekommen eine Zeile je Kombination.
+	// Fest positionierte Komponenten (Toast Message) bekommen eine Zeile je Kombination.
 	const frame = def.preview === 'frame';
 	/** @type {'light' | 'dark'} */
 	let stageTheme = $state('light');
@@ -151,7 +151,7 @@
 		box-shadow: inset 0 0 0 1px var(--site-border);
 		overflow: hidden;
 	}
-	/* Fest oder absolut platzierte Komponenten (Modal, Notification) stehen in der Kachel im Fluss. */
+	/* Fest oder absolut platzierte Komponenten (Modal, Toast Message) stehen in der Kachel im Fluss. */
 	.variants__stage--frame > :global(*) {
 		position: relative;
 		inset: auto;

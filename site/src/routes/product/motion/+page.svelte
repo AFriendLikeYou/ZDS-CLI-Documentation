@@ -35,7 +35,7 @@
 	const short = (/** @type {string|null} */ token) => token?.replace(/^--z-ds-/, '') ?? '';
 </script>
 
-<svelte:head><title>Bewegung · ZDS</title></svelte:head>
+<svelte:head><title>Bewegung / ZEIT Design</title></svelte:head>
 
 <main class="site-main site-main--component" id="inhalt">
 	<PageHead

@@ -1,5 +1,6 @@
 <script>
 	import SiteLogo from '$lib/SiteLogo.svelte';
+	import SiteSearch from '$lib/SiteSearch.svelte';
 	import SiteSidebar from '$lib/SiteSidebar.svelte';
 	import ThemeToggle from '$lib/ThemeToggle.svelte';
 	import '@zeitonline/zds/dist/tokens.css';
@@ -85,41 +86,55 @@
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && sideOpen && (menuRequested = false)} />
 
+<a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
 <header class="site-header" {@attach headerHeight}>
-	{#if !isHome}
-		<button
-			type="button"
-			class="side-button"
-			aria-label={narrow
-				? sideOpen
-					? 'Menü schließen'
-					: 'Menü öffnen'
-				: 'Seitenleiste ein- oder ausklappen'}
-			aria-expanded={narrow ? sideOpen : !sideCollapsed}
-			aria-controls="seitenmenue"
-			onclick={() => (narrow ? (menuRequested = !sideOpen) : toggleSide())}
+	<!-- Auf der Startseite gibt es keine Seitenleiste: Der Knopf wird dort schmal und unsichtbar,
+	     das Logo rückt im selben Takt nach links, in dem die Leiste herausfährt. -->
+	<button
+		type="button"
+		class="side-button"
+		class:side-button--away={isHome}
+		inert={isHome}
+		aria-label={narrow
+			? sideOpen
+				? 'Menü schließen'
+				: 'Menü öffnen'
+			: sideCollapsed
+				? 'Seitenleiste einblenden'
+				: 'Seitenleiste ausblenden'}
+		aria-expanded={narrow ? sideOpen : !sideCollapsed}
+		aria-controls="seitenmenue"
+		onclick={() => (narrow ? (menuRequested = !sideOpen) : toggleSide())}
+	>
+		<svg
+			width="18"
+			height="18"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="1.75"
+			stroke-linejoin="round"
+			stroke-linecap="round"
+			aria-hidden="true"
+			>{#if narrow && sideOpen}<path d="M6 6l12 12M18 6 6 18" />{:else}<rect
+					x="3.5"
+					y="4.5"
+					width="17"
+					height="15"
+					rx="4"
+				/><path d="M9.5 4.5v15" /><rect
+					class="side-button__fill"
+					x="4.4"
+					y="5.4"
+					width="4.2"
+					height="13.2"
+					rx="3"
+					fill="currentColor"
+					stroke="none"
+				/>{/if}</svg
 		>
-			<svg
-				width="18"
-				height="18"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="1.75"
-				stroke-linejoin="round"
-				stroke-linecap="round"
-				aria-hidden="true"
-				>{#if narrow && sideOpen}<path d="M6 6l12 12M18 6 6 18" />{:else}<rect
-						x="3.5"
-						y="4.5"
-						width="17"
-						height="15"
-						rx="4"
-					/><path d="M9.5 4.5v15" />{/if}</svg
-			>
-		</button>
-	{/if}
-	<a class="site-logo" href={resolve('/')} aria-label="ZDS, zur Startseite"><SiteLogo /></a>
+	</button>
+	<a class="site-logo" href={resolve('/')} aria-label="ZEIT Design, zur Startseite"><SiteLogo /></a>
 	<nav class="site-nav" aria-label="Bereiche">
 		<a href="/brand" aria-current={inBrand ? 'page' : undefined}>Brandhub</a>
 		<a href="/product" aria-current={!inBrand && !inA11y && !isHome ? 'page' : undefined}
@@ -127,6 +142,7 @@
 		>
 		<a href="/accessibility" aria-current={inA11y ? 'page' : undefined}>Accessibility</a>
 	</nav>
+	<SiteSearch nav={data.nav} />
 	<a class="site-admin" href="/admin/index.html">Redaktion</a>
 	<ThemeToggle />
 </header>
@@ -136,8 +152,9 @@
 	class:site-shell--home={isHome}
 	class:site-shell--collapsed={sideCollapsed && !isHome}
 >
-	{#if !isHome}
-		<SiteSidebar {area} open={sideOpen} nav={data.nav} />
-	{/if}
+	<SiteSidebar {area} open={sideOpen && !isHome} nav={data.nav} />
 	{@render children()}
 </div>
+<!-- Rahmen des schwebenden Blatts: Er legt den grauen Grund mit runden Ecken über den Inhalt,
+     das Fenster scrollt weiter wie gewohnt (Sprungmarken, Zurück, klebende Sprungliste). -->
+<div class="site-frame" aria-hidden="true"></div>
