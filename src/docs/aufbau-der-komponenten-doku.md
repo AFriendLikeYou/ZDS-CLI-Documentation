@@ -80,7 +80,7 @@ Infokasten, Kasten, Infobox
 
 ### Nicht verwechseln mit
 
-[Notice Box](notice-box): kurzer Zusatz ohne Titel und ohne Schließen-Knopf. [Notification](notification): Rückmeldung nach einer Handlung.
+[Notice Box](notice-box): kurzer Zusatz ohne Titel und ohne Schließen-Knopf. [Toast Message](toast-message): Rückmeldung nach einer Handlung.
 
 ## Wann verwenden
 
@@ -89,7 +89,7 @@ Infokasten, Kasten, Infobox
 
 ## Wann nicht
 
-- Für eine Rückmeldung nach einer Handlung („Gespeichert“): dafür die [Notification](notification).
+- Für eine Rückmeldung nach einer Handlung („Gespeichert“): dafür die [Toast Message](toast-message).
 - Für einen kurzen Zusatz ohne Titel und ohne Schließen-Knopf: dafür die [Notice Box](notice-box).
 - Für Warnungen, die die ganze Seite betreffen: dafür gibt es noch keine Komponente.
 - Für Pflichtinformationen, ohne die der Artikel nicht verständlich ist: die gehören in den Text.
@@ -112,7 +112,7 @@ Im ZDS-Figma gibt es keine Box (Stand 25.11.2026). Das Schließen-Kreuz folgt de
 Was daran typisch ist:
 
 - **Jeder Punkt unter „Wann nicht“ sagt, was stattdessen gilt:** erst die Situation, nach dem Doppelpunkt die Alternative.
-- **Andere Komponenten stehen als Link** (`[Notification](notification)`). Auf der Website führt er zur Seite, der Assistent bekommt den Namen, unter dem er nachschlagen kann.
+- **Andere Komponenten stehen als Link** (`[Toast Message](toast-message)`). Auf der Website führt er zur Seite, der Assistent bekommt den Namen, unter dem er nachschlagen kann.
 - **Eine Lücke wird offen benannt:** „dafür gibt es noch keine Komponente“. Dann baut ein Assistent nichts Eigenes, sondern meldet die Lücke.
 - **Die Häufige Frage hilft beim Einbauen;** die Abgrenzung zur Notice Box steht unter „Wann nicht“.
 - **„Entscheidungen und Verlauf“ erklärt nur, wie es dazu kam,** etwa die offene Frage, ob Box und Notice Box zusammengeführt werden.
@@ -121,7 +121,7 @@ Was daran typisch ist:
 
 - **Bedeutung immer ausschreiben.** Nicht „siehe Bild“, sondern was das Bild zeigt.
 - **„Wann nicht“: Situation, Doppelpunkt, was stattdessen gilt.** Nicht „nicht für Fehler“, sondern „Für Fehler in einem Formular: die stehen direkt am Feld“.
-- **Andere Komponenten verlinken:** `[Notification](notification)`, mit dem Namen aus der Adresse der Komponente. Gibt es keine: „dafür gibt es noch keine Komponente“.
+- **Andere Komponenten verlinken:** `[Toast Message](toast-message)`, mit dem Namen aus der Adresse der Komponente. Gibt es keine: „dafür gibt es noch keine Komponente“.
 - **Abgrenzungen unter „Wann nicht“,** nicht als Häufige Frage („Was ist der Unterschied zu …?“). Dort liest sie der Assistent schon in der kürzesten Stufe.
 - **Was der Code noch nicht kann, unter „Noch nicht umgesetzt“.** Nie nur unter „Entscheidungen und Verlauf“ und nie mit einem Verweis dorthin: Diesen Abschnitt sieht kein Assistent.
 - **Pflege-Fragen nach hinten.** „Woher kommt das Markup?“ oder „Warum weicht es von Figma ab?“ gehören nach „Entscheidungen und Verlauf“.
@@ -165,7 +165,7 @@ Status: draft (Entwurf: einsetzbar, aber noch nicht abgenommen) · Kategorie: In
 
 ## Wann nicht
 
-- Für eine Rückmeldung nach einer Handlung („Gespeichert“): dafür die Notification (`notification`).
+- Für eine Rückmeldung nach einer Handlung („Gespeichert“): dafür die Toast Message (`toast-message`).
 - Für einen kurzen Zusatz ohne Titel und ohne Schließen-Knopf: dafür die Notice Box (`notice-box`).
 - …
 
@@ -222,7 +222,7 @@ Nicht in dieser Fassung: 1 weiteres Beispiel, Tokens, Anatomie, Herkunft. Alles:
 
 - einer Komponente „Wann verwenden“ oder „Wann nicht“ fehlt oder Platzhalter aus der Vorlage stehen geblieben sind,
 - eine Überschrift nicht in der Tabelle oben steht,
-- ein Link wie `[Notification](notification)` auf keine Komponente zeigt,
+- ein Link wie `[Toast Message](toast-message)` auf keine Komponente zeigt,
 - „Entscheidungen und Verlauf“ in einer Stufe auftaucht, als Abschnitt oder als Verweis, im Text oder in den Daten (`--json`),
 - die Entscheidung nicht vor dem Code steht,
 - die Beispiele auf dieser Seite nicht mehr zur echten Datei und zur echten Ausgabe passen, auch in der Reihenfolge.

@@ -24,7 +24,7 @@ Eine **Web Component**: ein eigenes HTML-Tag, `<zon-copy-link>`, das in jedem Pr
 
 ### Aufbau
 
-Sie ist aus zwei Bausteinen zusammengesetzt, die es schon gibt: dem **Button** und dem kleinen **Hinweis** aus der Notification. Das Tag bringt nur das Verhalten mit — kopieren, Hinweis zeigen, ansagen. Gestaltet wird nichts neu.
+Sie ist aus zwei Bausteinen zusammengesetzt, die es schon gibt: dem **Button** und dem kleinen **Hinweis** aus der Toast Message. Das Tag bringt nur das Verhalten mit — kopieren, Hinweis zeigen, ansagen. Gestaltet wird nichts neu.
 
 ## Wann verwenden
 

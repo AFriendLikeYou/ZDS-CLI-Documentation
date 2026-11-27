@@ -1,6 +1,8 @@
 // @ts-check
 // Markup aus den Klassen des zeit.de-CSS abgeleitet: Seiten von zeit.de ruft das Paket
 // nicht ab, das echte Markup der Produktion ist deshalb nicht nachgemessen.
+// Die Komponente heißt seit 26.11. überall „Toast Message“. Die Klassen bleiben z-notification…,
+// denn so heißen sie im CSS, das zeit.de ausliefert; umbenennen hieße, zeit.de umzubauen.
 
 /** Gefülltes Icon: Das CSS füllt .z-notification__icon mit der Textfarbe (fill, kein stroke).
  * viewBox gibt dem SVG ein Seitenverhältnis — ohne sie wäre es bei width: auto 300 px breit.
@@ -16,8 +18,8 @@ const CROSS =
 
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
-	slug: 'notification',
-	name: 'Notification',
+	slug: 'toast-message',
+	name: 'Toast Message',
 	category: 'Rückmeldung',
 	root: 'z-notification',
 	extraClasses: [
@@ -31,7 +33,7 @@ export default {
 		'z-notification-inline',
 		'z-notification-live-region'
 	],
-	files: { css: 'notification.css', js: 'notification.js' },
+	files: { css: 'toast-message.css', js: 'toast-message.js' },
 	// Die Meldung ist am Fenster festgemacht (position: fixed) — die Vorschau braucht einen Rahmen.
 	preview: 'frame',
 	template: [
@@ -86,7 +88,7 @@ export default {
 			type: 'boolean',
 			default: false,
 			description:
-				'Schließt nach 4 Sekunden von selbst (notification.js); ein Ring um das Kreuz zeigt die verbleibende Zeit.',
+				'Schließt nach 4 Sekunden von selbst (toast-message.js); ein Ring um das Kreuz zeigt die verbleibende Zeit.',
 			vars: {
 				timer: ['', ' z-notification__close-btn--timer'],
 				ring: ['', RING]
@@ -116,14 +118,14 @@ export default {
 	},
 	rules: [
 		{
-			id: 'notification/close-label',
+			id: 'toast-message/close-label',
 			level: 'error',
 			text: 'Der Schließen-Knopf zeigt nur ein Kreuz und braucht deshalb einen Namen (aria-label).',
 			check: ({ byClass, line }) =>
 				byClass('z-notification__close-btn')
 					.filter((el) => !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby'))
 					.map((el) => ({
-						rule: 'notification/close-label',
+						rule: 'toast-message/close-label',
 						level: /** @type {const} */ ('error'),
 						line: line(el),
 						message: 'Schließen-Knopf ohne Namen: Screenreader sagen nur „Taste“.',
@@ -131,23 +133,23 @@ export default {
 					}))
 		},
 		{
-			id: 'notification/popover',
+			id: 'toast-message/popover',
 			level: 'warn',
 			text: 'Als popover="manual" zeigen: Dann liegt die Meldung über allem und wird von keinem Container abgeschnitten.',
 			check: ({ byClass, line }) =>
 				byClass('z-notification')
 					.filter((el) => !el.hasAttribute('popover'))
 					.map((el) => ({
-						rule: 'notification/popover',
+						rule: 'toast-message/popover',
 						level: /** @type {const} */ ('warn'),
 						line: line(el),
 						message: '.z-notification ohne popover-Attribut.',
 						suggestion:
-							'popover="manual" ergänzen und mit showPopover() bzw. notification.js zeigen.'
+							'popover="manual" ergänzen und mit showPopover() bzw. toast-message.js zeigen.'
 					}))
 		},
 		{
-			id: 'notification/countdown-with-action',
+			id: 'toast-message/countdown-with-action',
 			level: 'warn',
 			text: 'Mit Link keinen Countdown: Wer noch liest, verpasst sonst die Folgeaktion.',
 			check: ({ byClass, line }) =>
@@ -158,7 +160,7 @@ export default {
 							el.querySelector('.z-notification__close-btn--timer')
 					)
 					.map((el) => ({
-						rule: 'notification/countdown-with-action',
+						rule: 'toast-message/countdown-with-action',
 						level: /** @type {const} */ ('warn'),
 						line: line(el),
 						message: 'Link und Countdown in derselben Meldung.',
@@ -166,14 +168,14 @@ export default {
 					}))
 		},
 		{
-			id: 'notification/action-not-ok',
+			id: 'toast-message/action-not-ok',
 			level: 'warn',
 			text: 'Die Action heißt nie „OK“ oder „Okay“: Das schließt nur, und dafür gibt es das Kreuz.',
 			check: ({ byClass, line }) =>
 				byClass('z-notification__action-btn')
 					.filter((el) => /^\s*(ok|okay)\s*[.!]?\s*$/i.test(el.textContent ?? ''))
 					.map((el) => ({
-						rule: 'notification/action-not-ok',
+						rule: 'toast-message/action-not-ok',
 						level: /** @type {const} */ ('warn'),
 						line: line(el),
 						message: 'Action „OK“ schließt nur.',
@@ -182,14 +184,14 @@ export default {
 					}))
 		},
 		{
-			id: 'notification/action-length',
+			id: 'toast-message/action-length',
 			level: 'warn',
 			text: 'Die Action hat höchstens zwei Wörter und bricht nicht um.',
 			check: ({ byClass, line }) =>
 				byClass('z-notification__action-btn')
 					.filter((el) => (el.textContent ?? '').trim().split(/\s+/).filter(Boolean).length > 2)
 					.map((el) => ({
-						rule: 'notification/action-length',
+						rule: 'toast-message/action-length',
 						level: /** @type {const} */ ('warn'),
 						line: line(el),
 						message: 'Action mit mehr als zwei Wörtern.',
@@ -198,14 +200,14 @@ export default {
 					}))
 		},
 		{
-			id: 'notification/message-wording',
+			id: 'toast-message/message-wording',
 			level: 'warn',
 			text: 'Die Nachricht sagt, was passiert ist (Objekt plus Partizip: „Link kopiert“), ohne „erfolgreich“ und ohne „wurde“.',
 			check: ({ byClass, line }) =>
 				byClass('z-notification__message')
 					.filter((el) => /erfolgreich|\bwurde\b/i.test(el.textContent ?? ''))
 					.map((el) => ({
-						rule: 'notification/message-wording',
+						rule: 'toast-message/message-wording',
 						level: /** @type {const} */ ('warn'),
 						line: line(el),
 						message: 'Nachricht mit „erfolgreich“ oder „wurde“.',
@@ -214,15 +216,15 @@ export default {
 					}))
 		},
 		{
-			id: 'notification/warning-contrast',
+			id: 'toast-message/warning-contrast',
 			level: 'warn',
 			text: 'Typ Warnung vorerst meiden: Im hellen Modus steht weiße Schrift auf Gelb (Kontrast 1,3 : 1, nötig 4,5 : 1).'
 			// Ohne automatische Prüfung: Der Fehler steckt im CSS, nicht in der Verwendung.
 		},
 		{
-			id: 'notification/live-region',
+			id: 'toast-message/live-region',
 			level: 'warn',
-			text: 'Die Nachricht zusätzlich über eine Live-Region ansagen (.z-notification-live-region); notification.js erledigt das.'
+			text: 'Die Nachricht zusätzlich über eine Live-Region ansagen (.z-notification-live-region); toast-message.js erledigt das.'
 		}
 	],
 	anatomy: {

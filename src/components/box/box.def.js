@@ -97,7 +97,7 @@ export default {
 			}
 		]
 	},
-	related: ['notice-box', 'notification'],
+	related: ['notice-box', 'toast-message'],
 	provenance: {
 		source:
 			'zeit.de-Stylesheet (base.css), lokale Kopie, Stand Februar 2026; Markup aus den Klassen abgeleitet'

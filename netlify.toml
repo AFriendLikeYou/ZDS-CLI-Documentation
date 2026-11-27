@@ -14,3 +14,9 @@
 [[edge_functions]]
   path = "/*"
   function = "zugang"
+
+# Die Notification heißt seit 26.11. „Toast Message“; alte Links führen weiter.
+[[redirects]]
+  from = "/components/notification"
+  to = "/components/toast-message"
+  status = 301

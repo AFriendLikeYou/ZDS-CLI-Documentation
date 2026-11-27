@@ -14,7 +14,7 @@ npm run dev   # http://localhost:5331
 ```js
 import '@zeitonline/zds/dist/tokens.css'; // Farben, Abstände, Schrift
 import '@zeitonline/zds/dist/zds.css'; // Aussehen aller Komponenten
-import '@zeitonline/zds/dist/behaviors.js'; // Verhalten (Accordion, Notification, <zon-copy-link>)
+import '@zeitonline/zds/dist/behaviors.js'; // Verhalten (Accordion, Toast Message, <zon-copy-link>)
 document.documentElement.classList.add('js'); // wie auf zeit.de, sonst bleibt das Accordion offen
 ```
 

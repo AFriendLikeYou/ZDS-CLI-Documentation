@@ -16,7 +16,7 @@ Hinweis-Box, Hinweis, Callout
 
 ### Nicht verwechseln mit
 
-[Box](box): mit Titel oder Schließen-Knopf. [Notification](notification): Rückmeldung nach einer Handlung.
+[Box](box): mit Titel oder Schließen-Knopf. [Toast Message](toast-message): Rückmeldung nach einer Handlung.
 
 ## Wann verwenden
 
@@ -26,7 +26,7 @@ Hinweis-Box, Hinweis, Callout
 ## Wann nicht
 
 - Wenn der Hinweis einen Titel oder einen Schließen-Knopf braucht: dafür die [Box](box).
-- Als Rückmeldung auf eine Handlung (gespeichert, gemerkt): dafür die [Notification](notification).
+- Als Rückmeldung auf eine Handlung (gespeichert, gemerkt): dafür die [Toast Message](toast-message).
 - Für Fehler in Formularen: Die stehen direkt am Feld.
 
 ## Entscheidungen und Verlauf

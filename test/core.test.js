@@ -15,7 +15,7 @@ const accordion = COMPONENTS.get('accordion').def;
 test('Registry findet jede Komponente über ihren Ordner', () => {
 	// Keine feste Liste: Eine neue Komponente (npm run new) soll keinen Test brechen.
 	const slugs = [...COMPONENTS.keys()];
-	for (const slug of ['accordion', 'button', 'icon', 'notification', 'text-button', 'topic'])
+	for (const slug of ['accordion', 'button', 'icon', 'toast-message', 'text-button', 'topic'])
 		assert.ok(slugs.includes(slug), `${slug} fehlt`);
 	assert.deepEqual(slugs, [...slugs].sort(), 'alphabetisch nach Ordner');
 	assert.deepEqual([...TEMPLATES.keys()], ['faq']);
@@ -452,8 +452,8 @@ test('Pflichtteile: errechnet aus den Varianten, fehlender Teil ist ein Fehler',
 	assert.ok(!full.findings.some((f) => f.rule === 'accordion/missing-part'));
 	const broken = api.render('accordion').replace(/class="z-accordion__content"/, 'class="inhalt"');
 	assert.ok(api.check(broken).findings.some((f) => f.rule === 'accordion/missing-part'));
-	// Optional ist, was eine Eigenschaft abschalten kann (Icon der Notification).
-	const parts = api.component('notification', { detail: 'full' }).anatomy.parts;
+	// Optional ist, was eine Eigenschaft abschalten kann (Icon der Toast Message).
+	const parts = api.component('toast-message', { detail: 'full' }).anatomy.parts;
 	assert.equal(parts.find((p) => p.selector === '.z-notification__icon').required, false);
 	assert.equal(parts.find((p) => p.selector === '.z-notification__message').required, true);
 });
@@ -475,14 +475,19 @@ test('Eigenes CSS platziert Komponenten, gestaltet sie aber nicht um', () => {
 test('Erfundene z-Klassen fallen auf, bekannte nicht', () => {
 	const unknown = (html) => api.check(html).findings.filter((f) => f.rule === 'zds/unknown-class');
 	assert.equal(unknown('<div class="z-card-pro"></div>').length, 1);
-	assert.equal(unknown(api.render('notification')).length, 0);
+	assert.equal(unknown(api.render('toast-message')).length, 0);
 });
 
 test('Andere Namen: Suche und Fehlermeldung führen zur Komponente; Test-Komponenten fehlen', () => {
-	assert.equal(api.search('toast')[0].name, 'notification');
+	assert.equal(api.search('toast')[0].name, 'toast-message');
 	assert.throws(
 		() => api.component('snackbar'),
-		(e) => e.code === 'ERR_UNKNOWN_COMPONENT' && e.suggestions[0].name === 'notification'
+		(e) => e.code === 'ERR_UNKNOWN_COMPONENT' && e.suggestions[0].name === 'toast-message'
+	);
+	// Früherer Name im Paket: führt zur umbenannten Komponente.
+	assert.throws(
+		() => api.component('notification'),
+		(e) => e.code === 'ERR_UNKNOWN_COMPONENT' && e.suggestions[0].name === 'toast-message'
 	);
 	assert.ok(!api.search('card').some((r) => r.kind === 'component' && r.name === 'card'));
 	assert.ok(!api.index().includes('`card`'));

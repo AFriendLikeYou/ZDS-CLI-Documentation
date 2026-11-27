@@ -32,7 +32,7 @@ npm run site:dev
 
 Dann <http://localhost:5173> öffnen. Die Seite baut das Paket vorher und bei jeder
 Änderung neu. Gute Einstiege: **Design-System → Grundlagen** (Tokens, Bewegung, Icons),
-**Button** und **Notification** (Playground, Anatomie, Abgleich) sowie der Leitfaden
+**Button** und **Toast Message** (Playground, Anatomie, Abgleich) sowie der Leitfaden
 **„Neue Komponente“**.
 
 ### 2. Das Beispielprojekt starten
@@ -64,13 +64,13 @@ npm run build       # erzeugt dist/ (CSS, Manifest, llms.txt, Icons, …)
 
 | Bereich | Inhalt |
 |---|---|
-| **Komponenten** (8) | Button, Text-Button, Accordion, Topic, Icon, Notification, Card, „Link kopieren“ |
+| **Komponenten** (8) | Button, Text-Button, Accordion, Topic, Icon, Toast Message, Card, „Link kopieren“ |
 | **Grundlagen** | Tokens (Farben, Typografie, Abstände, Radien, Schatten), Bewegung (Dauern, Kurven, Vorschlag für einheitliche Tokens), Icon-Übersicht |
 | **Leitfäden** | Loslegen, Accessibility Basics, Neue Komponente |
 | **Brandhub** | Strategie, Logo, Farbe — redaktionell gepflegt in `site/content/brand/` |
 
 Sechs Komponenten stammen **wörtlich aus dem CSS von zeit.de** (Button, Text-Button,
-Accordion, Topic, Icon, Notification), **Card** und **„Link kopieren“** sind neu im Paket.
+Accordion, Topic, Icon, Toast Message), **Card** und **„Link kopieren“** sind neu im Paket.
 „Link kopieren“ ist ein **Proof of Concept für eine Web Component**: ein eigenes Tag
 `<zon-copy-link>`, das in jedem Framework gleich funktioniert.
 
@@ -173,7 +173,7 @@ Chrome oder Edge).
 - **Tokens** kommen unverändert aus `@zeitonline/design-system` (hier 0.3.4); ihr Pflegeort
   bleibt `ZeitOnline/design-tokens`. Bewegungs-Tokens gibt es dort noch nicht — die Seite
   „Bewegung“ ist ein Vorschlag.
-- **Notification** steht auf „Entwurf“: Das Markup ist aus den CSS-Klassen abgeleitet, nicht
+- **Toast Message** steht auf „Entwurf“: Das Markup ist aus den CSS-Klassen abgeleitet, nicht
   an zeit.de nachgemessen; der Typ „Warnung“ hat im hellen Modus nur 1,3 : 1 Kontrast.
 - **Noch nicht drin:** Visual-Regression und axe über das Raster der Zustände, Figma-Paritäts-
   prüfung in CI, Veröffentlichung der Code-Connect-Dateien in Figma.

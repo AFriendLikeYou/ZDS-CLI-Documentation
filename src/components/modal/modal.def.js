@@ -176,7 +176,7 @@ export default {
 			}
 		]
 	},
-	related: ['button', 'notification', 'icon'],
+	related: ['button', 'toast-message', 'icon'],
 	figma: {
 		url: 'https://www.figma.com/design/noSbKhOFRaqQh8eyCEqgim/%E2%9D%96-ZDS?node-id=1159-1899'
 	},

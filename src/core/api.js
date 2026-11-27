@@ -46,7 +46,7 @@ export function entry(slug) {
 	const q = String(slug ?? '').toLowerCase();
 	const e = COMPONENTS.get(q);
 	if (!e) {
-		// Heißt die Komponente anders („toast“ → notification), zuerst diesen Treffer vorschlagen.
+		// Heißt die Komponente anders („Notification“ → toast-message), zuerst diesen Treffer vorschlagen.
 		const byAlias = [...COMPONENTS.values()]
 			.filter((c) => aliasesOf(c.md).some((a) => a.toLowerCase() === q))
 			.map((c) => ({ name: c.def.slug, reason: `heißt auch „${slug}“` }));

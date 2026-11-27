@@ -22,7 +22,7 @@ Dialog, Alert, Overlay, Pop-up
 
 ### Nicht verwechseln mit
 
-[Notification](notification): informiert, ohne zu unterbrechen, und verlangt keine Entscheidung.
+[Toast Message](toast-message): informiert, ohne zu unterbrechen, und verlangt keine Entscheidung.
 
 ## Wann verwenden
 
@@ -31,7 +31,7 @@ Dialog, Alert, Overlay, Pop-up
 
 ## Wann nicht
 
-- Für Informationen, auf die keine Antwort folgt: dafür eine [Notification](notification) oder eine [Box](box).
+- Für Informationen, auf die keine Antwort folgt: dafür eine [Toast Message](toast-message) oder eine [Box](box).
 - Für Fehler in einem Formular: die stehen direkt am Feld.
 - Für Werbung oder Hinweise, die niemand ausgelöst hat.
 

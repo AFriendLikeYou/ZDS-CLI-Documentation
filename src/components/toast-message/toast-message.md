@@ -3,7 +3,7 @@ status: draft
 summary: "Kurze Rückmeldung am Fensterrand, nachdem etwas passiert ist: gespeichert, gemerkt, fehlgeschlagen."
 a11y:
   - topic: Ansage
-    text: "Die Meldung liegt als Popover im Top-Layer; das wird nicht verlässlich vorgelesen. notification.js sagt die Nachricht deshalb zusätzlich über eine Live-Region an (aria-live=\"polite\")."
+    text: "Die Meldung liegt als Popover im Top-Layer; das wird nicht verlässlich vorgelesen. toast-message.js sagt die Nachricht deshalb zusätzlich über eine Live-Region an (aria-live=\"polite\")."
   - topic: Schließen
     text: 'Natives <button> mit aria-label="Hinweis schließen"; das Kreuz selbst ist aria-hidden.'
   - topic: Fokus
@@ -26,7 +26,7 @@ a11y:
 
 ### Andere Namen
 
-Toast, Toast Message (Figma), Snackbar (Android), Drop Message (ZEIT-Apps), Status Message
+Toast, Notification (früherer Name im Paket), Status Message (früherer Name in Figma), Snackbar (Android), Drop Message (ZEIT-Apps)
 
 ### Nicht verwechseln mit
 
@@ -144,13 +144,13 @@ In Figma beschrieben; was der Code davon noch nicht kann, steht unter „Noch ni
 ## Häufige Fragen
 
 **Was ist mit z-toast-bottom?**
-zeit.de hat dafür eine ältere, zweite Umsetzung (z-toast-bottom, z-toast-inline) mit fast denselben Aufgaben. Dokumentiert ist hier nur die neuere Notification; die beiden sollten zusammengeführt werden.
+zeit.de hat dafür eine ältere, zweite Umsetzung (z-toast-bottom, z-toast-inline) mit fast denselben Aufgaben. Dokumentiert ist hier nur die neuere Toast Message; die beiden sollten zusammengeführt werden.
 
 **Wie zeige ich eine Meldung?**
-Markup erzeugen (`npx zds render notification --set nachricht="Gespeichert"`), ins Dokument setzen und `zeigeNotification(element)` aus notification.js aufrufen. Das Skript öffnet das Popover, sagt die Nachricht an und startet den Countdown, falls gesetzt.
+Markup erzeugen (`npx zds render toast-message --set nachricht="Gespeichert"`), ins Dokument setzen und `zeigeToastMessage(element)` aus toast-message.js aufrufen. Das Skript öffnet das Popover, sagt die Nachricht an und startet den Countdown, falls gesetzt.
 
 **Wie heißt das in Figma?**
-Dort heißt die Komponente „Toast Message“ (auch „Status Message“). Weitere Namen: Drop Message (ZEIT Apps), Snackbar (Material). Nicht verwechseln mit Benachrichtigung (Push). In Figma bestehen sie aus Icon, Text und einer optionalen Action.
+Überall „Toast Message“: in Figma, im Paket und auf der Website (festgelegt am 26.11.). Früher hieß sie im Paket „Notification“, in Figma auch „Status Message“. Die CSS-Klassen heißen weiter `z-notification…`, weil zeit.de sie so ausliefert. Weitere Namen: Drop Message (ZEIT Apps), Snackbar (Material). Nicht verwechseln mit Benachrichtigung (Push). In Figma bestehen sie aus Icon, Text und einer optionalen Action.
 
 **Was ist z-notification-inline?**
 Die kleine Schwester ohne feste Position: ein Hinweis direkt an einem Element, etwa „Link kopiert“ neben dem Teilen-Knopf.

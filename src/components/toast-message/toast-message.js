@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * Verhalten der Notification: zeigen, ansagen, schließen. Das Markup kommt aus der
- * Definition (`npx zds render notification`); dieses Skript erzeugt keins — bis auf
+ * Verhalten der Toast Message: zeigen, ansagen, schließen. Das Markup kommt aus der
+ * Definition (`npx zds render toast-message`); dieses Skript erzeugt keins — bis auf
  * die eine Live-Region, falls die Seite noch keine hat.
  *
  * Popover im Top-Layer werden von Screenreadern nicht verlässlich vorgelesen. Darum
@@ -57,7 +57,7 @@ const istOffen = (el) => {
  * (etwa in der Doku) bleibt stehen.
  * @param {HTMLElement} el
  */
-export function schliesseNotification(el) {
+export function schliesseToastMessage(el) {
 	clearTimeout(timer.get(el));
 	if (!istOffen(el)) return;
 	el.hidePopover();
@@ -67,10 +67,10 @@ export function schliesseNotification(el) {
 /**
  * Meldung zeigen: ins Dokument setzen, als Popover öffnen, ansagen und — mit
  * Countdown-Knopf — nach Ablauf wieder schließen.
- * @param {HTMLElement} el  Markup aus `zds render notification`
+ * @param {HTMLElement} el  Markup aus `zds render toast-message`
  * @param {{ dauer?: number }} [optionen]  Dauer in ms; sonst aus --z-notification-duration
  */
-export function zeigeNotification(el, { dauer } = {}) {
+export function zeigeToastMessage(el, { dauer } = {}) {
 	if (!el.isConnected) document.body.append(el);
 	if (typeof el.showPopover === 'function' && !istOffen(el)) el.showPopover();
 	ansagen(el.querySelector(NACHRICHT)?.textContent?.trim() ?? '');
@@ -82,22 +82,22 @@ export function zeigeNotification(el, { dauer } = {}) {
 	clearTimeout(timer.get(el));
 	timer.set(
 		el,
-		setTimeout(() => schliesseNotification(el), ms)
+		setTimeout(() => schliesseToastMessage(el), ms)
 	);
 }
 
 let verdrahtet = false;
 
 /** Idempotent: ein Listener am Dokument bedient auch später eingefügte Meldungen. */
-export function initNotification() {
+export function initToastMessage() {
 	if (verdrahtet || typeof document === 'undefined') return;
 	verdrahtet = true;
 	document.addEventListener('click', (ereignis) => {
 		const ziel = ereignis.target;
 		if (!(ziel instanceof Element)) return;
 		const wurzel = ziel.closest(SCHLIESSEN)?.closest(WURZEL);
-		if (wurzel instanceof HTMLElement) schliesseNotification(wurzel);
+		if (wurzel instanceof HTMLElement) schliesseToastMessage(wurzel);
 	});
 }
 
-initNotification();
+initToastMessage();

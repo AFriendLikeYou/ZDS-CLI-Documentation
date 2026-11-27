@@ -85,7 +85,7 @@ export function guideText({
 		'',
 		'## Oberflächen bauen',
 		'',
-		`1. Nachschlagen statt raten: \`${run} search <stichwort>\`, dann \`${run} component <slug>\`. Die Suche kennt auch andere Namen (etwa „Toast“ für die Notification). Nennt „Wann nicht“ eine andere Komponente (Slug in Klammern), schlag sie nach. Steht dort, dass es noch keine Komponente gibt, bau nichts Eigenes, sondern nenne die Lücke. Steht im Kopf ein Status mit Einschränkung, sag sie dazu.`,
+		`1. Nachschlagen statt raten: \`${run} search <stichwort>\`, dann \`${run} component <slug>\`. Die Suche kennt auch andere Namen (etwa „Toast“ für die Toast Message). Nennt „Wann nicht“ eine andere Komponente (Slug in Klammern), schlag sie nach. Steht dort, dass es noch keine Komponente gibt, bau nichts Eigenes, sondern nenne die Lücke. Steht im Kopf ein Status mit Einschränkung, sag sie dazu.`,
 		`2. Erst Templates, dann Einzelteile: Brauchst du mehrere Komponenten zusammen, schau zuerst in \`${run} template --list\`.`,
 		`3. Markup erzeugen statt erfinden: \`${run} render <slug> --set key=value\`. Danach nur Texte und Eigenschaften ändern; keine Teile weglassen und keine z-Klassen erfinden.`,
 		'4. Platzieren, nicht umgestalten: Eigenes CSS ändert an einer Komponente nur den Abstand nach außen, die Breite und den Platz im Layout. Passt keine Variante, nenne die Lücke, statt die Komponente umzubauen.',

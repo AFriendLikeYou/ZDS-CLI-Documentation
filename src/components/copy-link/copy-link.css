@@ -1,5 +1,5 @@
 /* z-copy-link — Proof of Concept, neu im Paket. Das Aussehen kommt aus button.css und
-   notification.css (z-notification-inline); hier stehen nur Lage und Einblenden des Hinweises. */
+   toast-message.css (z-notification-inline); hier stehen nur Lage und Einblenden des Hinweises. */
 .z-copy-link {
 	position: relative;
 	display: inline-block;

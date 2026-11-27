@@ -117,6 +117,6 @@ export default {
 			}
 		]
 	},
-	related: ['button', 'notification'],
+	related: ['button', 'toast-message'],
 	provenance: { source: 'Proof of Concept, neu im Paket (2026-10-13)' }
 };
