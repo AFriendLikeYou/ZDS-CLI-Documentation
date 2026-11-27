@@ -8,6 +8,7 @@
  *
  * Zusätzlich über HTTP (startHttp, `zds mcp --http`) für Assistenten ohne Zugriff auf den Rechner.
  */
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createInterface } from 'node:readline';
 import { DEFAULT_DETAIL, DETAILS } from '../cli/commands.js';
@@ -20,7 +21,7 @@ import { PACKAGE } from '../core/registry.js';
  * @property {string} name
  * @property {string} description
  * @property {object} inputSchema
- * @property {(args: any) => { text: string, data: Record<string, unknown> }} run
+ * @property {(args: any) => { text: string, data: Record<string, unknown>, images?: string[], notes?: string[] }} run  images: PNG als base64; notes: Hinweise als eigener Textteil
  */
 
 /** @type {Tool[]} */
@@ -143,9 +144,13 @@ export const TOOLS = [
 			const html = api.render(slug, values, { state });
 			const kept = api.keptDefaults(slug, values);
 			return {
-				text: kept.length
-					? `${html}\n\nNoch Vorgabetext (in values ersetzen, wenn er nicht passt): ${kept.map((k) => `${k.key}="${k.value}"`).join(', ')}`
-					: html,
+				text: html,
+				// Hinweis getrennt und als HTML-Kommentar: Wer die Antwort komplett einfügt, zeigt ihn nicht an.
+				notes: kept.length
+					? [
+							`<!-- zds: Noch Vorgabetext, in values ersetzen, wenn er nicht passt: ${kept.map((k) => `${k.key}="${k.value}"`).join(', ')} -->`
+						]
+					: [],
 				data: { slug, html, keptDefaults: kept }
 			};
 		}
@@ -169,12 +174,25 @@ export const TOOLS = [
 	{
 		name: 'zds_icon',
 		description:
-			'Icons aus @zeitonline/icons: ohne name eine Liste (optional group), mit name das Markup wie auf zeit.de und die SVG-Datei. label macht es bedeutungstragend.',
+			'Icons aus @zeitonline/icons: ohne name eine Liste (optional group), mit name das Markup wie auf zeit.de und die SVG-Datei. label macht es bedeutungstragend. sprite: Liste der Namen, die die Seite nutzt; liefert das Sprite nur mit diesen Icons zum Einfügen am Anfang von <body>.',
 		inputSchema: {
 			type: 'object',
-			properties: { name: { type: 'string' }, group: { type: 'string' }, label: { type: 'string' } }
+			properties: {
+				name: { type: 'string' },
+				group: { type: 'string' },
+				label: { type: 'string' },
+				sprite: {
+					type: 'array',
+					items: { type: 'string' },
+					description: 'z. B. ["bookmark", "comment"]'
+				}
+			}
 		},
-		run: ({ name, group, label }) => {
+		run: ({ name, group, label, sprite }) => {
+			if (sprite?.length) {
+				const svg = api.iconSprite({ names: sprite });
+				return { text: svg, data: { svg } };
+			}
 			if (!name) {
 				const icons = api.listIcons({ group });
 				return {
@@ -232,6 +250,45 @@ export const TOOLS = [
 		}
 	},
 	{
+		name: 'zds_inspect',
+		description:
+			'Seite ansehen: öffnet HTML in Chrome bei 360 und 1280 px, meldet seitlichen Überlauf mit den Elementen, die ihn verursachen, und liefert Bildschirmfotos zum Ansehen. Nach zds_check aufrufen; was nicht angesehen wurde, ist ungeprüft.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				html: { type: 'string', description: 'Die ganze Seite als HTML' },
+				widths: {
+					type: 'array',
+					items: { type: 'number' },
+					description: 'Breiten in px, Vorgabe [360, 1280]'
+				},
+				images: { type: 'boolean', description: 'Bildschirmfotos mitschicken (Vorgabe true)' }
+			},
+			required: ['html']
+		},
+		run: ({ html, widths, images = true }) => {
+			const r = api.inspect(html, { widths });
+			return {
+				text: [
+					...r.views.map(
+						(v) => `${v.width} px: ${v.overflow ? `läuft über (${v.pageWidth} px)` : 'passt'}`
+					),
+					...r.findings.map((f) => `${f.message} → ${f.suggestion}`),
+					r.houseFonts ? '' : 'Hausschriften nicht geladen: Die Bilder zeigen Systemschrift.',
+					'Bilder ansehen: Reihenfolge, Hauptaktion, nichts abgeschnitten?'
+				]
+					.filter(Boolean)
+					.join('\n'),
+				data: { ok: r.ok, findings: r.findings, views: r.views },
+				images: images
+					? r.views
+							.filter((v) => v.png)
+							.map((v) => readFileSync(/** @type {string} */ (v.png)).toString('base64'))
+					: []
+			};
+		}
+	},
+	{
 		name: 'zds_gap',
 		description:
 			'Eintrag für die Liste der Lücken (ein Element, für das es keinen Baustein gibt), mit den nächsten Kandidaten und einer bekannten Lücke, falls die Redaktion sie benennt. Schreibt nichts: Den Text legt der Assistent erst ab, wenn die Person es will.',
@@ -252,7 +309,7 @@ export const TOOLS = [
  * steht vor jedem Auftrag, der über den Server kommt.
  */
 const VIA_MCP =
-	'Über diesen MCP-Server heißen die CLI-Befehle in diesen Texten so: `zds suggest` → zds_suggest, `zds search` → zds_search, `zds component <slug> --detail brief` → zds_component (detail "brief"), `zds render` → zds_render, `zds check` → zds_check (type "css" für Stylesheets), `zds tokens` → zds_tokens, `zds gap` → zds_gap. `zds preview` gibt es hier nicht: Kannst du die Seite nicht anders ansehen, ist die Ansicht ungeprüft.';
+	'Über diesen MCP-Server heißen die CLI-Befehle in diesen Texten so: `zds suggest` → zds_suggest, `zds search` → zds_search, `zds component <slug> --detail brief` → zds_component (detail "brief"), `zds render` → zds_render, `zds check` → zds_check (type "css" für Stylesheets), `zds tokens` → zds_tokens, `zds gap` → zds_gap. `zds inspect` → zds_inspect (Ansicht bei 360 und 1280 px mit Bildern). `zds preview` gibt es hier nicht.';
 
 /**
  * Angaben gegen das Schema prüfen: Unbekannte Namen (etwa `set` statt `values`) und fehlende
@@ -289,7 +346,7 @@ const ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, openWorldHint:
 function instructions() {
 	return [
 		`ZEIT-Designsystem (${PACKAGE.name} ${PACKAGE.version}). Nichts erfinden: nur Komponenten, Eigenschaften, Werte und Tokens aus diesem Server.`,
-		'Ablauf: Unklar, was passt → zds_suggest (Zweck beschreiben) oder zds_search. Vor dem Bauen zds_component lesen. Markup nur über zds_render. Danach zds_check; Fehler beheben.',
+		'Ablauf: Unklar, was passt → zds_suggest (Zweck beschreiben) oder zds_search. Vor dem Bauen zds_component lesen. Markup nur über zds_render. Danach zds_check; Fehler beheben. Dann zds_inspect: Überlauf beheben und die Bilder ansehen.',
 		'Passt nichts: nicht nachbauen, sondern die Lücke nennen und die Person fragen. Varianten wählen, Komponenten nie per eigenem CSS umgestalten; eigenes CSS nur zum Platzieren (Abstand, Raster) und nur mit Tokens (zds_tokens).',
 		'Was nicht ausgeführt oder angesehen wurde, heißt „ungeprüft“. Ausführliche Anleitung: Resource zds://guide. Arbeitsaufträge: Prompts zds-bauen, zds-vorschlagen, zds-pruefen.',
 		VIA_MCP,
@@ -306,6 +363,12 @@ function resources() {
 			name: 'Anleitung für Assistenten',
 			mimeType: 'text/markdown',
 			text: () => `${VIA_MCP}\n\n${api.guide({ run: 'npx --no-install zds' })}`
+		},
+		{
+			uri: 'zds://icons-sprite',
+			name: 'Icon-Sprite (einmal an den Anfang von <body>)',
+			mimeType: 'image/svg+xml',
+			text: () => api.iconSprite()
 		},
 		{
 			uri: 'zds://index',
@@ -333,7 +396,7 @@ function prompts() {
 			description: 'Layout oder Seite nach den Regeln des Designsystems bauen, nichts erfinden.',
 			arguments: [{ name: 'auftrag', description: 'Was gebaut werden soll', required: true }],
 			text: (/** @type {Record<string, string>} */ a) =>
-				`Auftrag: ${a.auftrag}\n\nBau nur mit Bausteinen aus diesem Server. Ablauf: je Element zds_suggest, dann zds_component (detail "brief"), Markup nur aus zds_render, eigenes CSS nur zum Platzieren und nur mit Tokens aus zds_tokens. Passt nichts, nenn die Lücke (zds_gap) und frag nach, statt nachzubauen. Am Ende zds_check und ein ehrlicher Bericht: geprüft / ungeprüft. Die ausführliche Anleitung steht in der Resource zds://guide.`
+				`Auftrag: ${a.auftrag}\n\nBau nur mit Bausteinen aus diesem Server. Ablauf: je Element zds_suggest, dann zds_component (detail "brief"), Markup nur aus zds_render, eigenes CSS nur zum Platzieren und nur mit Tokens aus zds_tokens. Passt nichts, nenn die Lücke (zds_gap) und frag nach, statt nachzubauen. Am Ende zds_check und zds_inspect (Bilder ansehen), dann ein ehrlicher Bericht: geprüft / ungeprüft. Die ausführliche Anleitung steht in der Resource zds://guide.`
 		},
 		{
 			name: 'zds-vorschlagen',
@@ -440,10 +503,14 @@ export function handle(msg) {
 			try {
 				const args = msg.params?.arguments ?? {};
 				checkArguments(tool, args);
-				const { text, data } = tool.run(args);
+				const { text, data, images = [], notes = [] } = tool.run(args);
 				// Version in jedem Ergebnis: Agenten sehen, gegen welchen Stand sie gearbeitet haben.
 				return reply({
-					content: [{ type: 'text', text }],
+					content: [
+						{ type: 'text', text },
+						...images.map((png) => ({ type: 'image', data: png, mimeType: 'image/png' })),
+						...notes.map((note) => ({ type: 'text', text: note }))
+					],
 					structuredContent: { ...data, zdsVersion: PACKAGE.version }
 				});
 			} catch (err) {

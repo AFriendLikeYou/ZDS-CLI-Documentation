@@ -54,6 +54,9 @@ let verdrahtet = false;
 export function initAccordion() {
 	if (verdrahtet || typeof document === 'undefined') return;
 	verdrahtet = true;
+	// zeit.de setzt .js am <html>, sobald Skripte laufen; erst dann klappt der Inhalt zu. Ohne Skript
+	// bleibt er offen und lesbar. Auf anderen Seiten setzt das niemand, also hier.
+	document.documentElement.classList.add('js');
 	document.addEventListener('click', (ereignis) => {
 		const ziel = ereignis.target;
 		if (!(ziel instanceof Element)) return;

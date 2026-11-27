@@ -107,9 +107,9 @@ export function iconMarkup(icon, { label } = {}) {
  * Linien-Icons verlieren ihre stroke-Attribute; Farbe und Stärke setzt .z-icon-stroke.
  * @param {Icon[]} icons
  */
-export function buildSprite(icons) {
+export function buildSprite(icons, { only } = {}) {
 	const symbols = icons
-		.filter((i) => i.spriteId)
+		.filter((i) => i.spriteId && (!only || only.includes(i.spriteId)))
 		.map((i) => {
 			const viewBox = i.svg.match(/viewBox="([^"]+)"/)?.[1] ?? '0 0 18 18';
 			let inner = i.svg
@@ -117,6 +117,18 @@ export function buildSprite(icons) {
 				.replace(/<\/svg>\s*$/, '')
 				.trim();
 			if (i.kind === 'linie') inner = inner.replace(/\s(stroke|stroke-width)="[^"]*"/g, '');
+			// ids innerhalb der Icons (Verläufe, Masken wie „Fill“) kommen in mehreren Icons vor. Im
+			// Sprite stehen alle in einem Dokument: je Icon mit dessen Namen davor, samt Verweisen.
+			for (const [, id] of inner.matchAll(/\sid="([^"]+)"/g)) {
+				const esc = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+				const own = `${i.spriteId}-${id.replace(/\s+/g, '-')}`;
+				inner = inner
+					.replace(new RegExp(`(\\sid=")${esc}(")`, 'g'), `$1${own}$2`)
+					.replace(new RegExp(`(url\\(#)${esc}(\\))`, 'g'), `$1${own}$2`)
+					.replace(new RegExp(`((?:xlink:)?href="#)${esc}(")`, 'g'), `$1${own}$2`);
+			}
+			// Ohne Leerraum zwischen Tags: Das Sprite wandert oft durch Werkzeug-Ausgaben, die lange Texte kürzen.
+			inner = inner.replace(/>\s+</g, '><').replace(/\s{2,}/g, ' ');
 			return `<symbol id="${i.spriteId}" viewBox="${viewBox}">${inner}</symbol>`;
 		});
 	return `<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">${symbols.join('')}</svg>`;

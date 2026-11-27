@@ -147,7 +147,7 @@ In Figma beschrieben; was der Code davon noch nicht kann, steht unter „Noch ni
 zeit.de hat dafür eine ältere, zweite Umsetzung (z-toast-bottom, z-toast-inline) mit fast denselben Aufgaben. Dokumentiert ist hier nur die neuere Toast Message; die beiden sollten zusammengeführt werden.
 
 **Wie zeige ich eine Meldung?**
-Markup erzeugen (`npx zds render toast-message --set message="Gespeichert"`), ins Dokument setzen und `showToastMessage(element)` aus toast-message.js aufrufen. Das Skript öffnet das Popover, sagt die Nachricht an und startet den Countdown, falls gesetzt.
+Markup erzeugen (`npx zds render toast-message --set message="Gespeichert"`) und in ein `<template>` legen. Beim Anlass klonen und `showToastMessage(klon)` aus toast-message.js aufrufen: `showToastMessage(vorlage.content.firstElementChild.cloneNode(true))`. Fest im Dokument bliebe sie sichtbar stehen. Das Skript öffnet das Popover, sagt die Nachricht an und startet den Countdown, falls gesetzt.
 
 **Wie heißt das in Figma?**
 Überall „Toast Message“: in Figma, im Paket und auf der Website (festgelegt am 26.11.). Früher hieß sie im Paket „Notification“, in Figma auch „Status Message“. Die CSS-Klassen heißen weiter `z-notification…`, weil zeit.de sie so ausliefert. Weitere Namen: Drop Message (ZEIT Apps), Snackbar (Material). Nicht verwechseln mit Benachrichtigung (Push). In Figma bestehen sie aus Icon, Text und einer optionalen Action.

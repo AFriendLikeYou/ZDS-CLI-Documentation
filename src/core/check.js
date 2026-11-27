@@ -37,6 +37,11 @@ export const MARKUP_RULES = [
 		text: 'Icons verweisen mit <use href="#svg-…"> auf das Sprite (dist/icons-sprite.svg). Eine ganze Seite muss es einbinden, sonst bleiben die Icons leer.'
 	},
 	{
+		id: 'zds/unclosed',
+		level: /** @type {const} */ ('error'),
+		text: 'Jedes geöffnete <svg>, <template>, <section>, <div> … wird geschlossen. Ein offenes Element verschluckt alles danach.'
+	},
+	{
 		id: 'zds/icon-button-label',
 		level: /** @type {const} */ ('error'),
 		text: 'Ein Button oder Text Button nur mit Icon braucht aria-label, das die Aktion nennt.'
@@ -255,6 +260,7 @@ export function checkMarkup(html, defs, tokens = []) {
 	findings.push(...rebuiltElements(root, line, defs));
 	findings.push(...fakeControls(root, line));
 	findings.push(...imagesAndIcons(root, line));
+	findings.push(...unclosed(html));
 	findings.push(...iconOnlyButtons(root, line, defs));
 	findings.push(...importantRules(root, line));
 	findings.push(...duplicateIds(root, line));
@@ -392,6 +398,46 @@ function rebuiltElements(root, line, defs) {
 }
 
 /**
+ * Nicht geschlossene Behälter: Ein offenes <svg> oder <template> verschluckt alles danach (etwa
+ * ein beim Kopieren abgeschnittenes Sprite). Gezählt wird im Quelltext, ohne Kommentare.
+ * @param {string} html
+ */
+function unclosed(html) {
+	const text = html
+		.replace(/<!--[\s\S]*?-->/g, '')
+		.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const tag of [
+		'svg',
+		'template',
+		'main',
+		'section',
+		'article',
+		'form',
+		'ul',
+		'ol',
+		'nav',
+		'div'
+	]) {
+		const open = (text.match(new RegExp(`<${tag}\\b[^>]*[^/]>|<${tag}>`, 'gi')) ?? []).length;
+		const close = (text.match(new RegExp(`</${tag}\\s*>`, 'gi')) ?? []).length;
+		if (open > close)
+			out.push({
+				rule: 'zds/unclosed',
+				level: 'error',
+				line: undefined,
+				message: `<${tag}> ${open}-mal geöffnet, aber nur ${close}-mal geschlossen. Alles danach landet darin.`,
+				suggestion:
+					tag === 'svg'
+						? 'Oft ein abgeschnittenes Icon-Sprite: nur die gebrauchten Icons einfügen (zds icon --sprite name1,name2).'
+						: `Das fehlende </${tag}> ergänzen.`
+			});
+	}
+	return out;
+}
+
+/**
  * Bilder ohne alt; Icons, deren Sprite auf einer ganzen Seite fehlt (in Ausschnitten kann es
  * woanders eingebunden sein, dort wird nicht gewarnt).
  * @param {any} root @param {(el: any) => number | undefined} line
@@ -417,14 +463,18 @@ function imagesAndIcons(root, line) {
 		const missing = uses.filter(
 			(u) => !ids.has((u.getAttribute('href') ?? u.getAttribute('xlink:href') ?? '').slice(1))
 		);
+		const names = [
+			...new Set(
+				missing.map((u) => (u.getAttribute('href') ?? u.getAttribute('xlink:href') ?? '').slice(5))
+			)
+		];
 		if (missing.length)
 			out.push({
 				rule: 'zds/icon-sprite',
 				level: 'warn',
 				line: line(missing[0]),
 				message: `${missing.length} Icon(s) verweisen auf ein Sprite, das auf der Seite fehlt; sie bleiben leer.`,
-				suggestion:
-					'Den Inhalt von dist/icons-sprite.svg (@zeitonline/zds) am Anfang von <body> einfügen, oder das Icon als SVG-Datei nehmen: zds icon <name> --svg.'
+				suggestion: `Sprite nur mit diesen Icons am Anfang von <body> einfügen: zds icon --sprite ${names.join(',')} (MCP: zds_icon mit sprite).`
 			});
 	}
 	return out;

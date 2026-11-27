@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import * as api from '../src/core/api.js';
+import { findChrome } from '../src/core/inspect.js';
 import { COMPONENTS } from '../src/core/registry.js';
 import { handle, startHttp } from '../src/mcp/server.js';
 
@@ -116,6 +118,7 @@ test('MCP: handle() — initialize, tools/list, tools/call, Fehler als isError',
 			'zds_icon',
 			'zds_template',
 			'zds_check',
+			'zds_inspect',
 			'zds_gap'
 		]
 	);
@@ -368,3 +371,23 @@ test('MCP: Anleitung mit Kurzverzeichnis, Resources, Prompts, Version in Ergebni
 	});
 	assert.match(guideRes.result.contents[0].text, /zds_suggest/);
 });
+
+test(
+	'inspect: Überlauf bei 360 px mit Ursache, Bilder für MCP (nur mit Chrome)',
+	{ skip: !findChrome() },
+	() => {
+		const page =
+			'<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/zds.css"></head><body><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="900" height="10" alt=""></body></html>';
+		const r = api.inspect(page);
+		assert.equal(r.ok, false);
+		assert.match(r.findings[0].suggestion, /img \(900 px\)/);
+		assert.equal(r.views.find((v) => v.width === 1280)?.overflow, false);
+		const mcp = handle({
+			jsonrpc: '2.0',
+			id: 40,
+			method: 'tools/call',
+			params: { name: 'zds_inspect', arguments: { html: page, widths: [1280] } }
+		});
+		assert.equal(mcp.result.content[1].type, 'image');
+	}
+);

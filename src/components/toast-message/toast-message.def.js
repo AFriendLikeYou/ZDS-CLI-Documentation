@@ -118,6 +118,24 @@ export default {
 	},
 	rules: [
 		{
+			id: 'toast-message/in-template',
+			level: 'warn',
+			text: 'Auf einer ganzen Seite liegt die Toast Message in einem <template> und erscheint erst beim Anlass (showToastMessage). Fest im Dokument bleibt sie sichtbar stehen.',
+			check: ({ byClass, line, ancestor, root }) =>
+				root.querySelector('html, body')
+					? byClass('z-notification')
+							.filter((el) => !ancestor(el, (n) => n.tagName === 'TEMPLATE'))
+							.map((el) => ({
+								rule: 'toast-message/in-template',
+								level: /** @type {const} */ ('warn'),
+								line: line(el),
+								message: 'Toast Message steht fest in der Seite und bleibt sichtbar.',
+								suggestion:
+									'In <template id="…"> legen; beim Anlass klonen und showToastMessage(klon) aus toast-message.js aufrufen.'
+							}))
+					: []
+		},
+		{
 			id: 'toast-message/close-label',
 			level: 'error',
 			text: 'Der Schließen-Knopf zeigt nur ein Kreuz und braucht deshalb einen Namen (aria-label).',

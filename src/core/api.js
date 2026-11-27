@@ -20,7 +20,10 @@ import {
 	skillText
 } from './guide.js';
 import { STYLE_RULES } from './style-check.js';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { suggestFor } from './suggest.js';
+import { findChrome, inspectPage } from './inspect.js';
 import { agentFile, agentSpecs } from './agents.js';
 import { ZdsError, similar } from './errors.js';
 import { examples, instantiate, instantiateState, matrix } from './instantiate.js';
@@ -32,7 +35,7 @@ import {
 	factsOf
 } from './markdown.js';
 import { buildSprite, ICON_GROUPS, iconMarkup } from './icons.js';
-import { COMPONENTS, DOCS, ICONS, PACKAGE, TEMPLATES, TOKENS, ZEITDE } from './registry.js';
+import { COMPONENTS, DOCS, ICONS, PACKAGE, ROOT, TEMPLATES, TOKENS, ZEITDE } from './registry.js';
 import { motionDeclarations } from './motion.js';
 import { scaffold } from './scaffold.js';
 import { blockOf, classesInCss, compareCss } from './zeitde.js';
@@ -540,7 +543,26 @@ export function icon(name, { group, label } = {}) {
 }
 
 export const iconGroups = () => ICON_GROUPS;
-export const iconSprite = () => buildSprite(ICONS.icons);
+/**
+ * Icon-Sprite für die Seite. Mit names nur diese Icons (klein genug zum Einfügen), sonst alle.
+ * @param {{ names?: string[] }} [opts]  Namen wie „bookmark“ oder Sprite-ids wie „svg-bookmark“
+ */
+export function iconSprite({ names } = {}) {
+	if (!names?.length) return buildSprite(ICONS.icons);
+	const ids = ICONS.icons.filter((i) => i.spriteId).map((i) => /** @type {string} */ (i.spriteId));
+	const wanted = names.map((n) => (n.startsWith('svg-') ? n : `svg-${n}`));
+	const unknown = wanted.find((id) => !ids.includes(id));
+	if (unknown)
+		throw new ZdsError(
+			'ERR_UNKNOWN_ICON',
+			`Kein Icon im Sprite: ${unknown.slice(4)}`,
+			similar(
+				unknown.slice(4),
+				ids.map((id) => id.slice(4))
+			)
+		);
+	return buildSprite(ICONS.icons, { only: wanted });
+}
 export const iconsVersion = () => ICONS.version;
 
 export function listTemplates() {
@@ -669,6 +691,44 @@ export function index({ run = 'npx zds', existing } = {}) {
 export function hook({ run = 'npx zds', settings = {} } = {}) {
 	const command = hookCommand({ run });
 	return { command, ...mergeHook(settings, command) };
+}
+
+/**
+ * Seite ansehen: in Chrome bei 360 und 1280 px öffnen, seitlichen Überlauf messen, fotografieren.
+ * Ergänzt check um das, was nur im Browser sichtbar wird. Paketpfade zeigen auf dieses dist/.
+ * @param {string} html  ganze Seite oder Ausschnitt
+ * @param {{ baseDir?: string, widths?: number[] }} [opts]  baseDir: Ordner für relative Pfade
+ */
+export function inspect(html, { baseDir = process.cwd(), widths = [360, 1280] } = {}) {
+	const chrome = findChrome();
+	if (!chrome)
+		throw new ZdsError(
+			'ERR_NO_BROWSER',
+			'Zum Ansehen braucht es Chrome oder Chromium. Pfad mit der Umgebungsvariable CHROME setzen.'
+		);
+	const dist = join(ROOT, 'dist');
+	if (!existsSync(join(dist, 'zds.css')))
+		throw new ZdsError('ERR_NOT_BUILT', 'dist/ fehlt: erst npm run build.');
+	const { outDir, views } = inspectPage({
+		html: String(html ?? ''),
+		baseDir,
+		dist,
+		widths,
+		chrome
+	});
+	/** @type {import('./types.js').Finding[]} */
+	const findings = views
+		.filter((v) => v.overflow)
+		.map((v) => ({
+			rule: 'view/overflow',
+			level: 'error',
+			message: `Bei ${v.width} px läuft die Seite seitlich über (${v.pageWidth} px breit).`,
+			suggestion: v.causes.length
+				? `${v.start.length ? `Beginnt in ${v.start[0].parent} (display: ${v.start[0].display}): ${v.start.map((c) => `${c.element} (${c.width} px)`).join(', ')} sind zu breit${/grid/.test(v.start[0].display) ? '; Spalten mit minmax(0, 1fr) statt 1fr' : ''}. ` : ''}Zu breit darin: ${v.causes.map((c) => `${c.element} (${c.width} px)`).join(', ')}. Bilder mit max-width: 100%, Grid- und Flex-Kinder mit min-width: 0, keine festen Breiten.`
+				: 'Feste Breiten suchen; Bilder mit max-width: 100%, Grid- und Flex-Kinder mit min-width: 0.'
+		}));
+	const fonts = [...new Set(views.flatMap((v) => v.fonts))];
+	return { ok: findings.length === 0, findings, views, outDir, houseFonts: fonts.length > 0 };
 }
 
 /** Dateien, die check lesen kann (Hook und Ordner-Prüfung). */

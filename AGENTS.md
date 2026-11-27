@@ -37,7 +37,8 @@ Pilot: ZEIT-Designsystem als Paket nach dem Astryx-Prinzip. Überblick und Begr�
   `<slug>.md` (Redaktion: Steckbrief, Wann verwenden / Wann nicht, Wording), `<slug>.css`, optional `<slug>.js`.
 - `src/core/` — die Logik, alles über `api.js` erreichbar:
   - `registry.js` lädt Komponenten, Vorlagen, Leitfäden, Icons und Tokens.
-  - `instantiate.js` erzeugt Markup (einzige Stelle), `check.js` und `style-check.js` prüfen es.
+  - `instantiate.js` erzeugt Markup (einzige Stelle), `check.js` und `style-check.js` prüfen es,
+    `inspect.js` (mit `inspect-runner.js`) sieht die fertige Seite in Chrome an.
   - `suggest.js` ist die Vorauswahl für den Co-Designer, `agents.js` die Aufträge der beiden Agenten.
   - `guide.js` schreibt Anleitung, Skill, Kurzverzeichnis und Hook (daraus entsteht `dist/AGENTS.md`).
   - `markdown.js` liest die Redaktion, `anatomy.js`, `motion.js`, `figma.js`, `zeitde.js` die Fachdaten.

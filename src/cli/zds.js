@@ -52,6 +52,8 @@ const { values: opts, positionals } = parseArgs({
 		host: { type: 'string' },
 		purpose: { type: 'string' },
 		context: { type: 'string' },
+		widths: { type: 'string' },
+		sprite: { type: 'string' },
 		help: { type: 'boolean', short: 'h', default: false }
 	}
 });
@@ -179,6 +181,37 @@ const commands = {
 				? results.map((r) => `${r.kind.padEnd(9)} ${r.name.padEnd(12)} ${r.summary}`).join('\n')
 				: 'Keine Treffer.'
 		);
+	},
+	inspect() {
+		if (!args[0])
+			throw new api.ZdsError('ERR_NO_INPUT', 'HTML-Datei angeben: zds inspect seite.html');
+		filesIn(args[0]);
+		const widths = (opts.widths ?? '360,1280')
+			.split(',')
+			.map(Number)
+			.filter((n) => n > 0);
+		const r = api.inspect(readFileSync(args[0], 'utf8'), {
+			baseDir: dirname(resolve(args[0])),
+			widths
+		});
+		out(
+			'inspect-result',
+			r,
+			[
+				...r.views.map(
+					(v) =>
+						`${v.width} px: ${v.overflow ? `läuft über (${v.pageWidth} px)` : 'passt'}${v.png ? `  Bild: ${v.png}` : ''}`
+				),
+				...r.findings.map((f) => `Fehler  ${f.rule}  ${f.message}\n    → ${f.suggestion}`),
+				r.houseFonts
+					? ''
+					: 'Hinweis: Hausschriften nicht geladen, die Bilder zeigen Systemschrift.',
+				'Die Bilder ansehen: Passt die Reihenfolge, ist die Hauptaktion sofort erkennbar, ist nichts abgeschnitten?'
+			]
+				.filter(Boolean)
+				.join('\n')
+		);
+		if (!r.ok) process.exitCode = 1;
 	},
 	suggest() {
 		const s = api.suggest(args.join(' '), { limit: opts.limit ? Number(opts.limit) : 3 });
@@ -421,6 +454,15 @@ const commands = {
 		out('doc', d, `# ${d.title}\n\n> ${d.summary}\n\n${d.body}`);
 	},
 	icon() {
+		if (opts.sprite) {
+			const svg = api.iconSprite({
+				names: opts.sprite
+					.split(',')
+					.map((n) => n.trim())
+					.filter(Boolean)
+			});
+			return out('icon-sprite', { svg }, svg);
+		}
 		if (opts.list || !args[0]) {
 			const list = api.listIcons({ group: opts.group });
 			return out(

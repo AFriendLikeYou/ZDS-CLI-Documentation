@@ -748,3 +748,29 @@ test('Namen englisch: Eigenschaften, Werte und Zustände; kein Platzhalter bleib
 			assert.doesNotMatch(ex.html, /\{[A-Za-z]\w*\}/, `${def.slug}/${ex.title}: Platzhalter leer`);
 	}
 });
+
+test('Icon-Sprite: jede id nur einmal, jeder Verweis hat ein Ziel', () => {
+	const sprite = api.iconSprite();
+	const ids = [...sprite.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+	assert.equal(new Set(ids).size, ids.length);
+	const refs = [...sprite.matchAll(/url\(#([^)]+)\)|href="#([^"]+)"/g)].map((m) => m[1] ?? m[2]);
+	assert.ok(refs.every((r) => ids.includes(r)));
+	assert.ok(api.check(`<html><body>${sprite}</body></html>`).ok);
+});
+
+test('Sprite nur mit den gebrauchten Icons; offene Behälter werden gemeldet', () => {
+	const small = api.iconSprite({ names: ['bookmark', 'svg-comment'] });
+	assert.equal((small.match(/<symbol/g) ?? []).length, 2);
+	assert.ok(small.length < 2000);
+	assert.throws(
+		() => api.iconSprite({ names: ['bookmrk'] }),
+		(e) => e.code === 'ERR_UNKNOWN_ICON' && e.suggestions[0].name === 'bookmark'
+	);
+	const cut = `<html><body>${small.slice(0, 300)}<main><p>Text</p></main></body></html>`;
+	assert.ok(api.check(cut).findings.some((f) => f.rule === 'zds/unclosed'));
+	const page = '<html><body><svg><use href="#svg-bookmark"></use></svg></body></html>';
+	assert.match(
+		api.check(page).findings.find((f) => f.rule === 'zds/icon-sprite')?.suggestion ?? '',
+		/--sprite bookmark/
+	);
+});

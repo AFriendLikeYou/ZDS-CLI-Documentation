@@ -66,6 +66,22 @@ export const COMMANDS = [
 		]
 	},
 	{
+		name: 'inspect',
+		summary:
+			'Seite ansehen: öffnet eine HTML-Datei in Chrome bei 360 und 1280 px, meldet seitlichen Überlauf mit den Elementen, die ihn verursachen, und schreibt Bildschirmfotos. Ergänzt check um das, was nur im Browser sichtbar ist.',
+		args: [{ name: 'file', required: true, description: 'HTML-Datei der Seite' }],
+		options: [
+			{
+				flag: '--widths',
+				type: 'string',
+				default: '360,1280',
+				description: 'Breiten in px, mit Komma'
+			}
+		],
+		responseType: 'inspect-result',
+		examples: ['zds inspect seite.html', 'zds inspect seite.html --widths 360,768,1280 --json']
+	},
+	{
 		name: 'tokens',
 		summary:
 			'Design-Tokens mit Ebene (rolle oder palette) und Zweck (Text, Fläche, Linie, Abstand …), hell und dunkel. Rollen zuerst nehmen.',
@@ -158,6 +174,11 @@ export const COMMANDS = [
 				description: 'Bedeutungstragend: role="img" mit aria-label'
 			},
 			{ flag: '--svg', type: 'boolean', description: 'Die SVG-Datei statt des Sprite-Markups' },
+			{
+				flag: '--sprite',
+				type: 'string',
+				description: 'Sprite nur mit diesen Icons, z. B. bookmark,comment'
+			},
 			{ flag: '--list', type: 'boolean' }
 		],
 		responseType: 'icon',
@@ -356,6 +377,7 @@ export const ERROR_CODES = {
 	ERR_NO_INPUT: 'Pflichtangabe fehlt.',
 	ERR_UNKNOWN_ARGUMENT: 'Das MCP-Werkzeug kennt diese Angabe nicht.',
 	ERR_FILE_NOT_FOUND: 'Datei oder Ordner nicht gefunden.',
+	ERR_NO_BROWSER: 'Zum Ansehen fehlt Chrome oder Chromium (Pfad über CHROME setzen).',
 	ERR_NO_FIGMA: 'Die Komponente hat kein Figma-Gegenstück.',
 	ERR_FILE_EXISTS: 'Datei existiert; ohne --force wird nichts überschrieben.',
 	ERR_INVALID_SLUG: 'Name nicht erlaubt (Kleinbuchstaben, Ziffern, Bindestriche).',
