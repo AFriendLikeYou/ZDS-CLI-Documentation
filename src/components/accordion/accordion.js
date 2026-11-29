@@ -42,7 +42,7 @@ export function wireAria(wurzel) {
 	if (!knopf.hasAttribute('aria-expanded'))
 		knopf.setAttribute('aria-expanded', String(isOpen(wurzel)));
 	if (!knopf.getAttribute('aria-controls')) {
-		const id = inhalt.id || `z-accordion-panel-${++laufendeNummer}`;
+		const id = inhalt.id || `z-accordion-auto-${++laufendeNummer}`;
 		inhalt.id = id;
 		knopf.setAttribute('aria-controls', id);
 	}

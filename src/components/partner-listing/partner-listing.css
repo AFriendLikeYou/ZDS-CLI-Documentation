@@ -1,0 +1,176 @@
+/* z-partner-listing — nach Figma ❖ ZDS (Widgets „ZEIT ONLINE Stellenmarkt“ und „HeyStudium“); zeit.de
+   baut die Kästen per Skript, ein Stylesheet lag nicht vor. Die Partnerfarben sind Markenfarben ohne
+   Token (Figma: Stellenmarkt #07a671 / #06855a, HeyStudium #8578e6 / #c1bbec) und stehen deshalb als
+   eigene Variablen am Kasten. */
+.z-partner-listing {
+	--z-partner-listing-accent: #07a671;
+	--z-partner-listing-accent-strong: #06855a;
+	--z-partner-listing-badge: var(--z-partner-listing-accent);
+	--z-partner-listing-badge-icon: var(--z-ds-color-general-white-100);
+	--z-partner-listing-radius: var(--z-ds-border-radius-4);
+	background-color: var(--z-ds-color-background-10);
+	color: var(--z-ds-color-text-100);
+	display: grid;
+	gap: var(--z-ds-space-16);
+	grid-template-areas: 'title' 'list' 'brand';
+	padding: var(--z-ds-space-24) var(--z-ds-space-16);
+}
+.z-partner-listing--studies {
+	--z-partner-listing-accent: #8578e6;
+	--z-partner-listing-accent-strong: #8578e6;
+	--z-partner-listing-badge: #c1bbec;
+	--z-partner-listing-badge-icon: #444444;
+	--z-partner-listing-radius: 8px;
+}
+@media screen and (min-width: 48em) {
+	.z-partner-listing {
+		border-radius: var(--z-ds-border-radius-4);
+		padding: var(--z-ds-space-32);
+	}
+	.z-partner-listing--studies {
+		align-items: center;
+		grid-template-areas: 'title brand' 'list list';
+		grid-template-columns: 1fr auto;
+	}
+}
+.z-partner-listing__title {
+	font-size: var(--z-ds-fontsize-22);
+	font-weight: bold;
+	grid-area: title;
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0;
+}
+/* Figma setzt die Überschrift bei HeyStudium in ABC Ginto Nord; die Schrift hat das Paket nicht,
+   es gilt die Schrift der Seite. */
+.z-partner-listing--studies .z-partner-listing__title {
+	color: var(--z-partner-listing-accent);
+}
+.z-partner-listing__list {
+	display: grid;
+	gap: var(--z-ds-space-12);
+	grid-area: list;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+@media screen and (min-width: 48em) {
+	.z-partner-listing__list {
+		gap: var(--z-ds-space-16);
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+.z-partner-listing__list > li {
+	display: flex;
+	min-width: 0;
+}
+/* Lange Wörter trennen wie in Figma („Ingenieurwe-sen“), statt über die Karte zu laufen. */
+.z-partner-listing__label {
+	hyphens: auto;
+	min-width: 0;
+	overflow-wrap: break-word;
+}
+.z-partner-listing__card {
+	background-color: var(--z-ds-color-background-0);
+	border: 1px solid var(--z-ds-color-border-70);
+	border-radius: var(--z-partner-listing-radius);
+	color: var(--z-ds-color-text-70);
+	display: flex;
+	flex-direction: column;
+	font-size: var(--z-ds-fontsize-14);
+	gap: var(--z-ds-space-16);
+	line-height: var(--z-ds-lineheight-15);
+	padding: var(--z-ds-space-16);
+	text-decoration: none;
+	width: 100%;
+}
+.z-partner-listing--studies .z-partner-listing__card {
+	align-items: center;
+	flex-direction: row;
+	gap: var(--z-ds-space-8);
+	justify-content: space-between;
+}
+.z-partner-listing__card:focus-visible {
+	outline: 2px solid var(--z-partner-listing-accent-strong);
+	outline-offset: -1px;
+}
+@media (hover: hover) {
+	.z-partner-listing__card:hover {
+		color: var(--z-ds-color-text-100);
+	}
+	.z-partner-listing__card:hover .z-partner-listing__badge {
+		--z-partner-listing-badge: var(--z-partner-listing-accent-strong);
+	}
+}
+.z-partner-listing__card:focus-visible .z-partner-listing__badge {
+	--z-partner-listing-badge: var(--z-partner-listing-accent-strong);
+}
+.z-partner-listing__badge {
+	align-items: center;
+	background-color: var(--z-partner-listing-badge);
+	border-radius: var(--z-ds-border-radius-4);
+	color: var(--z-partner-listing-badge-icon);
+	display: flex;
+	flex-shrink: 0;
+	height: 1.625rem;
+	justify-content: center;
+	width: 1.625rem;
+}
+.z-partner-listing--studies .z-partner-listing__badge {
+	border-radius: 50%;
+	height: 2rem;
+	width: 2rem;
+}
+.z-partner-listing__badge-icon {
+	height: 1.125rem;
+	width: 1.125rem;
+}
+.z-partner-listing--studies .z-partner-listing__badge-icon {
+	height: 0.875rem;
+	width: 0.875rem;
+}
+.z-partner-listing__brand {
+	align-items: flex-start;
+	color: var(--z-ds-color-text-70);
+	display: flex;
+	flex-direction: column;
+	font-size: var(--z-ds-fontsize-14);
+	gap: var(--z-ds-space-8);
+	grid-area: brand;
+}
+@media screen and (min-width: 48em) {
+	.z-partner-listing--jobs .z-partner-listing__brand {
+		align-items: center;
+		flex-direction: row;
+		justify-content: space-between;
+	}
+}
+.z-partner-listing--studies .z-partner-listing__brand {
+	align-items: center;
+}
+.z-partner-listing__brand-link {
+	color: inherit;
+	display: inline-flex;
+}
+.z-partner-listing__partner {
+	align-items: center;
+	display: inline-flex;
+	gap: var(--z-ds-space-8);
+}
+.z-partner-listing__logo {
+	display: block;
+	flex-shrink: 0;
+}
+/* Maße im Seitenverhältnis der viewBox des Symbols, sonst skaliert der Browser es mit Rand. */
+.z-partner-listing__logo--stellenmarkt {
+	height: 0.875rem;
+	width: 14.9375rem;
+}
+.z-partner-listing__logo--academics {
+	height: 1.0625rem;
+	width: 6.125rem;
+}
+.z-partner-listing__logo--heystudium {
+	height: 1.75rem;
+	width: 8.875rem;
+}

@@ -38,7 +38,7 @@ export default {
 		},
 		href: {
 			type: 'text',
-			default: '/beispiel-artikel',
+			default: 'https://www.zeit.de/beispiel-artikel',
 			description: 'Ziel des Links.',
 			internal: true
 		}
@@ -61,6 +61,7 @@ export default {
 	rules: [
 		{
 			id: 'card/heading',
+			fix: 'Eine Überschrift passender Ebene verwenden, meist <h3>.',
 			level: 'warn',
 			text: 'Der Titel ist eine Überschrift (h2–h6), damit die Überschriften-Navigation die Card findet.',
 			check: ({ byClass, line }) =>

@@ -19,6 +19,8 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as api from '../core/api.js';
+import { FONTS_DIR, houseFontFaces } from '../core/fonts.js';
+import { layoutLines } from '../core/inspect.js';
 import { COMPONENTS_DIR } from '../core/registry.js';
 import { parseItemSpec, previewPage, SNAPSHOT_SCRIPT } from '../core/preview.js';
 import { COMMANDS, DEFAULT_DETAIL, DETAILS } from './commands.js';
@@ -54,6 +56,11 @@ const { values: opts, positionals } = parseArgs({
 		context: { type: 'string' },
 		widths: { type: 'string' },
 		sprite: { type: 'string' },
+		type: { type: 'string' },
+		document: { type: 'boolean', default: false },
+		skeleton: { type: 'boolean', default: false },
+		inner: { type: 'string' },
+		slot: { type: 'string' },
 		help: { type: 'boolean', short: 'h', default: false }
 	}
 });
@@ -186,7 +193,7 @@ const commands = {
 		if (!args[0])
 			throw new api.ZdsError('ERR_NO_INPUT', 'HTML-Datei angeben: zds inspect seite.html');
 		filesIn(args[0]);
-		const widths = (opts.widths ?? '360,1280')
+		const widths = (opts.widths ?? '320,1280')
 			.split(',')
 			.map(Number)
 			.filter((n) => n > 0);
@@ -198,10 +205,10 @@ const commands = {
 			'inspect-result',
 			r,
 			[
-				...r.views.map(
-					(v) =>
-						`${v.width} px: ${v.overflow ? `läuft über (${v.pageWidth} px)` : 'passt'}${v.png ? `  Bild: ${v.png}` : ''}`
-				),
+				...r.views.flatMap((v) => [
+					`${v.width} px: ${v.overflow ? `läuft über (${v.pageWidth} px)` : 'passt'}${v.png ? `  Bild: ${v.png}` : ''}`,
+					...layoutLines(v)
+				]),
 				...r.findings.map((f) => `Fehler  ${f.rule}  ${f.message}\n    → ${f.suggestion}`),
 				r.houseFonts
 					? ''
@@ -232,7 +239,7 @@ const commands = {
 			list
 				.map(
 					(t) =>
-						`${t.name.padEnd(36)} ${t.purpose.padEnd(13)} ${t.tier.padEnd(8)} ${t.light}${t.dark && t.dark !== t.light ? ` / ${t.dark}` : ''}`
+						`${t.name.padEnd(36)} ${t.purpose.padEnd(13)} ${t.tier.padEnd(8)} ${t.light}${t.dark && t.dark !== t.light ? ` / ${t.dark}` : ''}\n${t.use ? `${''.padEnd(37)}Zweck: ${t.use}\n` : ''}${''.padEnd(37)}${t.usedCount ? `genutzt in ${t.usedIn.join('; ')}${t.usedCount > t.usedIn.length ? ` und ${t.usedCount - t.usedIn.length} weiteren` : ''}` : 'im Paket nicht genutzt'}`
 				)
 				.join('\n') || 'Keine Tokens.'
 		);
@@ -261,6 +268,44 @@ const commands = {
 				'\n\nBeide Agenten lesen und prüfen nur, sie schreiben keine Dateien. Wirkt ab der nächsten Sitzung von Claude Code.'
 		);
 	},
+	imagine() {
+		const b = api.imagine(args.join(' '));
+		if (b.type === 'exists') return out('draft-brief', b, b.text);
+		const list = (/** @type {{ name: string, use: string }[]} */ t) =>
+			t.map((x) => `  ${x.name}  ${x.use}`);
+		out(
+			'draft-brief',
+			b,
+			[
+				`Entwurf für: ${b.idea} (nicht im System)`,
+				b.existing.length
+					? `\nErst prüfen, ob eine passt: ${b.existing.map((e) => `${e.slug} (${e.confidence})`).join(', ')}`
+					: '',
+				...b.knownGaps.map((g) => `Bekannte Lücke: ${g}`),
+				b.compose.length ? '\nZusammensetzen aus:' : '',
+				...b.compose.map((c) => `- ${c.slug} für „${c.forPart}“`),
+				`Grundbausteine: ${b.basics}`,
+				'\nTokens Text:',
+				...list(b.tokens.text),
+				'Flächen:',
+				...list(b.tokens.surface),
+				'Linien:',
+				...list(b.tokens.border),
+				'Abstände:',
+				...list(b.tokens.space),
+				'Schrift:',
+				...list(b.tokens.type),
+				'\nRegeln:',
+				...b.rules.map((r) => `- ${r}`),
+				'\nGeschmack (so soll es aussehen):',
+				...b.taste.map((r) => `- ${r}`),
+				`\nMarkup: ${b.markup}`,
+				`\n${b.next}`
+			]
+				.filter((l) => l !== '')
+				.join('\n')
+		);
+	},
 	gap() {
 		const entry = api.gapEntry(args.join(' '), { context: opts.context ?? '' });
 		const file = resolve(opts.to ?? 'zds-luecken.md');
@@ -279,7 +324,14 @@ const commands = {
 	},
 	render() {
 		const values = parseSet(opts.set ?? []);
-		const html = api.render(args[0], values, { state: opts.state });
+		// --inner: Markup aus einer Datei oder von stdin (-) in die Stelle des Behälters setzen.
+		const inner = opts.inner
+			? readFileSync(opts.inner === '-' ? 0 : resolve(opts.inner), 'utf8').trimEnd()
+			: '';
+		const html = api.render(args[0], values, {
+			state: opts.state,
+			children: inner ? { [opts.slot ?? 'Inhalt']: [inner] } : undefined
+		});
 		const kept = api.keptDefaults(args[0], values);
 		out('markup', { slug: args[0], html, keptDefaults: kept }, html);
 		// Hinweis auf stderr: Das Markup auf stdout bleibt sauber zum Weiterleiten.
@@ -329,17 +381,7 @@ const commands = {
 			title = [...new Set(specs.map((spec) => api.entry(spec.slug).def.name))].join(' + ');
 		}
 		const markup = items.map((item) => item.html).join('\n');
-		// Die Hausschriften liegen nur im Repo der Doku-Website; im installierten Paket greift die Systemschrift.
-		const fonts = fileURLToPath(new URL('../../site/static/fonts/', import.meta.url));
-		const fontFaces = [
-			['TabletGothic-Regular.woff2', 400],
-			['TabletGothic-Bold.woff2', 700]
-		]
-			.filter(([file]) => existsSync(join(fonts, String(file))))
-			.map(
-				([file, weight]) =>
-					`@font-face { font-family: 'TabletGothic'; font-weight: ${weight}; font-display: swap; src: url('file://${join(fonts, String(file))}') format('woff2'); }`
-			);
+		const fontFaces = houseFontFaces((file) => `file://${join(FONTS_DIR, file)}`);
 		const pageInput = {
 			title,
 			items,
@@ -347,7 +389,15 @@ const commands = {
 			tokensCss: read('tokens.css'),
 			componentsCss: read('zds.css'),
 			stageThemesCss: read('stage-themes.css'),
-			sprite: /<use\b/.test(markup) ? read('icons-sprite.svg') : '',
+			// Volles Sprite; Partnerlogos (svg-logo-…) stehen dort nicht und kommen gezielt dazu.
+			sprite: /<use\b/.test(markup)
+				? read('icons-sprite.svg') +
+					((m) => (m.length ? api.iconSprite({ names: [...new Set(m)] }) : ''))(
+						[...markup.matchAll(/#(svg-logo-[\w-]+)/g)]
+							.map((x) => x[1])
+							.filter((id) => id !== 'svg-logo-zeit')
+					)
+				: '',
 			behaviors: existsSync(join(dist, 'behaviors.js')) ? read('behaviors.js') : '',
 			fontFaces,
 			packageLabel: `Version ${api.manifest().version}`
@@ -477,17 +527,87 @@ const commands = {
 			: '';
 		out('icon', i, (opts.svg || !i.spriteId ? i.svg : i.markup) + note);
 	},
+	build() {
+		const kit = api.build(args.join(' '));
+		if (kit.type === 'playbook')
+			return out(
+				'build',
+				kit,
+				[
+					kit.title,
+					'',
+					...kit.steps.map(
+						(s, i) => `${i + 1}. ${s.title}: ${s.command}${s.text ? `\n   ${s.text}` : ''}`
+					),
+					'',
+					'Regeln:',
+					...kit.rules.map((r) => `- ${r}`)
+				].join('\n')
+			);
+		// Das Gerüst ersetzt die Listen der Blocks und Komponenten: Wo ein Teil hingehört, steht je Teil.
+		const notes = new Map((kit.skeleton?.notes ?? []).map((n) => [n.part, n.note]));
+		const known = new Map(kit.gaps.map((g) => [g.part, g.known[0]]));
+		const read = [
+			...kit.blocks.map((b) => b.name).map((n) => `zds template ${n}`),
+			kit.components.length
+				? `zds component <slug> --detail brief für ${kit.components.map((c) => c.slug).join(', ')}`
+				: ''
+		].filter(Boolean);
+		out(
+			'build',
+			kit,
+			[
+				`Start (${kit.start.basis}${kit.start.fit != null ? `, Passung ${kit.start.fit}` : ''}): ${kit.start.title} — ${kit.start.command}`,
+				kit.start.reason ? `  ${kit.start.reason}` : '',
+				...kit.alternatives.map((a) => `  oder: ${a.title} — ${a.command}`),
+				kit.skeleton
+					? `\nGerüst (${kit.skeleton.basis === 'template' ? `Vorlage ${kit.skeleton.name}; Reihenfolge und Abstände behalten` : 'Vorschlag aus den Teilen, nach den Seiten-Vorlagen'}):`
+					: '',
+				...(kit.skeleton?.lines ?? []),
+				'\nJe Teil:',
+				...kit.parts.map((p) => {
+					const result =
+						p.result === 'vorlage'
+							? 'steckt schon in der Vorlage'
+							: p.result === 'keine'
+								? 'Lücke'
+								: p.result;
+					const note = notes.get(p.part);
+					const gap = known.get(p.part);
+					return `- ${p.part}: ${result}${p.top ? ` → ${p.top}` : ''}${note && !result.startsWith(note) ? `; ${note}` : ''}${gap ? ` (${gap})` : ''}`;
+				}),
+				read.length ? `Nachlesen: ${read.join('; ')}` : '',
+				kit.ideas.length
+					? `\nVorschläge (stehen auf der Vorlage wie auf zeit.de, nicht verlangt; erst fragen): ${kit.ideas.map((i) => i.slug).join(', ')}`
+					: '',
+				kit.hint ? `\nHinweis: ${kit.hint}` : '',
+				`\n${kit.next}`
+			]
+				.filter((l) => l !== '')
+				.join('\n')
+		);
+	},
 	template() {
 		if (opts.list || !args[0]) {
-			const list = api.listTemplates();
+			const kind = opts.type === 'page' || opts.type === 'block' ? opts.type : undefined;
+			const list = api.listTemplates({ kind });
 			return out(
 				'template-list',
 				list,
-				list.map((t) => `${t.name.padEnd(12)} ${t.title} — ${t.description}`).join('\n')
+				list
+					.map(
+						(t) =>
+							`${t.name.padEnd(20)} ${t.kind === 'page' ? 'Seite' : 'Block'}  ${t.title} — ${t.description}`
+					)
+					.join('\n')
 			);
 		}
-		const t = api.template(args[0]);
-		out('template', t, t.html);
+		const t = api.template(args[0], {
+			document: Boolean(opts.document),
+			skeleton: Boolean(opts.skeleton)
+		});
+		out('template', t, opts.skeleton ? (t.skeleton ?? []).join('\n') : (t.document ?? t.html));
+		if (t.notes.length && !opts.json) process.stderr.write(`${t.notes.join('\n')}\n`);
 	},
 	check() {
 		if (opts.hook) return hookCheck();
@@ -583,17 +703,23 @@ const commands = {
 	add() {
 		const e = api.entry(args[0]);
 		const target = join(opts.dir, e.def.slug);
-		const sources = [e.def.files.css, e.def.files.js].filter((f) => typeof f === 'string');
+		// Mit den Komponenten, deren Klassen im Markup stecken: Ohne ihr CSS stünde es halb ungestylt da.
+		const required = api.requiredComponents(e.def).map((d) => api.entry(d.slug));
+		const files = [e, ...required].flatMap((x) =>
+			[x.def.files.css, x.def.files.js]
+				.filter((f) => typeof f === 'string')
+				.map((f) => ({ from: join(x.dir, f), to: join(opts.dir, x.def.slug, f), own: x === e }))
+		);
 		const written = [];
-		for (const f of sources) {
-			const dest = join(target, f);
-			if (existsSync(dest) && !opts.force)
-				throw new api.ZdsError('ERR_FILE_EXISTS', `${dest} existiert. Mit --force überschreiben.`);
-		}
-		mkdirSync(target, { recursive: true });
-		for (const f of sources) {
-			copyFileSync(join(e.dir, f), join(target, f));
-			written.push(join(target, f));
+		// Nur die eigenen Dateien schützen; mitkopierte Bausteine, die schon da sind, bleiben stehen.
+		for (const f of files)
+			if (f.own && existsSync(f.to) && !opts.force)
+				throw new api.ZdsError('ERR_FILE_EXISTS', `${f.to} existiert. Mit --force überschreiben.`);
+		for (const f of files) {
+			if (!f.own && existsSync(f.to) && !opts.force) continue;
+			mkdirSync(dirname(f.to), { recursive: true });
+			copyFileSync(f.from, f.to);
+			written.push(f.to);
 		}
 		const example = join(target, `${e.def.slug}.example.html`);
 		writeFileSync(example, `${api.render(e.def.slug)}\n`);
@@ -604,7 +730,10 @@ const commands = {
 			[
 				...written.map((f) => `+ ${relative(process.cwd(), f) || f}`),
 				'',
-				'Tokens einbinden: @zeitonline/design-system (design-system.css).'
+				required.length
+					? `Mitkopiert, weil im Markup enthalten: ${required.map((x) => x.def.slug).join(', ')}.`
+					: '',
+				'Davor einbinden: dist/tokens.css (Tokens) und dist/layout.css (Seitenrand, Inhaltsbreite) aus @zeitonline/zds.'
 			].join('\n')
 		);
 	},

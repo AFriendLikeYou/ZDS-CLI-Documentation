@@ -1,0 +1,85 @@
+/* z-text-block — aus dem Produktions-Stylesheet von zeit.de (markup.css, Block .markup), lokale
+   Kopie vom 2026-11-28, Markup nach der gespeicherten Newsletter-Seite. Klassen auf z- umbenannt
+   (.markup__text → .z-text-block__text), sonst Werte und Reihenfolge unverändert.
+   Paket: zwei Farbvariablen ersetzt (Kommentar je Zeile). */
+.z-text-block__title {
+	color: var(--z-ds-color-text-100); /* zeit.de: --z-ds-color-text, nirgends definiert */
+	display: block;
+	font-size: var(--z-ds-fontsize-20);
+	font-weight: bold;
+	letter-spacing: 0.03em;
+	line-height: var(--z-ds-lineheight-12);
+}
+.z-text-block a {
+	border-bottom: 0.5px solid currentColor;
+	color: var(--z-ds-color-text-70);
+	/* Paket: auf zeit.de nimmt das globale a { text-decoration: none } die Unterstreichung. */
+	text-decoration: none;
+	transition-duration: 0.2s;
+	transition-property: border-bottom-color, color;
+}
+.z-text-block a:active,
+.z-text-block a:focus {
+	border-bottom-color: currentColor;
+	color: var(--z-ds-color-accent-100);
+}
+@media (hover: hover) {
+	.z-text-block a:hover {
+		border-bottom-color: currentColor;
+		color: var(--z-ds-color-accent-100);
+	}
+}
+.z-text-block {
+	box-sizing: content-box;
+	font-family: FranziskaWebPro, Georgia, Palatino, 'Palatino Linotype', FreeSerif, serif;
+	font-size: var(--z-ds-fontsize-18);
+	line-height: var(--z-ds-lineheight-15);
+	margin: var(--z-ds-space-l) auto;
+	max-width: 41.25rem;
+	padding: 0 var(--z-ds-space-m);
+	text-align: center;
+}
+.z-text-block__title {
+	margin: 0;
+}
+.z-text-block--left {
+	text-align: left;
+}
+.z-text-block--right {
+	text-align: right;
+}
+.z-text-block p {
+	margin: 0;
+}
+.z-text-block p + p {
+	margin-top: 1.5em;
+}
+.z-text-block ul {
+	list-style: none;
+	margin: 0 0 1.5em;
+	padding: 0;
+}
+.z-text-block ul li {
+	margin: 0 0 1.5em 1.125em;
+	padding: 0;
+	position: relative;
+}
+.z-text-block ul li::before {
+	background-color: var(--z-ds-color-text-40); /* zeit.de: --z-color-60--beyond, hell #99999c */
+	border-radius: 0.1em;
+	content: '';
+	height: 0.375rem;
+	left: -1.125em;
+	position: absolute;
+	top: 0.54em;
+	width: 0.375rem;
+}
+.z-text-block ul:last-child,
+.z-text-block ul li:last-child {
+	margin-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+	.z-text-block a {
+		transition: none;
+	}
+}

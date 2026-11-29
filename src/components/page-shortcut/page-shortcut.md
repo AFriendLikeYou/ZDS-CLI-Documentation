@@ -18,7 +18,7 @@ a11y:
 
 ### Andere Namen
 
-Seiten-Shortcut, Sprunglink, Shortcut
+Seiten-Shortcut, Shortcut
 
 ### Nicht verwechseln mit
 
@@ -34,7 +34,8 @@ Seiten-Shortcut, Sprunglink, Shortcut
 
 - Für die wichtigste Aktion auf der Seite: dafür einen [Button](button).
 - Für einen Link mitten im Fließtext: dort genügt ein normaler Link.
-- Für Schlagwörter und Themen: dafür ein [Topic](topic).
+- Für ein Schlagwort: dafür ein [Topic](topic).
+- Für mehrere Themen am Ende eines Artikels: dafür [Article Tags](article-tags).
 
 ## Häufige Fragen
 

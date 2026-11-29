@@ -1,0 +1,53 @@
+/* z-article-footer — nach content.css von zeit.de (.article-footer, .article-pagination, .print-menu),
+   lokale Kopie vom 2026-11-28. Die Breite gibt der Article (.z-article__body > *). */
+.z-article-footer {
+	align-items: center;
+	clear: both;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--z-ds-space-xxs);
+	margin: var(--z-ds-space-32) auto;
+}
+.z-article-footer__pagination {
+	align-items: stretch;
+	display: flex;
+	flex-flow: column;
+	gap: var(--z-ds-space-m);
+	width: 100%;
+}
+@media screen and (min-width: 48em) {
+	.z-article-footer__pagination {
+		display: contents;
+	}
+}
+.z-article-footer__button.z-button {
+	margin: 0 0 var(--z-ds-space-16);
+}
+@media screen and (min-width: 48em) {
+	.z-article-footer__button.z-button {
+		margin: 0 var(--z-ds-space-8) 0 0;
+	}
+}
+/* .z-button im Selektor: button.css lädt alphabetisch später und setzte sonst den Rand zurück. */
+/* Die Schlagwörter stehen in einer eigenen Zeile darunter. */
+.z-article-footer > .z-article-tags {
+	width: 100%;
+}
+@media screen and (max-width: 47.999em) {
+	/* Mit .z-text-button, sonst gewinnt text-button.css (lädt alphabetisch später). */
+	.z-article-footer__print.z-text-button {
+		display: none;
+	}
+}
+/* Paket: Hilfsklasse aus base.css von zeit.de (.visually-hidden), auf den Fuß begrenzt; für den
+   Status „Link kopiert“. Absolut, damit sie in der Reihe keinen Platz nimmt. */
+.z-article-footer .visually-hidden {
+	border: 0;
+	clip-path: rect(0 0 0 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+}

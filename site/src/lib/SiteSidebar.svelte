@@ -57,9 +57,28 @@
 				>{label}</a
 			>
 		{/each}
+		{#each nav.componentGroups.filter((g) => g.title === 'Layout') as g (g.title)}
+			<h3>Layout</h3>
+			{#each g.items as c (c.slug)}
+				<a href="/components/{c.slug}" aria-current={current(`/components/${c.slug}`)}>{c.name}</a>
+			{/each}
+		{/each}
 		<h3>Komponenten</h3>
-		{#each nav.components as c (c.slug)}
-			<a href="/components/{c.slug}" aria-current={current(`/components/${c.slug}`)}>{c.name}</a>
+		{#each nav.componentGroups.filter((g) => g.title !== 'Layout') as g (g.title)}
+			<h4>{g.title}</h4>
+			{#each g.items as c (c.slug)}
+				<a href="/components/{c.slug}" aria-current={current(`/components/${c.slug}`)}>{c.name}</a>
+			{/each}
+		{/each}
+		<h3>Vorlagen</h3>
+		<a href="/templates" aria-current={current('/templates')}>Übersicht</a>
+		<h4>Seiten</h4>
+		{#each nav.templates.pages as t (t.name)}
+			<a href="/templates/{t.name}" aria-current={current(`/templates/${t.name}`)}>{t.title}</a>
+		{/each}
+		<h4>Blocks</h4>
+		{#each nav.templates.blocks as t (t.name)}
+			<a href="/templates/{t.name}" aria-current={current(`/templates/${t.name}`)}>{t.title}</a>
 		{/each}
 	{/if}
 </nav>

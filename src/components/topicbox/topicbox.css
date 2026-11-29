@@ -1,0 +1,99 @@
+/* z-topicbox — aus dem Produktions-Stylesheet von zeit.de (content.css, Blöcke .topicbox und
+   .topicbox-item), lokale Kopie vom 2026-11-28, Markup nach der gespeicherten Artikelseite.
+   Klassen auf z- und BEM umbenannt (.topicbox-item__title → .z-topicbox__item-title), sonst Werte
+   und Reihenfolge unverändert. Weggelassen: Teaser in der Box und die ZEITmagazin-Fassung. */
+.z-topicbox {
+	border-bottom: 1px solid var(--z-ds-color-border-70);
+	border-top: 1px solid var(--z-ds-color-border-70);
+	font-family: TabletGothic, 'Helvetica Neue', Helvetica, Arial, FreeSans, sans-serif;
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-15);
+	margin-block: var(--z-ds-space-xl);
+	padding: var(--z-ds-space-l) 0;
+}
+.z-topicbox__heading {
+	font-size: var(--z-ds-fontsize-22);
+	font-weight: bold;
+	line-height: var(--z-ds-lineheight-10);
+	margin: 0;
+}
+.z-topicbox__title {
+	align-items: baseline;
+	display: flex;
+	gap: var(--z-ds-space-xxxs);
+	color: var(--z-ds-color-text-100);
+}
+.z-topicbox__title:where(a) {
+	transition: color 300ms ease-out;
+}
+.z-topicbox__title:where(a):active,
+.z-topicbox__title:where(a):focus {
+	color: var(--z-ds-color-text-55);
+}
+@media (hover: hover) {
+	.z-topicbox__title:where(a):hover {
+		color: var(--z-ds-color-text-55);
+	}
+}
+.z-topicbox__byline {
+	color: var(--z-ds-color-text-55);
+	margin-bottom: var(--z-ds-space-xxxs);
+}
+.z-topicbox__arrow {
+	color: var(--z-ds-color-text-70);
+	flex-shrink: 0;
+	height: 0.875rem;
+	width: 0.875rem;
+}
+.z-topicbox__item {
+	margin-top: var(--z-ds-space-l);
+}
+.z-topicbox__item-heading {
+	margin: 0;
+}
+.z-topicbox__item-kicker {
+	align-items: center;
+	color: var(--z-ds-color-accent-100);
+	display: flex;
+	font-weight: normal;
+	gap: var(--z-ds-space-xxxs);
+	line-height: var(--z-ds-lineheight-10);
+}
+.z-topicbox__item-title {
+	display: block;
+	font-size: var(--z-ds-fontsize-18);
+	line-height: var(--z-ds-lineheight-12);
+	margin-top: var(--z-ds-space-xxxs);
+	color: var(--z-ds-color-text-100);
+	transition: color 300ms ease-out;
+}
+.z-topicbox__item-title:active,
+.z-topicbox__item-title:focus {
+	color: var(--z-ds-color-text-55);
+}
+@media (hover: hover) {
+	.z-topicbox__item-title:hover {
+		color: var(--z-ds-color-text-55);
+	}
+}
+/* Paket: Link-Reset und Hilfsklasse; auf zeit.de im globalen Reset bzw. in base.css. */
+.z-topicbox a {
+	color: inherit;
+	text-decoration: none;
+}
+.z-topicbox .visually-hidden {
+	border: 0;
+	clip-path: rect(0 0 0 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+	.z-topicbox__title,
+	.z-topicbox__item-title {
+		transition: none;
+	}
+}

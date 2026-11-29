@@ -150,8 +150,14 @@ function loadTokens() {
 			/\/\*[\s\S]*?\*\//g,
 			''
 		);
+		// Dazu die Layout-Grundwerte des Pakets (src/foundations/layout.css), erste Angabe je Name.
+		const layout = readFileSync(join(ROOT, 'src', 'foundations', 'layout.css'), 'utf8').replace(
+			/\/\*[\s\S]*?\*\//g,
+			''
+		);
 		const root = css.match(/:root\s*\{([^}]*)\}/);
-		return (root?.[1] ?? '')
+		const layoutRoot = layout.match(/:root\s*\{([^}]*)\}/);
+		return `${root?.[1] ?? ''};${layoutRoot?.[1] ?? ''}`
 			.split(';')
 			.map((d) => d.split(':').map((x) => x.trim()))
 			.filter(([name, value]) => name?.startsWith('--') && value)
@@ -164,6 +170,25 @@ function loadTokens() {
 export const COMPONENTS = await loadComponents();
 export const TOKENS = loadTokens();
 export const ICONS = loadIcons();
+/**
+ * Das ZEIT-Logo als Sprite-Symbol (svg-logo-zeit), wie der Header es nutzt. Eine Marke, kein Icon:
+ * es steht deshalb nicht in @zeitonline/icons, sondern als Quelle in src/foundations.
+ */
+export const LOGO = readFileSync(join(ROOT, 'src', 'foundations', 'logo-zeit.svg'), 'utf8');
+/**
+ * Alle Marken aus src/foundations/logo-*.svg als Sprite-Symbole: id svg-logo-<name> → SVG-Quelltext.
+ * Dazu gehören Partnermarken wie academics oder HeyStudium (aus Figma ❖ ZDS übernommen).
+ * @type {Record<string, string>}
+ */
+export const LOGOS = Object.fromEntries(
+	readdirSync(join(ROOT, 'src', 'foundations'))
+		.filter((f) => /^logo-[\w-]+\.svg$/.test(f))
+		.sort()
+		.map((f) => [
+			`svg-${f.slice(0, -4)}`,
+			readFileSync(join(ROOT, 'src', 'foundations', f), 'utf8')
+		])
+);
 export const DOCS = loadDocs();
 export const TEMPLATES = await loadTemplates();
 

@@ -23,6 +23,7 @@ export default {
 	category: 'Rückmeldung',
 	root: 'z-notification',
 	extraClasses: [
+		'z-notification--paused',
 		'z-notification__icon',
 		'z-notification__message',
 		'z-notification__action-btn',
@@ -80,7 +81,7 @@ export default {
 			vars: {
 				action: [
 					'',
-					'\t<a class="z-notification__action-btn" href="/merkliste">Zur Merkliste</a>\n'
+					'\t<a class="z-notification__action-btn" href="https://www.zeit.de/konto/merkliste">Zur Merkliste</a>\n'
 				]
 			}
 		},
@@ -119,6 +120,7 @@ export default {
 	rules: [
 		{
 			id: 'toast-message/in-template',
+			fix: 'In <template id="…"> legen; beim Anlass klonen und showToastMessage(klon) aus toast-message.js aufrufen.',
 			level: 'warn',
 			text: 'Auf einer ganzen Seite liegt die Toast Message in einem <template> und erscheint erst beim Anlass (showToastMessage). Fest im Dokument bleibt sie sichtbar stehen.',
 			check: ({ byClass, line, ancestor, root }) =>
@@ -137,6 +139,7 @@ export default {
 		},
 		{
 			id: 'toast-message/close-label',
+			fix: 'aria-label="Hinweis schließen" setzen.',
 			level: 'error',
 			text: 'Der Schließen-Knopf zeigt nur ein Kreuz und braucht deshalb einen Namen (aria-label).',
 			check: ({ byClass, line }) =>
@@ -152,6 +155,7 @@ export default {
 		},
 		{
 			id: 'toast-message/popover',
+			fix: 'popover="manual" ergänzen und mit showPopover() bzw. toast-message.js zeigen.',
 			level: 'warn',
 			text: 'Als popover="manual" zeigen: Dann liegt die Meldung über allem und wird von keinem Container abgeschnitten.',
 			check: ({ byClass, line }) =>
@@ -168,6 +172,7 @@ export default {
 		},
 		{
 			id: 'toast-message/countdown-with-action',
+			fix: 'Countdown weglassen, solange die Meldung einen Link enthält.',
 			level: 'warn',
 			text: 'Mit Link keinen Countdown: Wer noch liest, verpasst sonst die Folgeaktion.',
 			check: ({ byClass, line }) =>
@@ -187,6 +192,7 @@ export default {
 		},
 		{
 			id: 'toast-message/action-not-ok',
+			fix: 'Verb plus Ziel schreiben („Merkliste öffnen“, „Neu laden“) oder die Action weglassen.',
 			level: 'warn',
 			text: 'Die Action heißt nie „OK“ oder „Okay“: Das schließt nur, und dafür gibt es das Kreuz.',
 			check: ({ byClass, line }) =>
@@ -203,6 +209,7 @@ export default {
 		},
 		{
 			id: 'toast-message/action-length',
+			fix: 'Kürzen, etwa „Merkliste öffnen“ statt „Zur Merkliste wechseln und ansehen“.',
 			level: 'warn',
 			text: 'Die Action hat höchstens zwei Wörter und bricht nicht um.',
 			check: ({ byClass, line }) =>
@@ -219,6 +226,7 @@ export default {
 		},
 		{
 			id: 'toast-message/message-wording',
+			fix: 'Kurz sagen, was passiert ist: „Zur Merkliste hinzugefügt“. Dass es geklappt hat, zeigt schon die Meldung.',
 			level: 'warn',
 			text: 'Die Nachricht sagt, was passiert ist (Objekt plus Partizip: „Link kopiert“), ohne „erfolgreich“ und ohne „wurde“.',
 			check: ({ byClass, line }) =>
@@ -235,12 +243,14 @@ export default {
 		},
 		{
 			id: 'toast-message/warning-contrast',
+			fix: 'Für Warnungen bis zur Korrektur des Tokens type=error oder type=info nehmen.',
 			level: 'warn',
 			text: 'Typ Warnung vorerst meiden: Im hellen Modus steht weiße Schrift auf Gelb (Kontrast 1,3 : 1, nötig 4,5 : 1).'
 			// Ohne automatische Prüfung: Der Fehler steckt im CSS, nicht in der Verwendung.
 		},
 		{
 			id: 'toast-message/live-region',
+			fix: 'toast-message.js einbinden und showToastMessage() nutzen; die Ansage kommt dann von selbst.',
 			level: 'warn',
 			text: 'Die Nachricht zusätzlich über eine Live-Region ansagen (.z-notification-live-region); toast-message.js erledigt das.'
 		}

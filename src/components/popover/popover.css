@@ -1,0 +1,125 @@
+/* Popover nach base.css von zeit.de (.popover, 28.11.2026), Klassen auf z- umbenannt. Auf dem Handy
+   ein Blatt von unten (Dialog mit showModal), ab 48em eine Sprechblase über dem Auslöser (show). */
+.z-popover {
+	position: relative;
+	text-align: left;
+}
+@media screen and (max-width: 47.999em) {
+	.z-popover__modal::backdrop {
+		background-color: var(--z-ds-color-general-black-40);
+	}
+	.z-popover__modal {
+		background-color: var(--z-ds-color-background-modal);
+		border: none;
+		border-radius: var(--z-ds-border-radius-4) var(--z-ds-border-radius-4) 0 0;
+		bottom: 0;
+		color: var(--z-ds-color-text-100);
+		left: 0;
+		margin: auto 0 0;
+		max-width: none;
+		padding: var(--z-ds-space-16);
+		position: fixed;
+		right: 0;
+		width: 100%;
+	}
+}
+@media screen and (min-width: 48em) {
+	/* Paket: right, margin und padding zurückgesetzt; sonst zentriert der Browser den Dialog. */
+	.z-popover__modal {
+		background-color: rgba(0, 0, 0, 0);
+		border: none;
+		bottom: 100%;
+		height: auto;
+		left: -1.25rem;
+		margin: 0;
+		padding: 0 0 var(--z-ds-space-12);
+		position: absolute;
+		right: auto;
+		top: auto;
+		z-index: 112;
+	}
+}
+.z-popover__header {
+	align-items: flex-start;
+	display: flex;
+	gap: var(--z-ds-space-xs);
+	justify-content: space-between;
+	margin-bottom: var(--z-ds-space-16);
+}
+@media screen and (min-width: 48em) {
+	.z-popover__header {
+		margin-bottom: 0;
+	}
+	.z-popover__header--mobile {
+		display: none;
+	}
+}
+.z-popover__items {
+	border-radius: var(--z-ds-border-radius-4);
+	list-style: none;
+	margin: 0;
+	padding: 0 0 env(safe-area-inset-bottom, 0);
+}
+@media screen and (min-width: 48em) {
+	.z-popover__items {
+		background-color: var(--z-ds-color-background-modal);
+		border-radius: var(--z-ds-border-radius-4);
+		color: var(--z-ds-color-text-100);
+		filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.2)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.05));
+		min-width: 15.625rem;
+		padding: 0 var(--z-ds-space-16) var(--z-ds-space-8);
+		position: relative;
+	}
+	.z-popover__items::after {
+		border-color: var(--z-ds-color-background-modal) rgba(0, 0, 0, 0);
+		border-style: solid;
+		border-width: 0.6875rem 0.6875rem 0 0.6875rem;
+		bottom: -0.625rem;
+		content: '';
+		left: var(--z-ds-space-16);
+		position: absolute;
+	}
+}
+.z-popover__item {
+	display: block;
+	margin: 0;
+	padding: 0;
+}
+.z-popover__item + .z-popover__item {
+	border-top: 1px var(--z-ds-color-border-70) solid;
+}
+.z-popover__link {
+	align-items: center;
+	color: var(--z-ds-color-text-70);
+	display: flex;
+	font-size: var(--z-ds-fontsize-14);
+	gap: var(--z-ds-space-12);
+	line-height: 1.125rem;
+	padding: 0.875rem 0;
+	text-decoration: none;
+	white-space: nowrap;
+}
+.z-popover__link:active,
+.z-popover__link:focus {
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-popover__link:hover {
+		color: var(--z-ds-color-text-100);
+	}
+}
+.z-popover__headline {
+	color: var(--z-ds-color-text-100);
+	font-size: var(--z-ds-fontsize-20);
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0;
+	padding: 0.0625rem 0;
+}
+.z-popover__close-button.z-text-button {
+	margin-right: -0.25rem;
+}
+@media screen and (min-width: 48em) {
+	.z-popover__close-button.z-text-button {
+		display: none;
+	}
+}

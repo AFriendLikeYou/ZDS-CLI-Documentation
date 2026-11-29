@@ -59,12 +59,22 @@
 .z-text-button--on-image {
 	color: var(--z-ds-color-general-white-60);
 }
-.z-text-button--on-image:hover,
 .z-text-button--on-image[aria-expanded=true],
 .z-text-button--on-image:focus {
 	background-color: var(--z-ds-color-general-black-40);
 	color: var(--z-ds-color-general-white-100);
 }
+@media (hover: hover) {
+	.z-text-button--on-image:hover {
+		background-color: var(--z-ds-color-general-black-40);
+		color: var(--z-ds-color-general-white-100);
+	}
+}
 .z-text-button--unpadded {
 	margin: calc(-1*var(--z-ds-space-xs));
+}
+/* Paket: Link-Reset ergänzt (27.11.2026). Auf zeit.de nimmt ihn das globale
+   a { text-decoration: none } vor, das nicht zum Paket gehört. */
+a.z-text-button {
+	text-decoration: none;
 }

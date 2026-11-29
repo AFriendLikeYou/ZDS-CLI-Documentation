@@ -68,18 +68,18 @@ export const COMMANDS = [
 	{
 		name: 'inspect',
 		summary:
-			'Seite ansehen: öffnet eine HTML-Datei in Chrome bei 360 und 1280 px, meldet seitlichen Überlauf mit den Elementen, die ihn verursachen, und schreibt Bildschirmfotos. Ergänzt check um das, was nur im Browser sichtbar ist.',
+			'Seite ansehen: öffnet eine HTML-Datei in Chrome bei 320 und 1280 px, meldet seitlichen Überlauf mit den Elementen, die ihn verursachen, und schreibt Bildschirmfotos. Ergänzt check um das, was nur im Browser sichtbar ist.',
 		args: [{ name: 'file', required: true, description: 'HTML-Datei der Seite' }],
 		options: [
 			{
 				flag: '--widths',
 				type: 'string',
-				default: '360,1280',
+				default: '320,1280',
 				description: 'Breiten in px, mit Komma'
 			}
 		],
 		responseType: 'inspect-result',
-		examples: ['zds inspect seite.html', 'zds inspect seite.html --widths 360,768,1280 --json']
+		examples: ['zds inspect seite.html', 'zds inspect seite.html --widths 320,768,1280 --json']
 	},
 	{
 		name: 'tokens',
@@ -109,10 +109,24 @@ export const COMMANDS = [
 				repeatable: true,
 				description: 'key=value, mehrfach möglich'
 			},
-			{ flag: '--state', type: 'string', description: 'Zustand, z. B. disabled oder auf' }
+			{ flag: '--state', type: 'string', description: 'Zustand, z. B. disabled oder auf' },
+			{
+				flag: '--inner',
+				type: 'string',
+				description:
+					'Inhalt für einen Behälter (page, section, grid, stack, carousel): Datei mit Markup, oder - für stdin'
+			},
+			{
+				flag: '--slot',
+				type: 'string',
+				description: 'Stelle für --inner, Vorgabe Inhalt (page hat dazu Kopf und Fuß)'
+			}
 		],
 		responseType: 'markup',
-		examples: ['zds render button --set variant=primary --set label="Abo abschließen"']
+		examples: [
+			'zds render button --set variant=primary --set label="Abo abschließen"',
+			'zds render teaser --set layout=poster | zds render carousel --set label="Neue Videos" --inner -'
+		]
 	},
 	{
 		name: 'preview',
@@ -190,12 +204,50 @@ export const COMMANDS = [
 		]
 	},
 	{
+		name: 'build',
+		summary:
+			'Bausatz für eine Seite: ein Startpunkt (Seiten-Vorlage oder Seitenrahmen), bis zu zwei Alternativen, das Gerüst (der Vorlage oder, ohne passende Vorlage, ein Vorschlag aus den Teilen), passende Blocks und Komponenten, je Teil der Idee das Ergebnis, wo er hingehört, und die Lücken. Ohne Idee: Ablauf und Regeln.',
+		args: [
+			{
+				name: 'idea',
+				required: false,
+				description: 'Was gebaut werden soll; Teile mit Komma oder Zeilen'
+			}
+		],
+		options: [],
+		responseType: 'build',
+		examples: [
+			'zds build',
+			'zds build "Abo bestellen: Anzahl, E-Mail, AGB, Bestellen-Knopf, häufige Fragen"'
+		]
+	},
+	{
 		name: 'template',
-		summary: 'Seitenbaustein aus mehreren Komponenten ausgeben.',
+		summary:
+			'Vorlage ausgeben: Seiten (ganzer Startpunkt) und Blocks (Kombination weniger Komponenten, z. B. Newsletter-Anmeldung). Aufbau und Abstände übernehmen, Inhalte tauschen.',
 		args: [{ name: 'name', required: false }],
-		options: [{ flag: '--list', type: 'boolean' }],
+		options: [
+			{ flag: '--list', type: 'boolean' },
+			{ flag: '--type', type: 'string', description: 'page oder block' },
+			{
+				flag: '--document',
+				type: 'boolean',
+				description: 'als ganzes HTML-Dokument mit <head>, Skript und Icon-Sprite'
+			},
+			{
+				flag: '--skeleton',
+				type: 'boolean',
+				description:
+					'nur das Gerüst: je Baustein eine Zeile mit Varianten, Stellen und Zählern (höchstens etwa 35 Zeilen)'
+			}
+		],
 		responseType: 'template',
-		examples: ['zds template --list', 'zds template faq']
+		examples: [
+			'zds template --list',
+			'zds template --list --type block',
+			'zds template ressort --skeleton',
+			'zds template newsletter-signup'
+		]
 	},
 	{
 		name: 'check',
@@ -320,6 +372,15 @@ export const COMMANDS = [
 		examples: ['zds agents', 'zds agents install']
 	},
 	{
+		name: 'imagine',
+		summary:
+			'Bauauftrag für ein Element, das es nicht gibt: vorhandene Kandidaten, Bausteine zum Zusammensetzen, passende Tokens und Regeln. Der Assistent baut daraus einen gekennzeichneten Entwurf (data-zds-draft), den check immer meldet. Nur auf Wunsch der Person.',
+		args: [{ name: 'idee', required: true }],
+		options: [],
+		responseType: 'draft-brief',
+		examples: ['zds imagine "Börsenticker: Kurse mit Veränderung, laufendes Band"']
+	},
+	{
 		name: 'gap',
 		summary:
 			'Lücke festhalten: ein Element ohne passenden Baustein, mit den nächsten Kandidaten. Hängt an zds-luecken.md an (nur auf Wunsch der Person).',
@@ -377,6 +438,7 @@ export const ERROR_CODES = {
 	ERR_NO_INPUT: 'Pflichtangabe fehlt.',
 	ERR_UNKNOWN_ARGUMENT: 'Das MCP-Werkzeug kennt diese Angabe nicht.',
 	ERR_FILE_NOT_FOUND: 'Datei oder Ordner nicht gefunden.',
+	ERR_NO_SLOT: 'Das Markup hat keine Stelle für Inhalt.',
 	ERR_NO_BROWSER: 'Zum Ansehen fehlt Chrome oder Chromium (Pfad über CHROME setzen).',
 	ERR_NO_FIGMA: 'Die Komponente hat kein Figma-Gegenstück.',
 	ERR_FILE_EXISTS: 'Datei existiert; ohne --force wird nichts überschrieben.',

@@ -6,9 +6,10 @@
  */
 import { DEFAULT_DETAIL } from '../cli/commands.js';
 import { anatomy, componentTokens } from './anatomy.js';
+import { requiredParts } from './check.js';
 import { figmaDiff, normalizeSnapshot } from './figma.js';
-import { examples } from './instantiate.js';
-import { PACKAGE } from './registry.js';
+import { examples, instantiate } from './instantiate.js';
+import { COMPONENTS, PACKAGE, TEMPLATES } from './registry.js';
 import { compareCss } from './zeitde.js';
 
 /** @typedef {import('../cli/commands.js').DETAILS[number]} Detail */
@@ -19,7 +20,7 @@ function propType(p) {
 		return Object.keys(p.options)
 			.map((v) => `"${v}"`)
 			.join(' \\| ');
-	return p.type === 'text' ? 'string' : 'boolean';
+	return p.type === 'text' ? (p.format === 'number' ? 'number' : 'string') : 'boolean';
 }
 
 /**
@@ -134,40 +135,76 @@ export function linksOf(text) {
 }
 
 /**
- * Ändert dieses Beispiel mehr als eine Klasse? Was nur eine Klasse setzt, steht schon in der
- * Spalte „Wirkung“ der Eigenschaften und braucht kein eigenes Beispiel.
- * @param {import('./types.js').ComponentDef} def
- * @param {Record<string, unknown>} values
+ * Beispiele je Fassung: Seit Varianten kompakt nur eine Zeile kosten (Befehl und Änderung), stehen
+ * alle da; nur die Kurzfassung (brief) zeigt keine.
+ * @param {import('./types.js').ComponentDef} def @param {Detail} detail
  */
-function changesMarkup(def, values) {
-	const [entry] = Object.entries(values);
-	if (!entry) return true;
-	const p = def.props[entry[0]];
-	if (p?.type === 'enum') {
-		const o = p.options[String(entry[1])];
-		return Boolean(o?.vars) || !o?.class;
-	}
-	if (p?.type === 'boolean') return Boolean(p.vars || p.attr) || !p.class;
-	return true;
+export function examplesFor(def, detail) {
+	return detail === 'brief' ? [] : examples(def);
 }
 
 /**
- * Beispiele je Stufe. full: alle. compact: Standard und je Eigenschaft ein Beispiel, sofern sie
- * das Markup ändert; die übrigen Optionen folgen demselben Muster.
- * @param {import('./types.js').ComponentDef} def
- * @param {Detail} detail
+ * Was eine Variante gegenüber dem Standard ändert: die geänderten Zeilen, gekürzt.
+ * @param {string} base @param {string} other
  */
-export function examplesFor(def, detail) {
-	const list = examples(def);
-	if (detail === 'full') return list;
-	const seen = new Set();
-	return list.filter((ex) => {
-		const key = Object.keys(ex.values)[0];
-		if (key === undefined) return true;
-		if (seen.has(key) || !changesMarkup(def, ex.values)) return false;
-		seen.add(key);
-		return true;
+function changedLines(base, other) {
+	const before = new Set(base.split('\n').map((l) => l.trim()));
+	const diff = other
+		.split('\n')
+		.map((l) => l.trim())
+		.filter((l) => l && !before.has(l));
+	if (!diff.length) return 'gleiches Markup';
+	const baseLines = base.split('\n').map((l) => l.trim());
+	/** Start-Tag und Attribute einer Zeile. @param {string} l */
+	const parse = (l) => {
+		const m = /^<([a-z0-9-]+)((?:\s+[\w:-]+(?:="[^"]*")?)*)\s*\/?>/i.exec(l);
+		if (!m) return null;
+		const attrs = new Map(
+			[...m[2].matchAll(/([\w:-]+)(?:="([^"]*)")?/g)].map((a) => [a[1], a[2] ?? ''])
+		);
+		return { tag: m[1], attrs, rest: l.slice(m[0].length) };
+	};
+	const shown = diff.slice(0, 3).map((line) => {
+		const now = parse(line);
+		// Gegenstück im Standard: gleiches Tag, gleiche erste Klasse.
+		const twin = now
+			? baseLines
+					.map(parse)
+					.find(
+						(b) =>
+							b &&
+							b.tag === now.tag &&
+							(b.attrs.get('class') ?? '').split(' ')[0] ===
+								(now.attrs.get('class') ?? '').split(' ')[0]
+					)
+			: null;
+		if (!now || !twin) return `neu: \`${line.length > 120 ? `${line.slice(0, 120)}…` : line}\``;
+		const changes = [
+			...[...now.attrs]
+				.filter(([k, v]) => twin.attrs.get(k) !== v)
+				.map(([k, v]) => (v ? `${k}="${v}"` : k)),
+			...[...twin.attrs.keys()].filter((k) => !now.attrs.has(k)).map((k) => `ohne ${k}`)
+		];
+		return `\`<${now.tag}${now.attrs.get('class') ? ` .${(now.attrs.get('class') ?? '').split(' ')[0]}` : ''}>\` ${changes.length ? changes.map((c) => `\`${c}\``).join(' ') : 'anderer Inhalt'}`;
 	});
+	return `${shown.join('; ')}${diff.length > 3 ? ` (und ${diff.length - 3} weitere Zeilen)` : ''}`;
+}
+
+/**
+ * Wodurch ein Zustand entsteht: Eigenschaft, Klasse oder Pseudoklasse am Zielelement.
+ * @param {import('./types.js').ComponentDef} def @param {import('./types.js').StateDef} s
+ */
+function stateTrigger(def, s) {
+	const parts = [];
+	if (s.values && Object.keys(s.values).length)
+		parts.push(
+			Object.entries(s.values)
+				.map(([k, v]) => `\`--set ${k}=${v}\``)
+				.join(' ')
+		);
+	if (s.class) parts.push(`Klasse \`.${s.class}\``);
+	if (s.force?.length) parts.push(`${s.force.join(', ')} an \`.${s.target ?? def.root}\``);
+	return parts.join('; ') || 'Grundzustand';
 }
 
 /**
@@ -177,6 +214,22 @@ export function examplesFor(def, detail) {
 function exampleTitle(ex) {
 	const set = Object.entries(ex.values).map(([k, v]) => `--set ${k}=${v}`);
 	return set.length ? `${ex.title} (\`${set.join(' ')}\`)` : ex.title;
+}
+
+/**
+ * Komponenten, deren Klassen im Standard-Markup stecken (ein Teaser trägt Text Button und Bookmark):
+ * Ihr CSS und Skript braucht, wer die Komponente einzeln einbindet. Aus dem Markup abgeleitet, damit
+ * es keine zweite Liste zu pflegen gibt.
+ * @param {import('./types.js').ComponentDef} def
+ * @returns {import('./types.js').ComponentDef[]}
+ */
+export function requiredComponents(def) {
+	const used = new Set(
+		[...instantiate(def).matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/))
+	);
+	return [...COMPONENTS.values()]
+		.map((e) => e.def)
+		.filter((d) => d.slug !== def.slug && used.has(d.root));
 }
 
 /**
@@ -197,14 +250,27 @@ export function componentMarkdown(entry, detail = /** @type {Detail} */ (DEFAULT
 	];
 	for (const s of decide) lines.push(agentLinks(s.text), '');
 
-	lines.push('## Einbinden', '', '```html');
+	// Tokens und Layout-Grundwerte zuerst: Ohne sie hat keine var(--z-ds-…) einen Wert, und die
+	// Komponente steht ungestylt da (so in einem Agenten-Test passiert).
 	lines.push(
-		`<link rel="stylesheet" href="@zeitonline/zds/dist/components/${slug}/${def.files.css}">`
+		'## Einbinden',
+		'',
+		'Einfachste Wahl: `dist/tokens.css` und `dist/zds.css` (alle Komponenten und Layout-Grundwerte). Einzeln nur zusammen mit den Tokens, den Layout-Grundwerten und den Komponenten, die im Markup stecken. Pfade ohne Bundler relativ zur Seite (ein Browser kennt keine Paketnamen); mit Bundler `@zeitonline/zds/dist/…` importieren:',
+		'',
+		'```html',
+		'<link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/tokens.css">',
+		'<link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/layout.css">'
 	);
-	if (def.files.js)
+	const needed = [def, ...requiredComponents(def)];
+	for (const d of needed)
 		lines.push(
-			`<script type="module" src="@zeitonline/zds/dist/components/${slug}/${def.files.js}"></script>`
+			`<link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/components/${d.slug}/${d.files.css}">`
 		);
+	for (const d of needed)
+		if (d.files.js)
+			lines.push(
+				`<script type="module" src="node_modules/@zeitonline/zds/dist/components/${d.slug}/${d.files.js}"></script>`
+			);
 	lines.push('```', '', `Oder ins Projekt kopieren: \`npx zds add ${slug}\``, '');
 
 	lines.push(
@@ -220,6 +286,23 @@ export function componentMarkdown(entry, detail = /** @type {Detail} */ (DEFAULT
 			`| ${key} | ${propType(p)}${p.type === 'text' && p.internal ? ' (technisch)' : ''} | ${JSON.stringify(p.default)} | ${propClass(p)} | ${p.description} |`
 		);
 	lines.push('');
+	// Pflichtteile schon in der Kurzfassung: Wer nur sie liest, baut sonst ein halbes Markup.
+	const parts = requiredParts(def);
+	if (parts.length)
+		lines.push(
+			`Pflichtteile (fehlt einer, funktioniert ${def.name} nicht): ${parts.map((p) => `\`.${p}\``).join(', ')}.`,
+			''
+		);
+	// Blocks, in denen die Komponente steckt: Agenten sehen gleich die fertige Kombination.
+	const inBlocks = [...TEMPLATES.values()].filter(
+		(t) =>
+			(t.kind ?? (t.uses.includes('page') ? 'page' : 'block')) === 'block' && t.uses.includes(slug)
+	);
+	if (inBlocks.length)
+		lines.push(
+			`In Blocks (fertige Kombinationen, \`npx zds template <name>\`): ${inBlocks.map((t) => `\`${t.name}\` (${t.title})`).join(', ')}.`,
+			''
+		);
 	if (detail === 'brief') {
 		lines.push(
 			`Nicht in dieser Fassung: Beispiele, Regeln, Barrierefreiheit, Zustände${guide.length ? `, ${guide.map((s) => s.title).join(', ')}` : ''}. Mehr: \`npx zds component ${slug}\`, alles: \`npx zds component ${slug} --detail full\`.`,
@@ -231,19 +314,32 @@ export function componentMarkdown(entry, detail = /** @type {Detail} */ (DEFAULT
 	const all = examples(def);
 	const shown = examplesFor(def, detail);
 	lines.push('## Beispiele', '');
-	for (const ex of shown) lines.push(`### ${exampleTitle(ex)}`, '', '```html', ex.html, '```', '');
+	if (detail === 'full')
+		for (const ex of shown)
+			lines.push(`### ${exampleTitle(ex)}`, '', '```html', ex.html, '```', '');
+	else {
+		// Kompakt: einmal das ganze Markup, für jede Variante nur der Befehl und was sich ändert.
+		// Sechs fast gleiche Blöcke kosten Platz und sagen nichts Neues; render liefert sie.
+		const [base, ...rest] = shown;
+		lines.push(`### ${exampleTitle(base)}`, '', '```html', base.html, '```', '');
+		if (rest.length) lines.push('Varianten (Markup mit `zds render`):', '');
+		for (const ex of rest) lines.push(`- ${exampleTitle(ex)}: ${changedLines(base.html, ex.html)}`);
+		if (rest.length) lines.push('');
+	}
 
 	lines.push('## Regeln', '', 'Prüfbar mit `npx zds check <datei.html>`.', '');
 	for (const r of def.rules)
-		lines.push(`- **${r.level === 'error' ? 'Fehler' : 'Warnung'}** \`${r.id}\`: ${r.text}`);
+		lines.push(
+			`- **${r.level === 'error' ? 'Fehler' : 'Warnung'}** \`${r.id}\`: ${r.text}${r.fix ? ` Lösung: ${r.fix}` : ''}${r.check ? '' : ' (nicht automatisch geprüft, von Hand prüfen)'}`
+		);
 	lines.push('');
 
 	lines.push('## Barrierefreiheit', '');
 	for (const a of def.a11y) lines.push(`- **${a.topic}:** ${a.text}`);
-	lines.push('', '## Zustände', '');
-	for (const s of Object.values(def.states))
+	lines.push('', '## Zustände', '', '| Zustand | Auslöser | Umgesetzt |', '|---|---|---|');
+	for (const [key, s] of Object.entries(def.states))
 		lines.push(
-			`- ${s.label}${s.implemented ? '' : ` — **nicht umgesetzt**${s.note ? `: ${s.note}` : ''}`}`
+			`| ${s.label} (\`${key}\`) | ${stateTrigger(def, s)} | ${s.implemented ? 'ja' : `nein${s.note ? `: ${s.note}` : ''}`} |`
 		);
 	lines.push('');
 	for (const s of guide) lines.push(agentLinks(s.text), '');

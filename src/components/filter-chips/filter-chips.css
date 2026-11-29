@@ -1,0 +1,87 @@
+/* z-filter-chips — aus dem Stylesheet der Merkliste von zeit.de (/-/merkl/pages/…/3.Bnpi8Utl.css,
+   Klassen .merkl-categories, .merkl-category, .merkl-fadeout), lokale Kopie vom 2026-11-28, Markup
+   nach der gespeicherten Seite „Ihre Merkliste“. Klassen auf z- und BEM umbenannt
+   (.merkl-category → .z-filter-chips__chip), Svelte-Kennungen entfernt, sonst Werte unverändert. */
+.z-filter-chips {
+	align-items: center;
+	gap: var(--z-ds-space-xs);
+	line-height: var(--z-ds-lineheight-10);
+	margin: 0 auto var(--z-ds-space-m);
+	min-width: 0;
+	padding: var(--z-ds-space-m);
+	-webkit-text-size-adjust: none;
+	-moz-text-size-adjust: none;
+	text-size-adjust: none;
+	white-space: nowrap;
+	border: none;
+	display: flex;
+	position: relative;
+	overflow-x: auto;
+}
+/* Die Pillen stehen mittig, solange sie passen; sonst scrollen sie vom Anfang an. */
+.z-filter-chips::before,
+.z-filter-chips::after {
+	content: '';
+	flex: 1;
+	min-width: 0;
+}
+.z-filter-chips--fadeout {
+	-webkit-mask-image: linear-gradient(90deg, #000 80%, #0000);
+	mask-image: linear-gradient(90deg, #000 80%, #0000);
+}
+.z-filter-chips__chip {
+	background-color: var(--z-ds-color-background-10);
+	border-radius: var(--z-ds-space-xl);
+	color: var(--z-ds-color-text-55);
+	cursor: pointer;
+	font-size: var(--z-ds-fontsize-14);
+	padding: var(--z-ds-space-xs) var(--z-ds-space-s);
+	text-transform: capitalize;
+	-webkit-user-select: none;
+	user-select: none;
+	white-space: nowrap;
+	border: none;
+	outline: 2px solid #0000;
+	display: inline-block;
+}
+.z-filter-chips__chip--active {
+	background-color: var(--z-ds-color-text-100);
+	color: var(--z-ds-color-background-0);
+}
+.z-filter-chips__chip:first-child {
+	margin-left: auto;
+}
+.z-filter-chips__chip:last-child {
+	margin-right: auto;
+}
+.z-filter-chips__chip:focus-within {
+	outline-offset: var(--z-ds-space-xxxs);
+	outline-color: var(--z-ds-color-focus-100);
+}
+.z-filter-chips__input {
+	clip-path: rect(0 0 0 0);
+	border: 0;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	position: absolute;
+	overflow: hidden;
+}
+/* Paket: Das versteckte legend (zeit.de: .sr-only) und der Hover fehlen im Original-CSS der Merkliste. */
+.z-filter-chips__legend {
+	clip-path: rect(0 0 0 0);
+	border: 0;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	position: absolute;
+	overflow: hidden;
+}
+@media (hover: hover) {
+	.z-filter-chips__chip:not(.z-filter-chips__chip--active):hover {
+		background-color: var(--z-ds-color-background-20);
+		color: var(--z-ds-color-text-100);
+	}
+}

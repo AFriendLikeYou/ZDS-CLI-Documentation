@@ -1,0 +1,35 @@
+/* z-alphabet-pager — aus dem Produktions-Stylesheet von zeit.de (web.core/centerpage/centerpage.css,
+   Klasse .alphabetpager), lokale Kopie vom 2026-11-27. Klassen auf z- umbenannt, sonst Werte und
+   Reihenfolge unverändert. Weggelassen: der Seitenrahmen (margin-inline: auto und max-width mit
+   --z-gap/--z-ds-content-width) und die Zentrierung unter einem Seitenkopf (.cp-area:has(…)). */
+.z-alphabet-pager {
+	display: flex;
+	gap: var(--z-ds-space-m);
+	list-style: none;
+	margin-bottom: var(--z-ds-space-xl);
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding: 0;
+	white-space: nowrap;
+}
+.z-alphabet-pager__list-item {
+	font-size: var(--z-ds-fontsize-16);
+	line-height: 2;
+}
+.z-alphabet-pager__item {
+	color: var(--z-ds-color-text-55);
+	/* Paket: auf zeit.de setzt das globale a { text-decoration: none }. */
+	text-decoration: none;
+}
+.z-alphabet-pager__item--current {
+	color: var(--z-ds-color-text-100);
+}
+.z-alphabet-pager__item:active,
+.z-alphabet-pager__item:focus {
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-alphabet-pager__item:hover {
+		color: var(--z-ds-color-text-100);
+	}
+}

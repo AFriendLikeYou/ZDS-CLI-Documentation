@@ -27,8 +27,10 @@
 	inset: 0;
 	border-radius: inherit;
 }
-.z-card__link:hover {
-	text-decoration: underline;
+@media (hover: hover) {
+	.z-card__link:hover {
+		text-decoration: underline;
+	}
 }
 .z-card__link:focus-visible {
 	outline: none;

@@ -1,0 +1,127 @@
+/* z-date-picker — aus dem Produktions-Stylesheet von zeit.de (web.core/centerpage/centerpage.css,
+   Block .date-picker), lokale Kopie vom 2026-11-27. Klassen auf z- umbenannt, sonst Werte und
+   Reihenfolge unverändert. Die Jahreswahl ist ein <dialog>; Öffnen, Blättern und Auswählen
+   braucht ein Skript, das im vorliegenden Material fehlt. */
+.z-date-picker,
+.z-date-picker__modal {
+	--date-picker-padding-inline: var(--z-gap);
+	border: none;
+	padding-inline: var(--date-picker-padding-inline);
+}
+@media screen and (min-width: 26.25em) {
+	.z-date-picker,
+	.z-date-picker__modal {
+		--date-picker-padding-inline: var(--z-ds-space-m);
+		border: 1px solid rgba(0,0,0,0);
+		max-width: 23.4375rem;
+	}
+}
+.z-date-picker {
+	margin: var(--z-ds-space-l) auto;
+}
+.no-js .z-date-picker {
+	display: none;
+}
+.z-date-picker__modal {
+	background-color: var(--z-ds-color-background-0);
+	box-shadow: 0 194px 165px 0 rgba(0, 0, 0, 0.07),0 81px 69px 0 rgba(0, 0, 0, 0.05),0 43px 37px 0 rgba(0, 0, 0, 0.04),0 24px 21px 0 rgba(0, 0, 0, 0.04),0 12px 11px 0 rgba(0, 0, 0, 0.03),0 6px 5px 0 rgba(0, 0, 0, 0.02);
+	color: inherit;
+	margin: auto;
+	padding-block: var(--z-ds-space-m);
+	width: 100%;
+}
+.z-date-picker__modal:modal {
+	position: absolute;
+}
+.z-date-picker__modal::backdrop {
+	background-color: rgba(0,0,0,0);
+}
+@media screen and (max-width: 26.249em) {
+	.z-date-picker__modal {
+		max-width: none;
+	}
+}
+@media screen and (min-width: 26.25em) {
+	.z-date-picker__modal {
+		border-color: var(--z-ds-color-border-70);
+		border-radius: var(--z-ds-border-radius-4);
+	}
+}
+/* Paket: .z-text-button im Selektor ergänzt (Reihenfolge, siehe __go). */
+.z-date-picker__selector.z-text-button {
+	border: 1px solid var(--z-ds-color-border-70);
+	padding-inline: var(--z-ds-space-s);
+	width: 100%;
+}
+.z-date-picker__selector svg {
+	margin-left: auto;
+}
+.z-date-picker__control {
+	display: flex;
+	justify-content: space-between;
+	left: var(--date-picker-padding-inline);
+	margin-top: .625rem;
+	position: absolute;
+	right: var(--date-picker-padding-inline);
+}
+.z-date-picker__years {
+	display: flex;
+	overflow: auto hidden;
+	-webkit-overflow-scrolling: touch;
+	scroll-behavior: smooth;
+	scroll-snap-type: x mandatory;
+	-ms-overflow-style: none;
+	scrollbar-width: none;
+}
+.z-date-picker__years::-webkit-scrollbar {
+	display: none;
+}
+.z-date-picker__years-batch {
+	align-items: center;
+	display: grid;
+	flex: 0 0 100%;
+	gap: var(--z-ds-space-xxxs);
+	grid-auto-rows: 3rem;
+	grid-template-columns: repeat(5, 1fr);
+	padding-bottom: var(--z-ds-space-xs);
+	scroll-snap-align: start;
+	width: 100%;
+}
+.z-date-picker__year.z-text-button {
+	align-self: stretch;
+	justify-content: center;
+	letter-spacing: .5px;
+}
+.z-date-picker__year--active {
+	font-weight: bold;
+}
+/* Paket: .z-text-button im Selektor ergänzt. Auf zeit.de lädt centerpage.css nach base.css und
+   gewinnt so gegen den Text Button; im Paket ist die Reihenfolge alphabetisch. */
+.z-date-picker__go.z-text-button {
+	background-color: var(--z-ds-color-background-0);
+	transition: color .2s ease-out;
+	z-index: 1;
+}
+.z-date-picker__go.z-text-button:disabled {
+	color: rgba(0,0,0,0);
+	pointer-events: none;
+}
+.z-date-picker__title {
+	font-size: var(--z-ds-fontsize-20);
+	font-weight: bold;
+	grid-column: 1/-1;
+	text-align: center;
+}
+.z-date-picker__header {
+	margin-bottom: var(--z-ds-space-m);
+}
+.z-date-picker__footer {
+	border-top: 1px solid var(--z-ds-color-border-70);
+	display: flex;
+	gap: var(--z-ds-space-m);
+	justify-content: space-between;
+	padding-top: var(--z-ds-space-m);
+}
+.z-date-picker__footer .z-text-button {
+	margin-inline: calc(-1*var(--z-ds-space-xs));
+}

@@ -61,7 +61,11 @@ button.z-modal__close-button {
 	height: 18px;
 	width: 18px;
 }
-button.z-modal__close-button:hover,
 button.z-modal__close-button:focus {
 	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	button.z-modal__close-button:hover {
+		color: var(--z-ds-color-text-100);
+	}
 }

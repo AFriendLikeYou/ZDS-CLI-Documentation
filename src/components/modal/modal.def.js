@@ -26,7 +26,7 @@ export default {
 	// Das Fenster ist ein <dialog> mit Top-Layer-Position — die Vorschau braucht einen Rahmen.
 	preview: 'frame',
 	template: [
-		'<dialog class="z-modal" aria-labelledby="{id}" open>',
+		'<dialog class="z-modal" aria-labelledby="{id}"{open}>',
 		'\t<button class="z-modal__close-button" type="button" aria-label="Dialog schließen">',
 		`\t\t${CROSS}`,
 		'\t</button>',
@@ -39,6 +39,13 @@ export default {
 		'</dialog>'
 	].join('\n'),
 	props: {
+		open: {
+			type: 'boolean',
+			default: true,
+			description:
+				'Steht offen da (für Vorschau und Doku). Auf einer Seite false: Der Dialog öffnet sich erst mit showModal().',
+			vars: { open: ['', ' open'] }
+		},
 		id: {
 			type: 'text',
 			default: 'modal-titel',
@@ -47,17 +54,20 @@ export default {
 		},
 		title: {
 			type: 'text',
+			example: true,
 			default: 'Downloads entfernen?',
 			description: 'Die Frage oder Aufgabe des Fensters; zugleich sein Name für Screenreader.'
 		},
 		subtitle: {
 			type: 'text',
+			example: true,
 			default: 'Das gilt nur für dieses Gerät.',
 			description:
 				'Kurze Erläuterung unter dem Titel. Das Markup lässt sich nicht weglassen: Wer keine will, entfernt das <p> von Hand.'
 		},
 		text: {
 			type: 'text',
+			example: true,
 			default:
 				'Alle heruntergeladenen Ausgaben werden gelöscht. Du kannst sie jederzeit erneut laden.',
 			description: 'Inhalt des Fensters.'
@@ -87,7 +97,27 @@ export default {
 	},
 	rules: [
 		{
+			id: 'modal/open-in-page',
+			fix: 'Ohne open ausliefern (zds render modal --set open=false) und beim Anlass mit dialog.showModal() öffnen.',
+			level: 'warn',
+			text: 'Auf einer ganzen Seite steht der Dialog nicht von Anfang an offen; er öffnet sich mit showModal().',
+			check: ({ byClass, line, root }) =>
+				root.querySelector('html, body')
+					? byClass('z-modal')
+							.filter((el) => el.hasAttribute('open'))
+							.map((el) => ({
+								rule: 'modal/open-in-page',
+								level: /** @type {const} */ ('warn'),
+								line: line(el),
+								message: 'Der Dialog steht beim Laden offen und verdeckt die Seite.',
+								suggestion:
+									'Ohne open ausliefern (zds render modal --set open=false) und beim Anlass mit dialog.showModal() öffnen.'
+							}))
+					: []
+		},
+		{
 			id: 'modal/dialog-element',
+			fix: '<dialog class="z-modal"> verwenden und mit showModal() öffnen.',
 			level: 'error',
 			text: 'Das Fenster ist ein <dialog>: Nur damit liefert showModal() Fokusfalle, Esc und Hintergrund.',
 			check: ({ byClass, line }) =>
@@ -103,6 +133,7 @@ export default {
 		},
 		{
 			id: 'modal/title',
+			fix: 'Titel als .z-modal__title mit id setzen und aria-labelledby darauf zeigen lassen.',
 			level: 'error',
 			text: 'Jedes Fenster hat einen Titel (.z-modal__title) und verweist per aria-labelledby darauf.',
 			check: ({ byClass, line }) =>
@@ -122,6 +153,7 @@ export default {
 		},
 		{
 			id: 'modal/close-label',
+			fix: 'aria-label="Dialog schließen" setzen.',
 			level: 'error',
 			text: 'Der Schließen-Knopf zeigt nur ein Kreuz und braucht deshalb einen Namen (aria-label).',
 			check: ({ byClass, line }) =>

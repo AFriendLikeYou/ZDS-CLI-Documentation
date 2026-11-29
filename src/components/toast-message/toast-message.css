@@ -118,22 +118,34 @@ html.color-scheme-dark .z-notification--error {
 .z-notification__action-btn:focus {
 	color: inherit;
 }
-.z-notification__action-btn:hover,
 .z-notification__action-btn:active,
 .z-notification__action-btn:focus-visible {
 	color: var(--z-ds-color-general-white-100);
 }
+@media (hover: hover) {
+	.z-notification__action-btn:hover {
+		color: var(--z-ds-color-general-white-100);
+	}
+}
 @media (prefers-color-scheme: dark) {
-	html:not(.color-scheme-light) .z-notification__action-btn:hover,
 	html:not(.color-scheme-light) .z-notification__action-btn:active,
 	html:not(.color-scheme-light) .z-notification__action-btn:focus-visible {
 		color: var(--z-ds-color-background-10);
 	}
+	@media (hover: hover) {
+		html:not(.color-scheme-light) .z-notification__action-btn:hover {
+			color: var(--z-ds-color-background-10);
+		}
+	}
 }
-html.color-scheme-dark .z-notification__action-btn:hover,
 html.color-scheme-dark .z-notification__action-btn:active,
 html.color-scheme-dark .z-notification__action-btn:focus-visible {
 	color: var(--z-ds-color-background-10);
+}
+@media (hover: hover) {
+	html.color-scheme-dark .z-notification__action-btn:hover {
+		color: var(--z-ds-color-background-10);
+	}
 }
 .z-notification__action-btn:focus-visible {
 	border-radius: var(--z-ds-border-radius-2);
@@ -167,10 +179,14 @@ html.color-scheme-dark .z-notification__action-btn:focus-visible {
 	transition: opacity .15s ease;
 	width: 12px;
 }
-.z-notification__close-btn:hover .z-notification__close-cross,
 .z-notification__close-btn:active .z-notification__close-cross,
 .z-notification__close-btn:focus .z-notification__close-cross {
 	opacity: 1;
+}
+@media (hover: hover) {
+	.z-notification__close-btn:hover .z-notification__close-cross {
+		opacity: 1;
+	}
 }
 .z-notification__close-btn--timer:before {
 	border: 1px solid currentColor;
@@ -212,14 +228,22 @@ html.color-scheme-dark .z-notification__action-btn:focus-visible {
 }
 @media screen and (prefers-reduced-motion: no-preference) {
 	.z-notification {
-		animation: z-notification-enter var(--notification-motion-duration) ease-in-out both;
-		transition: bottom var(--notification-motion-duration) ease-in-out,top var(--notification-motion-duration) ease-in-out,opacity var(--notification-motion-duration) ease-in-out,transform var(--notification-motion-duration) ease-in-out;
+		animation: z-notification-enter var(--notification-motion-duration) ease-out both;
+		transition: bottom var(--notification-motion-duration) ease-out,top var(--notification-motion-duration) ease-out,opacity var(--notification-motion-duration) ease-out,transform var(--notification-motion-duration) ease-out;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
 	.z-notification {
 		--notification-motion-duration: 0ms;
 	}
+	/* Paket: Der Ring steht still; die Meldung schließt trotzdem nach Ablauf (Skript). */
+	.z-notification__close-ring circle {
+		animation: none;
+	}
+}
+/* Paket: Zeigen oder Fokus halten den Countdown an (toast-message.js setzt --paused). */
+.z-notification--paused .z-notification__close-ring circle {
+	animation-play-state: paused;
 }
 @keyframes z-notification-countdown {
 	to {
@@ -243,20 +267,32 @@ html.color-scheme-dark .z-notification__action-btn:focus-visible {
    (Schwarz auf #ffd60a: 13,8 : 1, auf #ffe246: 15 : 1). */
 .z-notification--warning,
 .z-notification--warning .z-notification__action-btn,
-.z-notification--warning .z-notification__action-btn:hover,
 .z-notification--warning .z-notification__action-btn:focus-visible,
 .z-notification--warning .z-notification__close-btn {
 	color: var(--z-ds-color-general-black-100);
 }
-@media (prefers-color-scheme: dark) {
-	html:not(.color-scheme-light) .z-notification--warning .z-notification__action-btn:hover,
-	html:not(.color-scheme-light) .z-notification--warning .z-notification__action-btn:focus-visible {
+@media (hover: hover) {
+	.z-notification--warning .z-notification__action-btn:hover {
 		color: var(--z-ds-color-general-black-100);
 	}
 }
-html.color-scheme-dark .z-notification--warning .z-notification__action-btn:hover,
+@media (prefers-color-scheme: dark) {
+	html:not(.color-scheme-light) .z-notification--warning .z-notification__action-btn:focus-visible {
+		color: var(--z-ds-color-general-black-100);
+	}
+	@media (hover: hover) {
+		html:not(.color-scheme-light) .z-notification--warning .z-notification__action-btn:hover {
+			color: var(--z-ds-color-general-black-100);
+		}
+	}
+}
 html.color-scheme-dark .z-notification--warning .z-notification__action-btn:focus-visible {
 	color: var(--z-ds-color-general-black-100);
+}
+@media (hover: hover) {
+	html.color-scheme-dark .z-notification--warning .z-notification__action-btn:hover {
+		color: var(--z-ds-color-general-black-100);
+	}
 }
 .z-notification--warning .z-notification__close-btn:focus-visible {
 	box-shadow: 0 0 0 2px var(--z-ds-color-general-black-100);

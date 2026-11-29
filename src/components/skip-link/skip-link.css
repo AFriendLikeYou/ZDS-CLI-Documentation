@@ -1,0 +1,21 @@
+/* z-skip-link — nach base.css von zeit.de (.skiplink), lokale Kopie vom 2026-11-28. Paket: Fläche in
+   focus-100 statt #355bde, Schrift in background-0 statt Weiß: im dunklen Modus ist focus-100 hell. */
+.z-skip-link {
+	clip-path: rect(1px, 1px, 1px, 1px);
+	height: 1px;
+	overflow: hidden;
+	position: absolute;
+	top: env(safe-area-inset-top, 0);
+	width: 1px;
+}
+.z-skip-link:focus-visible {
+	background-color: var(--z-ds-color-focus-100);
+	border-radius: 4px;
+	clip-path: none;
+	color: var(--z-ds-color-background-0);
+	height: auto;
+	margin: 0.5em;
+	padding: 0.5em 1em;
+	width: auto;
+	z-index: 910;
+}

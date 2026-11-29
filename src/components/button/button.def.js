@@ -6,8 +6,18 @@ export default {
 	category: 'Aktionen',
 	root: 'z-button',
 	files: { css: 'button.css' },
-	template: '<button type="button" class="z-button{classes}"{attrs}>{label}</button>',
+	template: '<button type="{type}" class="z-button{classes}"{attrs}>{label}</button>',
 	props: {
+		type: {
+			type: 'enum',
+			default: 'button',
+			description:
+				'Art des Knopfs: button für Aktionen, submit sendet das Formular ab, in dem er steht.',
+			options: {
+				button: { label: 'Aktion', vars: { type: 'button' } },
+				submit: { label: 'Absenden', vars: { type: 'submit' } }
+			}
+		},
 		variant: {
 			type: 'enum',
 			default: 'default',
@@ -64,7 +74,26 @@ export default {
 	},
 	rules: [
 		{
+			id: 'button/submit-disabled',
+			level: 'warn',
+			text: 'Den Absenden-Knopf nicht sperren: Er sieht wie auf zeit.de unverändert aus, und niemand erfährt, warum er nicht geht.',
+			fix: 'Pflichtfelder mit required markieren (Input, Checkbox); dann nennt der Browser beim Absenden, was fehlt.',
+			check: ({ root, line }) =>
+				root
+					.querySelectorAll('button.z-button[type="submit"][disabled]')
+					.slice(0, 1)
+					.map((el) => ({
+						rule: 'button/submit-disabled',
+						level: /** @type {const} */ ('warn'),
+						line: line(el),
+						message: 'Gesperrter Absenden-Knopf: sieht aus wie aktiv und erklärt nichts.',
+						suggestion:
+							'Knopf aktiv lassen und Pflichtfelder mit required markieren (zds render checkbox --set required=true).'
+					}))
+		},
+		{
 			id: 'button/element',
+			fix: 'Ein <button type="button"> oder <a href> verwenden.',
 			level: 'warn',
 			text: '.z-button gehört auf ein <button> (Aktion) oder ein <a href> (Seitenwechsel).',
 			check: ({ byClass, line, inInteractive }) =>
@@ -89,6 +118,7 @@ export default {
 		},
 		{
 			id: 'button/type',
+			fix: 'type="button" ergänzen (oder type="submit", wenn genau das gemeint ist).',
 			level: 'warn',
 			text: 'Ein <button> in einem Formular braucht ein type-Attribut; ohne es sendet er das Formular ab.',
 			check: ({ byClass, line, ancestor }) =>
@@ -111,6 +141,7 @@ export default {
 		},
 		{
 			id: 'button/link-disabled',
+			fix: 'Den Link aus dem Markup nehmen oder ohne href ausliefern.',
 			level: 'error',
 			text: 'Ein Link im Button-Look lässt sich nicht mit disabled sperren.',
 			check: ({ byClass, line }) =>
@@ -126,6 +157,7 @@ export default {
 		},
 		{
 			id: 'button/one-primary',
+			fix: 'Eine Aktion bleibt Primary, die übrigen werden Default.',
 			level: 'warn',
 			text: 'Pro Aktionsgruppe nur eine Primary-Aktion.',
 			check: ({ byClass, line }) => {

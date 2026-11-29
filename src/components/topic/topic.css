@@ -11,12 +11,18 @@
 	padding: var(--z-ds-space-4) var(--z-ds-space-8);
 	white-space: nowrap;
 }
-a.z-topic:hover,
 a.z-topic:focus {
 	color: var(--z-ds-color-text-100);
 }
-a.z-topic:hover {
-	background-color: var(--z-ds-color-background-10);
+@media (hover: hover) {
+	a.z-topic:hover {
+		color: var(--z-ds-color-text-100);
+	}
+}
+@media (hover: hover) {
+	a.z-topic:hover {
+		background-color: var(--z-ds-color-background-10);
+	}
 }
 a.z-topic:focus-visible {
 	outline: 2px solid var(--z-ds-color-focus-100);

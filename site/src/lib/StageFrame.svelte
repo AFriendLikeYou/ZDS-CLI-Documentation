@@ -29,6 +29,8 @@
 		const html = markup;
 		/** @type {ResizeObserver | undefined} */
 		let observer;
+		/** @type {MutationObserver | undefined} */
+		let spriteWatch;
 
 		const paint = () => {
 			const doc = iframe.contentDocument;
@@ -42,8 +44,18 @@
 			doc.documentElement.className = document.documentElement.className;
 			// Markup aus der Paket-Definition (vertrauenswürdig); Texteingaben maskiert instantiate selbst.
 			doc.body.innerHTML = `<div class="${classes}">${html}</div>`;
-			const sprite = document.getElementById('zds-icon-sprite');
-			if (sprite) doc.body.append(sprite.cloneNode(true));
+			// Das Sprite hängt das Layout erst nach dem Laden ein; kommt es später, hier nachreichen.
+			const addSprite = () => {
+				const sprite = document.getElementById('zds-icon-sprite');
+				if (!sprite || doc.getElementById('zds-icon-sprite')) return !!sprite;
+				doc.body.append(sprite.cloneNode(true));
+				return true;
+			};
+			spriteWatch?.disconnect();
+			if (!addSprite()) {
+				spriteWatch = new MutationObserver(() => addSprite() && spriteWatch?.disconnect());
+				spriteWatch.observe(document.body, { childList: true });
+			}
 
 			const box = /** @type {HTMLElement} */ (doc.body.firstElementChild);
 			observer?.disconnect();
@@ -57,6 +69,7 @@
 		return () => {
 			iframe.removeEventListener('load', paint);
 			observer?.disconnect();
+			spriteWatch?.disconnect();
 		};
 	}
 </script>

@@ -1,0 +1,31 @@
+/* z-article-tags — aus dem Produktions-Stylesheet von zeit.de (content.css, Block .article-tags),
+   lokale Kopie vom 2026-11-28, Markup nach der gespeicherten Artikelseite. Die Schlagworte selbst
+   sind die Komponente Topic (z-topic); hier steht nur die Reihe. */
+.z-article-tags {
+	margin-top: var(--z-ds-space-16);
+	width: 100%;
+}
+@media screen and (min-width: 48em) {
+	.z-article-tags {
+		margin-top: var(--z-ds-space-24);
+	}
+}
+.z-article-tags__list {
+	display: flex;
+	flex-flow: wrap;
+	gap: var(--z-ds-space-8);
+	list-style-type: none;
+	margin: 0;
+	padding: 0;
+}
+/* Paket: Hilfsklasse aus base.css von zeit.de, auf die Schlagworte begrenzt (Kommas für Screenreader). */
+.z-article-tags .visually-hidden {
+	border: 0;
+	clip-path: rect(0 0 0 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+}

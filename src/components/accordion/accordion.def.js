@@ -20,11 +20,11 @@ export default {
 	template: [
 		'<section class="z-accordion{classes}">',
 		'\t<{headingLevel} class="z-accordion__title">',
-		'\t\t<button class="z-accordion__button" type="button" aria-expanded="{expanded}" aria-controls="{panelId}">',
+		'\t\t<button class="z-accordion__button" type="button" aria-expanded="{expanded}" aria-controls="{id}">',
 		`\t\t\t{title}${ARROW}`,
 		'\t\t</button>',
 		'\t</{headingLevel}>',
-		'\t<div class="z-accordion__content" id="{panelId}">',
+		'\t<div class="z-accordion__content" id="{id}">',
 		'\t\t<p>{content}</p>',
 		'\t</div>',
 		'</section>'
@@ -39,27 +39,33 @@ export default {
 		},
 		title: {
 			type: 'text',
+			example: true,
 			default: 'Wie kündige ich mein Abo?',
 			description: 'Muss den Inhalt verraten — zugeklappt ist er das Einzige, was man sieht.'
 		},
 		content: {
 			type: 'text',
+			example: true,
 			default:
 				'Schreiben Sie an abo@zeit.de oder nutzen Sie das Kündigungsformular in Ihrem Kundenkonto.',
 			description: 'Der aufklappbare Inhalt.'
 		},
-		panelId: {
+		id: {
 			type: 'text',
 			default: 'z-accordion-panel-1',
 			description: 'id der Inhaltsfläche, auf die aria-controls zeigt. Je Seite eindeutig.',
 			internal: true
 		},
 		headingLevel: {
-			type: 'text',
+			type: 'enum',
 			default: 'h2',
 			description:
-				'Überschriftenebene des Titels (h2 bis h6), eine Stufe unter der Überschrift darüber: unter einer h2 also h3.',
-			internal: true
+				'Überschriftenebene des Titels, eine Stufe unter der Überschrift darüber: unter einer h2 also h3.',
+			options: {
+				h2: { label: 'H2', vars: { headingLevel: 'h2' } },
+				h3: { label: 'H3', vars: { headingLevel: 'h3' } },
+				h4: { label: 'H4', vars: { headingLevel: 'h4' } }
+			}
 		}
 	},
 	states: {
@@ -81,6 +87,7 @@ export default {
 	rules: [
 		{
 			id: 'accordion/expanded-sync',
+			fix: 'Beides gemeinsam setzen — offen: is-active + aria-expanded="true".',
 			level: 'error',
 			text: 'is-active an der Sektion und aria-expanded am Auslöser müssen dasselbe sagen.',
 			check: ({ byClass, line }) =>
@@ -104,6 +111,7 @@ export default {
 		},
 		{
 			id: 'accordion/controls-target',
+			fix: 'aria-controls="<id der .z-accordion__content>" setzen.',
 			level: 'error',
 			text: 'aria-controls muss auf die id einer vorhandenen Inhaltsfläche zeigen.',
 			check: ({ byClass, line, root }) =>
@@ -135,6 +143,7 @@ export default {
 		},
 		{
 			id: 'accordion/heading',
+			fix: 'Eine Überschrift passender Ebene verwenden: Eigenschaft headingLevel (h2, h3 oder h4), eine Stufe unter der Überschrift darüber.',
 			level: 'warn',
 			text: 'Der Titel ist eine Überschrift (h2–h6), damit die Überschriften-Navigation ihn findet.',
 			check: ({ byClass, line }) =>
@@ -146,7 +155,7 @@ export default {
 						line: line(el),
 						message: `.z-accordion__title auf <${el.tagName.toLowerCase()}>.`,
 						suggestion:
-							'Eine Überschrift passender Ebene verwenden: Eigenschaft ebene (h2 bis h6), eine Stufe unter der Überschrift darüber.'
+							'Eine Überschrift passender Ebene verwenden: Eigenschaft headingLevel (h2, h3 oder h4), eine Stufe unter der Überschrift darüber.'
 					}))
 		}
 	],
@@ -156,7 +165,7 @@ export default {
 			{
 				selector: '.z-accordion__title',
 				label: 'Titel',
-				text: 'Überschrift (Standard h2, per ebene einstellbar) mit Trennlinie oben — gehört zur Dokumentgliederung.',
+				text: 'Überschrift (Standard h2, per headingLevel einstellbar) mit Trennlinie oben — gehört zur Dokumentgliederung.',
 				properties: ['color', 'font-size', 'font-weight', 'line-height']
 			},
 			{

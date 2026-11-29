@@ -7,6 +7,11 @@
 	"bin": {
 		"zds": "./src/cli/zds.js"
 	},
+	"files": [
+		"dist",
+		"src",
+		"README.md"
+	],
 	"exports": {
 		".": "./src/core/api.js",
 		"./api": "./src/core/api.js",
@@ -17,6 +22,7 @@
 	},
 	"scripts": {
 		"prepare": "node scripts/build.js",
+		"prepack": "node scripts/build.js",
 		"build": "node scripts/build.js",
 		"test": "node --test \"test/*.test.js\"",
 		"format": "prettier --write .",
@@ -28,7 +34,9 @@
 		"zeitde:pull": "node scripts/zeitde-pull.js",
 		"figma:pull": "node scripts/figma-pull.js",
 		"figma:connect:check": "node scripts/code-connect.js && cd code-connect && node --env-file-if-exists=../.env ../node_modules/@figma/code-connect/bin/figma connect publish -c figma.config.json --dry-run",
-		"figma:connect": "node scripts/code-connect.js && cd code-connect && node --env-file-if-exists=../.env ../node_modules/@figma/code-connect/bin/figma connect publish -c figma.config.json"
+		"figma:connect": "node scripts/code-connect.js && cd code-connect && node --env-file-if-exists=../.env ../node_modules/@figma/code-connect/bin/figma connect publish -c figma.config.json",
+		"eval:score": "node evals/score.js",
+		"eval:zeitde": "node evals/zeitde-abgleich.mjs"
 	},
 	"engines": {
 		"node": ">=22"

@@ -7,7 +7,7 @@
 import { parse } from 'node-html-parser';
 import { similar } from './errors.js';
 import { instantiate } from './instantiate.js';
-import { checkStyles } from './style-check.js';
+import { checkStyles, colorTokenFor } from './style-check.js';
 
 /** Regeln, die für alle Komponenten gelten — dieselben Sätze stehen in dist/AGENTS.md. */
 export const MARKUP_RULES = [
@@ -32,9 +32,68 @@ export const MARKUP_RULES = [
 		text: 'Jedes <img> hat ein alt-Attribut: beschreibend, oder alt="" wenn das Bild nur schmückt.'
 	},
 	{
+		id: 'zds/icon-stroke-on-fill',
+		level: /** @type {const} */ ('warn'),
+		text: 'Die Klasse z-icon-stroke (Linie, ohne Füllung) gehört nur an Icons, die als Linie gezeichnet sind. An einem Flächen-Icon wie chevron-right oder arrow-right macht sie die Form hohl oder zu dick.'
+	},
+	{
 		id: 'zds/icon-sprite',
 		level: /** @type {const} */ ('warn'),
 		text: 'Icons verweisen mit <use href="#svg-…"> auf das Sprite (dist/icons-sprite.svg). Eine ganze Seite muss es einbinden, sonst bleiben die Icons leer.'
+	},
+	{
+		id: 'zds/draft',
+		level: /** @type {const} */ ('warn'),
+		text: 'Ein Entwurf aus zds imagine (data-zds-draft="<name>", class="z-<name>") ist nicht im System: Er wird immer gemeldet, gehört als Entwurf in den Bericht und erst nach Freigabe durch das Team in Produktion. Name englisch mit Bindestrich.'
+	},
+	{
+		id: 'zds/draft-exists',
+		level: /** @type {const} */ ('error'),
+		text: 'Kein Entwurf für etwas, das es schon gibt: Hat der Name eine Komponente, deren Markup aus zds render nehmen.'
+	},
+	{
+		id: 'zds/variant-conflict',
+		level: /** @type {const} */ ('error'),
+		text: 'Je Auswahl (Variante, Größe, Typ …) genau ein Wert: nie zwei Modifier derselben Achse an einem Element.'
+	},
+	{
+		id: 'zds/tokens-missing',
+		level: /** @type {const} */ ('error'),
+		text: 'Eine ganze Seite mit ZDS-Stylesheets bindet zuerst dist/tokens.css ein; ohne sie hat kein Token einen Wert.'
+	},
+	{
+		id: 'zds/placeholder-text',
+		level: /** @type {const} */ ('warn'),
+		text: 'Keine Platzhalter in eckigen Klammern ([TITEL], [Anriss der Redaktion]) im fertigen Markup.'
+	},
+	{
+		id: 'zds/default-text',
+		level: /** @type {const} */ ('warn'),
+		text: 'Auf einer ganzen Seite steht kein Beispieltext aus zds render mehr: keine Namen wie „Anna Beispiel“, keine Beispiel-Titel und -Kicker, kein „Vor 2 Stunden“, nicht dieselbe Kommentarzahl an drei oder mehr Teasern. Eigene Texte mit --set setzen oder den Teil abschalten.',
+		exceptions: [
+			'Gemeldet wird erst, wenn keine Platzhalter in eckigen Klammern mehr stehen; bis dahin meldet zds/placeholder-text. Beschriftungen (Knöpfe, Labels, aria-label, „Mehr anzeigen“) und Markennamen sind kein Beispieltext.'
+		]
+	},
+	{
+		id: 'page/site-header',
+		level: /** @type {const} */ ('warn'),
+		text: 'Eine ganze Seite (<main> mit Inhalt) hat vor <main> den Skip Link und den Seitenkopf (zds render skip-link, zds render header).',
+		exceptions: [
+			'Eine Warnung, kein Fehler: Seiten in einem fremden Rahmen (App, eingebettete Seite) haben keinen eigenen Kopf. Dann mit <!-- zds-ignore page/site-header – Grund --> begründen.'
+		]
+	},
+	{
+		id: 'page/site-footer',
+		level: /** @type {const} */ ('warn'),
+		text: 'Eine ganze Seite hat nach <main> den Seitenfuß (.z-page__footer) mit dem Footer (zds render footer) darin, davor die Brotkrumen, wo es welche gibt.',
+		exceptions: [
+			'Seiten in einem fremden Rahmen: mit <!-- zds-ignore page/site-footer – Grund --> begründen.'
+		]
+	},
+	{
+		id: 'page/breadcrumbs-place',
+		level: /** @type {const} */ ('warn'),
+		text: 'Brotkrumen stehen im Seitenfuß (.z-page__footer) vor dem Footer, nicht in <main>.'
 	},
 	{
 		id: 'zds/unclosed',
@@ -60,6 +119,56 @@ export const MARKUP_RULES = [
 		id: 'style/important',
 		level: /** @type {const} */ ('warn'),
 		text: 'Kein !important: Es erzwingt einen Stil gegen das System. Für Komponenten eine Variante wählen.'
+	},
+	{
+		id: 'zds/tabindex-positive',
+		level: /** @type {const} */ ('error'),
+		text: 'Kein tabindex über 0: Er reißt das Element aus der Tab-Reihenfolge der Seite. tabindex="0" macht fokussierbar, tabindex="-1" nur per Skript; die Reihenfolge kommt aus dem Markup.'
+	},
+	{
+		id: 'zds/aria-hidden-focusable',
+		level: /** @type {const} */ ('error'),
+		text: 'aria-hidden="true" nie an oder um etwas Fokussierbares (Link mit href, Button, Feld, tabindex ab 0): Die Tastatur erreicht es, der Screenreader schweigt. Dann tabindex="-1" oder inert setzen, oder aria-hidden weglassen.',
+		exceptions: [
+			'Um einen Bereich herum nur eine Warnung: Eigenes CSS kann ihn zugleich verbergen. Still bei Zielen von aria-controls (Aufklapper) und wenn das Dokument [aria-hidden] selbst ausblendet.'
+		]
+	},
+	{
+		id: 'zds/input-label',
+		level: /** @type {const} */ ('error'),
+		text: 'Jedes Feld (<input>, <select>, <textarea>) hat einen Namen: <label for>, ein umschließendes <label>, aria-label oder aria-labelledby. Ein Platzhalter allein ist eine Warnung: Er verschwindet beim Tippen.',
+		exceptions: [
+			'Felder vom Typ hidden, submit, button, reset und image; .z-input__field prüft input/label.'
+		]
+	},
+	{
+		id: 'zds/foreign-icon',
+		level: /** @type {const} */ ('error'),
+		text: 'Icons nur aus dem Paket (zds icon, Sprite mit <use href="#svg-…">). Keine fremden Icon-Sätze (Font Awesome, Material, Lucide, Bootstrap Icons …) und keine selbst gezeichneten Icons.',
+		exceptions: [
+			'Selbst gezeichnete Icons sind eine Warnung: Logos, Flaggen, Illustrationen und Grafiken über 48 px zählen nicht.'
+		]
+	},
+	{
+		id: 'zds/foreign-asset',
+		level: /** @type {const} */ ('error'),
+		text: 'Keine Schriften oder Icons von fremden Diensten laden (Google Fonts, Typekit, Font Awesome, Icon-Pakete über CDN).'
+	},
+	{
+		id: 'page/house-fonts',
+		level: /** @type {const} */ ('warn'),
+		text: 'Eine ganze Seite bindet die Hausschriften ein (dist/fonts.css, zds template --document setzt den Link). Sonst zeigt sie außerhalb von zeit.de Ersatzschriften.',
+		exceptions: [
+			'Seiten im Rahmen von zeit.de, der die Schriften selbst lädt: mit zds-ignore begründen.'
+		]
+	},
+	{
+		id: 'zds/icon-color',
+		level: /** @type {const} */ ('warn'),
+		text: 'Inline-Icons (<svg> bis 48 px) färben mit currentColor, nicht mit festen Farben: Dann folgen sie der Textfarbe und dem dunklen Modus.',
+		exceptions: [
+			'Logos, Flaggen und Illustrationen: größer als 48 px, mehr als zwei feste Farben oder logo, flag, illustration in class, id oder Titel.'
+		]
 	}
 ];
 
@@ -153,6 +262,7 @@ export function partsRule(def) {
 		{
 			id,
 			level: 'error',
+			fix: `Vollständiges Markup mit zds render ${def.slug} erzeugen und nur Texte und Eigenschaften ändern.`,
 			text: `Pflichtteile: ${parts.map((p) => `.${p}`).join(', ')}. Fehlt einer, sieht ${def.name} oft richtig aus, funktioniert aber nicht.`,
 			check: ({ byClass, line }) =>
 				byClass(def.root).flatMap((el) => {
@@ -188,7 +298,14 @@ export function partsRule(def) {
  * @param {{ name: string, light: string }[]} [tokens]  mit Tokens wird auch das eigene CSS geprüft
  * @returns {{ ok: boolean, findings: import('./types.js').Finding[] }}
  */
-export function checkMarkup(html, defs, tokens = []) {
+export function checkMarkup(
+	html,
+	defs,
+	tokens = [],
+	privateVars = new Map(),
+	iconKinds = new Map(),
+	iconPaths = new Set()
+) {
 	const root = parse(html, { comment: false });
 	const lineStarts = [0];
 	for (let i = 0; i < html.length; i++) if (html[i] === '\n') lineStarts.push(i + 1);
@@ -232,10 +349,17 @@ export function checkMarkup(html, defs, tokens = []) {
 					});
 				}
 		for (const rule of def.rules) if (rule.check) findings.push(...rule.check(ctx));
+		findings.push(...variantConflicts(def, root, line));
 	}
 
 	const known = new Set(defs.flatMap((d) => [...allowedClasses(d)]));
 	const roots = defs.map((d) => d.root);
+	// Entwürfe aus zds imagine (data-zds-draft): ihre z-Klassen sind gewollt neu, aber nie still.
+	// Sie zählen nicht als Komponenten: Ihr CSS darf gestalten, nicht nur platzieren.
+	findings.push(...drafts(root, line, roots));
+	const draftRoots = root
+		.querySelectorAll('[data-zds-draft]')
+		.map((el) => `z-${el.getAttribute('data-zds-draft')}`);
 	const allKnown = [...known];
 	for (const el of root.querySelectorAll('[class]'))
 		for (const cls of (el.getAttribute('class') ?? '').split(/\s+/))
@@ -243,7 +367,8 @@ export function checkMarkup(html, defs, tokens = []) {
 				cls.startsWith('z-') &&
 				!known.has(cls) &&
 				// Elemente und Modifier bekannter Komponenten meldet schon unknown-class der Komponente.
-				!roots.some((r) => cls.startsWith(`${r}--`) || cls.startsWith(`${r}__`))
+				!roots.some((r) => cls.startsWith(`${r}--`) || cls.startsWith(`${r}__`)) &&
+				!draftRoots.some((r) => cls === r || cls.startsWith(`${r}--`) || cls.startsWith(`${r}__`))
 			) {
 				const [hint] = similar(cls, allKnown);
 				findings.push({
@@ -260,13 +385,77 @@ export function checkMarkup(html, defs, tokens = []) {
 	findings.push(...rebuiltElements(root, line, defs));
 	findings.push(...fakeControls(root, line));
 	findings.push(...imagesAndIcons(root, line));
+	findings.push(...foreignAssets(root, line, iconPaths));
+	// Linien-Klasse an einem Flächen-Icon (im Icon-Paket sind einzelne Pfeile als Fläche gezeichnet).
+	for (const svg of root.querySelectorAll('svg.z-icon-stroke')) {
+		const name = /#svg-([\w-]+)/.exec(svg.querySelector('use')?.getAttribute('href') ?? '')?.[1];
+		if (name && iconKinds.get(name) === 'flaeche')
+			findings.push({
+				rule: 'zds/icon-stroke-on-fill',
+				level: 'warn',
+				line: line(svg),
+				message: `Icon „${name}“ ist als Fläche gezeichnet, trägt aber z-icon-stroke.`,
+				suggestion:
+					'z-icon-stroke entfernen (Markup aus zds icon nehmen); die Farbe kommt über currentColor.'
+			});
+	}
 	findings.push(...unclosed(html));
+	findings.push(...placeholders(root, line));
+	findings.push(...siteFrame(root, line));
+	findings.push(...defaultTexts(root, line, defs));
+	findings.push(...stylesheets(root, line));
 	findings.push(...iconOnlyButtons(root, line, defs));
 	findings.push(...importantRules(root, line));
 	findings.push(...duplicateIds(root, line));
-	findings.push(...checkStyles(root, line, tokens, known));
+	findings.push(...positiveTabindex(root, line));
+	findings.push(...hiddenFocusable(root, line));
+	findings.push(...fieldNames(root, line));
+	findings.push(...iconColors(root, line, tokens));
+	findings.push(...checkStyles(root, line, tokens, known, privateVars));
 	findings.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
 	return applyIgnores(html, findings);
+}
+
+/**
+ * Entwürfe (zds imagine): Wurzel mit data-zds-draft="<name>" und class="z-<name>". Jeder Entwurf
+ * steht als Hinweis im Ergebnis; ein Name, den es als Komponente schon gibt, ist ein Fehler.
+ * @param {El} root @param {(el: El) => number | undefined} line @param {string[]} roots
+ * @returns {import('./types.js').Finding[]}
+ */
+function drafts(root, line, roots) {
+	return root.querySelectorAll('[data-zds-draft]').flatMap((el) => {
+		const name = el.getAttribute('data-zds-draft') ?? '';
+		const classes = (el.getAttribute('class') ?? '').split(/\s+/);
+		if (roots.includes(`z-${name}`))
+			return [
+				{
+					rule: 'zds/draft-exists',
+					level: /** @type {const} */ ('error'),
+					line: line(el),
+					message: `Entwurf „${name}“: Die Komponente gibt es schon.`,
+					suggestion: `zds component ${name} lesen und ihr Markup aus zds render nehmen.`
+				}
+			];
+		/** @type {import('./types.js').Finding[]} */
+		const out = [
+			{
+				rule: 'zds/draft',
+				level: 'warn',
+				line: line(el),
+				message: `Entwurf „${name}“: nicht im System, vor Freigabe durch das Team nicht in Produktion.`,
+				suggestion: 'Im Bericht als Entwurf nennen; auf Wunsch der Person mit zds gap festhalten.'
+			}
+		];
+		if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(name) || !classes.includes(`z-${name}`))
+			out.push({
+				rule: 'zds/draft',
+				level: 'error',
+				line: line(el),
+				message: `Entwurf „${name}“: Name englisch in Kleinbuchstaben mit Bindestrich, und die Wurzel trägt class="z-${name}".`,
+				suggestion: `<div class="z-${name || 'name'}" data-zds-draft="${name || 'name'}">…</div>`
+			});
+		return out;
+	});
 }
 
 /**
@@ -398,14 +587,294 @@ function rebuiltElements(root, line, defs) {
 }
 
 /**
+ * Zwei Werte derselben Auswahl an einem Element (`z-button--primary z-button--zplus`): Die
+ * Komponente kennt nur einen. Ein Wert, dessen Klassen ganz in einem anderen stecken (Teaser
+ * „standard“ in „printbox“), ist kein Widerspruch.
+ * @param {import('./types.js').ComponentDef} def @param {any} root @param {(el: any) => number | undefined} line
+ */
+function variantConflicts(def, root, line) {
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const [key, p] of Object.entries(def.props)) {
+		if (p.type !== 'enum') continue;
+		const options = Object.entries(p.options)
+			.filter(([, o]) => o.class)
+			.map(([value, o]) => ({ value, classes: String(o.class).split(/\s+/).filter(Boolean) }));
+		if (options.length < 2) continue;
+		for (const el of root.querySelectorAll(options.map((o) => `.${o.classes.at(-1)}`).join(', '))) {
+			const has = new Set((el.getAttribute('class') ?? '').split(/\s+/));
+			const matched = options.filter((o) => o.classes.every((c) => has.has(c)));
+			const maximal = matched.filter(
+				(o) => !matched.some((m) => m !== o && o.classes.every((c) => m.classes.includes(c)))
+			);
+			if (maximal.length > 1)
+				out.push({
+					rule: 'zds/variant-conflict',
+					level: 'error',
+					line: line(el),
+					message: `${def.name}: ${key} hat hier mehrere Werte (${maximal.map((o) => o.value).join(', ')}), erlaubt ist einer.`,
+					suggestion: `Einen Wert wählen: zds render ${def.slug} --set ${key}=${maximal[0].value}. Erlaubt: ${options.map((o) => o.value).join(', ')}.`
+				});
+		}
+	}
+	return out;
+}
+
+/**
+ * Eine ganze Seite, die ZDS-Stylesheets einbindet, aber nicht tokens.css: Dann hat keine
+ * var(--z-ds-…) einen Wert und alles steht ungestylt da. Ausschnitte prüft das nicht.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ */
+function stylesheets(root, line) {
+	if (!root.querySelector('html, head')) return [];
+	const links = root
+		.querySelectorAll('link')
+		.filter((/** @type {any} */ l) => /stylesheet/i.test(l.getAttribute('rel') ?? ''))
+		.map((/** @type {any} */ l) => ({ el: l, href: l.getAttribute('href') ?? '' }));
+	const zds = links.filter((l) => /zds\/dist\//.test(l.href));
+	if (!zds.length || links.some((l) => /tokens\.css/.test(l.href))) return [];
+	return [
+		{
+			rule: 'zds/tokens-missing',
+			level: /** @type {const} */ ('error'),
+			line: line(zds[0].el),
+			message:
+				'Die Seite bindet ZDS-Stylesheets ein, aber nicht tokens.css: Keine Farbe, kein Abstand hat einen Wert.',
+			suggestion:
+				'Vor allen anderen <link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/tokens.css"> einbinden (Pfad relativ zur Seite), dazu dist/zds.css (oder layout.css und die einzelnen Komponenten).'
+		}
+	];
+}
+
+/**
+ * Stehen gebliebene Platzhalter aus Vorlagen ([TITEL 1], [ANTWORT DER REDAKTION]): Sie sind
+ * absichtlich auffällig, damit sie ersetzt werden.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ */
+function placeholders(root, line) {
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const el of root.querySelectorAll('body *, h1, h2, h3, h4, p, a, span, li, button, label')) {
+		const own = el.childNodes
+			.filter((/** @type {any} */ n) => n.nodeType === 3)
+			.map((/** @type {any} */ n) => n.rawText)
+			.join(' ');
+		const m = /\[[^\[\]<>\n]{3,60}\]/.exec(own);
+		if (m && !out.some((f) => f.line === line(el)))
+			out.push({
+				rule: 'zds/placeholder-text',
+				level: 'warn',
+				line: line(el),
+				message: `Platzhalter aus der Vorlage steht noch da: ${m[0]}`,
+				suggestion: 'Durch echten Text ersetzen; fehlt er noch, im Bericht als offen nennen.'
+			});
+	}
+	return out;
+}
+
+/**
+ * Ganze Seite: ein <main> mit Inhalt. Der leere Rahmen aus zds render page und Ausschnitte
+ * (Komponenten, Blocks) sind keine; für sie gelten Seitenrahmen und Beispieltexte nicht.
+ * @param {any} root
+ * @returns {any}
+ */
+function pageMain(root) {
+	const main = root.querySelector('main') ?? root.querySelector('.z-page__main');
+	return main?.childNodes.some((/** @type {any} */ n) => n.nodeType === 1) ? main : null;
+}
+
+/**
+ * Seitenrahmen: vor <main> Skip Link und Seitenkopf, nach <main> der Footer, Brotkrumen im Fuß.
+ * Nur Warnungen: Seiten in einem fremden Rahmen (App, eingebettet) haben keinen eigenen Kopf.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @returns {import('./types.js').Finding[]}
+ */
+function siteFrame(root, line) {
+	const main = pageMain(root);
+	if (!main) return [];
+	const start = main.range?.[0] ?? 0;
+	const inMain = (/** @type {any} */ el) => Boolean(ancestor(el, (n) => n === main));
+	const at = (/** @type {any} */ el) => el.range?.[0] ?? 0;
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+
+	const headers = root.querySelectorAll('.z-header');
+	const skipLinks = root.querySelectorAll('.z-skip-link');
+	const missing = [
+		...(skipLinks.some((/** @type {any} */ el) => !inMain(el) && at(el) < start)
+			? []
+			: ['Skip Link']),
+		...(headers.some((/** @type {any} */ el) => !inMain(el) && at(el) < start)
+			? []
+			: ['Seitenkopf'])
+	];
+	if (missing.length)
+		out.push({
+			rule: 'page/site-header',
+			level: 'warn',
+			line: line(main),
+			message: headers.some(inMain)
+				? 'Der Seitenkopf steht in <main>; er gehört davor, nach dem Skip Link.'
+				: `Ganze Seite ohne ${missing.join(' und ')} vor <main>.`,
+			suggestion:
+				'Vor <main>: zds render skip-link, dann zds render header (die Seiten-Vorlagen haben beides, zds template <name>). Steht die Seite in einem fremden Rahmen (App, eingebettet): <!-- zds-ignore page/site-header – Grund -->.'
+		});
+
+	const footers = root.querySelectorAll('.z-footer');
+	if (!footers.some((/** @type {any} */ el) => !inMain(el) && at(el) > start))
+		out.push({
+			rule: 'page/site-footer',
+			level: 'warn',
+			line: line(root.querySelector('.z-page__footer') ?? main),
+			message: footers.some(inMain)
+				? 'Der Footer steht in <main>; er gehört in den Seitenfuß danach.'
+				: 'Ganze Seite ohne Footer nach <main>.',
+			suggestion:
+				'Nach <main> den Seitenfuß aus zds render page (.z-page__footer, withFooter ist an), darin zds render footer, davor die Brotkrumen. Fremder Rahmen: <!-- zds-ignore page/site-footer – Grund -->.'
+		});
+
+	for (const el of root.querySelectorAll('.z-breadcrumbs').filter(inMain))
+		out.push({
+			rule: 'page/breadcrumbs-place',
+			level: 'warn',
+			line: line(el),
+			message: 'Brotkrumen stehen in <main>; auf zeit.de stehen sie im Seitenfuß.',
+			suggestion: 'In den Seitenfuß (.z-page__footer) vor den Footer setzen, an die Stelle „Fuß“.'
+		});
+	return out;
+}
+
+/**
+ * Vorgabewerte, die Beschriftung sind und kein Beispielinhalt: Knöpfe, Labels, Namen für
+ * Screenreader, Maße und Verweise. Erkannt am Namen der Eigenschaft.
+ */
+const LABEL_PROP =
+	/^(?:label|legend|placeholder|hint|hintText|errorText|followingLabel|nextLabel|button|action|logoLabel|source|message|frequency|contact|duration|value|rank|total|hits|min|max|color|date|published|time|datetime|href|url|src|id|target|alt|imageAlt)$|(?:Href|Url|Id|Duration|Label|Alt)$/;
+/** Vorgaben, die auf jeder passenden Seite so stehen dürfen (Marke, feste Wendungen). */
+const NOT_EXAMPLE = new Set([
+	'Gut zu wissen',
+	'Newsletter der ZEIT',
+	'Abonnieren Sie hier die Newsletter der ZEIT.'
+]);
+/** Relative Zeit („Vor 2 Stunden“): auf einer echten Seite nie dieselbe wie im Beispiel. */
+const RELATIVE_TIME = /^vor \d+ (?:minuten|stunden|tagen)$/i;
+
+/** @type {WeakMap<object, Map<string, { def: any, prop: string }[]>>} */
+const exampleCache = new WeakMap();
+
+/**
+ * Beispieltexte aus den Definitionen. Zuerst zählt das Feld example an der Eigenschaft (true immer,
+ * false nie). Fehlt es: Textvorgaben mit mindestens zwei Wörtern, die keine Beschriftung sind
+ * (Eigenschaftsname, Liste oben), dazu jede Vorgabe mit „Beispiel“ und relative Zeiten. Listen im
+ * Format „Name|Adresse; …“ (Themen im Seitenkopf) bleiben dann außen vor: Die Vorlagen tragen die
+ * Beispielthemen selbst.
+ * @param {import('./types.js').ComponentDef[]} defs
+ */
+export function exampleTexts(defs) {
+	const hit = exampleCache.get(defs);
+	if (hit) return hit;
+	/** @type {Map<string, { def: any, prop: string }[]>} */
+	const texts = new Map();
+	for (const def of defs) {
+		if (def.status === 'test') continue;
+		for (const [prop, p] of Object.entries(def.props)) {
+			if (p.type !== 'text' || !p.default || p.internal || p.example === false) continue;
+			const value = String(p.default).replace(/\s+/g, ' ').trim();
+			// Das Feld example an der Eigenschaft geht vor; die Ableitung gilt nur, wo es fehlt.
+			const example =
+				p.example === true ||
+				(!/\|https?:/.test(value) &&
+					(/beispiel/i.test(value) ||
+						RELATIVE_TIME.test(value) ||
+						(!LABEL_PROP.test(prop) &&
+							value.split(' ').filter((w) => /\p{L}/u.test(w)).length >= 2 &&
+							!/^(?:DIE )?ZEIT\b/.test(value) &&
+							!NOT_EXAMPLE.has(value))));
+			if (example) texts.set(value, [...(texts.get(value) ?? []), { def, prop }]);
+		}
+	}
+	exampleCache.set(defs, texts);
+	return texts;
+}
+
+/**
+ * Stehen gebliebene Beispieltexte auf einer ganzen Seite: Text gleich einer Vorgabe aus zds render
+ * oder dieselbe Kommentarzahl an drei oder mehr Teasern. Erst wenn keine
+ * Platzhalter in eckigen Klammern mehr stehen: Vorlagen tragen beides, und solange meldet
+ * zds/placeholder-text, was zu ersetzen ist.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @param {import('./types.js').ComponentDef[]} defs
+ * @returns {import('./types.js').Finding[]}
+ */
+function defaultTexts(root, line, defs) {
+	if (!pageMain(root) || placeholders(root, line).length) return [];
+	const texts = exampleTexts(defs);
+	const own = (/** @type {any} */ el) =>
+		el.childNodes
+			.filter((/** @type {any} */ n) => n.nodeType === 3)
+			.map((/** @type {any} */ n) => n.text)
+			.join(' ')
+			.replace(/\s+/g, ' ')
+			.trim();
+	const hasClass = (/** @type {any} */ el, /** @type {string} */ cls) =>
+		(el.getAttribute?.('class') ?? '').split(/\s+/).includes(cls);
+	/** @type {Map<string, any[]>} */
+	const found = new Map();
+	for (const el of root.querySelectorAll('*')) {
+		if (/^(?:script|style|template)$/i.test(el.tagName)) continue;
+		const text = own(el);
+		if (!text) continue;
+		// Je Element nur die längste Vorgabe: Der Newsletter-Name steckt auch in seinem Anriss.
+		const value = [...texts.keys()]
+			.filter((v) => text === v || (v.includes(' ') && text.includes(v)))
+			.sort((a, b) => b.length - a.length)[0];
+		if (value) found.set(value, [...(found.get(value) ?? []), el]);
+	}
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const [value, els] of found) {
+		const owners = texts.get(value) ?? [];
+		const owner = owners.find((o) => ancestor(els[0], (n) => hasClass(n, o.def.root))) ?? owners[0];
+		const short = value.length > 60 ? `${value.slice(0, 57)} …` : value;
+		out.push({
+			rule: 'zds/default-text',
+			level: 'warn',
+			line: line(els[0]),
+			message: `Beispieltext aus ${owner.def.name} (${owner.prop}) steht noch da${els.length > 1 ? `, ${els.length}-mal` : ''}: „${short}“.`,
+			suggestion: `Eigenen Text setzen (zds render ${owner.def.slug} --set ${owner.prop}="…" oder in der Datei ersetzen) oder den Teil abschalten. Gehört genau dieser Text auf die Seite: <!-- zds-ignore zds/default-text – Grund -->.`
+		});
+	}
+	// Dieselbe Kommentarzahl an drei oder mehr Teasern ist fast immer die Vorgabe.
+	/** @type {Map<string, any[]>} */
+	const counts = new Map();
+	for (const el of root.querySelectorAll('.z-teaser__commentcount')) {
+		const text = el.text.replace(/\s+/g, ' ').trim();
+		if (text) counts.set(text, [...(counts.get(text) ?? []), el]);
+	}
+	for (const [text, els] of counts)
+		if (els.length >= 3)
+			out.push({
+				rule: 'zds/default-text',
+				level: 'warn',
+				line: line(els[2]),
+				message: `${els.length} Teaser tragen dieselbe Kommentarzahl „${text}“, vermutlich die Vorgabe.`,
+				suggestion:
+					'Echte Zahlen setzen (zds render teaser --set commentCount=…) oder die Kommentarzahl abschalten (--set comments=false).'
+			});
+	return out;
+}
+
+/**
  * Nicht geschlossene Behälter: Ein offenes <svg> oder <template> verschluckt alles danach (etwa
  * ein beim Kopieren abgeschnittenes Sprite). Gezählt wird im Quelltext, ohne Kommentare.
  * @param {string} html
  */
 function unclosed(html) {
+	// Kommentare, Skripte und Stile mit Leerzeichen überdecken: Die Zeilen bleiben, wo sie sind.
+	const blank = (/** @type {string} */ m) => m.replace(/[^\n]/g, ' ');
 	const text = html
-		.replace(/<!--[\s\S]*?-->/g, '')
-		.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
+		.replace(/<!--[\s\S]*?-->/g, blank)
+		.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, blank);
 	/** @type {import('./types.js').Finding[]} */
 	const out = [];
 	for (const tag of [
@@ -420,19 +889,37 @@ function unclosed(html) {
 		'nav',
 		'div'
 	]) {
-		const open = (text.match(new RegExp(`<${tag}\\b[^>]*[^/]>|<${tag}>`, 'gi')) ?? []).length;
-		const close = (text.match(new RegExp(`</${tag}\\s*>`, 'gi')) ?? []).length;
-		if (open > close)
+		// Der Reihe nach lesen und stapeln: Was am Ende offen bleibt, ist nie geschlossen worden.
+		/** @type {number[]} */
+		const stack = [];
+		let open = 0;
+		let close = 0;
+		for (const m of text.matchAll(
+			new RegExp(`<${tag}\\b[^>]*[^/]>|<${tag}>|</${tag}\\s*>`, 'gi')
+		)) {
+			if (m[0][1] === '/') {
+				close++;
+				stack.pop();
+			} else {
+				open++;
+				stack.push(m.index);
+			}
+		}
+		if (open > close) {
+			// Das zuletzt offen gebliebene Tag ist meist das abgeschnittene.
+			const at = stack[stack.length - 1];
+			const line = at === undefined ? undefined : text.slice(0, at).split('\n').length;
 			out.push({
 				rule: 'zds/unclosed',
 				level: 'error',
-				line: undefined,
-				message: `<${tag}> ${open}-mal geöffnet, aber nur ${close}-mal geschlossen. Alles danach landet darin.`,
+				line,
+				message: `<${tag}> ${open}-mal geöffnet, aber nur ${close}-mal geschlossen${line ? ` (offen bleibt das <${tag}> in Zeile ${line})` : ''}. Alles danach landet darin.`,
 				suggestion:
 					tag === 'svg'
 						? 'Oft ein abgeschnittenes Icon-Sprite: nur die gebrauchten Icons einfügen (zds icon --sprite name1,name2).'
 						: `Das fehlende </${tag}> ergänzen.`
 			});
+		}
 	}
 	return out;
 }
@@ -475,6 +962,108 @@ function imagesAndIcons(root, line) {
 				line: line(missing[0]),
 				message: `${missing.length} Icon(s) verweisen auf ein Sprite, das auf der Seite fehlt; sie bleiben leer.`,
 				suggestion: `Sprite nur mit diesen Icons am Anfang von <body> einfügen: zds icon --sprite ${names.join(',')} (MCP: zds_icon mit sprite).`
+			});
+	}
+	return out;
+}
+
+/** Klassen fremder Icon-Sätze. */
+const FOREIGN_ICON_CLASS =
+	/(?:^|\s)(?:fa[srlbdk]?|fa-[\w-]+|material-icons[\w-]*|material-symbols[\w-]*|bi|bi-[\w-]+|lucide[\w-]*|ri-[\w-]+|ph|ph-[\w-]+|ti|ti-[\w-]+|glyphicon[\w-]*|heroicon[\w-]*|icofont-[\w-]+)(?=\s|$)/;
+/** Fremde Dienste und Pakete für Schriften und Icons. */
+const FOREIGN_HOST =
+	/fonts\.googleapis|fonts\.gstatic|use\.typekit|p\.typekit|fonts\.bunny|fontawesome|font-awesome|lucide|heroicons|material-icons|material-symbols|bootstrap-icons|remixicon|phosphor|tabler-icons|@tabler\/icons|iconify|ionicons|feather-icons/i;
+/** Normalisierter Pfad zum Vergleich mit den Icons des Pakets. @param {string} d */
+export const pathKey = (d) => d.replace(/\s+/g, '').toLowerCase();
+
+/**
+ * Fremde Schriften und Icons: geladene Pakete, Klassen fremder Icon-Sätze, selbst gezeichnete
+ * Icons und ganze Seiten ohne die Hausschriften.
+ * @param {any} root @param {(el: any) => number | undefined} line @param {Set<string>} iconPaths
+ */
+function foreignAssets(root, line, iconPaths) {
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const el of root.querySelectorAll('link[href], script[src]')) {
+		const url = el.getAttribute('href') ?? el.getAttribute('src') ?? '';
+		if (FOREIGN_HOST.test(url))
+			out.push({
+				rule: 'zds/foreign-asset',
+				level: 'error',
+				line: line(el),
+				message: `Fremdes Schrift- oder Icon-Paket geladen: ${url}.`,
+				suggestion:
+					'Entfernen. Schriften kommen aus dist/fonts.css, Icons aus zds icon (MCP zds_icon) mit dem Sprite des Pakets.'
+			});
+	}
+	for (const el of root.querySelectorAll('style'))
+		for (const m of el.text.matchAll(/@import[^;]+/g))
+			if (FOREIGN_HOST.test(m[0]))
+				out.push({
+					rule: 'zds/foreign-asset',
+					level: 'error',
+					line: line(el),
+					message: `Fremdes Schrift- oder Icon-Paket per @import: ${m[0].trim()}.`,
+					suggestion: 'Entfernen. Schriften kommen aus dist/fonts.css, Icons aus zds icon.'
+				});
+	const foreign = root
+		.querySelectorAll('[class], [data-lucide], [data-feather], iconify-icon, ion-icon')
+		.filter(
+			(/** @type {any} */ el) =>
+				/^(?:iconify-icon|ion-icon)$/i.test(el.tagName) ||
+				el.hasAttribute('data-lucide') ||
+				el.hasAttribute('data-feather') ||
+				FOREIGN_ICON_CLASS.test(el.getAttribute('class') ?? '')
+		);
+	if (foreign.length)
+		out.push({
+			rule: 'zds/foreign-icon',
+			level: 'error',
+			line: line(foreign[0]),
+			message: `${foreign.length} Icon(s) aus einem fremden Icon-Satz (${(foreign[0].getAttribute('class') ?? foreign[0].tagName.toLowerCase()).trim()}).`,
+			suggestion:
+				'Passendes Icon mit zds icon --list suchen und das Markup aus zds icon <name> nehmen. Fehlt eins: Lücke nennen, nicht aus einem anderen Satz holen.'
+		});
+	// Selbst gezeichnet: kleines Inline-SVG mit eigenen Pfaden, die kein Icon des Pakets sind.
+	if (iconPaths.size) {
+		const drawn = root.querySelectorAll('svg').filter((/** @type {any} */ svg) => {
+			if (!isSmallIcon(svg) || svg.querySelector('use')) return false;
+			// Teil einer Komponente (z-Klasse): kommt aus render, nicht vom Assistenten.
+			if (/(?:^|\s)z-/.test(svg.getAttribute('class') ?? '')) return false;
+			const paths = svg
+				.querySelectorAll('path[d]')
+				.map((/** @type {any} */ p) => pathKey(p.getAttribute('d')));
+			const shapes = svg.querySelectorAll('path, circle, rect, line, polyline, polygon, ellipse');
+			return shapes.length > 0 && !paths.some((/** @type {string} */ d) => iconPaths.has(d));
+		});
+		if (drawn.length)
+			out.push({
+				rule: 'zds/foreign-icon',
+				level: 'warn',
+				line: line(drawn[0]),
+				message: `${drawn.length} selbst gezeichnete(s) Icon(s): kein Icon aus dem Paket.`,
+				suggestion:
+					'Mit zds icon --list ein passendes Icon suchen und das Markup aus zds icon <name> nehmen (Sprite mit <use>). Fehlt eins: Lücke nennen.'
+			});
+	}
+	// Ganze Seite: Hausschriften eingebunden?
+	const head = root.querySelector('head');
+	if (head) {
+		const linked = root
+			.querySelectorAll('link[href]')
+			.some((/** @type {any} */ l) => /fonts\.css/.test(l.getAttribute('href') ?? ''));
+		const declared = root
+			.querySelectorAll('style')
+			.some((/** @type {any} */ s) => /@font-face[^}]*TabletGothic/i.test(s.text));
+		if (!linked && !declared)
+			out.push({
+				rule: 'page/house-fonts',
+				level: 'warn',
+				line: line(head),
+				message:
+					'Ganze Seite ohne die Hausschriften: Außerhalb von zeit.de erscheinen Ersatzschriften.',
+				suggestion:
+					'Im <head> vor tokens.css einfügen: <link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/fonts.css"> (zds template --document setzt ihn).'
 			});
 	}
 	return out;
@@ -560,6 +1149,235 @@ function importantRules(root, line) {
 				suggestion:
 					'Die Regel finden, gegen die es kämpft, und dort ansetzen; für Komponenten eine Variante wählen statt sie zu überstimmen.'
 			});
+	}
+	return out;
+}
+
+/**
+ * tabindex über 0 zieht ein Element vor alle anderen in der Tab-Reihenfolge.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @returns {import('./types.js').Finding[]}
+ */
+function positiveTabindex(root, line) {
+	return root
+		.querySelectorAll('[tabindex]')
+		.filter((/** @type {any} */ el) => Number.parseInt(el.getAttribute('tabindex') ?? '', 10) > 0)
+		.map((/** @type {any} */ el) => ({
+			rule: 'zds/tabindex-positive',
+			level: /** @type {const} */ ('error'),
+			line: line(el),
+			message: `tabindex="${el.getAttribute('tabindex')}" an <${el.tagName.toLowerCase()}> stellt es vor alle anderen in der Tab-Reihenfolge.`,
+			suggestion:
+				'tabindex="0" setzen (bei Links und Buttons das Attribut ganz weglassen) und die Reihenfolge über die Reihenfolge im Markup lösen.'
+		}));
+}
+
+/** Versteckt (hidden, inert, display: none, <template>) samt Vorfahren: dann auch nicht fokussierbar. */
+function unreachable(/** @type {any} */ el) {
+	for (let n = el; n && n.tagName; n = n.parentNode) {
+		if (n.hasAttribute('hidden') || n.hasAttribute('inert')) return true;
+		if (n.tagName === 'TEMPLATE') return true;
+		if (/display\s*:\s*none|visibility\s*:\s*hidden/i.test(n.getAttribute('style') ?? ''))
+			return true;
+	}
+	return false;
+}
+
+/** Mit der Tastatur erreichbar (Tab), ohne Rücksicht auf Vorfahren. @param {any} el */
+function tabbable(el) {
+	const tag = el.tagName.toLowerCase();
+	const tabindex = Number.parseInt(el.getAttribute('tabindex') ?? '', 10);
+	if (!Number.isNaN(tabindex)) return tabindex >= 0;
+	const disabled =
+		el.hasAttribute('disabled') ||
+		!!ancestor(el, (n) => n.tagName === 'FIELDSET' && n.hasAttribute('disabled'));
+	if (['button', 'select', 'textarea'].includes(tag)) return !disabled;
+	if (tag === 'input')
+		return !disabled && (el.getAttribute('type') ?? '').toLowerCase() !== 'hidden';
+	if (tag === 'a' || tag === 'area') return el.hasAttribute('href');
+	if (tag === 'summary') return el.parentNode?.tagName === 'DETAILS';
+	if (tag === 'iframe') return true;
+	if ((tag === 'audio' || tag === 'video') && el.hasAttribute('controls')) return true;
+	const editable = el.getAttribute('contenteditable');
+	return editable === '' || editable === 'true';
+}
+
+/**
+ * aria-hidden="true" an oder um etwas, das die Tastatur erreicht: Der Fokus landet auf etwas,
+ * das der Screenreader nicht kennt.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @returns {import('./types.js').Finding[]}
+ */
+function hiddenFocusable(root, line) {
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	// Ein Aufklapp-Bereich (Ziel von aria-controls) wird meist zugleich über CSS unsichtbar gemacht;
+	// das sieht die Prüfung nicht, also still.
+	const controlled = new Set(
+		root
+			.querySelectorAll('[aria-controls]')
+			.flatMap((/** @type {any} */ n) => (n.getAttribute('aria-controls') ?? '').split(/\s+/))
+	);
+	// Blendet das Dokument [aria-hidden] selbst aus, ist nichts davon erreichbar.
+	const css = root
+		.querySelectorAll('style')
+		.map((/** @type {any} */ n) => n.text)
+		.join('\n');
+	if (/\[aria-hidden[^\]]*\][^{]*\{[^}]*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i.test(css))
+		return out;
+	for (const el of root.querySelectorAll('[aria-hidden]')) {
+		if (el.getAttribute('aria-hidden') !== 'true') continue;
+		if (controlled.has(el.getAttribute('id') ?? '')) continue;
+		// Steckt das Element in einem anderen aria-hidden, meldet es schon der äußere.
+		if (ancestor(el, (n) => n.getAttribute('aria-hidden') === 'true')) continue;
+		const target = [el, ...el.querySelectorAll('*')].find(
+			(/** @type {any} */ n) => tabbable(n) && !unreachable(n)
+		);
+		if (!target) continue;
+		const tag = target.tagName.toLowerCase();
+		const [what, who] =
+			tag === 'a'
+				? ['den Link', 'der Link']
+				: tag === 'button'
+					? ['den Button', 'der Button']
+					: [`das Element <${tag}>`, `das Element <${tag}>`];
+		// Am Element selbst ist der Fall sicher. Um einen Bereich herum kann eigenes CSS den Bereich
+		// zugleich verbergen (eingeklapptes Menü), das sieht die Prüfung nicht: dort nur eine Warnung.
+		out.push({
+			rule: 'zds/aria-hidden-focusable',
+			level: target === el ? 'error' : 'warn',
+			line: line(target),
+			message:
+				target === el
+					? `<${tag} aria-hidden="true"> ist mit der Tastatur erreichbar, der Screenreader sagt beim Fokus nichts.`
+					: `aria-hidden="true" an <${el.tagName.toLowerCase()}> versteckt ${what} vor Screenreadern. Ist der Bereich sichtbar, erreicht ${tag === 'a' || tag === 'button' ? 'ihn' : 'es'} die Tastatur trotzdem.`,
+			suggestion:
+				target === el
+					? `Soll es angesagt werden, aria-hidden weglassen; sonst tabindex="-1" an <${tag}> setzen.`
+					: `Ist der Inhalt nur Kopie oder Schmuck: inert statt aria-hidden="true" an <${el.tagName.toLowerCase()}> (oder tabindex="-1" an <${tag}>). Soll ${who} bedienbar sein, aria-hidden weglassen.`
+		});
+	}
+	return out;
+}
+
+/**
+ * Felder ohne Namen: Screenreader sagen nur „Eingabefeld“. Ein Platzhalter gilt im Browser als
+ * Name, verschwindet aber beim Tippen — deshalb dort nur eine Warnung.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @returns {import('./types.js').Finding[]}
+ */
+function fieldNames(root, line) {
+	const labelled = new Set(
+		root
+			.querySelectorAll('label')
+			.map((/** @type {any} */ l) => l.getAttribute('for'))
+			.filter(Boolean)
+	);
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const el of root.querySelectorAll('input, select, textarea')) {
+		const tag = el.tagName.toLowerCase();
+		const type = (el.getAttribute('type') ?? '').toLowerCase();
+		if (tag === 'input' && ['hidden', 'submit', 'button', 'reset', 'image'].includes(type))
+			continue;
+		// Das Feld der Input-Komponente prüft input/label mit eigener Meldung.
+		if ((el.getAttribute('class') ?? '').split(/\s+/).includes('z-input__field')) continue;
+		if (unreachable(el) || ancestor(el, (n) => n.getAttribute('aria-hidden') === 'true')) continue;
+		if (el.getAttribute('aria-hidden') === 'true') continue;
+		const named =
+			(el.getAttribute('aria-label') ?? '').trim() ||
+			(el.getAttribute('aria-labelledby') ?? '').trim() ||
+			(el.getAttribute('title') ?? '').trim() ||
+			labelled.has(el.getAttribute('id') ?? '') ||
+			ancestor(el, (n) => n.tagName === 'LABEL');
+		if (named) continue;
+		const field = `<${tag}${tag === 'input' && type ? ` type="${type}"` : ''}>`;
+		const id = el.getAttribute('id');
+		const fix = id
+			? `<label for="${id}">…</label> vor das Feld setzen`
+			: 'Dem Feld eine id geben und <label for="…"> davorsetzen';
+		const placeholder = (el.getAttribute('placeholder') ?? '').trim();
+		out.push({
+			rule: 'zds/input-label',
+			level: placeholder ? 'warn' : 'error',
+			line: line(el),
+			message: placeholder
+				? `${field} hat nur den Platzhalter „${placeholder}“ als Namen; beim Tippen verschwindet er.`
+				: `${field} ohne Namen: Screenreader sagen nur „Eingabefeld“.`,
+			suggestion: `${fix}; ohne sichtbare Beschriftung (etwa ein Suchfeld neben seinem Knopf) aria-label="${placeholder || '…'}".`
+		});
+	}
+	return out;
+}
+
+/** Werte von fill und stroke, die keine Farbe festlegen. */
+const FREE_PAINT =
+	/^(?:none|currentcolor|transparent|inherit|initial|unset|revert|context-fill|context-stroke)$/i;
+/** Größter Wert, bis zu dem ein Inline-<svg> als Icon gilt (darüber Logo oder Illustration). */
+const ICON_MAX = 48;
+
+/**
+ * Ein Inline-SVG, das als Icon gemeint ist: äußerstes SVG, kein Sprite, höchstens 48 px, kein
+ * Logo, keine Flagge, keine Illustration.
+ * @param {any} svg
+ */
+function isSmallIcon(svg) {
+	if (ancestor(svg, (/** @type {any} */ n) => n.tagName.toLowerCase() === 'svg')) return false;
+	// Ein Sprite (<symbol>) ist Lieferung des Pakets, kein Icon im Text.
+	if (svg.querySelector('symbol')) return false;
+	const size = ['width', 'height'].map((a) => Number.parseFloat(svg.getAttribute(a) ?? ''));
+	const box = (svg.getAttribute('viewBox') ?? '')
+		.trim()
+		.split(/[\s,]+/)
+		.map(Number);
+	const known = size.filter((n) => !Number.isNaN(n));
+	const dims = known.length ? known : box.length === 4 ? box.slice(2) : [];
+	if (!dims.length || dims.some((n) => n > ICON_MAX)) return false;
+	const names = ['class', 'id', 'aria-label'].map((a) => svg.getAttribute(a) ?? '').join(' ');
+	const title = svg.querySelector('title')?.text ?? '';
+	return !/logo|marke|brand|flag|wappen|illustration/i.test(`${names} ${title}`);
+}
+
+/**
+ * Inline-Icons mit fester Farbe: Sie folgen weder der Textfarbe noch dem dunklen Modus.
+ * Logos und Illustrationen (groß, bunt oder „logo“ im Namen) bleiben unbewertet.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @param {{ name: string, light: string }[]} tokens
+ * @returns {import('./types.js').Finding[]}
+ */
+function iconColors(root, line, tokens) {
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const svg of root.querySelectorAll('svg')) {
+		if (!isSmallIcon(svg)) continue;
+		/** @type {Map<string, string>} */
+		const colors = new Map(); // Farbe → erste Fundstelle (fill="…")
+		for (const el of [svg, ...svg.querySelectorAll('*')]) {
+			for (const attr of ['fill', 'stroke']) {
+				const value = (el.getAttribute(attr) ?? '').trim();
+				if (value && !FREE_PAINT.test(value) && !/^(?:url|var)\(/i.test(value))
+					if (!colors.has(value.toLowerCase()))
+						colors.set(value.toLowerCase(), `${attr}="${value}"`);
+			}
+			for (const [, attr, value] of (el.getAttribute('style') ?? '').matchAll(
+				/(?:^|;)\s*(fill|stroke)\s*:\s*([^;]+)/gi
+			)) {
+				const v = value.trim();
+				if (!FREE_PAINT.test(v) && !/^(?:url|var)\(/i.test(v) && !colors.has(v.toLowerCase()))
+					colors.set(v.toLowerCase(), `${attr}: ${v}`);
+			}
+		}
+		// Mehr als zwei feste Farben: eher Illustration oder Logo als Icon.
+		if (!colors.size || colors.size > 2) continue;
+		const [color, where] = [...colors][0];
+		const token = tokens.length ? colorTokenFor(color, tokens) : null;
+		out.push({
+			rule: 'zds/icon-color',
+			level: 'warn',
+			line: line(svg),
+			message: `Icon-<svg> mit fester Farbe (${where}): Es folgt nicht der Textfarbe und stimmt im dunklen Modus nicht.`,
+			suggestion: `fill="currentColor" (bzw. stroke="currentColor") setzen; die Farbe kommt dann über color am Element${token ? ` (${color} ist var(${token}))` : ''}. Gibt es das Icon im Paket, das nehmen: zds icon <name>.`
+		});
 	}
 	return out;
 }

@@ -8,6 +8,7 @@
  */
 import postcss from 'postcss';
 import { similar } from './errors.js';
+import { HOUSE_FAMILIES } from './fonts.js';
 
 /**
  * Die Regeln als Daten — dieselben Sätze stehen in dist/AGENTS.md, die Ausnahmen auch. So kennen
@@ -49,10 +50,90 @@ export const STYLE_RULES = [
 		text: 'Schriftgrößen kommen aus den Tokens (var(--z-ds-fontsize-…)).'
 	},
 	{
+		id: 'style/foreign-font',
+		level: /** @type {const} */ ('error'),
+		text: `Schriften nur aus dem Haus: ${HOUSE_FAMILIES.join(', ')}. Keine eigene @font-face für andere Schriften, keine Systemschrift (system-ui, Arial, Inter …) als erste Wahl.`,
+		exceptions: ['inherit und Variablen; Code in monospace.']
+	},
+	{
+		id: 'style/tabular-nums',
+		level: /** @type {const} */ ('warn'),
+		text: 'Kein font-variant-numeric: tabular-nums (oder tnum) mit Tablet Gothic: Die Webschrift setzt dann ein falsches Prozentzeichen. Zahlen rechtsbündig ausrichten.'
+	},
+	{
+		id: 'style/theme-override',
+		level: /** @type {const} */ ('warn'),
+		text: 'Keine eigenen Farben nur für den Dunkelmodus (prefers-color-scheme, data-theme): Die Tokens wechseln hell und dunkel selbst.'
+	},
+	{
+		id: 'style/overlay-rebuilt',
+		level: /** @type {const} */ ('warn'),
+		text: 'Keine eigene Fläche über der ganzen Seite (position: fixed mit inset: 0): Für Dialoge gibt es das Modal.'
+	},
+	{
+		id: 'style/own-layout',
+		level: /** @type {const} */ ('warn'),
+		text: 'Kein eigenes Seitenraster: Seitenrahmen, Abschnittsbreite und Spalten kommen aus Page, Section und Grid.',
+		exceptions: [
+			'Raster innerhalb eines eigenen Bausteins, den es im Paket nicht gibt: mit zds-ignore und Grund.'
+		]
+	},
+	{
+		id: 'style/private-property',
+		level: /** @type {const} */ ('warn'),
+		text: 'Interne Werte einer Komponente (eigene Variablen ohne --z- vorn, etwa --teaser-padding) nicht von außen setzen: Sie können sich ohne Ankündigung ändern. Stellschrauben nach außen heißen --z-….',
+		exceptions: ['Keine: Fehlt eine Stellschraube, ist das ein Wunsch an das Designsystem.']
+	},
+	{
 		id: 'style/unknown-token',
 		level: /** @type {const} */ ('warn'),
 		text: 'var(--z-ds-…) nennt nur Tokens, die es gibt. Ein vertippter Name fällt still auf den Ersatzwert oder auf nichts zurück.',
 		exceptions: ['Variablen, die in derselben Datei selbst festgelegt werden (--z-ds-name: …).']
+	},
+	{
+		id: 'style/transition-all',
+		level: /** @type {const} */ ('warn'),
+		text: 'Transitions nennen ihre Eigenschaften (transition: background-color 200ms ease-out), nie all und nie gar keine: Sonst laufen auch Breite, Höhe und Abstände mit, und das kostet Leistung. will-change: all gilt gar nicht.',
+		exceptions: [
+			'Teile, deren Eigenschaft oder Dauer aus var(…) kommen könnte, bleiben unbewertet; eine Kurve aus var(…) stört nicht.'
+		]
+	},
+	{
+		id: 'style/outline-none',
+		level: /** @type {const} */ ('warn'),
+		text: 'Den Fokusrahmen nicht ohne Ersatz entfernen (outline: none): Wer mit der Tastatur bedient, sieht sonst nicht, wo er ist. Nur für die Maus ausblenden (:focus:not(:focus-visible)) oder unter :focus-visible einen eigenen Rahmen setzen.',
+		exceptions: [
+			'Still, wenn dieselbe Fokus-Regel einen anderen sichtbaren Fokus setzt (box-shadow, border, background) oder es für denselben Selektor eine :focus-visible-Regel mit Rahmen, Schatten oder Fläche gibt.',
+			'Selektoren, die nicht erkennbar auf etwas Fokussierbares zielen (nur Klassen), bleiben unbewertet.'
+		]
+	},
+	{
+		id: 'style/hover-media',
+		level: /** @type {const} */ ('warn'),
+		text: 'Hover-Effekte stehen in @media (hover: hover), auch ein Farb- oder Unterstrich-Wechsel: Auf Touch-Geräten bleibt :hover nach dem Tippen sonst stehen. So hält es das Paket in allen Komponenten.'
+	},
+	{
+		id: 'style/reduced-motion',
+		level: /** @type {const} */ ('warn'),
+		text: 'Bewegung (animation, transition von transform, translate, scale, rotate oder filter) braucht einen Ausweg: @media (prefers-reduced-motion: reduce) schaltet sie ab.',
+		exceptions: [
+			'Transitions von Farbe und Deckkraft bewegen nichts.',
+			'Steht irgendwo im Dokument eine prefers-reduced-motion-Abfrage (CSS oder Skript), gilt die Bewegung als bedacht.',
+			'Geprüft wird nur eine ganze Seite ohne eigene Stylesheet-Dateien; in Ausschnitten und einzelnen CSS-Dateien kann der Ausweg woanders stehen.',
+			'Animationen, deren @keyframes nicht im Dokument stehen, werden nicht bewertet.'
+		]
+	},
+	{
+		id: 'style/animation-on-state',
+		level: /** @type {const} */ ('warn'),
+		text: 'Zustandswechsel (:hover, :focus, :active, aria-expanded, is-open …) laufen über transition, nicht über animation: Keyframes laufen nicht rückwärts und springen beim Verlassen des Zustands zurück.',
+		exceptions: ['Endlos laufende Animationen (infinite), etwa ein Lade-Kreis.']
+	},
+	{
+		id: 'style/motion-duration',
+		level: /** @type {const} */ ('warn'),
+		text: 'Rückmeldung auf Bedienung (:hover, :active, :focus, aria-expanded) dauert höchstens 300 ms, mit starkem ease-out; länger wirkt träge.',
+		exceptions: ['Dauern aus var(…) und endlose Animationen bleiben unbewertet.']
 	}
 ];
 
@@ -90,6 +171,65 @@ function colorKey(/** @type {string} */ value) {
 	return v;
 }
 
+/** Eigenschaften, die eine Farbe setzen. */
+const COLOR_PROP =
+	/^(?:color|background(?:-color)?|border(?:-\w+)*-color|border|outline(?:-color)?|fill|stroke|box-shadow)$/i;
+
+/**
+ * Steht die Deklaration in einem Block nur für den Dunkelmodus (Media Query oder Theme-Selektor)?
+ * @param {any} decl
+ */
+function inDarkContext(decl) {
+	for (let node = decl.parent; node; node = node.parent) {
+		if (node.type === 'atrule' && /prefers-color-scheme\s*:\s*dark/i.test(node.params)) return true;
+		if (
+			node.type === 'rule' &&
+			/data-theme\s*=\s*["']?dark|color-scheme-dark|\.dark\b/i.test(node.selector)
+		)
+			return true;
+	}
+	return false;
+}
+
+/**
+ * Zentriert sich die Regel selbst (margin: 0 auto, margin-inline: auto)? Zusammen mit max-width ist
+ * das ein eigener Seiten- oder Abschnittsrahmen.
+ * @param {any} decl
+ */
+function centersItself(decl) {
+	let centered = false;
+	decl.parent?.walkDecls((/** @type {any} */ d) => {
+		const v = d.value.replace(/\s+/g, ' ').trim();
+		if (
+			(d.prop === 'margin' && /^(0|0px)? ?auto$|^\S+ auto$|^\S+ auto \S+$/.test(v)) ||
+			(d.prop === 'margin-inline' && v === 'auto')
+		)
+			centered = true;
+	});
+	return centered;
+}
+
+/** Setzt dieselbe Regel einen Abstand zwischen den Kindern? @param {any} decl */
+function hasGap(decl) {
+	let gap = false;
+	decl.parent?.walkDecls((/** @type {any} */ d) => {
+		if (d.prop === 'gap' || d.prop === 'row-gap') gap = true;
+	});
+	return gap;
+}
+
+/**
+ * Deckt die Regel die ganze Seite ab (inset: 0 oder top/right/bottom/left: 0)?
+ * @param {any} decl
+ */
+function coversViewport(decl) {
+	/** @type {Record<string, string>} */
+	const props = {};
+	decl.parent?.walkDecls((/** @type {any} */ d) => (props[d.prop] = d.value.trim()));
+	if (props.inset === '0' || props.inset === '0px') return true;
+	return ['top', 'right', 'bottom', 'left'].every((s) => props[s] === '0' || props[s] === '0px');
+}
+
 const toRem = (/** @type {string} */ n, /** @type {string} */ unit) =>
 	unit === 'px' ? Number(n) / 16 : Number(n);
 
@@ -106,25 +246,103 @@ function tables(tokens) {
 	const radii = [];
 	/** @type {{ name: string, rem: number }[]} */
 	const fontSizes = [];
+	/** Zweitnamen der Abstände (space-m neben space-16), nach Wert. @type {Map<number, string[]>} */
+	const spaceAliases = new Map();
+	/** Deckende Farben als Zahlen, für „fast gleich“. @type {{ name: string, rgb: number[] }[]} */
+	const solid = [];
 	for (const t of tokens) {
 		if (t.name.startsWith('--z-ds-color-') && !t.name.endsWith('--rgb')) {
 			const key = colorKey(t.light);
 			colors.set(key, [...(colors.get(key) ?? []), t.name]);
+			const rgb = hexRgb(key);
+			// Markenfarben einzelner Produkte (hey-studium) sind keine Wahl für fremde Werte.
+			if (rgb && !t.name.includes('-hey-')) solid.push({ name: t.name, rgb });
 		}
 		const rem = t.light.match(/^(\d*\.?\d+)rem$/);
 		if (!rem) continue;
 		// Nur die Stufen mit Zahl im Namen (space-16): Die Namen sagen den Wert gleich mit.
 		if (/^--z-ds-space-\d+$/.test(t.name)) spaces.push({ name: t.name, rem: Number(rem[1]) });
+		if (/^--z-ds-space-x*[sml]$/.test(t.name))
+			spaceAliases.set(Number(rem[1]), [...(spaceAliases.get(Number(rem[1])) ?? []), t.name]);
 		if (t.name.startsWith('--z-ds-border-radius-'))
 			radii.push({ name: t.name, rem: Number(rem[1]) });
 		if (/^--z-ds-fontsize-\d+$/.test(t.name)) fontSizes.push({ name: t.name, rem: Number(rem[1]) });
 	}
-	return { colors, spaces, radii, fontSizes, names: new Set(tokens.map((t) => t.name)) };
+	for (const scale of [spaces, radii, fontSizes]) scale.sort((a, b) => a.rem - b.rem);
+	return {
+		colors,
+		solid,
+		spaces,
+		spaceAliases,
+		radii,
+		fontSizes,
+		names: new Set(tokens.map((t) => t.name))
+	};
 }
 
-/** @param {{ name: string, rem: number }[]} scale @param {number} rem */
-const nearest = (scale, rem) =>
-	scale.reduce((best, s) => (Math.abs(s.rem - rem) < Math.abs(best.rem - rem) ? s : best));
+/** „#252525“ → [37, 37, 37]; alles andere (Transparenz, Funktionen) → null. */
+function hexRgb(/** @type {string} */ key) {
+	const m = key.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/);
+	return m ? m.slice(1).map((h) => parseInt(h, 16)) : null;
+}
+
+/** Bis zu diesem Abstand (RGB, 0–255) gilt eine Farbe als „fast gleich“: #262626 zu #252525. */
+const NEAR_COLOR = 12;
+
+/**
+ * Der Token, der einer festen Farbe gleicht oder sehr nahe kommt — nur in der passenden Rolle
+ * (Text, Fläche, Rahmen) oder unter den Grundfarben. Ohne Treffer null: lieber nichts als raten.
+ * @param {string} color @param {string | undefined} role @param {ReturnType<typeof tables>} t
+ */
+function colorToken(color, role, t) {
+	const fits = (/** @type {string} */ n) => !role || n.includes(role) || n.includes('-general-');
+	const exact = (t.colors.get(colorKey(color)) ?? [])
+		.filter(fits)
+		.sort((a, b) => Number(!role || !a.includes(role)) - Number(!role || !b.includes(role)));
+	if (exact.length) return { exact: true, names: exact };
+	const rgb = hexRgb(colorKey(color));
+	if (!rgb) return null;
+	const near = t.solid
+		.filter((s) => fits(s.name))
+		.map((s) => ({ ...s, d: Math.hypot(...s.rgb.map((c, i) => c - rgb[i])) }))
+		.filter((s) => s.d <= NEAR_COLOR)
+		.sort((a, b) => a.d - b.d);
+	if (!near.length) return null;
+	const hex = `#${near[0].rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+	return { exact: false, names: [near[0].name], hex };
+}
+
+/**
+ * Token zu einer festen Farbe für fremde Prüfungen (Icons im Markup): genau gleich oder fast.
+ * @param {string} color @param {{ name: string, light: string }[]} tokens @param {string} [role]
+ * @returns {string | null}
+ */
+export function colorTokenFor(color, tokens, role = '-text-') {
+	return colorToken(color, role, tables(tokens))?.names[0] ?? null;
+}
+
+const px = (/** @type {number} */ rem) => `${Math.round(rem * 16 * 100) / 100}px`;
+
+/**
+ * Was zu einer festen Länge auf der Skala passt. „Fast gleich“ heißt höchstens 2px und 15 %
+ * daneben; sonst nennt der Vorschlag die beiden Nachbarn statt einer geratenen Stufe.
+ * @param {number} rem @param {{ name: string, rem: number }[]} scale
+ */
+function placeOnScale(rem, scale) {
+	const exact = scale.find((s) => s.rem === rem);
+	if (exact) return { kind: /** @type {const} */ ('exact'), token: exact };
+	const below = scale.filter((s) => s.rem < rem).at(-1);
+	const above = scale.find((s) => s.rem > rem);
+	const close = [below, above]
+		.filter((s) => s && Math.abs(s.rem - rem) <= 0.125 && Math.abs(s.rem - rem) / rem <= 0.15)
+		.sort((a, b) => Math.abs(a.rem - rem) - Math.abs(b.rem - rem));
+	// Genau in der Mitte zweier Stufen ist keine näher: beide nennen.
+	const tie =
+		close.length === 2 &&
+		Math.abs(Math.abs(close[0].rem - rem) - Math.abs(close[1].rem - rem)) < 1e-9;
+	if (close.length && !tie) return { kind: /** @type {const} */ ('near'), token: close[0] };
+	return { kind: /** @type {const} */ ('off'), below, above };
+}
 
 /**
  * Feste Längen in einem Wert, die nicht genau auf der Skala liegen oder keinen Token nutzen.
@@ -135,10 +353,31 @@ function fixedLengths(value, scale, max = Infinity) {
 	for (const [text, n, unit] of value.matchAll(LENGTH)) {
 		const rem = Math.abs(toRem(n, unit));
 		if (rem === 0 || rem >= max) continue;
-		const token = nearest(scale, rem);
-		hits.push({ text, token: token.name, exact: token.rem === rem });
+		hits.push({ text, rem, place: placeOnScale(rem, scale) });
 	}
 	return hits;
+}
+
+/**
+ * Vorschlag zu einer festen Länge in den Worten des geprüften Codes: „16px ist var(--z-ds-space-16)“.
+ * @param {ReturnType<typeof fixedLengths>[number]} hit @param {Map<number, string[]>} [aliases]
+ */
+function lengthSuggestion(hit, aliases = new Map()) {
+	const { place } = hit;
+	if (place.kind === 'exact') {
+		const also = aliases.get(place.token.rem) ?? [];
+		return `Gleicher Wert als Token: ${hit.text} ist var(${place.token.name})${also.length ? ` (gleich viel: ${also.map((a) => `var(${a})`).join(', ')})` : ''}.`;
+	}
+	if (place.kind === 'near') {
+		const diff = px(Math.abs(place.token.rem - hit.rem));
+		return `Nicht auf der Skala. Nächste Stufe: var(${place.token.name}) (${px(place.token.rem)}, ${diff} ${place.token.rem < hit.rem ? 'weniger' : 'mehr'} als ${hit.text}).`;
+	}
+	const { below, above } = place;
+	if (below && above)
+		return `Nicht auf der Skala: ${hit.text} liegt zwischen var(${below.name}) (${px(below.rem)}) und var(${above.name}) (${px(above.rem)}). Die Stufe nach Absicht wählen.`;
+	if (below)
+		return `Nicht auf der Skala: ${hit.text} ist größer als die größte Stufe var(${below.name}) (${px(below.rem)}).`;
+	return `Nicht auf der Skala: ${hit.text} ist kleiner als die kleinste Stufe var(${above?.name}) (${px(above?.rem ?? 0)}).`;
 }
 
 /**
@@ -148,8 +387,15 @@ function fixedLengths(value, scale, max = Infinity) {
  * @param {Set<string>} [componentClasses]  Klassen der Komponenten; Regeln daran prüft restyle-component
  * @returns {import('./types.js').Finding[]}
  */
-export function checkStyles(root, line, tokens, componentClasses = new Set()) {
-	const { colors, spaces, radii, fontSizes, names: tokenNames } = tables(tokens);
+export function checkStyles(
+	root,
+	line,
+	tokens,
+	componentClasses = new Set(),
+	privateVars = new Map()
+) {
+	const table = tables(tokens);
+	const { spaces, radii, fontSizes, names: tokenNames } = table;
 	// Selbst festgelegte --z-ds-Variablen gelten als bekannt (Ausnahme zu unknown-token).
 	const ownVars = new Set(
 		[
@@ -164,16 +410,10 @@ export function checkStyles(root, line, tokens, componentClasses = new Set()) {
 		[...text.matchAll(/\.?(z-[\w-]+)/g)].map((m) => m[1]).filter((c) => componentClasses.has(c));
 
 	/**
-	 * @param {string} css @param {number | undefined} firstLine
+	 * @param {any} ast @param {number | undefined} firstLine
 	 * @param {string[]} [owner]  Komponenten-Klassen des Elements (bei style-Attributen)
 	 */
-	const scan = (css, firstLine, owner) => {
-		let ast;
-		try {
-			ast = postcss.parse(css);
-		} catch {
-			return; // Kaputtes CSS ist nicht Sache dieser Prüfung.
-		}
+	const scan = (ast, firstLine, owner) => {
 		ast.walkDecls((decl) => {
 			const at =
 				firstLine === undefined ? undefined : firstLine + (decl.source?.start?.line ?? 1) - 1;
@@ -191,8 +431,93 @@ export function checkStyles(root, line, tokens, componentClasses = new Set()) {
 								: 'Passenden Token mit zds tokens suchen.'
 						});
 					}
+			// Interne Werte einer Komponente von außen überschreiben (Primer: „component tokens only in
+			// component CSS“).
+			if (privateVars.has(decl.prop))
+				findings.push({
+					rule: 'style/private-property',
+					level: 'warn',
+					line: at,
+					message: `${decl.prop} ist ein interner Wert von ${privateVars.get(decl.prop)}.`,
+					suggestion:
+						'Nicht überschreiben; die Komponente über ihre Eigenschaften einstellen (zds component). Fehlt eine Einstellung, die Lücke nennen.'
+				});
 			// Eigene Variablen dürfen feste Werte tragen — dort wird ein Wert benannt, nicht benutzt.
 			if (decl.prop.startsWith('--')) return;
+			if (
+				(decl.prop === 'font-variant-numeric' && /tabular-nums/.test(decl.value)) ||
+				(decl.prop === 'font-feature-settings' && /tnum/.test(decl.value))
+			)
+				findings.push({
+					rule: 'style/tabular-nums',
+					level: 'warn',
+					line: at,
+					message: `${decl.prop}: ${decl.value}: Tablet Gothic setzt damit ein falsches Prozentzeichen.`,
+					suggestion:
+						'Bei Werten mit Prozent entfernen und die Zahlen rechtsbündig setzen (text-align: end). Für Zeiten und Zähler ohne Prozent (12:34, 1/5) ist es in Ordnung: <!-- zds-ignore style/tabular-nums – Grund -->.'
+				});
+			const family = firstFamily(decl.prop, decl.value);
+			if (family && !HOUSE.has(family.toLowerCase())) {
+				const loaded = decl.parent?.type === 'atrule' && decl.parent.name === 'font-face';
+				findings.push({
+					rule: 'style/foreign-font',
+					level: 'error',
+					line: at,
+					message: loaded
+						? `Fremde Schrift „${family}“ wird geladen.`
+						: `Fremde Schrift „${family}“ als erste Wahl.`,
+					suggestion: loaded
+						? 'Die @font-face entfernen. Die Hausschriften bindet dist/fonts.css ein (zds template --document setzt den Link).'
+						: `Die Schrift erbt von den Komponenten; sonst eine der Hausschriften: ${HOUSE_FAMILIES.join(', ')} (font-family: TabletGothic, 'Helvetica Neue', Helvetica, Arial, sans-serif).`
+				});
+			}
+			// Farben nur für den Dunkelmodus an der Aufrufstelle: Den Wechsel machen die Tokens.
+			if (COLOR_PROP.test(decl.prop) && inDarkContext(decl))
+				findings.push({
+					rule: 'style/theme-override',
+					level: 'warn',
+					line: at,
+					message: `Eigene Farbe für den Dunkelmodus (${decl.prop}).`,
+					suggestion:
+						'Entfernen: Die Tokens wechseln hell und dunkel selbst. Passt die Farbe im Dunkeln nicht, ist das ein Fall für das Designsystem (Lücke nennen).'
+				});
+			// Eigene Seitenraster: Spalten und Inhaltsbreite kommen aus Grid und Section.
+			if (decl.prop === 'grid-template-columns' && /\d|repeat|minmax/.test(decl.value))
+				findings.push({
+					rule: 'style/own-layout',
+					level: 'warn',
+					line: at,
+					message: 'Eigene Spalten (grid-template-columns).',
+					suggestion:
+						'Für Bausteine nebeneinander zds render grid (halves, narrow-wide, wide-narrow, auto); siehe zds docs seiten-bauen.'
+				});
+			if (decl.prop === 'flex-direction' && decl.value.trim() === 'column' && hasGap(decl))
+				findings.push({
+					rule: 'style/own-layout',
+					level: 'warn',
+					line: at,
+					message: 'Eigener Stapel (flex-direction: column mit gap).',
+					suggestion:
+						'Für Bausteine untereinander zds render stack (gap small, medium, large; stretch für volle Breite), für eine Reihe direction=horizontal.'
+				});
+			if (decl.prop === 'max-width' && centersItself(decl))
+				findings.push({
+					rule: 'style/own-layout',
+					level: 'warn',
+					line: at,
+					message: 'Eigener Container mit fester Breite und margin: auto.',
+					suggestion:
+						'Für Seite und Abschnitte zds render page und zds render section; die Breiten kommen von dort.'
+				});
+			// Ein Overlay über der ganzen Seite ist ein Dialog: dafür gibt es das Modal.
+			if (decl.prop === 'position' && decl.value.trim() === 'fixed' && coversViewport(decl))
+				findings.push({
+					rule: 'style/overlay-rebuilt',
+					level: 'warn',
+					line: at,
+					message: 'Eigene Fläche über der ganzen Seite (position: fixed über alles).',
+					suggestion: 'Für Nachfragen und Dialoge das Modal nehmen: zds render modal.'
+				});
 			// Was schon aus einem Token kommt, zählt nicht — auch nicht dessen Ersatzwert.
 			const value = decl.value.replace(/var\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '');
 			const prop = decl.prop.toLowerCase();
@@ -214,21 +539,20 @@ export function checkStyles(root, line, tokens, componentClasses = new Set()) {
 			const role = COLOR_ROLE.find(([re]) => re.test(prop))?.[1];
 			for (const [color] of value.matchAll(COLOR)) {
 				// Erst Tokens der passenden Rolle, dann Grundfarben; Rollen anderer Art fallen weg.
-				const names = (colors.get(colorKey(color)) ?? [])
-					.filter((n) => !role || n.includes(role) || n.includes('-general-'))
-					.sort((a, b) => Number(!role || !a.includes(role)) - Number(!role || !b.includes(role)));
+				const match = colorToken(color, role, table);
+				const names = match?.names ?? [];
 				findings.push({
 					rule: 'style/fixed-color',
 					level: 'warn',
 					line: at,
 					message: `Feste Farbe ${color} bei ${prop}.`,
-					suggestion: names.length
-						? `Gleicher Wert als Token: ${names
+					suggestion: match
+						? `${match.exact ? `Gleicher Wert als Token: ${color} ist ` : `Kein Token mit genau diesem Wert, fast gleich: ${color} ≈ `}${names
 								.slice(0, 3)
 								.map((n) => `var(${n})`)
-								.join(' oder ')}${
+								.join(' oder ')}${match.exact ? '' : ` (${match.hex})`}.${
 								names.every((n) => n.includes('-general-'))
-									? '. Das ist eine Grundfarbe; passt eine Rolle (zds tokens), die nehmen, sonst stimmt der dunkle Modus nicht.'
+									? ' Das ist eine Grundfarbe; passt eine Rolle (zds tokens), die nehmen, sonst stimmt der dunkle Modus nicht.'
 									: ''
 							}`
 						: 'Den passenden Farb-Token wählen: zds tokens zeigt sie mit Zweck.'
@@ -241,9 +565,7 @@ export function checkStyles(root, line, tokens, componentClasses = new Set()) {
 						level: 'warn',
 						line: at,
 						message: `Fester Abstand ${hit.text} bei ${prop}.`,
-						suggestion: hit.exact
-							? `Gleicher Wert als Token: var(${hit.token})`
-							: `Nicht auf der Skala. Nächste Stufe: var(${hit.token})`
+						suggestion: lengthSuggestion(hit, table.spaceAliases)
 					});
 			if (prop === 'font-size' || prop === 'font')
 				for (const hit of fixedLengths(value, fontSizes))
@@ -252,9 +574,7 @@ export function checkStyles(root, line, tokens, componentClasses = new Set()) {
 						level: 'warn',
 						line: at,
 						message: `Feste Schriftgröße ${hit.text}.`,
-						suggestion: hit.exact
-							? `Gleicher Wert als Token: var(${hit.token})`
-							: `Nicht auf der Skala. Nächste Stufe: var(${hit.token})`
+						suggestion: lengthSuggestion(hit)
 					});
 			if (/^border(?:-\w+)*-radius$/.test(prop))
 				for (const hit of fixedLengths(value, radii, PILL_REM))
@@ -263,19 +583,581 @@ export function checkStyles(root, line, tokens, componentClasses = new Set()) {
 						level: 'warn',
 						line: at,
 						message: `Fester Radius ${hit.text}.`,
-						suggestion: hit.exact
-							? `Gleicher Wert als Token: var(${hit.token})`
-							: `Nicht auf der Skala. Nächste Stufe: var(${hit.token})`
+						suggestion: lengthSuggestion(hit)
 					});
 		});
 	};
 
-	for (const el of root.querySelectorAll('style')) scan(el.text, line(el));
-	for (const el of root.querySelectorAll('[style]'))
+	/** @type {{ ast: any, firstLine: number | undefined }[]} */
+	const sheets = [];
+	for (const el of root.querySelectorAll('style')) {
+		const ast = parseCss(el.text);
+		if (!ast) continue;
+		sheets.push({ ast, firstLine: line(el) });
+		scan(ast, line(el));
+	}
+	/** @type {{ ast: any, firstLine: number | undefined }[]} */
+	const inline = [];
+	for (const el of root.querySelectorAll('[style]')) {
+		const ast = parseCss(el.getAttribute('style') ?? '');
+		if (!ast) continue;
+		inline.push({ ast, firstLine: line(el) });
 		scan(
-			el.getAttribute('style') ?? '',
+			ast,
 			line(el),
 			(el.getAttribute('class') ?? '').split(/\s+/).filter((c) => componentClasses.has(c))
 		);
+	}
+	const scripts = root
+		.querySelectorAll('script')
+		.map((el) => el.text)
+		.join('\n');
+	// Ob es irgendwo einen Ausweg für weniger Bewegung gibt, lässt sich nur für eine ganze Seite
+	// sagen, deren Stylesheets alle im Blick sind (eigene Dateien könnten ihn enthalten).
+	const ownSheets = root
+		.querySelectorAll('link')
+		.filter((l) => /stylesheet/i.test(l.getAttribute('rel') ?? ''))
+		.filter((l) => !/zds|tokens\.css|fonts\.googleapis/i.test(l.getAttribute('href') ?? ''));
+	const wholePage = Boolean(root.querySelector('html, body')) && !ownSheets.length;
+	findings.push(...motionAndFocus(sheets, inline, scripts, wholePage));
+	return findings;
+}
+
+const HOUSE = new Set(HOUSE_FAMILIES.map((f) => f.toLowerCase()));
+/** Werte, die keine Schrift wählen, sondern weitergeben oder Code setzen. */
+const NEUTRAL_FONT =
+	/^(?:inherit|initial|unset|revert|revert-layer|var\(.*|monospace|ui-monospace)$/i;
+
+/**
+ * Erste Schrift einer font-family oder font-Angabe, ohne Anführungszeichen; null, wenn sie
+ * nichts wählt (inherit, Variable, Code) oder sich nicht lesen lässt.
+ * @param {string} prop @param {string} value
+ */
+function firstFamily(prop, value) {
+	let list = '';
+	if (prop === 'font-family') list = value;
+	else if (prop === 'font') {
+		// Kurzform: die Schriften stehen nach der Größe (mit optionaler Zeilenhöhe).
+		const m = /(?:^|\s)(?:[\d.]+(?:px|r?em|%|pt|vw|vh)|var\([^)]*\))(?:\s*\/\s*\S+)?\s+(.+)$/.exec(
+			value
+		);
+		if (!m) return null;
+		list = m[1];
+	} else return null;
+	const first = list
+		.split(',')[0]
+		.trim()
+		.replace(/^['"]|['"]$/g, '')
+		.trim();
+	if (!first || NEUTRAL_FONT.test(first) || /!important/.test(first)) return null;
+	return first;
+}
+
+/** CSS lesen; kaputtes CSS ist nicht Sache dieser Prüfung. @param {string} css */
+function parseCss(css) {
+	try {
+		return postcss.parse(css);
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Auf oberster Ebene trennen (Kommas oder Leerraum außerhalb von Klammern): „transform .2s
+ * cubic-bezier(0, 0, .2, 1), opacity .2s“ → zwei Teile mit je drei Wörtern.
+ * @param {string} value @param {',' | ' '} sep
+ */
+function splitTop(value, sep) {
+	/** @type {string[]} */
+	const out = [];
+	let depth = 0;
+	let current = '';
+	for (const ch of value) {
+		if (ch === '(') depth++;
+		if (ch === ')') depth--;
+		if (depth === 0 && (sep === ',' ? ch === ',' : /\s/.test(ch))) {
+			if (current.trim()) out.push(current.trim());
+			current = '';
+			continue;
+		}
+		current += ch;
+	}
+	if (current.trim()) out.push(current.trim());
+	return out;
+}
+
+const TIME_WORD = /^(\d*\.?\d+)(ms|s)$/i;
+/** '.2s' → 200, '150ms' → 150, sonst null. @param {string} word */
+const toMs = (word) => {
+	const m = word.match(TIME_WORD);
+	if (!m) return null;
+	return m[2].toLowerCase() === 's' ? Math.round(parseFloat(m[1]) * 1000) : parseFloat(m[1]);
+};
+const TIMING_WORD =
+	/^(?:ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end|allow-discrete|normal)$/i;
+const ANIMATION_WORD =
+	/^(?:ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end|infinite|alternate|alternate-reverse|reverse|normal|forwards|backwards|both|none|running|paused)$/i;
+const GLOBAL_VALUE = /^(?:none|initial|inherit|unset|revert|revert-layer)$/i;
+
+/**
+ * @typedef {{ prop: string | null, duration: number, timing: string, raw: string, decl: any }} TransitionPart
+ * prop null: keine Eigenschaft genannt, die Angabe gilt für alle.
+ */
+
+/**
+ * Was eine Regel überblendet, aus der Kurzform und transition-property/-duration. Werte aus
+ * var(…) sind unbekannt und fallen weg.
+ * @param {any[]} decls @returns {TransitionPart[]}
+ */
+function ruleTransitions(decls) {
+	/** @type {TransitionPart[]} */
+	let parts = [];
+	for (const decl of decls) {
+		if (!/^(?:-webkit-)?transition$/i.test(decl.prop)) continue;
+		const value = decl.value.trim();
+		if (GLOBAL_VALUE.test(value) || /^var\([^()]*\)$/i.test(value)) {
+			parts = [];
+			continue;
+		}
+		parts = splitTop(value, ',').flatMap((raw) => {
+			const words = splitTop(raw, ' ');
+			const prop =
+				words.find((w) => !TIME_WORD.test(w) && !TIMING_WORD.test(w) && !w.includes('(')) ?? null;
+			const times = words.map(toMs).filter((n) => n !== null);
+			// var(…) als Kurve ist unschädlich; könnte es Eigenschaft oder Dauer sein, bleibt der Teil weg.
+			if (/var\(/i.test(raw) && (prop === null || !times.length)) return [];
+			return [
+				{
+					prop: prop?.toLowerCase() ?? null,
+					duration: times[0] ?? 0,
+					timing: words.filter((w) => w !== prop).join(' '),
+					raw,
+					decl
+				}
+			];
+		});
+	}
+	const propDecl = decls.findLast((d) => d.prop.toLowerCase() === 'transition-property');
+	const durDecl = decls.findLast((d) => d.prop.toLowerCase() === 'transition-duration');
+	if ([propDecl, durDecl].some((d) => d && /var\(/i.test(d.value))) return [];
+	if (propDecl) {
+		const durations = durDecl
+			? splitTop(durDecl.value, ',').map((t) => toMs(t) ?? 0)
+			: parts.length
+				? parts.map((p) => p.duration)
+				: [0];
+		parts = splitTop(propDecl.value, ',')
+			.filter((p) => !GLOBAL_VALUE.test(p))
+			.map((prop, i) => ({
+				prop: prop.toLowerCase(),
+				duration: durations[i % durations.length],
+				timing: parts[0]?.timing.replace(/\bnone\b\s*/, '') ?? '',
+				raw: prop,
+				decl: propDecl
+			}));
+	} else if (durDecl && parts.length) {
+		const durations = splitTop(durDecl.value, ',').map((t) => toMs(t) ?? 0);
+		parts = parts.map((p, i) => ({ ...p, duration: durations[i % durations.length] }));
+	}
+	return parts;
+}
+
+/**
+ * Animationen einer Regel: Name, Dauer, endlos oder nicht. Namen aus var(…) fallen weg.
+ * @param {any[]} decls
+ * @returns {{ name: string, duration: number, infinite: boolean, decl: any }[]}
+ */
+function ruleAnimations(decls) {
+	/** @type {{ name: string, duration: number, infinite: boolean, decl: any }[]} */
+	let out = [];
+	for (const decl of decls) {
+		const prop = decl.prop.toLowerCase().replace(/^-webkit-/, '');
+		if (prop !== 'animation' && prop !== 'animation-name') continue;
+		if (prop === 'animation-name' && /var\(/i.test(decl.value)) {
+			out = [];
+			continue;
+		}
+		out = splitTop(decl.value, ',').flatMap((raw) => {
+			const words = splitTop(raw, ' ');
+			const name =
+				prop === 'animation-name'
+					? raw
+					: words.find(
+							(w) =>
+								!TIME_WORD.test(w) &&
+								!ANIMATION_WORD.test(w) &&
+								!/^\d*\.?\d+$/.test(w) &&
+								!w.includes('(')
+						);
+			if (!name || GLOBAL_VALUE.test(name)) return [];
+			const times = words.map(toMs).filter((n) => n !== null);
+			return [
+				{
+					name,
+					duration: times[0] ?? 0,
+					// Ein var(…) könnte „infinite“ sein: dann gilt die Animation als endlos (still).
+					infinite: words.some((w) => /^infinite$/i.test(w) || /^var\(/i.test(w)),
+					decl
+				}
+			];
+		});
+	}
+	const count = decls.findLast((d) => d.prop.toLowerCase() === 'animation-iteration-count');
+	const duration = decls.findLast((d) => d.prop.toLowerCase() === 'animation-duration');
+	return out.map((a) => ({
+		...a,
+		infinite: a.infinite || /infinite/i.test(count?.value ?? ''),
+		duration: (duration && toMs(splitTop(duration.value, ',')[0])) ?? a.duration
+	}));
+}
+
+/** Zustände in Selektoren: Bedienung, ARIA-Zustand, Zustandsklassen. */
+const STATE_PART =
+	/:(?:hover|focus-visible|focus-within|focus|active|checked)\b|\[(?:aria-(?:expanded|pressed|checked|selected|current)|open|data-state)\b[^\]]*\]|\.is-[\w-]+/gi;
+/** Selektor ohne Zustände: „.karte:hover“ und „.karte.is-open“ werden zu „.karte“. */
+const baseOf = (/** @type {string} */ selector) =>
+	selector
+		.replace(new RegExp(`:not\\(\\s*(?:${STATE_PART.source})\\s*\\)`, 'gi'), '')
+		.replace(STATE_PART, '')
+		.replace(/\s+/g, ' ')
+		.trim();
+const hasState = (/** @type {string} */ selector) => baseOf(selector) !== selector.trim();
+
+/**
+ * Zielt t auf dasselbe Element wie s, nur in einem Zustand? („.karte“ → „.karte:hover“,
+ * „.menu“ → „.menu.offen“.) Nachfahren zählen nicht: „.karte:hover .titel“ ist ein anderes Element.
+ * @param {string} s @param {string} t
+ */
+function sameElementInState(s, t) {
+	if (s === t) return false;
+	if (hasState(t) && baseOf(t) === baseOf(s)) return true;
+	return t.startsWith(s) && /^[.:[][^\s>+~]*$/.test(t.slice(s.length));
+}
+
+/** Eigenschaften, die keinen sichtbaren Zustand setzen. */
+const NOT_VISIBLE = /^(?:--|transition|animation|cursor|will-change|pointer-events)/i;
+/** Bewegung in Transitions. */
+const MOVING_TRANSITION =
+	/^(?:transform|translate|scale|rotate|filter|top|right|bottom|left|inset)$/;
+/** Bewegung in Keyframes; Deckkraft und Farbe bewegen nichts. */
+const MOVING_KEYFRAME =
+	/^(?:transform|translate|scale|rotate|filter|top|right|bottom|left|inset(?:-.+)?|margin(?:-.+)?|offset(?:-.+)?|background-position|width|height)$/;
+/** Anheben und Verschieben bei Hover — das bleibt auf Touch nach dem Tippen stehen. */
+const LIFT = /^(?:transform|translate|scale|rotate|box-shadow|filter)$/i;
+/** Bedienung, auf die eine Oberfläche sofort antworten soll. */
+const INTERACTIVE = /:(?:hover|active|focus|focus-visible)\b|\[aria-expanded\b/i;
+/** Ein- und ausschaltbare Zustände: Hier springen Keyframes beim Zurückschalten. */
+const TOGGLED =
+	/:(?:hover|active|focus|focus-visible|focus-within|checked)\b|\[(?:aria-(?:expanded|pressed|checked|selected)|open)\b|\.(?:is-(?:open|active|expanded|selected|checked|on)|open|active|expanded|selected)\b|--(?:open|active|expanded|selected)\b/i;
+const OUTLINE_NONE = /^(?:none|0(?:px)?)(?:\s+(?:none|0(?:px)?))*$/i;
+/** Was einen Fokus sichtbar macht, wenn outline fehlt. */
+const visibleFocus = (/** @type {any} */ d) => {
+	const prop = d.prop.toLowerCase();
+	const value = d.value.trim();
+	if (/^outline(?:-width|-style)?$/.test(prop)) return !OUTLINE_NONE.test(value);
+	if (prop === 'box-shadow') return !/^none$/i.test(value);
+	return /^(?:border|background|text-decoration)/.test(prop);
+};
+/** Zielt der letzte Teil des Selektors erkennbar auf etwas Fokussierbares? */
+function targetsFocusable(/** @type {string} */ selector) {
+	if (/:focus/.test(selector)) return true;
+	const last = (selector.split(/\s*[\s>+~]\s*/).at(-1) ?? '').replace(/::?[\w-]+(\(.*\))?$/, '');
+	return (
+		/^(?:a|button|input|select|textarea|summary|area|iframe)(?![\w-])/i.test(last) ||
+		/^\*/.test(last) ||
+		/\[(?:tabindex|href|contenteditable|role)\b/i.test(last)
+	);
+}
+const tagOf = (/** @type {string} */ selector) =>
+	(selector.split(/\s*[\s>+~]\s*/).at(-1) ?? '').match(/^[a-z][\w-]*/i)?.[0]?.toLowerCase() ?? '';
+
+/**
+ * @typedef {{ selectors: string[], decls: any[], firstLine: number | undefined, media: string[], inline: boolean, node: any }} Entry
+ */
+
+/**
+ * Regeln über das ganze Dokument: Bewegung und Fokus. Sie brauchen den Zusammenhang (gibt es
+ * eine :focus-visible-Regel, eine prefers-reduced-motion-Abfrage, einen Hover-Zustand?), deshalb
+ * nicht je Deklaration. Im Zweifel still: Ein falscher Alarm ist schlimmer als ein verpasster Fall.
+ * @param {{ ast: any, firstLine: number | undefined }[]} sheets
+ * @param {{ ast: any, firstLine: number | undefined }[]} inline
+ * @param {string} scripts  Text der <script>-Blöcke (matchMedia zählt als Abfrage)
+ * @param {boolean} wholePage  ganze Seite ohne eigene Stylesheets: nur dann lässt sich sagen, dass
+ *   eine prefers-reduced-motion-Abfrage fehlt
+ * @returns {import('./types.js').Finding[]}
+ */
+function motionAndFocus(sheets, inline, scripts, wholePage) {
+	/** @type {Entry[]} */
+	const entries = [];
+	/** @type {Map<string, Set<string>>} */
+	const keyframes = new Map();
+	let guarded = !wholePage || /prefers-reduced-motion/i.test(scripts);
+	for (const { ast, firstLine } of sheets) {
+		ast.walkAtRules((/** @type {any} */ at) => {
+			if (/prefers-reduced-motion/i.test(at.params)) guarded = true;
+			if (!/keyframes$/i.test(at.name)) return;
+			const props = keyframes.get(at.params.trim()) ?? new Set();
+			at.walkDecls((/** @type {any} */ d) => props.add(d.prop.toLowerCase()));
+			keyframes.set(at.params.trim(), props);
+		});
+		ast.walkRules((/** @type {any} */ rule) => {
+			/** @type {string[]} */
+			const media = [];
+			for (let n = rule.parent; n && n.type !== 'root'; n = n.parent)
+				if (n.type === 'atrule') {
+					if (/keyframes$/i.test(n.name)) return;
+					media.push(`${n.name} ${n.params}`);
+				}
+			entries.push({
+				selectors: rule.selectors.map((/** @type {string} */ s) => s.trim()),
+				decls: rule.nodes.filter((/** @type {any} */ n) => n.type === 'decl'),
+				firstLine,
+				media,
+				inline: false,
+				node: rule
+			});
+		});
+	}
+	for (const { ast, firstLine } of inline)
+		entries.push({
+			selectors: [],
+			decls: ast.nodes.filter((/** @type {any} */ n) => n.type === 'decl'),
+			firstLine,
+			media: [],
+			inline: true,
+			node: ast
+		});
+
+	/**
+	 * Was die Zustände derselben Elemente sichtbar ändern („.karte:hover“ zu „.karte“).
+	 * @param {string[]} selectors @param {(t: string) => boolean} [which]
+	 */
+	const changedInStates = (selectors, which = () => true) => {
+		/** @type {Set<string>} */
+		const props = new Set();
+		for (const other of entries)
+			if (other.selectors.some((t) => which(t) && selectors.some((s) => sameElementInState(s, t))))
+				for (const d of other.decls) if (!NOT_VISIBLE.test(d.prop)) props.add(d.prop.toLowerCase());
+		return props;
+	};
+
+	/** @type {import('./types.js').Finding[]} */
+	const findings = [];
+	/** @type {{ entry: Entry, at: number | undefined, what: string, kind: 'animation' | 'transition' }[]} */
+	const moving = [];
+	for (const entry of entries) {
+		const at = (/** @type {any} */ decl) =>
+			entry.firstLine === undefined || entry.inline
+				? entry.firstLine
+				: entry.firstLine + (decl.source?.start?.line ?? 1) - 1;
+		const where = entry.selectors.join(', ') || 'style-Attribut';
+		const transitions = ruleTransitions(entry.decls);
+		const animations = ruleAnimations(entry.decls);
+		const states = () => [...changedInStates(entry.selectors)];
+
+		// transition: all — und transition ohne Eigenschaft, die ebenfalls für alle gilt.
+		for (const decl of entry.decls) {
+			const prop = decl.prop.toLowerCase().replace(/^-webkit-/, '');
+			const all = transitions.filter(
+				(p) => p.decl === decl && (p.prop === 'all' || p.prop === null) && p.duration > 0
+			);
+			if (prop === 'transition' && all.length) {
+				const changed = states();
+				const timing = all[0].timing || '200ms ease-out';
+				findings.push({
+					rule: 'style/transition-all',
+					level: 'warn',
+					line: at(decl),
+					message:
+						all[0].prop === null
+							? `transition: ${decl.value} nennt keine Eigenschaft und gilt damit für alle, auch Breite, Höhe und Abstände.`
+							: `transition: ${decl.value} überblendet jede Eigenschaft, die sich ändert, auch Breite, Höhe und Abstände.`,
+					suggestion: changed.length
+						? `Nur nennen, was sich in den Zuständen ändert: transition: ${changed.map((c) => `${c} ${timing}`).join(', ')}.`
+						: `Die Eigenschaften nennen, die sich ändern, je eine Angabe: transition: <eigenschaft> ${timing}, …`
+				});
+			}
+			if (
+				prop === 'transition-property' &&
+				splitTop(decl.value, ',').some((v) => v.toLowerCase() === 'all')
+			) {
+				const changed = states();
+				findings.push({
+					rule: 'style/transition-all',
+					level: 'warn',
+					line: at(decl),
+					message: `transition-property: ${decl.value} überblendet jede Eigenschaft, die sich ändert.`,
+					suggestion: changed.length
+						? `Nur nennen, was sich in den Zuständen ändert: transition-property: ${changed.join(', ')}.`
+						: 'Die Eigenschaften nennen, die sich ändern: transition-property: <eigenschaft>, …'
+				});
+			}
+			if (prop === 'will-change' && /(^|[\s,])all([\s,]|$)/i.test(decl.value))
+				findings.push({
+					rule: 'style/transition-all',
+					level: 'warn',
+					line: at(decl),
+					message: `will-change: ${decl.value} gilt nicht: all ist dort kein erlaubter Wert, der Browser verwirft die Angabe.`,
+					suggestion:
+						'Die Eigenschaft nennen, die gleich animiert wird (will-change: transform), oder will-change weglassen.'
+				});
+		}
+
+		// Fokusrahmen entfernt, ohne Ersatz.
+		if (!entry.inline)
+			for (const decl of entry.decls) {
+				if (!/^outline(?:-style)?$/i.test(decl.prop) || !OUTLINE_NONE.test(decl.value.trim()))
+					continue;
+				const offenders = entry.selectors.filter((s) => {
+					if (/:not\(\s*:focus-visible\s*\)/i.test(s)) return false; // das richtige Muster
+					const focusRule = /:focus/i.test(s);
+					if (!focusRule && !targetsFocusable(s)) return false; // nicht zu entscheiden: still
+					if (focusRule && entry.decls.some(visibleFocus)) return false;
+					const replaced = entries.some(
+						(other) =>
+							other !== entry &&
+							other.decls.some(visibleFocus) &&
+							other.selectors.some(
+								(t) =>
+									/:focus/i.test(t) &&
+									!/:not\(\s*:focus-visible\s*\)/i.test(t) &&
+									(baseOf(t) === baseOf(s) ||
+										['', '*'].includes(baseOf(t)) ||
+										(tagOf(t) !== '' && tagOf(t) === tagOf(s) && baseOf(t) === tagOf(t)) ||
+										// Rahmen am Pseudo-Element oder an einem Kind (::after, .ring) …
+										(/^(?:::|[\s>])/.test(baseOf(t).slice(baseOf(s).length)) &&
+											baseOf(t).startsWith(baseOf(s))) ||
+										// … oder am Behälter, der den Fokus mit :focus-within zeigt.
+										/:focus-within/i.test(t))
+							)
+					);
+					return !replaced;
+				});
+				if (!offenders.length) continue;
+				const target = baseOf(offenders[0]) || '*';
+				findings.push({
+					rule: 'style/outline-none',
+					level: 'warn',
+					line: at(decl),
+					message: `outline: ${decl.value} an ${offenders.join(', ')} nimmt den Fokusrahmen, ohne Ersatz unter :focus-visible.`,
+					suggestion: `Nur für Maus und Touch ausblenden: ${target}:focus:not(:focus-visible) { outline: none }. Oder einen eigenen Rahmen setzen: ${target}:focus-visible { outline: 2px solid var(--z-ds-color-focus-100); outline-offset: 2px }.`
+				});
+			}
+
+		// Hover, der anhebt oder verschiebt, außerhalb von @media (hover: hover).
+		const hovers = entry.selectors.filter((s) => /:hover\b/i.test(s));
+		if (
+			hovers.length &&
+			!entry.media.some((m) =>
+				/\(\s*(?:any-)?hover\s*:\s*hover\s*\)|\(\s*(?:any-)?pointer\s*:\s*fine\s*\)/i.test(m)
+			)
+		) {
+			// Jede Änderung zählt, nicht nur Anheben und Verschieben: Seit dem 29.11.2026 hält das Paket selbst
+			// alle Hover-Regeln in @media (hover: hover).
+			const lift = entry.decls.filter((d) => !GLOBAL_VALUE.test(d.value.trim()));
+			if (lift.length)
+				findings.push({
+					rule: 'style/hover-media',
+					level: 'warn',
+					line: at(lift[0]),
+					message: `${hovers.join(', ')} setzt ${lift.map((d) => d.prop).join(', ')} auf :hover; auf Touch-Geräten bleibt das nach dem Tippen stehen.`,
+					suggestion: `In @media (hover: hover) { ${hovers.join(', ')} { ${lift.map((d) => `${d.prop}: ${d.value}`).join('; ')} } } setzen.`
+				});
+		}
+
+		// Bewegung sammeln (für prefers-reduced-motion).
+		if (!guarded && !entry.inline) {
+			for (const a of animations) {
+				const props = keyframes.get(a.name);
+				const moves = [...(props ?? [])].filter((p) => MOVING_KEYFRAME.test(p));
+				if (moves.length)
+					moving.push({ entry, at: at(a.decl), what: `animation ${a.name}`, kind: 'animation' });
+			}
+			for (const p of transitions) {
+				if (p.duration <= 0) continue;
+				const moves =
+					p.prop === null || p.prop === 'all'
+						? states().filter((c) => MOVING_TRANSITION.test(c))
+						: MOVING_TRANSITION.test(p.prop)
+							? [p.prop]
+							: [];
+				if (moves.length)
+					moving.push({
+						entry,
+						at: at(p.decl),
+						what: `transition ${moves.join(', ')}`,
+						kind: 'transition'
+					});
+			}
+		}
+
+		// animation auf einem Zustand, der wieder zurückgeht.
+		const toggled = entry.selectors.filter((s) => TOGGLED.test(s));
+		const reducing = entry.media.some((m) => /prefers-reduced-motion/i.test(m));
+		const stateAnimations =
+			toggled.length && !reducing ? animations.filter((a) => !a.infinite) : [];
+		for (const a of stateAnimations) {
+			const props = [...(keyframes.get(a.name) ?? [])].filter((p) => !p.startsWith('--'));
+			const base = baseOf(toggled[0]) || toggled[0];
+			findings.push({
+				rule: 'style/animation-on-state',
+				level: 'warn',
+				line: at(a.decl),
+				message: `animation ${a.name} an ${toggled.join(', ')}: Keyframes laufen beim Verlassen des Zustands nicht zurück, sie springen.`,
+				suggestion: props.length
+					? `Eine Transition nehmen: ${base} { transition: ${props.map((p) => `${p} 200ms ease-out`).join(', ')} }, und in ${toggled[0]} nur die Zielwerte setzen.`
+					: `Eine Transition nehmen: am Grundzustand ${base} transition: <eigenschaft> 200ms ease-out, in ${toggled[0]} nur die Zielwerte.`
+			});
+		}
+
+		// Zu lange Rückmeldung auf Bedienung.
+		const interactive = entry.selectors.filter((s) => INTERACTIVE.test(s));
+		const reacting = interactive.length
+			? null
+			: changedInStates(entry.selectors, (t) => INTERACTIVE.test(t));
+		/** @type {Map<any, TransitionPart[]>} */
+		const slow = new Map();
+		for (const p of transitions) {
+			if (p.duration <= 300) continue;
+			const applies = reacting
+				? p.prop === null || p.prop === 'all'
+					? reacting.size > 0
+					: reacting.has(p.prop)
+				: true;
+			if (applies) slow.set(p.decl, [...(slow.get(p.decl) ?? []), p]);
+		}
+		for (const [decl, parts] of slow) {
+			const trigger = interactive.length
+				? interactive.join(', ')
+				: entries
+						.flatMap((o) => o.selectors)
+						.filter(
+							(t) => INTERACTIVE.test(t) && entry.selectors.some((s) => sameElementInState(s, t))
+						)
+						.join(', ');
+			findings.push({
+				rule: 'style/motion-duration',
+				level: 'warn',
+				line: at(decl),
+				message: `${parts.map((p) => p.raw).join(', ')} bei ${trigger}: ${Math.max(...parts.map((p) => p.duration))} ms Rückmeldung auf Bedienung wirken träge.`,
+				suggestion: `Höchstens 300 ms, mit starkem ease-out: ${decl.prop}: ${parts.map((p) => `${p.prop ?? '<eigenschaft>'} 200ms ease-out`).join(', ')}.`
+			});
+		}
+	}
+
+	if (moving.length) {
+		const selectors = [...new Set(moving.map((m) => m.entry.selectors.join(', ')))];
+		const kinds = new Set(moving.map((m) => m.kind));
+		findings.push({
+			rule: 'style/reduced-motion',
+			level: 'warn',
+			line: moving[0].at,
+			message: `Bewegung ohne prefers-reduced-motion: ${moving
+				.slice(0, 3)
+				.map((m) => `${m.what} an ${m.entry.selectors.join(', ')}`)
+				.join('; ')}${moving.length > 3 ? ` und ${moving.length - 3} weitere` : ''}.`,
+			suggestion: `Abschalten, wenn weniger Bewegung gewünscht ist: @media (prefers-reduced-motion: reduce) { ${selectors.join(', ')} { ${kinds.has('animation') ? 'animation: none; ' : ''}${kinds.has('transition') ? 'transition: none; ' : ''}} }`
+		});
+	}
 	return findings;
 }

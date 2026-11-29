@@ -1,0 +1,47 @@
+/* z-podcast-metadata — aus dem Produktions-Stylesheet von zeit.de (web.core/standalone/components/
+   podcastmetadata.css, Block .podcastmetadata), lokale Kopie vom 2026-11-28, Markup nach der
+   gespeicherten Übersichtsseite einer Podcast-Serie. Klassen auf z- umbenannt, sonst Werte und
+   Reihenfolge unverändert. Weggelassen: der Seitenrahmen (margin-inline auto, max-width mit
+   --z-gap/--z-ds-content-width); den setzt die Section. */
+.z-podcast-metadata {
+	color: var(--z-ds-color-text-100);
+	font-family: TabletGothic, 'Helvetica Neue', Helvetica, Arial, FreeSans, sans-serif;
+	font-size: var(--z-ds-fontsize-16);
+	line-height: var(--z-ds-lineheight-15);
+	margin-bottom: var(--z-ds-space-xxl);
+}
+.z-podcast-metadata__section-title {
+	color: var(--z-ds-color-text-55);
+	font-size: var(--z-ds-fontsize-14);
+	font-weight: normal;
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0;
+}
+.z-podcast-metadata__section-content {
+	margin: var(--z-ds-space-s) 0 0;
+	padding: 0;
+}
+.z-podcast-metadata__section-content--button-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--z-ds-space-xs);
+}
+.z-podcast-metadata__section + .z-podcast-metadata__section {
+	border-top: 1px solid var(--z-ds-color-border-70);
+	margin-top: var(--z-ds-space-m);
+	padding-top: var(--z-ds-space-m);
+}
+.z-podcast-metadata__subscribe-button {
+	background-color: var(--z-ds-color-background-10);
+}
+.z-podcast-metadata__subscribe-button:active,
+.z-podcast-metadata__subscribe-button:focus {
+	background-color: var(--z-ds-color-background-20);
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-podcast-metadata__subscribe-button:hover {
+		background-color: var(--z-ds-color-background-20);
+		color: var(--z-ds-color-text-100);
+	}
+}

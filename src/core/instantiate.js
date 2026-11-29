@@ -70,19 +70,43 @@ export function instantiate(def, values = {}) {
 			for (const [name, [off, onValue]] of Object.entries(p.vars ?? {}))
 				vars[name] = on ? onValue : off;
 		} else {
+			// Zahl oder genau ein eckiger Platzhalter („[Anzahl]“), etwa für Vorlagen; zds/placeholder-text
+			// meldet ihn auf fertigen Seiten.
+			if (
+				p.format === 'number' &&
+				!/^-?\d+(?:[.,]\d+)?$/.test(String(value)) &&
+				!/^\[[^\]\n]{1,40}\]$/.test(String(value))
+			) {
+				// Leer heißt meist „ausblenden“: Dafür gibt es einen Schalter (commentCount → comments).
+				const toggle = Object.entries(def.props).find(
+					([name, q]) => q.type === 'boolean' && key.startsWith(name.replace(/s$/, ''))
+				)?.[0];
+				throw new ZdsError(
+					'ERR_INVALID_VALUE',
+					`${def.name}.${key} ist eine Zahl (oder ein Platzhalter wie „[Anzahl]“), nicht "${value}".${
+						toggle && String(value).trim() === '' ? ` Zum Ausblenden ${toggle}=false setzen.` : ''
+					}`,
+					[
+						...(toggle ? [{ name: `${toggle}=false`, reason: 'ausblenden' }] : []),
+						{ name: String(p.default), reason: 'Vorgabe' }
+					]
+				);
+			}
 			texts[key] = escapeHtml(String(value));
 		}
 	}
-	const withClasses = def.template
-		.replaceAll('{classes}', classes.length ? ` ${classes.join(' ')}` : '')
-		.replaceAll('{attrs}', attrs.map((a) => ` ${a}`).join(''));
-	// Erst die Bausteine aus der Definition, dann die Texte. Bausteine dürfen Platzhalter enthalten
-	// (ein Layout mit {href} oder einem weiteren Baustein), deshalb bis zu drei Ebenen tief. Texte
-	// kommen zuletzt: Ein eingesetzter Text kann keinen weiteren Platzhalter erzeugen.
+	// Berechnete Bausteine (etwa Seitenzahlen aus current und total) nach den Eigenschaften.
+	if (def.derive) Object.assign(vars, def.derive(v));
+	// Erst die Bausteine aus der Definition, dann Klassen und Attribute, zuletzt die Texte. Bausteine
+	// dürfen Platzhalter enthalten (ein Layout mit {href}, {classes} oder einem weiteren Baustein),
+	// deshalb bis zu drei Ebenen tief. Ein eingesetzter Text kann keinen weiteren Platzhalter erzeugen.
 	const fill = (/** @type {string} */ html, /** @type {Record<string, string>} */ map) =>
 		html.replace(/\{(\w+)\}/g, (match, name) => (name in map ? map[name] : match));
-	let html = withClasses;
+	let html = def.template;
 	for (let depth = 0; depth < 3; depth++) html = fill(html, vars);
+	html = html
+		.replaceAll('{classes}', classes.length ? ` ${classes.join(' ')}` : '')
+		.replaceAll('{attrs}', attrs.map((a) => ` ${a}`).join(''));
 	return fill(html, texts);
 }
 
@@ -141,7 +165,10 @@ export function examples(def) {
  * @param {import('./types.js').ComponentDef} def
  */
 export function matrix(def) {
-	const axis = Object.entries(def.props).find(([, p]) => p.type === 'enum');
+	// Achse ist die erste Auswahl, die das Aussehen ändert (Klassen), nicht etwa die Überschriftenebene.
+	const axis = Object.entries(def.props).find(
+		([, p]) => p.type === 'enum' && Object.values(p.options).some((o) => o.class)
+	);
 	const rows = axis
 		? Object.entries(/** @type {import('./types.js').EnumProp} */ (axis[1]).options).map(
 				([value, o]) => ({
@@ -161,4 +188,29 @@ export function matrix(def) {
 			.filter(([, s]) => !s.implemented)
 			.map(([key, s]) => ({ key, label: s.label, note: s.note }))
 	};
+}
+
+/**
+ * Inhalt in das Gerüst eines Layout-Bausteins setzen: an die Stelle des Kommentars
+ * `<!-- Inhalt: … -->`, mit dessen Einrückung. Für Vorlagen und für Agenten, die Seiten aus
+ * Page, Section und Grid zusammensetzen.
+ * @param {string} outer  Markup mit Inhalts-Kommentar (zds render page | section | grid)
+ * @param {string | string[]} inner  Markup, das hinein soll
+ * @param {string} [slot]  Name der Stelle, Vorgabe „Inhalt“ (Section hat dazu „Themen“)
+ */
+export function nest(outer, inner, slot = 'Inhalt') {
+	const parts = Array.isArray(inner) ? inner : [inner];
+	const match = new RegExp(`^([\\t ]*)<!-- ${slot}:[^>]*-->$`, 'm').exec(outer);
+	if (!match)
+		throw new ZdsError(
+			'ERR_NO_SLOT',
+			`Das Markup hat keine Stelle „${slot}“ (<!-- ${slot}: … -->).`
+		);
+	const indent = match[1];
+	const body = parts
+		.join('\n')
+		.split('\n')
+		.map((line) => (line ? indent + line : line))
+		.join('\n');
+	return outer.replace(match[0], () => body);
 }

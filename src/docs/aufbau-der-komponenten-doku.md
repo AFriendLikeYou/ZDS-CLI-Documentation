@@ -2,7 +2,7 @@
 title: Aufbau der Komponenten-Doku
 summary: Wie die Beschreibung einer Komponente aufgebaut ist, was Menschen und was KI-Assistenten davon lesen — und warum es so gebaut ist.
 category: Erste Schritte
-order: 3
+order: 4
 updated: November 2026
 ---
 
@@ -171,7 +171,7 @@ Status: draft (Entwurf: einsetzbar, aber noch nicht abgenommen) · Kategorie: In
 
 ## Einbinden
 
-<link rel="stylesheet" href="@zeitonline/zds/dist/components/box/box.css">
+<link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/components/box/box.css">
 
 Oder ins Projekt kopieren: `npx zds add box`
 
@@ -186,10 +186,9 @@ Oder ins Projekt kopieren: `npx zds add box`
 
 ### Standard
 …
-### H2 (`--set headingLevel=h2`)
-…
-### dismissible (`--set dismissible=true`)
-…
+Varianten (Markup mit `zds render`):
+
+- H2 (`--set headingLevel=h2`): …
 
 ## Regeln
 …
@@ -203,7 +202,7 @@ Oder ins Projekt kopieren: `npx zds add box`
 ## Häufige Fragen
 …
 
-Nicht in dieser Fassung: 1 weiteres Beispiel, Tokens, Anatomie, Herkunft. Alles: `npx zds component box --detail full`.
+Nicht in dieser Fassung: Tokens, Anatomie, Herkunft. Alles: `npx zds component box --detail full`.
 ```
 
 „Entscheidungen und Verlauf“ fehlt hier, auch in `full`.

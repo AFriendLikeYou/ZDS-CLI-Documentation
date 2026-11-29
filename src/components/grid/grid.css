@@ -1,0 +1,48 @@
+/* Aus zeit.de centerpage.css: .cp-region--duo und .cp-region__grid (1fr 1fr, 0.42fr 0.58fr)
+   ab 48em, gap --z-ds-space-xl; auto wie .zon-teaser--standard und .volume-overview
+   (repeat(auto-fill, minmax(…))). min-width: 0 an den Spalten wie .cp-area--duo, damit
+   breiter Inhalt die Spalte nicht sprengt. */
+.z-grid {
+	display: grid;
+	gap: var(--z-ds-space-xl);
+}
+.z-grid > * {
+	min-width: 0;
+}
+/* Kacheln (Teaser tile, cell) wie .headed-grid auf zeit.de: auf dem Handy enger untereinander. */
+.z-grid:has(.z-teaser--tile, .z-teaser--cell) {
+	row-gap: var(--z-ds-space-m);
+}
+@media (min-width: 48em) {
+	.z-grid:has(.z-teaser--tile, .z-teaser--cell) {
+		row-gap: var(--z-ds-space-xl);
+	}
+}
+.z-grid--auto {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+}
+/* featured wie .kpi-area__teasers auf zeit.de: Spalten 32, Zeilen 24, zweite Zeile füllt auf. */
+.z-grid--featured {
+	row-gap: var(--z-ds-space-24);
+}
+.z-grid--auto-narrow {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+}
+@media (min-width: 48em) {
+	.z-grid--halves {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	}
+	.z-grid--narrow-wide {
+		grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
+	}
+	.z-grid--wide-narrow {
+		grid-template-columns: minmax(0, 0.58fr) minmax(0, 0.42fr);
+	}
+	.z-grid--featured {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		grid-template-rows: max-content 1fr;
+	}
+	.z-grid--featured > :first-child {
+		grid-row: 1 / span 2;
+	}
+}

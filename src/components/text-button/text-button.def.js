@@ -8,8 +8,27 @@ export default {
 	// Weitere Modifier der Produktion, die das Beispiel nicht zeigt (brauchen ein Icon aus z-icon):
 	extraClasses: ['z-text-button--icon', 'z-text-button--unpadded', 'z-text-button--disabled'],
 	files: { css: 'text-button.css' },
-	template: '<button type="button" class="z-text-button{classes}"{attrs}>{label}</button>',
+	template: '<{tag}{typeAttr} class="z-text-button{classes}"{attrs}{hrefAttr}>{label}</{tag}>',
 	props: {
+		element: {
+			type: 'enum',
+			default: 'button',
+			description:
+				'button löst eine Aktion aus, link führt woandershin (dann mit href), etwa Themen-Links unter einer Bereichsüberschrift.',
+			options: {
+				button: {
+					label: 'Knopf',
+					vars: { tag: 'button', typeAttr: ' type="button"', hrefAttr: '' }
+				},
+				link: { label: 'Link', vars: { tag: 'a', typeAttr: '', hrefAttr: ' href="{href}"' } }
+			}
+		},
+		href: {
+			type: 'text',
+			default: 'https://www.zeit.de/thema/beispiel',
+			description: 'Ziel, nur bei element=link.',
+			internal: true
+		},
 		size: {
 			type: 'enum',
 			default: 'default',
@@ -72,6 +91,7 @@ export default {
 	rules: [
 		{
 			id: 'text-button/element',
+			fix: 'Ein <button type="button"> oder <a href> verwenden.',
 			level: 'warn',
 			text: '.z-text-button gehört auf ein <button> (Aktion) oder ein <a href> (Seitenwechsel).',
 			check: ({ byClass, line, inInteractive }) =>
@@ -96,6 +116,7 @@ export default {
 		},
 		{
 			id: 'text-button/type',
+			fix: 'type="button" ergänzen.',
 			level: 'warn',
 			text: 'Ein <button> in einem Formular braucht ein type-Attribut; ohne es sendet er das Formular ab.',
 			check: ({ byClass, line, ancestor }) =>
@@ -117,6 +138,7 @@ export default {
 		},
 		{
 			id: 'text-button/link-disabled',
+			fix: 'class="z-text-button--disabled" oder data-disabled="true", dazu aria-disabled="true" und tabindex="-1".',
 			level: 'error',
 			text: 'Ein Link im Text-Button-Look sperrt man mit --disabled oder data-disabled="true", nicht mit disabled.',
 			check: ({ byClass, line }) =>
@@ -134,6 +156,7 @@ export default {
 		},
 		{
 			id: 'text-button/icon-label',
+			fix: 'aria-label="…" mit der Aktion setzen, z. B. aria-label="Schließen".',
 			level: 'error',
 			text: 'Ein Text-Button nur mit Icon (--icon) braucht einen zugänglichen Namen (aria-label).',
 			check: ({ byClass, line }) =>

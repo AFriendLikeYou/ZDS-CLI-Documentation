@@ -42,6 +42,37 @@ function ansagen(text) {
 
 /** @type {WeakMap<Element, ReturnType<typeof setTimeout>>} */
 const timer = new WeakMap();
+/** Restzeit und Startpunkt je Meldung, damit der Countdown pausieren kann (WCAG 2.2.1). */
+/** @type {WeakMap<Element, { rest: number, seit: number }>} */
+const uhr = new WeakMap();
+/** Wo der Fokus vor der Meldung war; dorthin geht er beim Schließen zurück. */
+/** @type {WeakMap<Element, Element | null>} */
+const vorher = new WeakMap();
+
+function starte(/** @type {HTMLElement} */ el, /** @type {number} */ ms) {
+	clearTimeout(timer.get(el));
+	uhr.set(el, { rest: ms, seit: Date.now() });
+	timer.set(
+		el,
+		setTimeout(() => closeToastMessage(el), ms)
+	);
+}
+
+function pausiere(/** @type {HTMLElement} */ el) {
+	const stand = uhr.get(el);
+	if (!stand || el.classList.contains('z-notification--paused')) return;
+	clearTimeout(timer.get(el));
+	stand.rest = Math.max(0, stand.rest - (Date.now() - stand.seit));
+	el.classList.add('z-notification--paused');
+}
+
+function weiter(/** @type {HTMLElement} */ el) {
+	const stand = uhr.get(el);
+	if (!stand || !el.classList.contains('z-notification--paused')) return;
+	if (el.matches(':hover') || el.contains(document.activeElement)) return;
+	el.classList.remove('z-notification--paused');
+	starte(el, stand.rest);
+}
 
 /** @param {Element} el */
 const isOpen = (el) => {
@@ -60,8 +91,11 @@ const isOpen = (el) => {
 export function closeToastMessage(el) {
 	clearTimeout(timer.get(el));
 	if (!isOpen(el)) return;
+	const fokusDrin = el.contains(document.activeElement);
 	el.hidePopover();
 	el.remove();
+	const zurueck = vorher.get(el);
+	if (fokusDrin && zurueck instanceof HTMLElement && zurueck.isConnected) zurueck.focus();
 }
 
 /**
@@ -71,6 +105,8 @@ export function closeToastMessage(el) {
  * @param {{ duration?: number }} [optionen]  Dauer in ms; sonst aus --z-notification-duration
  */
 export function showToastMessage(el, { duration } = {}) {
+	const aktiv = document.activeElement;
+	if (aktiv && !el.contains(aktiv)) vorher.set(el, aktiv);
 	if (!el.isConnected) document.body.append(el);
 	if (typeof el.showPopover === 'function' && !isOpen(el)) el.showPopover();
 	ansagen(el.querySelector(NACHRICHT)?.textContent?.trim() ?? '');
@@ -79,11 +115,7 @@ export function showToastMessage(el, { duration } = {}) {
 		duration ??
 		alsMillisekunden(getComputedStyle(el).getPropertyValue('--z-notification-duration')) ??
 		STANDARD_DAUER_MS;
-	clearTimeout(timer.get(el));
-	timer.set(
-		el,
-		setTimeout(() => closeToastMessage(el), ms)
-	);
+	starte(el, ms);
 }
 
 let verdrahtet = false;
@@ -98,6 +130,19 @@ export function initToastMessage() {
 		const wurzel = ziel.closest(SCHLIESSEN)?.closest(WURZEL);
 		if (wurzel instanceof HTMLElement) closeToastMessage(wurzel);
 	});
+	// Zeigen oder Fokus halten den Countdown an; danach läuft die Restzeit weiter.
+	const wurzelVon = (/** @type {EventTarget | null} */ z) =>
+		z instanceof Element ? /** @type {HTMLElement | null} */ (z.closest(WURZEL)) : null;
+	for (const typ of ['pointerover', 'focusin'])
+		document.addEventListener(typ, (e) => {
+			const w = wurzelVon(e.target);
+			if (w) pausiere(w);
+		});
+	for (const typ of ['pointerout', 'focusout'])
+		document.addEventListener(typ, (e) => {
+			const w = wurzelVon(e.target);
+			if (w) setTimeout(() => weiter(w), 0);
+		});
 }
 
 initToastMessage();

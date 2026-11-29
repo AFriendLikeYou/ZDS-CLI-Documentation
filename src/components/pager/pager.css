@@ -1,0 +1,66 @@
+/* z-pager — aus dem Produktions-Stylesheet von zeit.de (web.core/centerpage/centerpage.css,
+   Klasse .pager), lokale Kopie vom 2026-11-27. Klassen auf z- umbenannt, sonst Werte und
+   Reihenfolge unverändert. Weggelassen: der Seitenrahmen (margin-inline: auto und
+   max-width mit --z-gap/--z-ds-content-width) — der gehört zum Seitenlayout, nicht zum Pager. */
+.z-pager {
+	border-top: 1px solid var(--z-ds-color-border-70);
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--z-ds-space-16);
+	justify-content: space-between;
+	margin-bottom: var(--z-ds-space-xl);
+	margin-top: var(--z-ds-space-xl);
+	padding-top: var(--z-ds-space-l);
+}
+.z-pager > *:nth-child(2) {
+	margin-left: auto;
+}
+@media screen and (min-width: 48em) {
+	.z-pager {
+		padding-top: var(--z-ds-space-xl);
+	}
+}
+.z-pager__pages {
+	align-items: center;
+	display: flex;
+	font-size: var(--z-ds-fontsize-16);
+	gap: var(--z-ds-space-16);
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.z-pager__page {
+	color: var(--z-ds-color-text-40);
+	display: inline-block;
+}
+.z-pager__page a {
+	color: currentColor;
+	/* Paket: auf zeit.de setzt das globale a { text-decoration: none }. */
+	text-decoration: none;
+}
+.z-pager__page a:active,
+.z-pager__page a:focus {
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-pager__page a:hover {
+		color: var(--z-ds-color-text-100);
+	}
+}
+.z-pager__page--current {
+	color: var(--z-ds-color-text-100);
+}
+/* Archiv (.area-pagination auf zeit.de): ohne Linie, nur der Link zum vorigen Jahrgang, rechts. */
+.z-pager--volume {
+	border-top: none;
+	gap: var(--z-ds-space-l);
+	padding-top: 0;
+}
+@media screen and (min-width: 48em) {
+	.z-pager--volume {
+		padding-top: 0;
+	}
+}
+.z-pager__volume {
+	margin-left: auto;
+}

@@ -1,0 +1,74 @@
+/* z-radio — abgeleitet von der Checkbox des Pakets (Figma ZDS, Checkbox 973:945): gleiche Größe
+   (16 px), gleicher Rand, gleiche Zustände, nur rund und mit Punkt statt Haken. Für Radios lag
+   weder Figma noch zeit.de-CSS vor; der Abgleich mit Figma ist offen. */
+.z-radio {
+	align-items: center;
+	color: var(--z-ds-color-text-100);
+	cursor: pointer;
+	display: inline-flex;
+	font-size: var(--z-ds-fontsize-16);
+	gap: var(--z-ds-space-8);
+	line-height: 1.25rem;
+	min-height: 1.5rem;
+}
+.z-radio__input {
+	appearance: none;
+	background-color: transparent;
+	border: 1px solid var(--z-ds-color-border-100);
+	border-radius: 50%;
+	cursor: inherit;
+	flex: none;
+	height: 1rem;
+	margin: 0;
+	position: relative;
+	width: 1rem;
+}
+.z-radio__input::after {
+	background-color: var(--z-ds-color-background-0);
+	border-radius: 50%;
+	content: '';
+	display: none;
+	height: 0.375rem;
+	left: 50%;
+	position: absolute;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	width: 0.375rem;
+}
+.z-radio__input:checked {
+	background-color: var(--z-ds-color-text-100);
+	border-color: var(--z-ds-color-text-100);
+}
+.z-radio__input:checked::after {
+	display: block;
+}
+@media (hover: hover) {
+	.z-radio__input:hover,
+	.z-radio:hover .z-radio__input {
+		background-color: var(--z-ds-color-background-10);
+	}
+}
+@media (hover: hover) {
+	.z-radio__input:checked:hover,
+	.z-radio:hover .z-radio__input:checked {
+		background-color: var(--z-ds-color-text-70);
+		border-color: var(--z-ds-color-text-70);
+	}
+}
+.z-radio__input:focus-visible {
+	outline: 2px solid var(--z-ds-color-focus-100);
+	outline-offset: 0;
+}
+.z-radio__input:disabled {
+	background-color: transparent;
+	border-color: var(--z-ds-color-border-70);
+	cursor: default;
+}
+.z-radio__input:disabled:checked {
+	background-color: var(--z-ds-color-text-40);
+	border-color: var(--z-ds-color-text-40);
+}
+.z-radio:has(.z-radio__input:disabled) {
+	color: var(--z-ds-color-text-40);
+	cursor: default;
+}

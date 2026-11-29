@@ -10,6 +10,7 @@
 import { closeSync, existsSync, openSync, readSync } from 'node:fs';
 import { renderMarkdown } from './markdown.js';
 import { blockList } from './blocks.js';
+import { COMPONENTS } from './data.js';
 
 /**
  * Breite und Höhe eines PNG aus dessen Kopf (liegt unter site/static).
@@ -147,10 +148,22 @@ const anchors = (/** @type {string} */ html) =>
 	html.replace(/<h2>([^<]+)<\/h2>/g, (_, text) => `<h2 id="${anchor(text)}">${text}</h2>`);
 
 /**
+ * Verweise wie [Grid](grid) meinen in der Redaktion die Komponente. Auf einer Komponentenseite
+ * stimmt der relative Link, auf einer Leitfaden-Seite (/docs/…) nicht: hier auf /components/… zeigen.
+ */
+const componentLinks = (/** @type {string} */ html) =>
+	html.replace(/href="([a-z0-9-]+)"/g, (match, slug) =>
+		COMPONENTS.some((c) => c.slug === slug) ? `href="/components/${slug}"` : match
+	);
+
+/**
  * Leitfaden: Markdown → Bausteine für Blocks.svelte.
  * @param {string} md
  */
 export function renderGuide(md) {
 	const blocks = blockList();
-	return rows(checklists(doDont(sizeImages(anchors(renderMarkdown(md))), blocks)), blocks);
+	return rows(
+		checklists(doDont(sizeImages(anchors(componentLinks(renderMarkdown(md)))), blocks)),
+		blocks
+	);
 }

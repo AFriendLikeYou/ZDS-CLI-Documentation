@@ -33,6 +33,7 @@ export default {
 	rules: [
 		{
 			id: 'topic/link',
+			fix: '<a class="z-topic" href="/thema/…" rel="tag">…</a>',
 			level: 'error',
 			text: 'Ein Topic führt immer auf eine Themenseite: ein <a href>, kein <button> und kein <span>.',
 			check: ({ byClass, line }) =>
@@ -48,6 +49,7 @@ export default {
 		},
 		{
 			id: 'topic/rel',
+			fix: 'rel="tag" ergänzen.',
 			level: 'warn',
 			text: 'Topics tragen rel="tag" — so erkennen Suchmaschinen und Hilfsmittel sie als Schlagwort.',
 			check: ({ byClass, line }) =>

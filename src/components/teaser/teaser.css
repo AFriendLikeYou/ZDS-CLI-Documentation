@@ -1,0 +1,775 @@
+/* z-teaser — aus dem Produktions-Stylesheet von zeit.de (web.core/centerpage/centerpage.css und
+   web.site/standalone/teaser/zon-teaser-printbox.css, Block .zon-teaser), lokale Kopie vom
+   2026-11-27, Markup abgeglichen mit gespeicherten Seiten desselben Tages. Übernommen sind der Kern und die Layouts --standard, --list und --printbox;
+   die übrigen rund 25 Layouts (poster, tile, wide, square, split …) fehlen noch.
+   Klassen auf z- umbenannt (.zon-teaser → .z-teaser), sonst Werte und Reihenfolge unverändert.
+   Abweichungen sind einzeln markiert (Paket:). */
+/* Unsichtbarer Link über die ganze Fläche: Der ganze Teaser ist klickbar, Screenreader und
+   Tastatur überspringen ihn (aria-hidden, tabindex -1) und nehmen den Titellink. */
+.z-teaser__faux-link {
+	height: 100%;
+	left: 0;
+	opacity: 0;
+	position: absolute;
+	top: 0;
+	width: 100%;
+	z-index: 2;
+}
+.z-teaser__actions {
+	align-items: center;
+	color: var(--z-ds-color-text-55);
+	container: audio-actions / inline-size;
+	display: flex;
+	margin-top: auto;
+	padding-top: var(--z-ds-space-xs);
+	position: relative;
+	z-index: 3;
+}
+/* Paket: ohne Audio, Kommentare und Merken (comments=false, bookmark=false) keine leere Zeile. */
+.z-teaser__actions:not(:has(*)) {
+	display: none;
+}
+/* Paket: ohne :where(), sonst gewinnt text-button.css (lädt alphabetisch später) mit text-70; Hover
+   und Fokus des Text Buttons gewinnen weiter, sie haben dasselbe Gewicht und stehen später. */
+.z-teaser__actions .z-text-button {
+	color: inherit;
+}
+.z-teaser__actions > .z-text-button:first-child {
+	margin-left: calc(var(--z-ds-space-xs) * -1);
+}
+.z-teaser__byline {
+	color: var(--z-ds-color-text-55);
+	display: flex;
+	flex-wrap: wrap;
+	font-size: var(--z-ds-fontsize-14);
+	gap: var(--z-ds-space-xxs) var(--z-ds-space-s);
+	line-height: var(--z-ds-lineheight-15);
+	margin: var(--z-ds-space-xxxs) 0 0 0;
+}
+.z-teaser__datetime {
+	flex-shrink: 0;
+}
+.z-teaser__container {
+	display: flex;
+	flex-direction: column;
+	max-width: 46.25rem;
+}
+.z-teaser {
+	position: relative;
+	width: 100%;
+	--overlay-background-color: 0, 0, 0;
+}
+.z-teaser[hidden] {
+	display: none;
+}
+.z-teaser__media {
+	height: auto;
+	/* Paket: margin 0 ergänzt — das Bild steht in einer <figure>, deren Browser-Abstand
+	   zeit.de im globalen Reset entfernt. */
+	margin: 0;
+	position: relative;
+	width: 100%;
+}
+@media screen and (max-width: 47.999em) {
+	.z-teaser__media--mobile-super {
+		aspect-ratio: 3/2;
+	}
+}
+@media screen and (min-width: 48em) {
+	.z-teaser__media--desktop-super {
+		aspect-ratio: 3/2;
+	}
+}
+@media screen and (max-width: 47.999em) {
+	.z-teaser__media--mobile-square {
+		aspect-ratio: 1/1;
+	}
+}
+@media screen and (min-width: 48em) {
+	.z-teaser__media--desktop-wide {
+		aspect-ratio: 16/9;
+	}
+}
+.z-teaser__media-item {
+	display: block;
+	/* Paket: Höhe aus dem Seitenverhältnis. Mit width/height-Attributen am <img> (gegen Springen
+	   beim Laden) bliebe sonst die Attributhöhe stehen und das Bild würde verzerrt; zeit.de setzt
+	   die Bilder im <picture> ohne Attribute. */
+	height: auto;
+	width: 100%;
+}
+.z-teaser__heading {
+	margin: 0;
+	text-wrap: pretty;
+}
+/* Paket: Link-Reset ergänzt. Auf zeit.de nimmt ihn das globale a { text-decoration: none } vor,
+   das nicht zum Paket gehört. */
+.z-teaser__link {
+	color: inherit;
+	text-decoration: none;
+}
+.z-teaser__link:focus-visible {
+	outline: 2px solid var(--z-ds-color-focus-100);
+}
+.z-teaser__title {
+	color: var(--z-ds-color-text-100);
+	display: block;
+	font-size: var(--z-ds-fontsize-20);
+	line-height: var(--z-ds-lineheight-12);
+}
+@media screen and (min-width: 48em) {
+	.z-teaser__title {
+		font-size: var(--z-ds-fontsize-22);
+	}
+}
+:where(.z-teaser__link) .z-teaser__title {
+	position: relative;
+	transition: color 300ms ease-out;
+	z-index: 3;
+}
+:where(.z-teaser__link) .z-teaser__title:active,
+:where(.z-teaser__link) .z-teaser__title:focus {
+	color: var(--z-ds-color-text-55);
+}
+@media (hover: hover) {
+	:where(.z-teaser__link) .z-teaser__title:hover {
+		color: var(--z-ds-color-text-55);
+	}
+}
+.z-teaser__title--smaller {
+	font-size: var(--z-ds-fontsize-18);
+}
+@media screen and (min-width: 48em) {
+	.z-teaser__title--smaller {
+		font-size: var(--z-ds-fontsize-20);
+	}
+}
+.z-teaser__title--small {
+	font-size: var(--z-ds-fontsize-20);
+}
+@media screen and (min-width: 48em) {
+	.z-teaser__title--small {
+		font-size: var(--z-ds-fontsize-20);
+	}
+}
+.z-teaser__title--large {
+	font-size: var(--z-ds-fontsize-24);
+}
+@media screen and (min-width: 48em) {
+	.z-teaser__title--large {
+		font-size: var(--z-ds-fontsize-26);
+	}
+}
+.z-teaser__title--extralarge {
+	font-size: var(--z-ds-fontsize-26);
+}
+@media screen and (min-width: 48em) {
+	.z-teaser__title--extralarge {
+		font-size: var(--z-ds-fontsize-34);
+	}
+}
+.z-teaser__kicker {
+	align-items: center;
+	color: var(--z-ds-color-accent-100);
+	display: flex;
+	font-size: var(--z-ds-fontsize-14);
+	font-weight: normal;
+	gap: var(--z-ds-space-4);
+	line-height: normal;
+	margin-bottom: var(--z-ds-space-xxxs);
+}
+.z-teaser__summary {
+	color: var(--z-ds-color-text-70);
+	font-size: var(--z-ds-fontsize-16);
+	line-height: var(--z-ds-lineheight-15);
+	margin: var(--z-ds-space-xs) 0 0 0;
+}
+
+/* Layout „list“: Text links, kleines Bild rechts. */
+.z-teaser--list {
+	margin: 0;
+	/* Paket: Abstand nach oben und unten ergänzt. Auf zeit.de kommt er vom Seitenbereich
+	   (.cp-area), dessen Regeln im vorliegenden CSS nicht vollständig sind. */
+	padding-block: var(--z-ds-space-m);
+}
+.z-teaser--list + .z-teaser--list {
+	border-top: 1px solid var(--z-ds-color-border-70);
+}
+.z-teaser--list .z-teaser__container {
+	column-gap: var(--z-ds-space-xs);
+	display: grid;
+	grid-template-areas: 'heading image' 'summary summary' 'byline byline' 'actions actions';
+	grid-template-columns: 1fr max-content;
+	justify-content: space-between;
+	max-width: 55.75rem;
+}
+.z-teaser--list .z-teaser__link {
+	grid-area: heading;
+	min-width: 0;
+}
+.z-teaser--list .z-teaser__media {
+	grid-area: image;
+	height: 3rem;
+	justify-self: end;
+	padding: 0;
+	width: auto;
+}
+.z-teaser--list .z-teaser__media img {
+	height: inherit;
+	width: auto;
+}
+.z-teaser--list .z-teaser__summary {
+	grid-area: summary;
+	text-wrap: pretty;
+}
+.z-teaser--list .z-teaser__byline {
+	display: flex;
+	flex-direction: column;
+	grid-area: byline;
+}
+.z-teaser--list .z-teaser__actions {
+	grid-area: actions;
+}
+@media screen and (min-width: 48em) {
+	.z-teaser--list .z-teaser__container {
+		column-gap: var(--z-ds-space-xl);
+		grid-template-areas: 'heading image' 'summary image' 'byline image' 'actions image';
+	}
+}
+@media screen and (min-width: 48em) {
+	.z-teaser--list .z-teaser__media {
+		height: 6.875rem;
+	}
+}
+
+/* Layout „standard“: Bild und Text nebeneinander, auf schmalen Bildschirmen untereinander.
+   Paket: Seitenrahmen (margin-inline, max-width) weggelassen; den setzt die Seite (Komponente page). */
+.z-teaser--standard {
+	--teaser-column-auto-width: calc((48em - var(--z-gap) * 2 - var(--z-ds-space-xl)) / 2);
+	display: grid;
+	gap: var(--z-ds-space-m) var(--z-ds-space-xl);
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--teaser-column-auto-width)), 1fr));
+	margin-block: 0 var(--z-ds-space-teaser);
+}
+
+/* Layout „printbox“: Hinweis auf die gedruckte Ausgabe, getönte Fläche mit Titelseite.
+   Steht auf zeit.de zusätzlich zu --standard. */
+.z-teaser--printbox {
+	align-items: center;
+	background-color: var(--z-ds-color-background-10);
+	border-radius: var(--z-ds-border-radius-4);
+}
+.z-teaser--printbox .z-teaser__kicker {
+	color: var(--z-ds-color-text-100);
+	font-size: var(--z-ds-fontsize-16);
+	font-weight: bold;
+}
+.z-teaser--printbox .z-teaser__title {
+	position: static;
+	z-index: auto;
+}
+.z-teaser--printbox .z-teaser__container {
+	display: block;
+	padding: 0 var(--z-ds-space-m) var(--z-ds-space-m);
+}
+@media screen and (min-width: 48em) {
+	.z-teaser--printbox .z-teaser__container {
+		padding: var(--z-ds-space-xl) var(--z-ds-space-m) var(--z-ds-space-xl) 0;
+	}
+}
+.z-teaser--printbox .z-teaser__actions {
+	padding-top: var(--z-ds-space-m);
+}
+@media screen and (max-width: 47.999em) {
+	.z-teaser--printbox a.z-button {
+		width: 100%;
+	}
+}
+/* Layout „wide“: Bild über die volle Inhaltsbreite, darunter der Text (Aufmacher). */
+.z-teaser--wide {
+	display: flex;
+	flex-direction: column;
+	gap: var(--z-ds-space-m);
+	margin-bottom: var(--z-ds-space-teaser);
+}
+@media screen and (min-width: 48em) {
+	.z-teaser--wide {
+		gap: var(--z-ds-space-l);
+	}
+}
+.z-teaser--wide .z-teaser__media {
+	margin: 0 auto;
+	max-width: 55.75rem;
+}
+.z-teaser--wide .z-teaser__container {
+	margin: 0 auto;
+	max-width: calc(55.75rem + 2 * var(--z-gap));
+	padding: 0 var(--z-gap);
+	width: 100%;
+}
+.z-teaser--wide .z-teaser__container > *:first-child {
+	margin-top: 0;
+}
+.z-teaser--wide .z-teaser__container > * {
+	max-width: 46.25rem;
+}
+/* Paket: in einer Section (z-section__body) bündig. Die Section setzt den Seitenrand schon; der
+   Teaser nimmt seinen eigenen Innenabstand dort zurück, damit Text und Bild bündig stehen wie auf
+   zeit.de. Das Bild wächst um den Rand der Section, höchstens bis zur Inhaltsbreite: randlos, solange
+   die Seite schmaler ist als Inhaltsbreite + 2 × --z-gap (wie im Original), sonst bündig. */
+.z-section__body .z-teaser--wide .z-teaser__container {
+	padding-inline: 0;
+}
+.z-section__body .z-teaser--wide .z-teaser__media {
+	margin-inline: max(calc(-1 * var(--z-gap)), calc((100% - 55.75rem) / 2));
+	max-width: none;
+	width: auto;
+}
+/* Paket: Bild auch in der Breite füllen. Mit object-fit füllt das Foto den quadratischen bzw.
+   16:9-Rahmen, statt sich darin einzupassen. */
+.z-teaser--wide .z-teaser__media-item {
+	aspect-ratio: inherit;
+	object-fit: cover;
+}
+
+/* Layout „ranked“ (zeit.de: --kpi-accordion, „Meistgelesene Artikel“): große Rangzahl vor dem Text.
+   Paket: Die Zahl kommt aus data-rank am Container statt aus einem CSS-Zähler. Auf zeit.de zählt
+   der umgebende Bereich (.kpi-area__teasers, counter-reset); ein einzelner Teaser kennt seinen
+   Platz dort nicht, und mehrere Ranglisten auf einer Seite brauchen je eigene Zurücksetzung. */
+.z-teaser--ranked .z-teaser__container {
+	padding-left: 2.375rem;
+	position: relative;
+}
+.z-teaser--ranked .z-teaser__container::before {
+	content: attr(data-rank) '.';
+	font-family: TabletGothic, 'Helvetica Neue', Helvetica, Arial, FreeSans, sans-serif;
+	font-size: var(--z-ds-fontsize-32);
+	font-weight: bold;
+	left: 0;
+	line-height: 1;
+	position: absolute;
+	top: 0;
+}
+.z-teaser--ranked .z-teaser__media {
+	margin-bottom: var(--z-ds-space-20);
+}
+/* Breit: Platz 1 (erstes Kind der Rangliste) steht bündig mit dem Bild, die Zahl hängt links in den Rand. */
+@media screen and (min-width: 64.375em) {
+	.z-teaser--ranked:first-child .z-teaser__container {
+		padding-left: 0;
+		position: static;
+	}
+}
+@media screen and (min-width: 64.375em) {
+	.z-teaser--ranked:first-child .z-teaser__container::before {
+		left: -2.375rem;
+	}
+}
+
+/* Hell auf Bild (Poster): Kicker, Titel und Aktionen weiß. */
+.z-teaser__kicker--light {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	color: var(--z-ds-color-general-white-100);
+}
+.z-teaser__title--light {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	color: var(--z-ds-color-general-white-100);
+}
+.z-teaser__title--light:active,
+.z-teaser__title--light:focus {
+	color: var(--z-ds-color-general-white-80);
+}
+@media (hover: hover) {
+	.z-teaser__title--light:hover {
+		color: var(--z-ds-color-general-white-80);
+	}
+}
+.z-teaser__actions--light {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	color: var(--z-ds-color-general-white-60);
+}
+.z-teaser__actions--light .z-text-button[aria-expanded='true'] {
+	background-color: rgba(255, 255, 255, 0.07);
+	color: var(--z-ds-color-general-white-100);
+}
+@media (hover: hover) {
+	.z-teaser__actions--light .z-text-button:hover {
+		background-color: rgba(255, 255, 255, 0.07);
+		color: var(--z-ds-color-general-white-100);
+	}
+}
+.z-teaser__actions--light .z-text-button:focus {
+	color: var(--z-ds-color-general-white-100);
+}
+@media screen and (min-width: 48em) {
+	.z-teaser__media--desktop-square {
+		aspect-ratio: 1/1;
+	}
+}
+
+/* Layout „poster“ (zeit.de: --poster, --poster-pictorial): Bild über die ganze Fläche, Text darauf.
+   Die Größe richtet sich nach der Hülle (.z-teaser-wrapper, zeit.de .zon-teaser-wrapper--poster):
+   hochkant 2:3, ab 520 px Containerbreite 1:1, ab 768 px 16:9. */
+.z-teaser-wrapper {
+	container-type: inline-size;
+}
+.z-teaser--poster {
+	aspect-ratio: 2/3;
+	display: grid;
+	grid-template-rows: auto 10.5rem max-content;
+	margin: 0 auto var(--z-ds-space-teaser) auto;
+	max-width: 55.75rem;
+	padding: 0;
+	--teaser-padding: var(--z-ds-space-20);
+}
+@media screen and (min-width: 48em) {
+	.z-teaser--poster {
+		--teaser-padding: var(--z-ds-space-24);
+	}
+}
+/* Text auf dem Bild (zeit.de .zon-teaser__container--on-image): setzt den Innenabstand selbst, 20 und
+   ab 48em 24 px. Er gilt damit auch für das kleine Poster, dessen 16/20 px auf zeit.de nur Kinder ohne
+   eigene Angabe erreicht. */
+.z-teaser__container--on-image {
+	--teaser-gradient-height: 10.5rem;
+	--teaser-padding: var(--z-ds-space-20);
+}
+@media screen and (min-width: 48em) {
+	.z-teaser__container--on-image {
+		--teaser-padding: var(--z-ds-space-l);
+	}
+}
+.z-teaser--poster .z-teaser__container--on-image {
+	background-image: linear-gradient(180deg, rgba(var(--overlay-background-color), 0) 0, rgba(var(--overlay-background-color), 0.0086) 0.7rem, rgba(var(--overlay-background-color), 0.0355) 1.4rem, rgba(var(--overlay-background-color), 0.0817) 2.1rem, rgba(var(--overlay-background-color), 0.1474) 2.8rem, rgba(var(--overlay-background-color), 0.2318) 3.5rem, rgba(var(--overlay-background-color), 0.3319) 4.2rem, rgba(var(--overlay-background-color), 0.4427) 4.9rem, rgba(var(--overlay-background-color), 0.5573) 5.6rem, rgba(var(--overlay-background-color), 0.6681) 6.3rem, rgba(var(--overlay-background-color), 0.7682) 7rem, rgba(var(--overlay-background-color), 0.8526) 7.7rem, rgba(var(--overlay-background-color), 0.9183) 8.4rem, rgba(var(--overlay-background-color), 0.9645) 9.1rem, rgba(var(--overlay-background-color), 0.9914) 9.8rem, rgba(var(--overlay-background-color), 1) 10.5rem);
+	background-repeat: no-repeat;
+	color: var(--z-ds-color-general-white-100);
+	grid-column: 1;
+	grid-row: 2/4;
+	max-width: none;
+	padding: 7rem var(--teaser-padding) var(--teaser-padding);
+	position: relative;
+}
+.z-teaser--poster .z-teaser__media--with-gradient {
+	align-items: center;
+	display: flex;
+	grid-column: 1;
+	grid-row: 1/3;
+	height: 100%;
+	overflow: hidden;
+}
+/* Paket: Das Bild füllt die Fläche, gibt aber keine Höhe vor; die Größe kommt allein aus dem
+   Seitenverhältnis des Posters. Sonst setzt sich --desktop-square (1:1) gegen 16:9 durch. */
+.z-teaser--poster .z-teaser__media--with-gradient {
+	aspect-ratio: auto;
+	position: relative;
+}
+.z-teaser--poster .z-teaser__media-item {
+	height: 100%;
+	inset: 0;
+	object-fit: cover;
+	position: absolute;
+	width: 100%;
+}
+.z-teaser--poster .z-teaser__container > * {
+	max-width: 46.25rem;
+	width: 100%;
+}
+@container (min-width: 520px) {
+	.z-teaser--poster .z-teaser__media--with-gradient {
+		grid-row: 1/4;
+	}
+}
+@container (min-width: 520px) {
+	.z-teaser--poster .z-teaser__container--on-image {
+		background-image: linear-gradient(180deg, rgba(var(--overlay-background-color), 0) 0, rgba(var(--overlay-background-color), 0.01) 0.7rem, rgba(var(--overlay-background-color), 0.02) 1.4rem, rgba(var(--overlay-background-color), 0.06) 2.1rem, rgba(var(--overlay-background-color), 0.1) 2.8rem, rgba(var(--overlay-background-color), 0.16) 3.5rem, rgba(var(--overlay-background-color), 0.23) 4.2rem, rgba(var(--overlay-background-color), 0.31) 4.9rem, rgba(var(--overlay-background-color), 0.39) 5.6rem, rgba(var(--overlay-background-color), 0.47) 6.3rem, rgba(var(--overlay-background-color), 0.54) 7rem, rgba(var(--overlay-background-color), 0.6) 7.7rem, rgba(var(--overlay-background-color), 0.64) 8.4rem, rgba(var(--overlay-background-color), 0.68) 9.1rem, rgba(var(--overlay-background-color), 0.69) 9.8rem, rgba(var(--overlay-background-color), 0.7) 10.5rem);
+		background-repeat: no-repeat;
+		padding: 7rem var(--teaser-padding) var(--teaser-padding);
+		align-self: flex-end;
+	}
+}
+@container (520px <= width <= 767px) {
+	.z-teaser--poster {
+		aspect-ratio: 1/1;
+	}
+}
+@container (768px <= width) {
+	.z-teaser--poster {
+		aspect-ratio: 16/9;
+	}
+}
+@container (768px <= width) {
+	.z-teaser--poster .z-teaser__container--on-image {
+		display: grid;
+		grid-row: 3/4;
+		grid-template-columns: 1fr minmax(10%, 55.75rem) 1fr;
+		padding-bottom: var(--z-ds-space-xl);
+		position: absolute;
+	}
+}
+/* Paket: über die ganze Breite des Posters, damit die Textspalte (55,75 rem) mittig sitzt. zeit.de
+   setzt das nicht; dort füllt der Container die Breite nur, wenn sein Inhalt lang genug ist. */
+@container (768px <= width) {
+	.z-teaser--poster .z-teaser__container--on-image {
+		inset-inline: 0;
+	}
+}
+@container (768px <= width) {
+	.z-teaser--poster .z-teaser__container--on-image > * {
+		grid-column: 2;
+		max-width: 46.25rem;
+	}
+}
+
+/* Layout „tile“ (zeit.de: --tile zusammen mit --list): Listen-Teaser als Kachel. Die Fläche färbt
+   sich nur, wenn die Seite --z-teaser-tile-color setzt (zeit.de: --zon-teaser-list-background-color,
+   je Thema; auf den gespeicherten Seiten nicht gesetzt, dort ohne Fläche). */
+.z-teaser--tile {
+	background-color: color-mix(in srgb, var(--z-teaser-tile-color) 30%, transparent);
+	border-radius: var(--z-ds-border-radius-2);
+	padding: var(--z-ds-space-m);
+}
+@media screen and (min-width: 48em) {
+	.z-teaser--tile {
+		height: 100%;
+		padding: var(--z-ds-space-l);
+	}
+}
+@media screen and (min-width: 48em) {
+	.z-teaser--tile .z-teaser__container {
+		grid-template-areas: 'heading image' 'summary image' 'byline image' 'actions actions';
+		grid-template-rows: min-content min-content min-content 1fr;
+		height: 100%;
+	}
+}
+.z-teaser--tile .z-teaser__kicker,
+.z-teaser--tile .z-teaser__byline {
+	color: var(--z-ds-color-text-55);
+}
+.z-teaser--tile .z-teaser__summary {
+	color: var(--z-ds-color-text-70);
+}
+.z-teaser--tile + .z-teaser--list {
+	border: none;
+	margin-top: var(--z-ds-space-m);
+}
+
+/* Layout „news“ (zeit.de: --news, aus news.css): Schlagzeile ohne Bild, Zeit und Quelle darunter. */
+.z-teaser--news {
+	padding-inline: var(--z-gap);
+	margin: var(--z-ds-space-20) auto;
+	max-width: 640px;
+}
+@media screen and (min-width: 48em) {
+	.z-teaser--news {
+		margin: var(--z-ds-space-32) auto;
+	}
+}
+.z-teaser--news .z-teaser__byline {
+	margin-top: var(--z-ds-space-8);
+}
+
+/* Plakette auf dem Bild (zeit.de: .zon-teaser__media-addition), hier für Videos. */
+.z-teaser__media-addition--on-image {
+	bottom: var(--z-ds-space-xs);
+	left: var(--z-ds-space-xs);
+	position: absolute;
+}
+@media screen and (min-width: 48em) {
+	.z-teaser__media-addition--on-image {
+		bottom: var(--z-ds-space-m);
+		left: var(--z-ds-space-m);
+	}
+}
+.z-teaser__media-addition--has-text {
+	align-items: center;
+	background: var(--z-ds-color-general-black-60);
+	border-radius: var(--z-ds-border-radius-4);
+	color: var(--z-ds-color-general-white-100);
+	display: flex;
+	font-size: var(--z-ds-fontsize-14);
+	gap: var(--z-ds-space-6);
+	height: 1.625rem;
+	line-height: 100%;
+	padding-inline: var(--z-ds-space-xs);
+}
+.z-teaser__media-addition-icon {
+	height: 0.875rem;
+	width: 0.875rem;
+}
+.z-teaser--poster .z-teaser__media-addition {
+	bottom: 0;
+	display: flex;
+	left: 0;
+	position: relative;
+}
+.z-teaser--poster .z-teaser__media-addition.z-teaser__media-addition--video {
+	margin-bottom: var(--z-ds-space-m);
+	width: max-content;
+}
+
+/* Im Karussell ohne Außenabstand (zeit.de: zon-carousel .zon-teaser--poster); den Abstand gibt die Folienreihe. */
+.z-carousel .z-teaser--poster {
+	margin: 0;
+}
+
+/* Podcast-Cover auf dem Poster (zeit.de --podcastcover --in-container, Eigenschaft podcastCover).
+   Mit Cover reicht der Text über die ganze Höhe und sitzt unten; das Bild wird dadurch größer. */
+.z-teaser--poster {
+	--podcast-cover-size: 4.5rem;
+}
+@container (min-width: 520px) {
+	.z-teaser--poster {
+		--podcast-cover-size: 5.5rem;
+	}
+}
+.z-teaser--poster-tiny {
+	--podcast-cover-size: 3.5rem;
+}
+.z-teaser--poster .z-teaser__container--on-image:has(.z-teaser__media-addition--podcastcover) {
+	align-self: flex-end;
+	grid-row: 1/4;
+	padding-top: calc(7rem - var(--podcast-cover-size));
+}
+.z-teaser__media-addition--podcastcover {
+	border-radius: var(--z-ds-border-radius-2);
+}
+.z-teaser--poster .z-teaser__media-addition.z-teaser__media-addition--podcastcover {
+	height: var(--podcast-cover-size);
+	width: var(--podcast-cover-size);
+}
+.z-teaser__media-addition--in-container {
+	margin-bottom: var(--z-ds-space-m);
+}
+
+/* Aufmacher (zeit.de: --is-lead) und zentrierter Text (--is-centered). */
+.z-teaser--poster.z-teaser--is-lead {
+	max-width: 62.5rem;
+}
+.z-teaser--wide.z-teaser--is-lead .z-teaser__media {
+	max-width: 62.5rem;
+}
+.z-teaser--wide.z-teaser--is-lead .z-teaser__media-addition--has-text {
+	left: max(var(--z-gap), (100% - 55.75rem) / 2);
+}
+.z-teaser--is-centered .z-teaser__actions {
+	justify-content: center;
+	width: 100%;
+}
+.z-teaser.z-teaser--is-centered .z-teaser__container {
+	align-items: center;
+	margin: auto;
+	text-align: center;
+}
+.z-teaser.z-teaser--is-centered .z-teaser__container > * {
+	max-width: 46.25rem;
+	padding-right: 0;
+}
+.z-teaser.z-teaser--is-centered .z-teaser__container .z-teaser__kicker {
+	justify-content: center;
+}
+
+/* Titelgröße „extrasmall“ (kleines Poster). */
+.z-teaser__title--extrasmall {
+	font-size: var(--z-ds-fontsize-16);
+}
+@media screen and (min-width: 48em) {
+	.z-teaser__title--extrasmall {
+		font-size: var(--z-ds-fontsize-18);
+	}
+}
+
+/* Layout „cell“ (zeit.de: --cell): kleines Bild links, Text daneben. */
+.z-teaser--cell {
+	align-items: center;
+	display: flex;
+	gap: var(--z-ds-space-m);
+}
+.z-teaser--cell .z-teaser__media {
+	--podcast-cover-border-radius: var(--z-ds-border-radius-2);
+	flex-shrink: 0;
+	height: auto;
+	width: 4.5rem;
+}
+@media screen and (min-width: 48em) {
+	.z-teaser--cell .z-teaser__media {
+		--podcast-cover-border-radius: var(--z-ds-border-radius-4);
+		height: unset;
+		width: unset;
+	}
+}
+.z-teaser--cell .z-teaser__media img {
+	/* Paket: display block, damit unter dem Bild keine Textzeile Platz nimmt. */
+	display: block;
+	height: inherit;
+	width: inherit;
+}
+.z-teaser--cell:where(.z-teaser--is-podcast-series) .z-teaser__media {
+	border-radius: var(--podcast-cover-border-radius);
+	overflow: hidden;
+}
+.z-teaser--cell:where(.z-teaser--is-author) .z-teaser__summary {
+	margin-top: var(--z-ds-space-xxxs);
+}
+@media screen and (max-width: 47.999em) {
+	.z-teaser--cell:where(.z-teaser--is-author) .z-teaser__summary {
+		font-size: var(--z-ds-fontsize-14);
+	}
+}
+.z-teaser--cell:where(.z-teaser--is-author) .z-teaser__media {
+	background-color: var(--z-ds-color-background-10);
+	border-radius: 50%;
+	overflow: hidden;
+}
+.z-teaser--list.z-teaser--is-author .z-teaser__media img {
+	background-color: var(--z-ds-color-background-10);
+	border-radius: 50%;
+}
+
+/* Paket: Folgen mit Audio Player (zeit.de --list-audio) zeigen ein quadratisches Cover. zeit.de
+   erreicht das über das Bild (110 × 110); hier gilt es für jedes Bild. */
+.z-teaser--list.z-teaser--list-audio .z-teaser__media img {
+	aspect-ratio: 1/1;
+	object-fit: cover;
+}
+
+/* Paket: Autoren untereinander (zeit.de: .cp-area--headed-podcast-moderation .zon-teaser), als Regel
+   der Teaser, weil es im Paket keine Bereichsklassen gibt: Abstand und eine Linie zwischen zweien. */
+.z-teaser--cell.z-teaser--is-author {
+	margin-block: var(--z-ds-space-m);
+}
+.z-teaser--cell.z-teaser--is-author + .z-teaser--cell.z-teaser--is-author {
+	border-top: 1px solid var(--z-ds-color-border-70);
+	padding-top: var(--z-ds-space-m);
+}
+/* Layout „poster-tiny“ (zeit.de: --poster --poster-tiny): kleines Poster im Karussell. */
+.z-teaser--poster-tiny {
+	--teaser-padding: var(--z-ds-space-16);
+}
+.z-teaser--poster-tiny .z-teaser__media-addition {
+	margin-bottom: 0.625rem;
+}
+@media screen and (min-width: 48em) {
+	.z-teaser--poster-tiny {
+		--teaser-padding: var(--z-ds-space-20);
+	}
+}
+/* Audio Player auf dunklem Bild (zeit.de: .zon-teaser__actions--light .audio-player). */
+.z-teaser__actions--light .z-audio-player {
+	mix-blend-mode: screen;
+}
+/* Paket: Hilfsklasse aus base.css von zeit.de (.visually-hidden), hier auf den Teaser begrenzt,
+   weil das Paket noch keine globalen Hilfsklassen hat. Versteckt den Doppelpunkt zwischen Kicker
+   und Titel und das Wort „Kommentare“ vor Sehenden. */
+.z-teaser .visually-hidden {
+	border: 0;
+	clip-path: rect(0 0 0 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+}

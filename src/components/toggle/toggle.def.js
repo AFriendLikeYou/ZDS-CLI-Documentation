@@ -67,6 +67,7 @@ export default {
 	rules: [
 		{
 			id: 'toggle/switch-role',
+			fix: '<input class="z-toggle__input" type="checkbox" role="switch">',
 			level: 'error',
 			text: 'Der Schalter ist ein <input type="checkbox" role="switch">: Screenreader sagen dann „Schalter, an/aus“.',
 			check: ({ byClass, line }) =>
@@ -84,6 +85,7 @@ export default {
 		},
 		{
 			id: 'toggle/label',
+			fix: 'Die Einstellung nennen, z. B. „Benachrichtigungen“.',
 			level: 'error',
 			text: 'Ein Schalter braucht eine sichtbare Beschriftung im selben <label>; ohne sie weiß niemand, was er schaltet.',
 			check: ({ byClass, line }) =>

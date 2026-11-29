@@ -1,0 +1,104 @@
+/* z-podcast-header — aus dem Produktions-Stylesheet von zeit.de (web.core/standalone/components/
+   podcastheader.css, Block .podcastheader), lokale Kopie vom 2026-11-28, Markup nach der gespeicherten
+   Übersichtsseite einer Podcast-Serie. Klassen auf z- umbenannt; die Farbe je Podcast heißt hier
+   --z-podcast-header-color (zeit.de: --podcastheader-background, als Inline-Stil gesetzt).
+   Weggelassen: Seitenregeln (.cp-area:has(…)), die Textlink-Hüllen unter dem Kopf und die kleine
+   Bildfassung. */
+.z-podcast-header__actions,
+.z-podcast-header__frequency,
+.z-podcast-header__summary,
+.z-podcast-header__title,
+.z-podcast-header__kicker {
+	mix-blend-mode: var(--z-ds-mix-blend-mode);
+}
+.z-podcast-header {
+	background-color: color-mix(in srgb, var(--z-podcast-header-color) 30%, transparent);
+	column-gap: var(--z-ds-space-s);
+	display: grid;
+	grid-template-areas: "heading image" "summary summary" "frequency frequency" "actions actions";
+	grid-template-columns: 1fr max-content;
+	justify-content: space-between;
+	margin: 0 auto var(--z-ds-space-m);
+	max-width: 55.75rem;
+	padding: var(--z-ds-space-l) var(--z-ds-space-m);
+}
+@media screen and (min-width: 48em) {
+	.z-podcast-header {
+		border-radius: var(--z-ds-border-radius-4);
+		column-gap: var(--z-ds-space-xs);
+		grid-template-areas: "heading image" "summary image" "frequency image" "actions actions";
+		margin-block: var(--z-ds-space-xl) var(--z-ds-space-l);
+		padding: var(--z-ds-space-xl);
+	}
+}
+.z-podcast-header__heading {
+	grid-area: heading;
+}
+.z-podcast-header__kicker {
+	color: var(--z-ds-color-text-55);
+	display: inline-block;
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-12);
+	margin-top: var(--z-ds-space-xxs);
+}
+.z-podcast-header__title {
+	color: var(--z-ds-color-text-100);
+	font-size: var(--z-ds-fontsize-32);
+	line-height: var(--z-ds-lineheight-12);
+	margin: var(--z-ds-space-xxs) 0 0;
+}
+@media screen and (min-width: 48em) {
+	.z-podcast-header__title {
+		font-size: var(--z-ds-fontsize-42);
+	}
+}
+.z-podcast-header__image {
+	aspect-ratio: 1/1;
+	border-radius: var(--z-ds-border-radius-2);
+	display: block;
+	grid-area: image;
+	height: 72px;
+	width: auto;
+}
+@media screen and (min-width: 48em) {
+	.z-podcast-header__image {
+		border-radius: var(--z-ds-border-radius-4);
+		height: 192px;
+	}
+}
+.z-podcast-header__summary {
+	color: var(--z-ds-color-text-70);
+	font-size: var(--z-ds-fontsize-18);
+	grid-area: summary;
+	line-height: var(--z-ds-lineheight-15);
+	margin: var(--z-ds-space-xs) 0 0;
+	max-width: 37.5rem;
+}
+@media screen and (min-width: 48em) {
+	.z-podcast-header__summary {
+		font-size: var(--z-ds-fontsize-20);
+	}
+}
+.z-podcast-header__frequency {
+	color: var(--z-ds-color-text-55);
+	font-size: var(--z-ds-fontsize-14);
+	grid-area: frequency;
+	line-height: var(--z-ds-lineheight-15);
+	margin: var(--z-ds-space-xs) 0 0;
+}
+.z-podcast-header__actions {
+	align-items: center;
+	display: flex;
+	grid-area: actions;
+	justify-content: space-between;
+	margin-top: var(--z-ds-space-m);
+	mix-blend-mode: var(--z-ds-mix-blend-mode);
+}
+@media screen and (min-width: 48em) {
+	.z-podcast-header__actions {
+		margin-top: var(--z-ds-space-l);
+	}
+}
+.z-podcast-header__actions>.z-text-button:first-child {
+	margin-left: calc(var(--z-ds-space-xs)*-1);
+}

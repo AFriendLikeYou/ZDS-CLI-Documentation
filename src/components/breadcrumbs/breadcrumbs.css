@@ -1,0 +1,44 @@
+/* z-breadcrumbs — aus dem Produktions-Stylesheet von zeit.de (web.core/standalone/breadcrumbs.css,
+   Block .breadcrumbs), lokale Kopie vom 2026-11-28, Markup nach der gespeicherten Artikelseite.
+   Klassen auf z- umbenannt, sonst Werte und Reihenfolge unverändert. */
+.z-breadcrumbs {
+	color: var(--z-ds-color-text-55);
+	margin-block: var(--z-ds-space-xl);
+}
+.z-breadcrumbs__list {
+	margin: 0;
+	padding: 1em 0;
+}
+.z-breadcrumbs__item {
+	color: var(--z-ds-color-text-55);
+	display: inline;
+}
+.z-breadcrumbs__item:not(:last-child)::after {
+	content: ' / ';
+	margin: 0 0.25em;
+}
+.z-breadcrumbs__link {
+	color: inherit;
+	/* Paket: auf zeit.de nimmt das globale a { text-decoration: none } die Unterstreichung. */
+	text-decoration: none;
+}
+.z-breadcrumbs__link:active,
+.z-breadcrumbs__link:focus {
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-breadcrumbs__link:hover {
+		color: var(--z-ds-color-text-100);
+	}
+}
+/* Paket: Hilfsklasse aus base.css von zeit.de, auf die Breadcrumbs begrenzt. */
+.z-breadcrumbs .visually-hidden {
+	border: 0;
+	clip-path: rect(0 0 0 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+}

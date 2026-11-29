@@ -1,0 +1,600 @@
+/* z-header — aus dem Produktions-Stylesheet von zeit.de (web.core/standalone/navigation/navigation.css,
+   Blöcke .header und .navigation), lokale Kopie vom 2026-11-27, Markup nach der gespeicherten
+   Politik-Seite. Alles in einem Block z-header zusammengefasst und umbenannt:
+   .navigation__x → .z-header__x, .navigation-link → .z-header__link,
+   .navigation-search__x → .z-header__search-x, .navigation-topics__x → .z-header__topics-x.
+   Weggelassen: transparenter Kopf über Panorama-Bildern, Ein-/Ausblenden beim Scrollen
+   (data-sticky, data-go), Druck, Abo-Werbung im Kontomenü, Logos von Wochenmarkt und Campus,
+   Semantische-Suche-Banner. Abweichungen sind markiert (Paket:). */
+.z-header {
+	background-color: var(--z-ds-color-background-0);
+	position: relative;
+	z-index: 900;
+}
+.z-header *:focus:not(:focus-visible) {
+	outline: none;
+}
+.z-header *:focus-visible {
+	outline: 2px solid var(--z-ds-color-focus-100);
+}
+.z-header--sticky {
+	top: 0;
+}
+.z-header__navigation {
+	align-items: center;
+	border-bottom: 1px solid var(--z-ds-color-border-70);
+	display: grid;
+	grid-template-areas: "nav-main-button nav-logo nav-account-button" "nav-content nav-content nav-content";
+	grid-template-columns: 1fr auto 1fr;
+	position: relative;
+}
+@media screen and (min-width: 61.25em) {
+	.z-header__navigation {
+		margin-left: var(--z-ds-space-16);
+		margin-right: var(--z-ds-space-16);
+		padding: var(--z-ds-space-24) 0;
+	}
+}
+.z-header__area {
+	margin: var(--z-ds-space-16);
+}
+@media screen and (min-width: 61.25em) {
+	.z-header__area {
+		margin: 0;
+	}
+}
+.z-header__area--main {
+	align-items: center;
+	display: flex;
+	grid-area: nav-main-button;
+	justify-content: center;
+	justify-self: start;
+}
+.z-header__area--logo {
+	grid-area: nav-logo;
+	justify-self: center;
+	margin: 0 var(--z-ds-space-12);
+	text-align: center;
+}
+@media screen and (min-width: 32.5em) {
+	.z-header__area--logo {
+		margin: 0 var(--z-ds-space-24);
+	}
+}
+.z-header__area--logo a {
+	color: inherit;
+	display: block;
+	line-height: var(--z-ds-lineheight-10);
+	margin-bottom: -0.25rem;
+}
+@media screen and (min-width: 32.5em) {
+	.z-header__area--logo a {
+		margin-bottom: -0.3125rem;
+	}
+}
+.z-header__area--logo a:active,
+.z-header__area--logo a:focus {
+	color: inherit;
+}
+@media (hover: hover) {
+	.z-header__area--logo a:hover {
+		color: inherit;
+	}
+}
+@media screen and (max-width: 61.249em) {
+	.z-header__area--logo:only-child {
+		margin-block: var(--z-ds-space-16);
+	}
+}
+.z-header__area--account {
+	align-items: center;
+	display: flex;
+	gap: calc(var(--z-ds-space-8) - var(--nav-area-offset));
+	grid-area: nav-account-button;
+	justify-self: end;
+}
+.z-header__logo {
+	/* Paket: zeit.de färbt alle Sprite-Symbole global über .svg-symbol { fill: currentColor }. */
+	fill: currentColor;
+	height: 1.375rem;
+	max-width: 100%;
+	width: auto;
+}
+@media screen and (min-width: 48em) {
+	.z-header__logo {
+		height: 2.125rem;
+	}
+}
+.z-header__section {
+	font-size: var(--z-ds-fontsize-16);
+	list-style: none;
+	margin: var(--z-ds-space-16);
+	padding-left: 0;
+}
+@media screen and (min-width: 61.25em) {
+	.z-header__section {
+		margin: var(--z-ds-space-l);
+	}
+}
+@media screen and (min-width: 61.25em) {
+	.z-header__section-headline+.z-header__section {
+		margin-top: var(--z-ds-space-16);
+	}
+}
+.z-header__section>li {
+	margin-bottom: var(--z-ds-space-16);
+}
+.z-header__section>li:last-child {
+	margin-bottom: var(--z-ds-space-24);
+}
+.z-header__section--border:not(:empty,:last-child) {
+	border-bottom: 1px solid var(--z-ds-color-border-70);
+}
+.z-header__section--split {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+}
+.z-header__section--bold {
+	font-weight: bold;
+	margin-top: var(--z-ds-space-24);
+}
+.z-header__section--bold li {
+	margin-bottom: var(--z-ds-space-24);
+}
+.z-header__section-headline {
+	color: var(--z-ds-color-text-55);
+	font-size: var(--z-ds-fontsize-12);
+	font-weight: bold;
+	letter-spacing: var(--z-ds-letter-spacing-1);
+	line-height: var(--z-ds-lineheight-12);
+	margin: var(--z-ds-space-24) 0 var(--z-ds-space-16) var(--z-ds-space-16);
+	text-transform: uppercase;
+}
+@media screen and (min-width: 61.25em) {
+	.z-header__section-headline {
+		margin-left: var(--z-ds-space-24);
+	}
+}
+.z-header__button {
+	align-items: center;
+	border-radius: var(--z-ds-border-radius-4);
+	color: var(--z-ds-color-text-70);
+	display: inline-flex;
+	font-size: var(--z-ds-fontsize-14);
+	gap: var(--z-ds-space-8);
+	transition: background-color 200ms ease-out;
+	padding: var(--z-ds-space-4);
+}
+@media screen and (min-width: 48em) {
+	.z-header__button {
+		padding: var(--z-ds-space-6) var(--z-ds-space-8);
+	}
+}
+.z-header__button:active,
+.z-header__button:focus {
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-header__button:hover {
+		color: var(--z-ds-color-text-100);
+	}
+}
+.z-header__button[aria-expanded=true] {
+	background-color: var(--z-ds-color-background-10);
+}
+@media (hover: hover) {
+	.z-header__button:hover {
+		background-color: var(--z-ds-color-background-10);
+	}
+}
+.z-header__button span {
+	white-space: nowrap;
+}
+@media screen and (max-width: 61.249em) {
+	.z-header__button span {
+		display: none;
+	}
+}
+.z-header__button--main {
+	transform: translateX(calc(var(--nav-area-offset) * -1));
+}
+.z-header__button--account {
+	transform: translateX(var(--nav-area-offset));
+}
+.z-header__content {
+	--nav-offset: 0;
+}
+@media screen and (min-width: 61.25em) {
+	.z-header__content {
+		--nav-offset: calc(var(--z-ds-space-xl) * -1);
+	}
+}
+.z-header__content {
+	background-color: var(--z-ds-color-background-0);
+	color: var(--z-ds-color-text-100);
+	display: none;
+	left: var(--nav-offset);
+	line-height: var(--z-ds-lineheight-10);
+	position: absolute;
+	top: 0;
+	z-index: 901;
+}
+.z-header__content[aria-hidden=true] {
+	display: none;
+}
+.z-header__content[aria-hidden=false] {
+	display: block;
+}
+.z-header__content:target:not([aria-hidden]) {
+	display: block;
+}
+@media screen and (max-width: 47.999em) {
+	.z-header__content {
+		border-top: 1px solid var(--z-ds-color-border-70);
+		grid-area: nav-content;
+		height: calc(var(--window-height, 100vh) - var(--nav-height, 0px) + 2px);
+		right: var(--nav-offset);
+	}
+}
+@media screen and (min-width: 48em) {
+	.z-header__content {
+		border: 1px solid var(--z-ds-color-border-70);
+		border-radius: var(--z-ds-border-radius-4);
+		box-shadow: var(--z-ds-boxshadow-base);
+		max-height: var(--content-menu-max-height, 90vh);
+		overflow-y: auto;
+		top: calc(100% - var(--z-ds-space-8));
+		width: 22.5rem;
+	}
+}
+@media screen and (min-width: 61.25em) {
+	.z-header__content {
+		top: calc(100% - var(--z-ds-space-16));
+	}
+}
+@media screen and (min-width: 48em) {
+	.z-header__content--account {
+		left: unset;
+		right: var(--nav-offset);
+	}
+}
+.z-header__search-container {
+	background-color: rgba(0,0,0,0);
+	border: 1px solid var(--z-ds-color-border-70);
+	border-radius: var(--z-ds-border-radius-4);
+	display: flex;
+	flex-direction: row;
+}
+.z-header__search-container:focus-within {
+	border-color: var(--z-ds-color-border-hover);
+}
+/* Paket: Fokus per Tastatur deutlich anders als Hover, ein Rahmen in focus-100 um das ganze Feld
+   (zeit.de zeigt nur die Randfarbe wie beim Zeigen). */
+.z-header__search-container:has(.z-header__search-input:focus-visible) {
+	outline: 2px solid var(--z-ds-color-focus-100);
+	outline-offset: 2px;
+}
+.z-header__search-container:active,
+.z-header__search-container:focus {
+	border-color: var(--z-ds-color-border-hover);
+}
+@media (hover: hover) {
+	.z-header__search-container:hover {
+		border-color: var(--z-ds-color-border-hover);
+	}
+}
+.z-header__search-input {
+	background-color: rgba(0,0,0,0);
+	border: none;
+	font-size: var(--z-ds-fontsize-16);
+	outline: none;
+	padding-left: 0;
+	width: 100%;
+}
+.z-header__search-input:focus-visible {
+	outline: none;
+}
+.z-header__search-input:focus {
+	background-color: rgba(0,0,0,0);
+}
+.z-header__search-input::-webkit-search-decoration,
+.z-header__search-input::-webkit-search-cancel-button,
+.z-header__search-input::-webkit-search-results-button,
+.z-header__search-input::-webkit-search-results-decoration {
+	display: none;
+}
+.z-header__search-button {
+	background-color: rgba(0,0,0,0);
+	border-width: 0;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+	letter-spacing: inherit;
+	line-height: inherit;
+	margin: 0;
+	padding: 0;
+	align-items: center;
+	display: flex;
+	order: -1;
+	padding: 0 var(--z-ds-space-8) 0 var(--z-ds-space-8);
+}
+.z-header__search-icon {
+	color: var(--z-ds-color-text-55); /* Paket: statt der alten Variable --z-color-45 */
+	height: 1.125rem;
+	width: 1.125rem;
+}
+.z-header__link {
+	color: var(--z-ds-color-text-100);
+	display: inline-flex;
+	flex-wrap: wrap;
+	line-height: 1;
+}
+.z-header__link:active,
+.z-header__link:focus {
+	color: var(--z-ds-color-text-70);
+}
+@media (hover: hover) {
+	.z-header__link:hover {
+		color: var(--z-ds-color-text-70);
+	}
+}
+.z-header__liveblogs-topics {
+	align-items: center;
+	display: flex;
+	font-size: var(--z-ds-fontsize-14);
+	font-weight: bold;
+	line-height: var(--z-ds-lineheight-10);
+	overflow-x: auto;
+	padding: var(--z-ds-space-8) var(--z-ds-space-16);
+	-webkit-text-size-adjust: none;
+	-moz-text-size-adjust: none;
+	text-size-adjust: none;
+	white-space: nowrap;
+}
+.z-header__liveblogs-topics :first-child {
+	margin-left: auto;
+}
+.z-header__liveblogs-topics :last-child {
+	margin-right: auto;
+}
+@media screen and (min-width: 61.25em) {
+	.z-header__liveblogs-topics {
+		padding: var(--z-ds-space-8) var(--z-ds-space-24);
+		scrollbar-width: none;
+	}
+	.z-header__liveblogs-topics::-webkit-scrollbar {
+		display: none;
+	}
+}
+@media screen and (min-width: 65em) {
+	.z-header__liveblogs-topics {
+		padding: var(--z-ds-space-8) var(--z-ds-space-20);
+	}
+}
+.z-header__liveblogs-topics .z-header__liveblog-prefix {
+	color: var(--z-ds-color-accent-100);
+	font-weight: normal;
+	margin-right: var(--z-ds-space-6);
+}
+.z-header__liveblogs-topics .z-header__liveblog+.z-header__topics {
+	align-items: center;
+	display: flex;
+}
+.z-header__liveblogs-topics .z-header__liveblog+.z-header__topics::before {
+	background: var(--z-ds-color-border-70);
+	content: " ";
+	display: inline-block;
+	height: var(--z-ds-space-14);
+	margin: 0 var(--z-ds-space-8);
+	width: 1px;
+}
+.z-header__liveblogs-topics a {
+	color: inherit;
+}
+.z-header__liveblogs-topics .z-header__topics-link {
+	align-items: center;
+	border-radius: var(--z-ds-border-radius-4);
+	color: var(--z-ds-color-text-70);
+	display: inline-flex;
+	font-size: var(--z-ds-fontsize-14);
+	gap: var(--z-ds-space-8);
+	transition: background-color 200ms ease-out;
+	padding: var(--z-ds-space-6) var(--z-ds-space-8);
+}
+@media screen and (min-width: 48em) {
+	.z-header__liveblogs-topics .z-header__topics-link {
+		padding: var(--z-ds-space-6) var(--z-ds-space-8);
+	}
+}
+.z-header__liveblogs-topics .z-header__topics-link:active,
+.z-header__liveblogs-topics .z-header__topics-link:focus {
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-header__liveblogs-topics .z-header__topics-link:hover {
+		color: var(--z-ds-color-text-100);
+	}
+}
+.z-header__liveblogs-topics .z-header__topics-link[aria-expanded=true] {
+	background-color: var(--z-ds-color-background-10);
+}
+@media (hover: hover) {
+	.z-header__liveblogs-topics .z-header__topics-link:hover {
+		background-color: var(--z-ds-color-background-10);
+	}
+}
+.z-header__liveblogs-topics .z-header__topics-link span {
+	white-space: nowrap;
+}
+.z-header__liveblogs-topics .z-header__topics-link span {
+	display: inline-block;
+}
+.z-header__liveblogs-topics .z-header__topics-link-date {
+	color: var(--z-ds-color-text-55);
+	font-weight: normal;
+	padding: 0 var(--z-ds-space-8) 0 var(--z-ds-space-4);
+}
+.z-header__liveblog {
+	align-items: center;
+	display: flex;
+}
+.z-header__topics-list {
+	display: flex;
+	gap: var(--z-ds-space-6);
+	list-style-type: none;
+	margin: 0;
+	padding: 0;
+}
+.z-header__navigation {
+	--nav-area-offset: 0.25rem;
+}
+@media screen and (min-width: 61.25em) {
+	.z-header__navigation {
+		--nav-area-offset: 0.5rem;
+	}
+}
+/* Abo-Link rechts oben (zeit.de: .header:not(.header--transparent) .navigation__subscription-link). */
+.z-header__subscription-link {
+	align-items: center;
+	border-radius: var(--z-ds-border-radius-4);
+	color: var(--z-ds-color-accent-100);
+	display: inline-flex;
+	font-size: var(--z-ds-fontsize-14);
+	font-weight: bold;
+	gap: var(--z-ds-space-8);
+	margin-right: var(--z-ds-space-8);
+	text-decoration: none;
+	transition: background-color 200ms ease-out;
+	white-space: nowrap;
+}
+@media screen and (min-width: 48em) {
+	.z-header__subscription-link {
+		padding: var(--z-ds-space-6) var(--z-ds-space-8);
+	}
+}
+@media screen and (max-width: 47.999em) {
+	.z-header__subscription-link {
+		display: none;
+	}
+}
+.z-header__subscription-link[aria-expanded='true'] {
+	background-color: var(--z-ds-color-background-10);
+}
+@media (hover: hover) {
+	.z-header__subscription-link:hover {
+		background-color: var(--z-ds-color-background-10);
+	}
+}
+/* Live-Punkt vor dem Liveblog (zeit.de: .liveblog-badge.liveblog-badge--navigation, ohne Puls). */
+.z-header__liveblog-badge {
+	background-color: currentColor;
+	border-radius: 50%;
+	display: inline-block;
+	flex-shrink: 0;
+	height: 0.5rem;
+	margin-right: 0.25rem;
+	width: 0.5rem;
+}
+/* Paket: Der Konto-Knopf zeigt seine Beschriftung immer; zeit.de blendet sie unter 61,25em aus und
+   zeigt nur ein Personen-Icon, das im Icon-Paket fehlt. */
+.z-header__button--account span {
+	display: inline;
+}
+/* Paket: Hilfsklasse aus base.css von zeit.de, auf den Kopf begrenzt (Label des Suchfelds). */
+.z-header .visually-hidden {
+	border: 0;
+	clip-path: rect(0 0 0 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+}
+/* Paket: Link-Reset; auf zeit.de im globalen Reset. */
+.z-header a {
+	text-decoration: none;
+}
+.z-header__button,
+.z-header__topics-link {
+	cursor: pointer;
+}
+/* Variante „transparent“ (zeit.de: .header--transparent): über dem Bildkopf eines Artikels. */
+.z-header--transparent {
+	background-color: rgba(0, 0, 0, 0);
+	color: var(--z-ds-color-general-white-100);
+	left: 0;
+	margin: auto;
+	position: absolute;
+	top: 0;
+	width: 100%;
+}
+@media screen and (max-width: 47.999em) {
+	.z-header--transparent[data-open='true'] {
+		background-color: var(--z-ds-color-background-0);
+		color: var(--z-ds-color-text-100);
+	}
+}
+.z-header--transparent .z-header__navigation {
+	border-bottom: none;
+}
+.z-header--transparent .z-header__liveblogs-topics a {
+	color: inherit;
+}
+.z-header--transparent .z-header__subscription-link {
+	background-color: var(--z-ds-color-background-10);
+	border: none;
+	border-radius: var(--z-ds-border-radius-4);
+	color: var(--z-ds-color-text-100);
+	display: inline-block;
+	font-size: var(--z-ds-fontsize-16);
+	font-weight: bold;
+	line-height: 1.25rem;
+	margin: 0;
+	padding: var(--z-ds-space-10) var(--z-ds-space-16);
+	text-align: center;
+	transition: background-color 200ms ease-out;
+	white-space: nowrap;
+}
+.z-header--transparent .z-header__subscription-link:active,
+.z-header--transparent .z-header__subscription-link:focus {
+	background-color: var(--z-ds-color-background-20);
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-header--transparent .z-header__subscription-link:hover {
+		background-color: var(--z-ds-color-background-20);
+		color: var(--z-ds-color-text-100);
+	}
+}
+@media screen and (max-width: 47.999em) {
+	.z-header--transparent .z-header__subscription-link {
+		display: none;
+	}
+}
+.z-header--transparent .z-header__button {
+	color: inherit;
+}
+.z-header--transparent .z-header__button[aria-expanded='true'] {
+	background-color: var(--z-ds-color-general-black-60);
+}
+@media (hover: hover) {
+	.z-header--transparent .z-header__button:hover {
+		background-color: var(--z-ds-color-general-black-60);
+	}
+}
+@media screen and (max-width: 47.999em) {
+	.z-header--transparent[data-open='true'] .z-header__button {
+		color: var(--z-ds-color-text-70);
+	}
+	.z-header--transparent[data-open='true'] .z-header__button[aria-expanded='true'] {
+		background-color: var(--z-ds-color-background-10);
+		color: var(--z-ds-color-text-100);
+	}
+	@media (hover: hover) {
+		.z-header--transparent[data-open='true'] .z-header__button:hover {
+			background-color: var(--z-ds-color-background-10);
+			color: var(--z-ds-color-text-100);
+		}
+	}
+}

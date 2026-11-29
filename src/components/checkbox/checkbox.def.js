@@ -28,6 +28,13 @@ export default {
 			description: 'Sperrt die Checkbox (nativ). Sie lässt sich nicht mehr ändern.',
 			attr: 'disabled',
 			figma: 'State=Disabled'
+		},
+		required: {
+			type: 'boolean',
+			default: false,
+			description:
+				'Muss gesetzt sein, bevor das Formular abgeschickt wird (nativ). Der Browser verhindert das Absenden und sagt, was fehlt.',
+			attr: 'required'
 		}
 	},
 	states: {
@@ -62,6 +69,7 @@ export default {
 	rules: [
 		{
 			id: 'checkbox/label',
+			fix: 'Einen kurzen Satz ergänzen, z. B. „Newsletter abonnieren“.',
 			level: 'error',
 			text: 'Eine Checkbox braucht eine sichtbare Beschriftung, die im Label steht.',
 			check: ({ byClass, line }) =>
@@ -77,6 +85,7 @@ export default {
 		},
 		{
 			id: 'checkbox/element',
+			fix: '<label class="z-checkbox"><input class="z-checkbox__input" type="checkbox"><span class="z-checkbox__label">…</span></label>',
 			level: 'error',
 			text: '.z-checkbox ist ein <label> um ein <input type="checkbox">, kein <div> oder <span>.',
 			check: ({ byClass, line }) =>

@@ -70,9 +70,14 @@
 			// Ohne Speicher bleibt die Seitenleiste offen.
 		}
 		import('@zeitonline/zds/dist/behaviors.js');
-		fetch('/icons-sprite.svg')
-			.then((r) => (r.ok ? r.text() : ''))
-			.then((svg) => {
+		// Icons und Partnerlogos als zwei Sprites, beide versteckt am Anfang von <body>.
+		Promise.all(
+			['/icons-sprite.svg', '/logos-sprite.svg'].map((url) =>
+				fetch(url).then((r) => (r.ok ? r.text() : ''))
+			)
+		)
+			.then((sprites) => {
+				const svg = sprites.join('');
 				if (!svg || document.getElementById('zds-icon-sprite')) return;
 				const holder = document.createElement('div');
 				holder.id = 'zds-icon-sprite';

@@ -1,0 +1,81 @@
+/* z-volume-overview — aus den Produktions-Stylesheets von zeit.de (web.site/centerpage/
+   volume-overview.css, Block .volume-overview, und centerpage.css, Block .teaser-volume-overview),
+   lokale Kopien vom 2026-11-27, Markup nach der gespeicherten Seite „Jahrgang 2026“.
+   Klassen auf z- und BEM umbenannt: .teaser-volume-overview__issue → .z-volume-overview__issue,
+   .teaser-volume-overview--zmo → .z-volume-overview--magazine (an der Wurzel statt am Teaser).
+   Werte und Reihenfolge sonst unverändert; Abweichungen sind markiert (Paket:). */
+.z-volume-overview {
+	--column-width: 8rem;
+	display: grid;
+	gap: var(--z-ds-space-xl) var(--z-ds-space-l);
+	grid-template-columns: repeat(auto-fill, minmax(var(--column-width), 1fr));
+}
+@media screen and (min-width: 48em) {
+	.z-volume-overview {
+		--column-width: 10.75rem;
+		gap: var(--z-ds-space-xl);
+	}
+}
+/* Paket: .z-text-button im Selektor ergänzt, damit die Regel gegen den Text Button gewinnt (auf
+   zeit.de lädt centerpage.css nach base.css; im Paket ist die Reihenfolge alphabetisch). */
+.z-volume-overview__link.z-text-button {
+	display: block;
+}
+.z-volume-overview--magazine .z-volume-overview__link:active,
+.z-volume-overview--magazine .z-volume-overview__link:focus {
+	background-color: unset;
+}
+@media (hover: hover) {
+	.z-volume-overview--magazine .z-volume-overview__link:hover {
+		background-color: unset;
+	}
+}
+.z-volume-overview__media {
+	/* Paket: Browser-Abstand der <figure> entfernt (auf zeit.de im globalen Reset). */
+	margin: 0;
+	margin-bottom: var(--z-ds-space-s);
+}
+.z-volume-overview__media-item {
+	aspect-ratio: 3/2;
+	border: 1px solid var(--z-ds-color-border-70);
+	border-radius: var(--z-ds-border-radius-2);
+	/* Paket: volle Spaltenbreite; auf zeit.de über die Bildklassen (.scaled-image). */
+	box-sizing: border-box;
+	display: block;
+	height: auto;
+	width: 100%;
+}
+.z-volume-overview--magazine .z-volume-overview__media-item {
+	aspect-ratio: 240/324;
+}
+.z-volume-overview__date {
+	color: var(--z-ds-color-text-55);
+	display: block;
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-15);
+}
+.z-volume-overview__issue {
+	font-size: var(--z-ds-fontsize-16);
+	font-weight: bold;
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0;
+}
+@media screen and (min-width: 48em) {
+	.z-volume-overview__issue {
+		font-size: var(--z-ds-fontsize-18);
+	}
+}
+.z-volume-overview--magazine .z-volume-overview__issue {
+	font-size: var(--z-ds-fontsize-16);
+}
+/* Paket: Hilfsklasse aus base.css von zeit.de, auf die Übersicht begrenzt. */
+.z-volume-overview .visually-hidden {
+	border: 0;
+	clip-path: rect(0 0 0 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+}

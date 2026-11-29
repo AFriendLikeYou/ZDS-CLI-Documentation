@@ -24,7 +24,7 @@ Schaltfläche, Knopf, Call to Action, CTA
 
 ## Wann verwenden
 
-- Für die wichtigste Aktion in einem Kontext: **Primary**, pro Gruppe nur einmal.
+- Für die wichtigste Aktion in einem Kontext: **Primary**, je Abschnitt höchstens einmal. „Nächste Seite“ im Pager zählt nicht mit.
 - Für klar auslösende Aktionen: Speichern, Senden, Bestätigen.
 - **Z+** für Aktionen im Abo-Kontext (ZEIT+).
 

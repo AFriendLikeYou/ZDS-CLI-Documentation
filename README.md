@@ -56,7 +56,7 @@ dafür einbinden muss, sind vier Zeilen — sie stehen in [`examples/README.md`]
 ### 3. Prüfen, ob alles läuft
 
 ```bash
-npm test            # 68 Tests, u. a.: jedes Beispiel besteht den eigenen Check
+npm test            # 131 Tests, u. a.: jedes Beispiel besteht den eigenen Check
 npm run build       # erzeugt dist/ (CSS, Manifest, llms.txt, Icons, …)
 ```
 

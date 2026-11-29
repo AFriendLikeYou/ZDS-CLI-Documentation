@@ -40,6 +40,8 @@
  * @property {string} default
  * @property {string} description
  * @property {boolean} [internal]  Technischer Wert (z. B. id), kein Regler
+ * @property {'number'} [format]   Nur Zahlen erlaubt (wird beim Erzeugen geprüft)
+ * @property {boolean} [example]  Vorgabe ist Beispielinhalt (Name, Zeit, Zahl), kein Bedientext; check meldet ihn, wenn er auf einer ganzen Seite stehen bleibt
  * @property {string} [figma]
  */
 
@@ -72,6 +74,7 @@
  * @property {'error'|'warn'} level
  * @property {string} text   Die Regel in einem Satz — für Menschen UND Agenten
  * @property {(ctx: import('./check.js').CheckContext) => Finding[]} [check]
+ * @property {string} [fix]  Was stattdessen gilt, in einem Satz (steht in der Doku hinter der Regel)
  */
 
 /**
@@ -85,6 +88,7 @@
  * @property {string[]} [extraClasses] Weitere erlaubte Klassen des Blocks (Elemente, Zustandsklassen)
  * @property {{ css: string, js?: string }} files
  * @property {string} template        HTML mit {classes} {attrs} {<prop>} {<var>}
+ * @property {(values: Record<string, unknown>) => Record<string, string>} [derive] Bausteine, die aus Werten berechnet werden (z. B. Seitenzahlen aus current und total); läuft nach den Eigenschaften und kann deren Bausteine ersetzen. Werte sind bereits geprüft, aber nicht maskiert.
  * @property {'center'|'fill'|'frame'} [preview] Vorschau: Objekt zentriert, Ausschnitt über die volle Breite oder Rahmen für fest positionierte Elemente (position: fixed)
  * @property {Record<string, PropDef>} props
  * @property {Record<string, StateDef>} states
@@ -110,9 +114,14 @@
  * @typedef {object} TemplateDef
  * @property {string} name
  * @property {string} title
- * @property {string} description
+ * @property {'page' | 'block'} [kind]  Seite (ganzer Startpunkt) oder Block (Kombination weniger
+ *   Komponenten, z. B. Newsletter-Anmeldung). Ohne Angabe: Seite, wenn page darin vorkommt.
+ * @property {string[]} [keywords]  Wörter, die man tippt, bevor man den Namen kennt
+ * @property {string} [category]  z. B. Formular, Liste, Übersicht
+ * @property {'ready' | 'draft'} [status]
+ * @property {string} description  Strukturelle Absicht: was wo steht und warum, nicht wie es aussieht
  * @property {string[]} uses
- * @property {(api: { render: (slug: string, values?: Record<string, string|number|boolean>) => string }) => string} build
+ * @property {(api: { render: (slug: string, values?: Record<string, string|number|boolean>) => string, nest: (outer: string, inner: string | string[]) => string, block: (name: string) => string }) => string} build
  */
 
 export {};

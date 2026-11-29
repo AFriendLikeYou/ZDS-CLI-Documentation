@@ -16,9 +16,14 @@
 	transition: background-color 200ms ease-out;
 	white-space: nowrap;
 }
-.z-page-shortcut:hover,
 .z-page-shortcut:active,
 .z-page-shortcut:focus {
 	border-color: var(--z-ds-color-border-100);
 	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-page-shortcut:hover {
+		border-color: var(--z-ds-color-border-100);
+		color: var(--z-ds-color-text-100);
+	}
 }

@@ -97,7 +97,7 @@
 	</section>
 
 	<section class="section" id="templates" aria-labelledby="h-templates">
-		<h2 id="h-templates">Templates</h2>
+		<h2 id="h-templates"><a href="/templates">Vorlagen</a></h2>
 		<p>
 			Seitenbausteine aus mehreren Komponenten — für Menschen als Vorlage, für Agenten als
 			Startpunkt.
@@ -109,7 +109,7 @@
 						<div class="template-scale">{@html t.html}</div>
 					</div>
 					<div class="card__body">
-						<span class="card__title card__title--static">{t.title}</span>
+						<a class="card__title" href="/templates/{t.name}">{t.title}</a>
 						<p class="card__summary">{t.description}</p>
 						<code class="meta">npx zds template {t.name}</code>
 					</div>
@@ -224,17 +224,6 @@ claude mcp add zds -- npx zds mcp`}
 		margin: 0 0 12px;
 	}
 	/* Gruppenüberschrift mit Anzahl, wie im Entwurf nach Astryx */
-	.overview-group {
-		display: flex;
-		align-items: baseline;
-		gap: 10px;
-	}
-	.overview-group span {
-		font-size: 14px;
-		font-weight: 400;
-		color: var(--site-muted);
-		font-variant-numeric: tabular-nums;
-	}
 	.meta[for] {
 		display: block;
 		margin-bottom: 6px;

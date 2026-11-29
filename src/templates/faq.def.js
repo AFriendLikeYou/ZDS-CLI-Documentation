@@ -3,26 +3,27 @@
 export default {
 	name: 'faq',
 	title: 'FAQ-Abschnitt',
-	description: 'Überschrift, zwei Aufklapper und eine Aktion zum Weiterfragen.',
-	uses: ['accordion', 'button'],
-	build: ({ render }) =>
-		[
-			'<section class="faq">',
-			'\t<h2>Häufige Fragen</h2>',
+	kind: 'block',
+	category: 'Inhalt',
+	status: 'draft',
+	keywords: ['faq', 'häufige fragen', 'fragen und antworten', 'hilfe', 'aufklappen', 'support'],
+	description:
+		'Abschnitt mit Überschrift „Häufige Fragen“, darunter Fragen als Aufklapper untereinander (Überschriftenebene h3) und am Ende eine leise Aktion zum Weiterfragen. Fragen und Antworten sind Platzhalter, die die Redaktion füllt.',
+	uses: ['section', 'accordion', 'button'],
+	build: ({ render, nest }) =>
+		nest(render('section', { title: 'Häufige Fragen', headingId: 'faq-titel' }), [
 			render('accordion', {
-				title: 'Wie kündige ich mein Abo?',
-				content:
-					'Schreiben Sie an abo@zeit.de oder nutzen Sie das Kündigungsformular in Ihrem Kundenkonto.',
-				panelId: 'faq-panel-1',
+				title: '[Frage 1]',
+				content: '[Antwort der Redaktion]',
+				id: 'faq-panel-1',
 				headingLevel: 'h3'
 			}),
 			render('accordion', {
-				title: 'Kann ich mein Abo pausieren?',
-				content: '[ANTWORT DER REDAKTION]',
-				panelId: 'faq-panel-2',
+				title: '[Frage 2]',
+				content: '[Antwort der Redaktion]',
+				id: 'faq-panel-2',
 				headingLevel: 'h3'
 			}),
-			render('button', { label: 'Weitere Frage stellen' }),
-			'</section>'
-		].join('\n')
+			render('button', { label: 'Weitere Frage stellen' })
+		])
 };

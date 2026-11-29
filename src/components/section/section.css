@@ -1,0 +1,105 @@
+/* Aus zeit.de centerpage.css: .cp-area/.headed-meta in Inhaltsbreite, Linie zwischen Abschnitten
+   (main>*+*::before mit --z-ds-space-teaser). Umbenannt: .headed-meta → .z-section__head,
+   .headed-meta__headline → .z-section__title. Die Linie hängt hier am Abschnitt selbst
+   (.z-section + .z-section), nicht an main, damit sie überall gleich wirkt. */
+.z-section {
+	margin-inline: auto;
+	max-width: min(100% - 2 * var(--z-gap), var(--z-ds-content-width));
+}
+.z-section--wide {
+	max-width: min(100% - 2 * var(--z-gap), var(--z-ds-page-width));
+}
+.z-section--full {
+	max-width: none;
+}
+/* Randlos wie .cp-area--headed-carousel: Der Inhalt (etwa ein Karussell) bringt seinen Rand selbst
+   mit; Überschrift und Linie bleiben in der Inhaltsbreite. */
+.z-section--bleed {
+	max-width: none;
+}
+.z-section--bleed > .z-section__head,
+.z-section--bleed::before {
+	margin-inline: auto;
+	max-width: min(100% - 2 * var(--z-gap), var(--z-ds-content-width));
+}
+.z-section + .z-section::before {
+	border-top: 1px solid var(--z-ds-color-border-70);
+	content: '';
+	display: block;
+	margin-block: var(--z-ds-space-teaser);
+}
+.z-section + .z-section:has(> .z-section__head)::before {
+	margin-bottom: var(--z-ds-space-l);
+}
+/* Ohne Überschrift schließt ein Abschnitt an den vorigen an: Abstand, aber keine Linie (sonst
+   doppelt, etwa über dem Pager, der seine eigene Linie mitbringt). */
+.z-section + .z-section:not(:has(> .z-section__head))::before {
+	border-top: 0;
+	margin-block: var(--z-ds-space-teaser) 0;
+}
+.z-section__head {
+	color: var(--z-ds-color-text-100);
+	display: flex;
+	flex-direction: column;
+	gap: var(--z-ds-space-l) var(--z-ds-space-m);
+	margin-bottom: var(--z-ds-space-l);
+}
+.z-section__title {
+	font-size: var(--z-ds-fontsize-20);
+	line-height: var(--z-ds-lineheight-12);
+	margin-block: 0;
+}
+/* Verlinkte Überschrift und Themen-Links wie .headed-meta__title und .headed-meta__topic-links. */
+.z-section__link {
+	align-items: center;
+	color: inherit;
+	display: inline-flex;
+	gap: var(--z-ds-space-8);
+	text-decoration: none;
+}
+.z-section__link:focus-visible {
+	color: var(--z-ds-color-text-55);
+}
+@media (hover: hover) {
+	.z-section__link:hover {
+		color: var(--z-ds-color-text-55);
+	}
+}
+.z-section__arrow {
+	color: var(--z-ds-color-text-70);
+	flex-shrink: 0;
+}
+.z-section__topics {
+	display: flex;
+	gap: var(--z-ds-space-8);
+	list-style: none;
+	margin: 0;
+	overflow-x: auto;
+	padding: 0;
+}
+.z-section__body > * {
+	min-width: 0;
+}
+/* Ranglisten-Kopf wie .kpi-area__title auf zeit.de: immer 22 px. */
+.z-section--title-large .z-section__title {
+	font-size: var(--z-ds-fontsize-22);
+}
+/* Ressort-Kopf auf der Seite einer Ausgabe wie .cp-area--print-ressort .cp-area__headline auf zeit.de. */
+.z-section--title-display .z-section__title {
+	font-family: ZeitTiemannSchmal, Georgia, Palatino, "Palatino Linotype", FreeSerif, serif;
+	font-size: var(--z-ds-fontsize-42);
+	font-weight: normal;
+	line-height: var(--z-ds-lineheight-11);
+	text-transform: uppercase;
+}
+/* Wie .headed-meta__headline auf zeit.de: 22 px erst ab der Stufe „desktop“ (61.25em). */
+@media (min-width: 61.25em) {
+	.z-section__title {
+		font-size: var(--z-ds-fontsize-22);
+	}
+}
+@media (min-width: 61.25em) {
+	.z-section--title-display .z-section__title {
+		font-size: var(--z-ds-fontsize-54);
+	}
+}

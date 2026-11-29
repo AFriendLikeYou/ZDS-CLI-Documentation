@@ -1,0 +1,50 @@
+/* z-gap-marker — neu im Paket. Grau und gestrichelt: sieht absichtlich nicht fertig aus. */
+.z-gap-marker {
+	box-sizing: border-box;
+	padding: var(--z-ds-space-m);
+	border: 1px dashed var(--z-ds-color-border-100);
+	border-radius: var(--z-ds-border-radius-4);
+	background-color: var(--z-ds-color-background-10);
+	color: var(--z-ds-color-text-70);
+	font-family: TabletGothic, 'Helvetica Neue', Helvetica, Arial, FreeSans, sans-serif;
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-15);
+}
+.z-gap-marker__title,
+.z-gap-marker__text,
+.z-gap-marker__contact {
+	margin: 0;
+}
+.z-gap-marker__title {
+	color: var(--z-ds-color-text-100);
+	font-size: var(--z-ds-fontsize-16);
+	font-weight: bold;
+}
+.z-gap-marker__text {
+	margin-block-start: var(--z-ds-space-xs);
+}
+.z-gap-marker__contact {
+	margin-block-start: var(--z-ds-space-s);
+	color: var(--z-ds-color-text-55);
+}
+.z-gap-marker--band {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--z-ds-space-xs) var(--z-ds-space-m);
+	min-height: var(--z-ds-space-56);
+	padding-block: var(--z-ds-space-xs);
+}
+.z-gap-marker--band .z-gap-marker__title {
+	font-size: var(--z-ds-fontsize-14);
+}
+.z-gap-marker--band .z-gap-marker__contact {
+	margin: 0;
+}
+.z-gap-marker--inline {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.5rem;
+	padding: 0 var(--z-ds-space-s);
+}

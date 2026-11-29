@@ -1,0 +1,26 @@
+/* Neu im Paket: Bausteine untereinander. Abstände nur aus der Skala (s, m, xl). Ohne stretch
+   behalten Kinder ihre eigene Breite (align-items: flex-start). */
+.z-stack {
+	align-items: flex-start;
+	display: flex;
+	flex-direction: column;
+	gap: var(--z-ds-space-m);
+}
+.z-stack > * {
+	max-width: 100%;
+	min-width: 0;
+}
+.z-stack--horizontal {
+	align-items: center;
+	flex-direction: row;
+	flex-wrap: wrap;
+}
+.z-stack--small {
+	gap: var(--z-ds-space-s);
+}
+.z-stack--large {
+	gap: var(--z-ds-space-xl);
+}
+.z-stack--stretch {
+	align-items: stretch;
+}

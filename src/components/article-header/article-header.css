@@ -1,0 +1,315 @@
+/* z-article-header — aus den Produktions-Stylesheets von zeit.de (web.core/content/content.css:
+   .article-header, .article-heading, .summary, .byline, .metadata, .article-actions,
+   .figure__caption, .article__item; web.core/content/alternative.css: .header-fullwidth und
+   --alternative), lokale Kopien vom 2026-11-28, Markup nach der gespeicherten Artikelseite.
+   Alles in einem Block z-article-header: .article-heading__title → .z-article-header__title,
+   .summary → .z-article-header__summary, .header-fullwidth__header → .z-article-header__hero,
+   .figure__caption → .z-article-header__caption. Weggelassen: Druck, animiertes Video im Bildkopf,
+   Serien- und Quellenangaben, Verlagsangebote, Autorenbild, Verschenken-Menü und die
+   KI-Zusammenfassung. Abweichungen sind markiert (Paket:). */
+
+/* Textspalte: wie .article__item auf zeit.de, der Kopf bringt seine Breite selbst mit. */
+.z-article-header__item {
+	margin-left: 0;
+	margin-right: 0;
+	max-width: none;
+	width: 100%;
+}
+@media screen and (min-width: 48em) {
+	.z-article-header__item {
+		margin-left: auto;
+		margin-right: auto;
+		max-width: 41.25rem;
+	}
+}
+.z-article-header {
+	margin-bottom: var(--z-ds-space-xl);
+}
+.z-article-header__heading {
+	margin: var(--z-ds-space-xl) 0 var(--z-ds-space-m);
+}
+.z-article-header__kicker {
+	align-items: center;
+	color: var(--z-ds-color-accent-100);
+	display: inline-flex;
+	font-size: var(--z-ds-fontsize-14);
+	font-weight: normal;
+	gap: var(--z-ds-space-4);
+	line-height: 1.125rem;
+	margin-bottom: var(--z-ds-space-xs);
+}
+@media screen and (min-width: 61.25em) {
+	.z-article-header__kicker {
+		margin-bottom: var(--z-ds-space-m);
+	}
+}
+.z-article-header__title {
+	color: var(--z-ds-color-text-100);
+	display: block;
+	font-size: var(--z-ds-fontsize-34);
+	font-weight: bold;
+	line-height: var(--z-ds-lineheight-12);
+}
+@media screen and (min-width: 61.25em) {
+	.z-article-header__title {
+		font-size: var(--z-ds-fontsize-42);
+	}
+}
+.z-article-header__summary {
+	color: var(--z-ds-color-text-70);
+	font-size: var(--z-ds-fontsize-18);
+	margin-bottom: var(--z-ds-space-m);
+}
+@media screen and (min-width: 61.25em) {
+	.z-article-header__summary {
+		font-size: var(--z-ds-fontsize-20);
+	}
+}
+.z-article-header__byline {
+	color: var(--z-ds-color-text-70);
+	display: block;
+	font-size: var(--z-ds-fontsize-16);
+	margin-bottom: var(--z-ds-space-4);
+}
+.z-article-header__byline a {
+	color: inherit;
+	text-decoration: underline;
+}
+.z-article-header__byline a:active,
+.z-article-header__byline a:focus {
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-article-header__byline a:hover {
+		color: var(--z-ds-color-text-100);
+	}
+}
+.z-article-header__metadata {
+	color: var(--z-ds-color-text-55);
+	display: flex;
+	flex-wrap: wrap;
+	font-size: var(--z-ds-fontsize-14);
+	gap: 0 var(--z-ds-space-xs);
+	line-height: var(--z-ds-lineheight-15);
+	margin-bottom: var(--z-ds-space-m);
+}
+.z-article-header__actions {
+	align-items: flex-end;
+	color: var(--z-ds-color-text-55);
+	container: audio-actions / inline-size;
+	display: flex;
+	/* Paket: umbrechen statt überlaufen. „Zusammenfassen“ behält hier seine Beschriftung (Icon fehlt),
+	   bei 320 px würde „Merken“ sonst 2 px über den Rand ragen. */
+	flex-wrap: wrap;
+	margin-bottom: var(--z-ds-space-m);
+}
+/* Paket: ohne :where(), sonst gewinnt text-button.css (lädt alphabetisch später) mit text-70; Hover
+   und Fokus des Text Buttons gewinnen weiter, sie haben dasselbe Gewicht und stehen später. */
+.z-article-header__actions .z-text-button {
+	color: inherit;
+}
+.z-article-header__actions > .z-text-button:first-child {
+	margin-left: calc(var(--z-ds-space-xs) * -1);
+}
+/* Auf schmalen Bildschirmen bleibt von „Verschenken“ nur das Icon. Paket: „Zusammenfassen“ behält
+   seine Beschriftung, weil sein Icon im Icon-Paket fehlt (zeit.de blendet sie unter 32,5em aus). */
+@media screen and (max-width: 47.999em) {
+	.z-article-header__gift-button span {
+		border: 0;
+		clip-path: rect(0 0 0 0);
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		padding: 0;
+		position: absolute;
+		width: 1px;
+	}
+}
+
+/* Bildunterschrift (zeit.de: .figure__caption). */
+.z-article-header__caption {
+	color: var(--z-ds-color-text-70);
+	font-family: inherit;
+	font-size: var(--z-ds-fontsize-14);
+	font-weight: normal;
+	line-height: var(--z-ds-lineheight-15);
+	margin: var(--z-ds-space-m) auto 0;
+}
+@media screen and (min-width: 48em) {
+	.z-article-header__caption {
+		max-width: 41.25rem;
+	}
+}
+.z-article-header__copyright {
+	color: var(--z-ds-color-text-55);
+}
+/* Paket: Aufmacherbild im Layout Standard; auf zeit.de .article__media, nicht nachgemessen. */
+.z-article-header__figure {
+	margin-block: 0 var(--z-ds-space-l);
+}
+.z-article-header__figure img {
+	display: block;
+	height: auto;
+	width: 100%;
+}
+
+/* Layout „fullwidth“ (zeit.de: .header-fullwidth.header-fullwidth--alternative): Bild über die
+   volle Breite, darunter Bildunterschrift und der zentrierte Kopf. */
+.z-article-header__fullwidth {
+	align-self: stretch;
+	text-align: center;
+}
+.z-article-header__fullwidth .z-article-header__metadata,
+.z-article-header__fullwidth .z-article-header__actions,
+.z-article-header__fullwidth .z-article-header__kicker {
+	justify-content: center;
+}
+.z-article-header__fullwidth .z-article-header__summary {
+	margin-top: var(--z-ds-space-m);
+	text-wrap: balance;
+}
+.z-article-header__hero-caption .z-article-header__caption {
+	margin: 0 auto;
+	max-width: 41.25rem;
+	padding: var(--z-ds-space-xs) 0;
+}
+.z-article-header__hero {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+	/* Paket: background-20 statt der alten Variable --z-background-20, Weiß statt --z-color-100. */
+	background-color: var(--z-ds-color-background-20);
+	color: var(--z-ds-color-general-white-100);
+	overflow: hidden;
+	position: relative;
+	z-index: 0;
+	margin-inline: calc(var(--z-gap) * -1);
+}
+.z-article-header__hero::before {
+	background: linear-gradient(0deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.0089) 6.67%, rgba(0, 0, 0, 0.0356) 13.33%, rgba(0, 0, 0, 0.08) 20%, rgba(0, 0, 0, 0.1422) 26.67%, rgba(0, 0, 0, 0.2222) 33.33%, rgba(0, 0, 0, 0.32) 40%, rgba(0, 0, 0, 0.4356) 46.67%, rgba(0, 0, 0, 0.5644) 53.33%, rgba(0, 0, 0, 0.68) 60%, rgba(0, 0, 0, 0.7778) 66.67%, rgba(0, 0, 0, 0.8578) 73.33%, rgba(0, 0, 0, 0.92) 80%, rgba(0, 0, 0, 0.9644) 86.67%, rgba(0, 0, 0, 0.9911) 93.33%, black 100%);
+	content: '';
+	height: 8.75rem;
+	left: 0;
+	opacity: 0.15;
+	position: absolute;
+	right: 0;
+	top: 0;
+	width: 100%;
+	z-index: 1;
+}
+.z-article-header__hero-media {
+	display: block;
+	max-height: calc(100vh - 10em);
+	width: 100%;
+}
+@media screen and (max-width: 47.999em) {
+	.z-article-header__hero-media {
+		aspect-ratio: 1/1;
+	}
+}
+@media screen and (min-width: 48em) {
+	.z-article-header__hero-media {
+		aspect-ratio: 3/2;
+	}
+}
+.z-article-header__hero-image {
+	display: block;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 50%;
+	width: 100%;
+}
+/* Paket: Link-Reset und Hilfsklasse; auf zeit.de im globalen Reset bzw. in base.css. */
+.z-article-header .visually-hidden {
+	border: 0;
+	clip-path: rect(0 0 0 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+}
+
+/* Podcast-Folge (zeit.de .article-header--podcast): Der Player steht randlos (zeit.de .u-rimless aus
+   base.css), seine Maße im Kopf bringt er mit (podcast-player, articleHeader). */
+.z-article-header__rimless {
+	margin-inline: calc(var(--z-gap) * -1);
+}
+/* Serie in der Datumszeile (zeit.de .metadata__series). */
+.z-article-header__series a {
+	color: inherit;
+	text-decoration: underline;
+}
+.z-article-header__series a:active,
+.z-article-header__series a:focus {
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-article-header__series a:hover {
+		color: var(--z-ds-color-text-100);
+	}
+}
+/* Aufklappbare Kästen (zeit.de base.css: .js-showable, content.css: .summy-muted-notice,
+   .metadata__info-button): auf und zu über die Zeilenhöhe des Rasters. */
+.z-article-header__showable {
+	display: grid;
+	grid-template-rows: 0fr;
+}
+.z-article-header__showable:not([aria-hidden]) {
+	grid-template-rows: 1fr;
+}
+.z-article-header__showable-content {
+	min-height: 0;
+	opacity: 0;
+	overflow: hidden;
+	visibility: hidden;
+}
+.z-article-header__showable:not([aria-hidden]) .z-article-header__showable-content {
+	opacity: 1;
+	visibility: unset;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+	.z-article-header__showable {
+		transition: grid-template-rows 200ms ease-out;
+	}
+	.z-article-header__showable-content {
+		transition:
+			opacity 200ms ease-out,
+			visibility 200ms;
+	}
+}
+.z-article-header__ai-notice {
+	border-bottom: 1px solid var(--z-ds-color-border-100);
+	color: var(--z-ds-color-text-55);
+	display: block;
+	font-size: var(--z-ds-fontsize-14);
+	padding-bottom: var(--z-ds-space-m);
+	width: 100%;
+}
+.z-article-header__info-button {
+	background-color: rgba(0, 0, 0, 0);
+	border-width: 0;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+	line-height: inherit;
+	margin: 0 0 0 var(--z-ds-space-xxxs);
+	padding: 0;
+	transition: color 200ms ease-out;
+}
+.z-article-header__info-button:active,
+.z-article-header__info-button:focus-visible,
+.z-article-header__info-button[aria-expanded='true'] {
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-article-header__info-button:hover {
+		color: var(--z-ds-color-text-100);
+	}
+}
+.z-article-header__info-icon {
+	height: 1.125rem;
+	vertical-align: -0.1875rem;
+	width: 1.125rem;
+}

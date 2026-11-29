@@ -1,0 +1,102 @@
+// @ts-check
+// Markup nach der gespeicherten Startseite von zeit.de (Bereich „Der Mörder meiner Mutter“, 28.11.2026):
+// <button class="z-button follow-button" aria-pressed="false">Podcast folgen</button> neben der
+// Bereichsüberschrift. Abweichungen des Pakets: Klasse z-follow-button, Zustand gefolgt als Klasse
+// --followed (zeit.de: .followed, vom Skript gesetzt); ohne Glocke und Menü, deren Markup nicht vorlag.
+
+/** @type {import('../../core/types.js').ComponentDef} */
+export default {
+	slug: 'follow-button',
+	name: 'Follow Button',
+	category: 'Aktionen',
+	root: 'z-follow-button',
+	extraClasses: [
+		'z-button',
+		'z-follow-button--followed',
+		'z-follow-button--heading',
+		'z-follow-button-wrapper'
+	],
+	files: { css: 'follow-button.css' },
+	template:
+		'{wrapStart}<button type="button" class="z-button z-follow-button{classes}" aria-pressed="{pressed}">{text}</button>{wrapEnd}',
+	derive: (values) => ({
+		text: values.following === true || values.following === 'true' ? '{followingLabel}' : '{label}'
+	}),
+	props: {
+		placement: {
+			type: 'enum',
+			default: 'standalone',
+			description:
+				'Wo der Knopf steht. Allein: überall sichtbar, etwa im Podcast Header. Überschrift: in der Stelle „Aktion“ einer Section, nur ab 48em sichtbar (zeit.de .headed-meta .follow-button). Darunter: eigene Zeile unter dem Bereich, nur auf dem Handy (zeit.de .headed-follow-button-wrapper). Für Bereiche beide setzen: einen in die Überschrift, einen darunter.',
+			options: {
+				standalone: { label: 'Allein', vars: { wrapStart: '', wrapEnd: '' } },
+				heading: {
+					label: 'Überschrift',
+					class: 'z-follow-button--heading',
+					vars: { wrapStart: '', wrapEnd: '' }
+				},
+				below: {
+					label: 'Darunter',
+					vars: { wrapStart: '<div class="z-follow-button-wrapper">', wrapEnd: '</div>' }
+				}
+			}
+		},
+		following: {
+			type: 'boolean',
+			default: false,
+			description:
+				'Schon gefolgt: Rahmen statt Fläche, aria-pressed="true" und der Text aus followingLabel. Auf zeit.de setzt das Skript den Zustand.',
+			class: 'z-follow-button--followed',
+			vars: { pressed: ['false', 'true'] }
+		},
+		label: {
+			type: 'text',
+			default: 'Podcast folgen',
+			description:
+				'Text vor dem Folgen, sagt wem: „Podcast folgen“, „Serie folgen“, „Thema folgen“, „Autorin folgen“.'
+		},
+		followingLabel: {
+			type: 'text',
+			default: 'Gefolgt',
+			description: 'Text nach dem Folgen.'
+		}
+	},
+	states: {
+		default: { label: 'Ruhe', implemented: true },
+		hover: { label: 'Hover', implemented: true, force: [':hover'] },
+		following: { label: 'Gefolgt', implemented: true, values: { following: true } }
+	},
+	rules: [
+		{
+			id: 'follow-button/pressed',
+			fix: 'aria-pressed setzen: "false" vor dem Folgen, "true" danach.',
+			level: 'error',
+			text: 'Der Folgen-Knopf ist ein Umschalter: aria-pressed sagt, ob man schon folgt.',
+			check: ({ byClass, line }) =>
+				byClass('z-follow-button')
+					.filter((b) => !['true', 'false'].includes(b.getAttribute('aria-pressed') ?? ''))
+					.map((b) => ({
+						rule: 'follow-button/pressed',
+						level: /** @type {const} */ ('error'),
+						line: line(b),
+						message: 'Folgen-Knopf ohne aria-pressed.',
+						suggestion: 'aria-pressed setzen: "false" vor dem Folgen, "true" danach.'
+					}))
+		}
+	],
+	related: ['button', 'section', 'podcast-header'],
+	anatomy: {
+		parts: [
+			{
+				selector: '.z-follow-button',
+				label: 'Knopf',
+				text: 'Button mit Fläche; gefolgt nur ein Rahmen in border-100, Übergang 0,3 s.',
+				properties: ['background-color', 'outline-color']
+			}
+		]
+	},
+	provenance: {
+		source:
+			'zeit.de-Stylesheet (base.css, .follow-button) und gespeicherte Startseite, alles vom 2026-11-28'
+	}
+};

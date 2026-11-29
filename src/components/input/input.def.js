@@ -29,16 +29,16 @@ export default {
 		'<div class="z-input{classes}">',
 		'\t<label class="z-input__label" for="{id}">{label}</label>',
 		'\t<div class="z-input__box">',
-		'{symbol}\t\t<input class="z-input__field" id="{id}" type="{type}" placeholder="{placeholder}" value="{value}" aria-describedby="{id}-hinweis {id}-fehler"{ungueltig}{attrs}>',
+		'{symbol}\t\t<input class="z-input__field" id="{id}" type="{type}"{numeric} placeholder="{placeholder}" value="{value}" aria-describedby="{id}-hint {id}-error"{invalid}{attrs}>',
 		'\t</div>',
-		'\t<p class="z-input__hint" id="{id}-hinweis"{hinweisVersteckt}>{hintText}</p>',
-		'\t<p class="z-input__error" id="{id}-fehler"{fehlerVersteckt}>{errorText}</p>',
+		'\t<p class="z-input__hint" id="{id}-hint"{hintHidden}>{hintText}</p>',
+		'\t<p class="z-input__error" id="{id}-error"{errorHidden}>{errorText}</p>',
 		'</div>'
 	].join('\n'),
 	props: {
 		id: {
 			type: 'text',
-			default: 'eingabe-ort',
+			default: 'input-city',
 			description:
 				'Kennung des Feldes; verbindet Beschriftung, Hinweis und Fehlertext mit ihm. Je Feld auf einer Seite eindeutig wählen.'
 		},
@@ -60,13 +60,20 @@ export default {
 		type: {
 			type: 'enum',
 			default: 'text',
-			description: 'Art der Eingabe. Sie bestimmt die Tastatur auf dem Handy und die Prüfung.',
+			description:
+				'Art der Eingabe. Sie bestimmt die Tastatur auf dem Handy und die Prüfung. Zahl: nur Ziffern, etwa eine Jahreszahl oder Postleitzahl; ein Textfeld mit Zifferntastatur (inputmode numeric) statt type="number", das beim Scrollen den Wert ändert. Für einen Bereich „von – bis“ zwei Felder mit eigener Beschriftung.',
 			options: {
-				text: { label: 'Text', vars: { type: 'text' } },
-				email: { label: 'E-Mail', vars: { type: 'email' } },
-				search: { label: 'Suche', vars: { type: 'search' } },
-				tel: { label: 'Telefon', vars: { type: 'tel' } },
-				url: { label: 'Webadresse', vars: { type: 'url' } }
+				text: { label: 'Text', vars: { type: 'text', numeric: '' } },
+				email: { label: 'E-Mail', vars: { type: 'email', numeric: '' } },
+				search: { label: 'Suche', vars: { type: 'search', numeric: '' } },
+				tel: { label: 'Telefon', vars: { type: 'tel', numeric: '' } },
+				url: { label: 'Webadresse', vars: { type: 'url', numeric: '' } },
+				// Bewusst kein type="number": Das Mausrad und die Pfeiltasten ändern dort den Wert
+				// unbemerkt, Screenreader lesen Zahlenfelder uneinheitlich (Empfehlung von GOV.UK).
+				number: {
+					label: 'Zahl',
+					vars: { type: 'text', numeric: ' inputmode="numeric" pattern="[0-9]*"' }
+				}
 			}
 		},
 		icon: {
@@ -82,7 +89,7 @@ export default {
 			default: false,
 			description:
 				'Zeigt einen Hinweistext unter dem Feld. Ohne Hinweis bleibt der Absatz im Markup, ist aber versteckt.',
-			vars: { hinweisVersteckt: [' hidden', ''] }
+			vars: { hintHidden: [' hidden', ''] }
 		},
 		hintText: {
 			type: 'text',
@@ -95,7 +102,7 @@ export default {
 			description: 'Markiert das Feld als falsch ausgefüllt und zeigt den Fehlertext.',
 			class: 'z-input--error',
 			figma: 'State=Error',
-			vars: { ungueltig: ['', ' aria-invalid="true"'], fehlerVersteckt: [' hidden', ''] }
+			vars: { invalid: ['', ' aria-invalid="true"'], errorHidden: [' hidden', ''] }
 		},
 		errorText: {
 			type: 'text',
@@ -109,6 +116,13 @@ export default {
 				'Sperrt das Feld (nativ). Es lässt sich nicht mehr anwählen und wird nicht gesendet.',
 			attr: 'disabled',
 			figma: 'State=Disabled'
+		},
+		required: {
+			type: 'boolean',
+			default: false,
+			description:
+				'Pflichtfeld (nativ): Der Browser verhindert das Absenden, solange es leer ist. Die Beschriftung sagt es trotzdem dazu, etwa „(Pflicht)“.',
+			attr: 'required'
 		}
 	},
 	states: {
@@ -142,6 +156,7 @@ export default {
 	rules: [
 		{
 			id: 'input/label',
+			fix: 'Dem Feld eine id geben und <label for="…"> mit derselben id davorsetzen.',
 			level: 'error',
 			text: 'Jedes Feld braucht eine verknüpfte Beschriftung: <label for> mit der id des Feldes.',
 			check: ({ root, byClass, line }) =>
@@ -161,6 +176,7 @@ export default {
 		},
 		{
 			id: 'input/error-text',
+			fix: 'Einen Absatz .z-input__error mit dem Fehlertext ergänzen und nicht verstecken.',
 			level: 'error',
 			text: 'Ein Feld mit aria-invalid="true" braucht einen sichtbaren Fehlertext (.z-input__error) im selben Block.',
 			check: ({ byClass, line, ancestor }) =>

@@ -16,11 +16,16 @@
 	transition: background-color 200ms ease-out;
 	white-space: nowrap;
 }
-.z-button:hover,
 .z-button:active,
 .z-button:focus {
 	background-color: var(--z-ds-color-background-20);
 	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-button:hover {
+		background-color: var(--z-ds-color-background-20);
+		color: var(--z-ds-color-text-100);
+	}
 }
 .z-button {
 	cursor: pointer;
@@ -35,11 +40,16 @@
 	background-color: var(--z-ds-color-text-100);
 	color: var(--z-ds-color-background-0);
 }
-.z-button--primary:hover,
 .z-button--primary:active,
 .z-button--primary:focus {
 	background-color: var(--z-ds-color-text-70);
 	color: var(--z-ds-color-background-0);
+}
+@media (hover: hover) {
+	.z-button--primary:hover {
+		background-color: var(--z-ds-color-text-70);
+		color: var(--z-ds-color-background-0);
+	}
 }
 .z-button--zplus {
 	-webkit-font-smoothing: antialiased;
@@ -48,15 +58,25 @@
 	background-color: var(--z-ds-color-accent-100);
 	color: var(--z-ds-color-general-white-100);
 }
-.z-button--zplus:hover,
 .z-button--zplus:active,
 .z-button--zplus:focus {
 	background-color: var(--z-ds-color-accent-70);
 	color: var(--z-ds-color-general-white-100);
+}
+@media (hover: hover) {
+	.z-button--zplus:hover {
+		background-color: var(--z-ds-color-accent-70);
+		color: var(--z-ds-color-general-white-100);
+	}
 }
 .z-button:focus-visible {
 	outline: 2px solid var(--z-ds-color-focus-100);
 }
 .z-button:disabled {
 	pointer-events: none;
+}
+/* Paket: Link-Reset ergänzt (27.11.2026). Auf zeit.de nimmt ihn das globale
+   a { text-decoration: none } vor, das nicht zum Paket gehört. */
+a.z-button {
+	text-decoration: none;
 }

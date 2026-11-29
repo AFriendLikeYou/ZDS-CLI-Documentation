@@ -1,0 +1,132 @@
+/* z-volume-header — nach volume-header.css von zeit.de (.volume-hero, .magazin-bar), lokale Kopie vom
+   2026-11-28. Umbenannt: .volume-hero → .z-volume-header__hero, --volume-bg-color →
+   --z-volume-header-color, .magazin-bar → .z-volume-header__magazin. Weggelassen: Audio im Kopf
+   (__actions--with-player) und die graue Archiv-Fassung. */
+.z-volume-header__faux-link {
+	height: 100%;
+	left: 0;
+	opacity: 0;
+	position: absolute;
+	top: 0;
+	width: 100%;
+	z-index: 2;
+}
+.z-volume-header__hero {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	background: linear-gradient(180deg, rgba(0, 0, 0, 0) 20%, rgba(0, 0, 0, 0.7) 98.5%);
+	background-color: var(--z-volume-header-color, var(--z-ds-color-accent-70));
+	color: var(--z-ds-color-general-white-100);
+	font-size: var(--z-ds-fontsize-16);
+	font-weight: normal;
+	line-height: var(--z-ds-lineheight-15);
+	margin-inline: auto;
+	padding: var(--z-ds-space-xl) var(--z-gap) var(--z-ds-space-l);
+	text-align: center;
+	text-rendering: optimizeLegibility;
+}
+@media screen and (min-width: 48em) {
+	.z-volume-header__hero {
+		padding-block: var(--z-ds-space-xxl) var(--z-ds-space-xl);
+	}
+}
+.z-volume-header__content {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	margin-inline: auto;
+	max-width: 600px;
+	position: relative;
+	width: 100%;
+}
+.z-volume-header__covers {
+	--volume-drop-shadow: drop-shadow(0 22px 32px rgba(0, 0, 0, 0.1))
+		drop-shadow(0 27px 11px rgba(0, 0, 0, 0.01)) drop-shadow(0 15px 9px rgba(0, 0, 0, 0.05))
+		drop-shadow(0 7px 7px rgba(0, 0, 0, 0.09)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+	display: grid;
+	grid-template-columns: 3fr 1fr 1fr;
+	grid-template-rows: min(15vw, 55px) 1fr;
+	margin-inline: auto;
+	max-width: 345px;
+	padding-inline: var(--z-ds-space-xl);
+}
+.z-volume-header__covers--solo {
+	grid-template-columns: 1fr;
+	grid-template-rows: 1fr;
+}
+.z-volume-header__zeit-cover {
+	border-radius: 2px;
+	filter: var(--volume-drop-shadow);
+	grid-column: 1/3;
+	grid-row: 1/3;
+	height: auto;
+	width: 100%;
+}
+.z-volume-header__covers--solo .z-volume-header__zeit-cover {
+	grid-column: 1;
+	grid-row: 1;
+}
+/* Paket: grid-row ergänzt, damit das Magazin unten rechts über der Titelseite liegt (zeit.de ordnet
+   die Zeilen über die Reihenfolge im Markup). */
+.z-volume-header__magazin-cover-large {
+	filter: var(--volume-drop-shadow);
+	grid-column: 2/4;
+	grid-row: 2;
+	height: auto;
+	width: 100%;
+}
+.z-volume-header__title {
+	font-family: ZeitTiemannSchmal, Georgia, Palatino, 'Palatino Linotype', FreeSerif, serif;
+	font-size: var(--z-ds-fontsize-54);
+	font-weight: normal;
+	hyphens: none;
+	line-height: var(--z-ds-lineheight-10);
+	margin: var(--z-ds-space-m) 0 0;
+	text-wrap: balance;
+}
+.z-volume-header__extract {
+	margin-top: var(--z-ds-space-xs);
+}
+.z-volume-header__metadata {
+	color: var(--z-ds-color-general-white-60);
+	margin-top: var(--z-ds-space-s);
+}
+.z-volume-header__actions {
+	align-items: center;
+	display: flex;
+	gap: var(--z-ds-space-xxs);
+	margin: var(--z-ds-space-s) auto 0;
+	position: relative;
+	z-index: 3;
+}
+.z-volume-header__magazin {
+	align-items: center;
+	display: flex;
+	gap: var(--z-ds-space-m);
+	margin-inline: auto;
+	max-width: min(100% - 2 * var(--z-gap), var(--z-ds-content-width));
+	padding: var(--z-ds-space-m) 0;
+}
+.z-volume-header__magazin-cover {
+	border: 1px solid var(--z-ds-color-border-70);
+}
+.z-volume-header__magazin-text {
+	align-items: flex-start;
+	display: flex;
+	flex-direction: column;
+	flex-grow: 1;
+	gap: var(--z-ds-space-xs);
+}
+@media screen and (min-width: 48em) {
+	.z-volume-header__magazin-text {
+		align-items: center;
+		flex-direction: row;
+		gap: var(--z-ds-space-xl);
+	}
+}
+.z-volume-header__magazin-title {
+	font-family: ZeitTiemannSchmal, Georgia, Palatino, 'Palatino Linotype', FreeSerif, serif;
+	font-size: var(--z-ds-fontsize-26);
+	line-height: var(--z-ds-lineheight-11);
+	margin-right: auto;
+}

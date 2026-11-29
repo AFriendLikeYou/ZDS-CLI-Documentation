@@ -1,0 +1,35 @@
+/* Aus zeit.de centerpage.css (.centerpage-header): mittig in der Inhaltsbreite, Titel 30px,
+   ab 48em 32px. Umbenannt: .centerpage-header → .z-page-header. Die Einleitung
+   (.z-page-header__intro) ist eine Ergänzung des Pakets, Werte nur aus Tokens. */
+.z-page-header {
+	margin-inline: auto;
+	max-width: min(100% - 2 * var(--z-gap), var(--z-ds-content-width));
+	text-align: center;
+}
+.z-page-header__title {
+	font-size: var(--z-ds-fontsize-30);
+	line-height: var(--z-ds-lineheight-12);
+	margin: var(--z-ds-space-l) auto var(--z-ds-space-m);
+}
+.z-page-header__intro {
+	color: var(--z-ds-color-text-70);
+	font-size: var(--z-ds-fontsize-18);
+	line-height: var(--z-ds-lineheight-15);
+	margin: 0 auto var(--z-ds-space-l);
+	max-width: 41.25rem;
+}
+/* Groß wie .news-header-title (news.css von zeit.de). */
+.z-page-header--large .z-page-header__title {
+	font-size: var(--z-ds-fontsize-32);
+	margin: var(--z-ds-space-xl) auto;
+}
+@media (min-width: 48em) {
+	.z-page-header__title {
+		font-size: var(--z-ds-fontsize-32);
+		margin-block: var(--z-ds-space-xl) var(--z-ds-space-l);
+	}
+	.z-page-header--large .z-page-header__title {
+		font-size: var(--z-ds-fontsize-42);
+		line-height: var(--z-ds-lineheight-10);
+	}
+}

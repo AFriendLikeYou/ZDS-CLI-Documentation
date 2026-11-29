@@ -63,3 +63,13 @@ Dasselbe gilt für alles in der Definition: Eine neue Variante erscheint als Kno
 ## 3. Aufräumen
 
 Die Fact Box ist nur ein Beispiel. Ordner löschen, `npm run build` — und sie ist überall wieder verschwunden.
+
+## Neuer Block
+
+Ein Block ist eine fertige Kombination weniger Komponenten (etwa die Newsletter-Anmeldung). Er kommt ins Paket, sobald **zwei unabhängige Stellen** dieselbe Kombination brauchen, oder wenn Agenten sie in Tests immer wieder selbst zusammensetzen.
+
+- Datei `src/templates/<name>.def.js` mit `kind: 'block'`, englischem Namen und deutschem Titel.
+- Steckbrief: `keywords` (mindestens drei Wörter, die man tippt, bevor man den Namen kennt; von Hand, nicht aus den Komponenten abgeleitet), `category`, `status` und eine Beschreibung, die Aufbau und Aufgabe sagt: was wo steht und warum, nicht wie es aussieht.
+- Markup nur aus `render` und `nest`; keine Seitenrahmen (Page, Page Header) in einem Block.
+- `uses` nennt genau die Komponenten, die drinstecken; ein Test prüft beide Richtungen.
+- Danach `npx zds template <name> | npx zds check -` und einmal ansehen.

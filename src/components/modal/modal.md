@@ -3,7 +3,7 @@ status: draft
 summary: "Fenster über der Seite, das eine Entscheidung verlangt, bevor es weitergeht: etwa bestätigen, dass Downloads gelöscht werden."
 a11y:
   - topic: Name des Dialogs
-    text: "Der Titel benennt den Dialog über aria-labelledby. Die Kennung (Eigenschaft kennung) muss auf der Seite eindeutig sein, wenn mehrere Dialoge vorkommen."
+    text: "Der Titel benennt den Dialog über aria-labelledby. Die Kennung (Eigenschaft id) muss auf der Seite eindeutig sein, wenn mehrere Dialoge vorkommen."
   - topic: Fokus
     text: "Mit showModal() geöffnet, fängt das <dialog> den Fokus ein: Tab bleibt im Fenster, der Rest der Seite ist nicht bedienbar. Beim Schließen springt der Fokus zurück zum Auslöser."
   - topic: Name
@@ -18,7 +18,7 @@ a11y:
 
 ### Andere Namen
 
-Dialog, Alert, Overlay, Pop-up
+Dialog, Alert, Overlay, Pop-up, Rückfrage, Nachfrage, Bestätigung
 
 ### Nicht verwechseln mit
 

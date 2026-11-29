@@ -1,0 +1,31 @@
+/* Aus zeit.de base.css (.page__content): Seitenrahmen, höchstens 62,5rem, mittig,
+   mit Abstand zu den sicheren Rändern (Notch). Umbenannt: .page__content → .z-page. */
+.z-page {
+	margin: 0 auto;
+	max-width: var(--z-ds-page-width);
+	padding-left: env(safe-area-inset-left, 0px);
+	padding-right: env(safe-area-inset-right, 0px);
+	/* Bezugsrahmen für einen durchsichtigen Seitenkopf über dem Bildkopf (header transparent). */
+	position: relative;
+}
+/* Schmale Inhaltsbreite wie body[data-cp-type=podcast_serienseite] auf zeit.de. */
+.z-page--narrow {
+	--z-ds-content-width: 46.25rem;
+}
+/* Der Seitenfuß bleibt auf zeit.de breit: .footer > * hat dort 55.75rem fest, nicht die Variable. */
+.z-page--narrow > .z-page__footer {
+	--z-ds-content-width: 55.75rem;
+}
+.z-page__main {
+	display: block;
+}
+
+/* Seitenfuß wie .footer auf zeit.de (footer.css): Seitenrand, kleine Schrift, Inhalt in Inhaltsbreite. */
+.z-page__footer {
+	font-size: var(--z-ds-fontsize-12);
+	padding-inline: var(--z-gap);
+}
+.z-page__footer > * {
+	margin-inline: auto;
+	max-width: var(--z-ds-content-width);
+}

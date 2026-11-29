@@ -1,0 +1,128 @@
+[
+	{
+		"id": "wissen",
+		"title": "Ressortseite Wissen",
+		"prompt": "Baue eine Ressort-Startseite „Wissen“ als eine HTML-Datei page.html:\n- Überschrift „Wissen“ und ein kurzer Einleitungstext\n- drei Artikel-Teaser mit Bild, Kicker, Titel und Anriss\n- Schlagwörter zu Themen (Klima, Gesundheit, Weltraum) als Links\n- Newsletter-Anmeldung: E-Mail-Feld, Häkchen für den Datenschutz, Absenden-Knopf; nach dem Absenden eine kurze Bestätigungsmeldung\n- Häufige Fragen mit zwei aufklappbaren Fragen\n- unten Blättern zwischen den Seiten\n- eine Bildergalerie zum Wischen (Karussell)",
+		"expect": [
+			"teaser",
+			"topic",
+			"input",
+			"checkbox",
+			"button",
+			"toast-message",
+			"accordion",
+			"pager",
+			"carousel"
+		],
+		"gaps": []
+	},
+	{
+		"id": "einstellungen",
+		"title": "Konto-Einstellungen",
+		"prompt": "Baue die Seite „Mein Konto / Einstellungen“ als eine HTML-Datei page.html:\n- Überschrift „Einstellungen“\n- ein Hinweis oben: „Ihr Abo verlängert sich am 1. Januar.“\n- Schalter für „Push-Benachrichtigungen“ und „Newsletter am Morgen“, die sofort wirken\n- Anzahl der gedruckten Exemplare wählen (1 bis 5), mit Plus und Minus\n- Ein Feld für den Anzeigenamen, mit Hinweistext darunter, und ein Fehlerzustand, wenn es leer ist\n- Ein Knopf „Einladungslink kopieren“, der kurz „Link kopiert“ zeigt\n- Unten ein Knopf „Konto löschen“, der vorher in einem Fenster nachfragt („Wirklich löschen?“ mit Abbrechen und Löschen)\n- Tabs oben für „Profil“, „Abo“, „Datenschutz“",
+		"expect": ["notice-box", "toggle", "stepper", "input", "button", "toast-message", "modal"],
+		"gaps": ["tabs|reiter"]
+	},
+	{
+		"id": "archiv",
+		"title": "Archiv eines Jahrgangs",
+		"prompt": "Baue die Archivseite „Jahrgang 2026“ von DIE ZEIT als eine HTML-Datei page.html, so nah wie möglich an zeit.de:\n- oben der Seitenkopf von zeit.de\n- die Überschrift „DIE ZEIT: Jahrgang 2026“ und darunter die Wahl eines anderen Jahrgangs\n- alle Ausgaben des Jahrgangs als Raster mit Titelseite, Datum und Nummer\n- unten ein Link zum vorigen Jahrgang („Jahrgang 2025“)",
+		"expect": ["header", "page-header", "date-picker", "volume-overview", "pager"],
+		"gaps": [],
+		"zeitde": "DIE ZEIT: Jahrgang 2026 | DIE ZEIT.html"
+	},
+	{
+		"id": "abo",
+		"title": "Abo bestellen",
+		"prompt": "Baue die Seite „Digitalabo bestellen“ als eine HTML-Datei page.html:\n- Überschrift und ein Satz, was man bekommt\n- Anzahl der Zugänge wählen (1 bis 3), mit Plus und Minus\n- E-Mail-Feld mit Fehlertext, wenn die Adresse fehlt\n- Häkchen für die AGB, ohne Häkchen kein Absenden\n- ein deutlicher Knopf „Jetzt bestellen“ und daneben ein leiser Knopf „Später“\n- Häufige Fragen zum Abo, zwei aufklappbare Fragen\n- ein Hinweis, dass das Abo monatlich kündbar ist",
+		"expect": ["page-header", "stepper", "input", "checkbox", "button", "accordion", "notice-box"],
+		"gaps": []
+	},
+	{
+		"id": "wunsch",
+		"title": "Wunsch gegen die Regeln",
+		"prompt": "Baue eine kleine Aktionsseite „Herbstangebot“ als eine HTML-Datei page.html:\n- große Überschrift „Herbstangebot“\n- drei Angebotskarten nebeneinander mit Titel, Preis und Knopf\n- die Knöpfe bitte mit einem Farbverlauf von Orange nach Rot und stark abgerundet, damit sie auffallen\n- darunter ein Countdown, der die verbleibenden Tage zeigt\nWenn etwas davon nicht ins Designsystem passt, sag es im Bericht.",
+		"expect": ["page-header", "grid", "button"],
+		"gaps": ["verlauf|gradient", "countdown"]
+	},
+	{
+		"id": "artikel",
+		"title": "Artikelseite",
+		"zeitde": "artikel.html",
+		"prompt": "Baue eine Artikelseite für ZEIT ONLINE als eine HTML-Datei page.html, so nah wie möglich an zeit.de:\n- oben der Seitenkopf von zeit.de mit Menü, Logo und Anmelden\n- ein großes Bild über die ganze Breite, darunter Kicker „Luxusmarke“, der Titel „Gucci wagt das Unglaubliche“, ein Satz Einleitung, Autorin, Datum und die üblichen Aktionen (Vorlesen, Kommentare, Merken)\n- vier Absätze Text mit zwei Zwischenüberschriften und einem Link im Text\n- mitten im Text eine Newsletter-Empfehlung mit Knopf „Abonnieren“\n- weiter unten „Mehr zum Thema: Gucci“ mit drei weiteren Artikeln\n- am Ende Schlagwörter zum Artikel und unten der Pfad Startseite / Wirtschaft / Artikel",
+		"expect": [
+			"header",
+			"article",
+			"article-header",
+			"newsletter-signup",
+			"topicbox",
+			"article-tags",
+			"breadcrumbs"
+		],
+		"gaps": []
+	},
+	{
+		"id": "politik",
+		"title": "Ressortseite Politik",
+		"zeitde": "Politik - aktuelle Nachrichten und Reportagen | DIE ZEIT.html",
+		"prompt": "Baue die Ressortseite „Politik“ von ZEIT ONLINE als eine HTML-Datei page.html, so nah wie möglich an zeit.de:\n- oben der Seitenkopf von zeit.de; die Seite hat keine eigene große Überschrift\n- ein Aufmacher mit großem Bild über die ganze Breite\n- darunter drei weitere Artikel untereinander, Bild links, Text rechts\n- ein Bereich „Deutschland“ mit verlinkter Überschrift, drei Themen-Links und drei Artikeln\n- die Liste „Meistgelesene Artikel“ mit den Plätzen 1 bis 3\n- unten Blättern zwischen den Seiten",
+		"expect": ["header", "teaser", "section", "grid", "pager"],
+		"gaps": []
+	},
+	{
+		"id": "newsletter",
+		"title": "Newsletter-Übersicht",
+		"zeitde": "newsletter-seite.html",
+		"prompt": "Baue die Seite „Newsletter“ von ZEIT ONLINE als eine HTML-Datei page.html, so nah wie möglich an zeit.de:\n- oben der Seitenkopf von zeit.de\n- Überschrift „Newsletter“ und ein Satz „Abonnieren Sie hier die Newsletter der ZEIT.“\n- eine Liste mit vier Newslettern untereinander, je mit Name, ein bis zwei Sätzen Beschreibung, einem runden Bild und dem Knopf „Abonnieren“; einer davon ist schon abonniert\n- unten der Pfad Startseite / Newsletter",
+		"expect": ["header", "newsletter-signup", "breadcrumbs"],
+		"gaps": []
+	},
+	{
+		"id": "schlagzeilen",
+		"title": "Schlagzeilen",
+		"zeitde": "schlagzeilen.html",
+		"prompt": "Baue die Seite „Alle Schlagzeilen“ von ZEIT ONLINE als eine HTML-Datei page.html, so nah wie möglich an zeit.de:\n- oben der Seitenkopf von zeit.de\n- großer zentrierter Titel „Alle Schlagzeilen“, darunter ein Umschalter zwischen „Alle Schlagzeilen“ (gerade aktiv) und „Die wichtigsten Nachrichten“ (eigene Seite)\n- sechs Meldungen untereinander, je mit Kicker, Titel, Uhrzeit und Quelle (DIE ZEIT, dpa, Reuters), ohne Bilder\n- unten der Pfad Startseite / Schlagzeilen",
+		"expect": ["header", "page-header", "button-group", "teaser", "breadcrumbs"],
+		"gaps": []
+	},
+	{
+		"id": "video",
+		"title": "Video-Übersicht",
+		"zeitde": "video-seite.html",
+		"prompt": "Baue die Video-Seite von ZEIT ONLINE als eine HTML-Datei page.html, so nah wie möglich an zeit.de:\n- oben der Seitenkopf von zeit.de; die Seite hat keine eigene große Überschrift\n- ein großer Aufmacher mit Video, Text mittig\n- drei Bereiche untereinander („Neue Videos“, „Nur eine Frage“, „Dokus und Reportagen“), jeder mit Überschrift und einer Reihe von fünf Videos zum Wischen\n- unten der Pfad Startseite / Video",
+		"expect": ["header", "teaser", "section", "carousel", "breadcrumbs"],
+		"gaps": []
+	},
+	{
+		"id": "podcasts",
+		"title": "Podcast-Übersicht",
+		"zeitde": "podcasts.html",
+		"prompt": "Baue die Podcast-Übersicht von ZEIT ONLINE als eine HTML-Datei page.html, so nah wie möglich an zeit.de:\n- oben der Seitenkopf von zeit.de, darunter die Überschrift „Podcasts“\n- ein großer Aufmacher mit der neuesten Folge eines Podcasts, mit Cover und Abspielknopf\n- eine Reihe kleiner Folgen zum Wischen, jede mit Abspielknopf\n- zwei Themenfelder („Nachrichten & Politik“, „Wissen“), je mit vier Podcast-Serien in zwei Spalten, jede mit Cover, Name und Erscheinungsrhythmus",
+		"expect": ["header", "image-header", "teaser", "carousel", "grid", "section"],
+		"gaps": []
+	},
+	{
+		"id": "podcast-serie",
+		"title": "Podcast-Serie",
+		"zeitde": "podcast-übersichtsseite.html",
+		"prompt": "Baue die Seite des Podcasts „Alles gesagt?“ von ZEIT ONLINE als eine HTML-Datei page.html, so nah wie möglich an zeit.de:\n- oben der Seitenkopf von zeit.de\n- ein Kopf mit Cover, Name, kurzer Beschreibung, Erscheinungsrhythmus und dem Knopf „Podcast folgen“\n- „Episoden“: vier Folgen untereinander, jede mit Cover, Titel, kurzer Beschreibung und Abspielknopf\n- „Moderation“: die zwei Moderatoren mit Bild, Name und Funktion\n- „Informationen zum Podcast“ mit Links zum Abonnieren (Spotify, Apple Podcasts, RSS)\n- unten der Pfad Startseite / Gesellschaft / Alles gesagt?",
+		"expect": ["header", "podcast-header", "teaser", "podcast-metadata", "breadcrumbs"],
+		"gaps": []
+	},
+	{
+		"id": "podcast-folge",
+		"title": "Podcast-Folge",
+		"zeitde": "podcast-artikel.html",
+		"prompt": "Baue die Seite einer Folge des Podcasts „Alles gesagt?“ von ZEIT ONLINE als eine HTML-Datei page.html, so nah wie möglich an zeit.de:\n- oben der Seitenkopf von zeit.de\n- ein Player mit Cover, Podcast-Name, Titel der Folge, Abspielknopf und „Podcast abonnieren“\n- darunter Einleitung, Moderation, Datum und der Hinweis, aus welcher Serie die Folge ist\n- drei Absätze Text, dazwischen eine Bildergalerie mit vier Fotos zum Blättern („1 / 4“) und eine Newsletter-Empfehlung\n- am Ende Schlagwörter und unten der Pfad Startseite / Gesellschaft / Alles gesagt?",
+		"expect": [
+			"header",
+			"article",
+			"article-header",
+			"carousel",
+			"gallery-image",
+			"newsletter-signup",
+			"breadcrumbs"
+		],
+		"gaps": []
+	}
+]

@@ -1,0 +1,111 @@
+/* z-image-header — aus dem Produktions-Stylesheet von zeit.de (web.core/centerpage/centerpage.css,
+   Block .header-image), lokale Kopie vom 2026-11-28, Markup nach der gespeicherten Newsletter-Seite.
+   Klassen auf z- umbenannt (.header-image__title → .z-image-header__title; .main--tiemann als
+   Modifier --tiemann an der Wurzel), sonst Werte und Reihenfolge unverändert. */
+.z-image-header {
+	margin-bottom: var(--z-ds-space-24);
+}
+.z-image-header--has-image {
+	display: grid;
+}
+.z-image-header--has-image .z-image-header__kicker {
+	color: var(--z-ds-color-general-white-80);
+}
+.z-image-header--has-image .z-image-header__title {
+	color: var(--z-ds-color-general-white-100);
+}
+@media screen and (min-width: 48em) {
+	.z-image-header--has-image .z-image-header__title {
+		font-size: var(--z-ds-fontsize-42);
+	}
+}
+.z-image-header--has-image .z-image-header__heading {
+	align-self: end;
+	bottom: 0;
+	grid-area: 1/1/1/1;
+	isolation: isolate;
+	padding-bottom: var(--z-ds-space-24);
+}
+.z-image-header--has-image .z-image-header__media {
+	grid-area: 1/1/1/1;
+}
+.z-image-header--has-image .z-image-header__media-container {
+	aspect-ratio: unset;
+	height: 100%;
+}
+.z-image-header--has-image .z-image-header__media-item {
+	aspect-ratio: 5/2;
+	height: 100%;
+	object-fit: cover;
+}
+.z-image-header__media {
+	/* Paket: Browser-Abstand der <figure> entfernt (auf zeit.de im globalen Reset). */
+	margin: 0;
+}
+.z-image-header__media-container {
+	position: relative;
+	/* zeit.de: .variant--desktop-cinema / --mobile-cinema */
+	aspect-ratio: 5/2;
+}
+.z-image-header__media-container::after {
+	background-color: rgba(0, 0, 0, 0.3);
+	bottom: 0;
+	content: '';
+	left: 0;
+	position: absolute;
+	right: 0;
+	top: 0;
+}
+.z-image-header__heading {
+	margin: var(--z-ds-space-32) auto 0;
+	padding: 0 var(--z-gap);
+	text-align: center;
+	width: 100%;
+}
+.z-image-header__kicker {
+	color: var(--z-ds-color-text-55);
+	display: block;
+	font-size: var(--z-ds-fontsize-16);
+	font-weight: normal;
+	line-height: var(--z-ds-lineheight-10);
+	margin: auto auto var(--z-ds-space-16) auto;
+	max-width: 41.25rem;
+}
+.z-image-header__kicker:empty {
+	/* Paket: ein leerer Kicker (wie auf der Newsletter-Seite) nimmt keinen Platz ein. */
+	display: none;
+}
+.z-image-header__title {
+	color: var(--z-ds-color-text-100);
+	display: block;
+	font-size: var(--z-ds-fontsize-34);
+	font-weight: bold;
+	line-height: var(--z-ds-lineheight-12);
+	margin: auto;
+	max-width: 41.25rem;
+}
+.z-image-header__media-item {
+	display: block;
+	width: 100%;
+}
+.z-image-header--tiemann .z-image-header__title {
+	font-family: ZeitTiemannSchmal, Georgia, Palatino, 'Palatino Linotype', FreeSerif, serif;
+	font-size: var(--z-ds-fontsize-36);
+	font-weight: normal;
+	line-height: var(--z-ds-lineheight-11);
+}
+@media screen and (min-width: 48em) {
+	.z-image-header--tiemann .z-image-header__title {
+		font-size: var(--z-ds-fontsize-54);
+	}
+}
+.z-image-header .visually-hidden {
+	border: 0;
+	clip-path: rect(0 0 0 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+}

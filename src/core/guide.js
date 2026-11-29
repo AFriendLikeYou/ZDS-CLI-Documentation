@@ -1,10 +1,18 @@
 // @ts-check
 /**
- * Anleitung für KI-Assistenten — der Text, den `zds guide` ausgibt und den der Build als
- * dist/AGENTS.md ablegt. Pur: Listen und der Aufruf der CLI kommen herein, gelesen wird nichts.
+ * Texte für KI-Assistenten, in zwei Stufen:
  *
- * Der Skill (`zds skill`) enthält nur den Verweis auf diese Anleitung. So bekommt ein Assistent
- * immer die Fassung, die zur installierten Version des Designsystems gehört.
+ * - Kern (`guideText`): was ein Assistent bei jeder Aufgabe braucht — Einbinden, Ablauf, die
+ *   wichtigsten Regeln, Selbstkontrolle, Bericht, Befehle und ein Verzeichnis mit einer Zeile je
+ *   Baustein. `zds guide` gibt ihn aus, der Build legt ihn als dist/AGENTS.md ab. Er bleibt kurz,
+ *   weil ein Assistent jedes Byte liest, das ein Befehl ausgibt.
+ * - Nachschlagen (`referenceText`): alles Weitere in voller Länge (alle Regeln mit Ausnahmen,
+ *   Verwechslungen, Vorlagen mit Bausteinen, Farb-Tokens). Der Build legt es als
+ *   dist/reference.md ab; das meiste davon geben auch component, tokens, template und docs aus.
+ *
+ * Pur: Listen und der Aufruf der CLI kommen herein, gelesen wird nichts. Der Skill (`zds skill`)
+ * enthält nur den Verweis auf den Kern. So bekommt ein Assistent immer die Fassung, die zur
+ * installierten Version des Designsystems gehört.
  */
 
 /**
@@ -13,16 +21,20 @@
  * @property {string} name         Paketname
  * @property {string} version
  * @property {GuideComponent[]} components  ohne Test-Komponenten
- * @property {{ name: string, description: string, uses: string[] }[]} templates
+ * @property {GuideTemplate[]} templates
  * @property {{ slug: string, title: string, summary: string, category: string }[]} docs
  * @property {Rule[]} rules       Regeln der Komponenten und Regeln für alle Komponenten
  * @property {Rule[]} styleRules  Regeln für eigenes CSS, mit Ausnahmen
- * @property {{ name: string, properties: string[] }[]} colorTokens  Farb-Tokens, wie die Komponenten sie nutzen
+ * @property {{ name: string, properties: string[] }[]} [colorTokens]  Farb-Tokens, wie die Komponenten sie nutzen
  * @property {number} tokenCount
  *
  * @typedef {{ slug: string, name: string, status: string, summary: string, aliases: string[], confusedWith: string | null }} GuideComponent
+ * @typedef {{ name: string, title?: string, kind?: string, description: string, uses: string[] }} GuideTemplate
  * @typedef {{ id: string, level: string, text: string, exceptions?: string[] }} Rule
  */
+
+/** Wo das Nachschlagen im installierten Paket liegt. */
+export const REFERENCE_FILE = 'node_modules/@zeitonline/zds/dist/reference.md';
 
 /** `[Name](slug)` → „Name (\`slug\`)“, wie in der Komponenten-Doku für Agenten. */
 const links = (/** @type {string} */ text) =>
@@ -35,12 +47,158 @@ const ruleLine = (r) =>
 		...(r.exceptions ?? []).map((e) => `  - Ausnahme: ${e}`)
 	].join('\n');
 
-/** @param {GuideComponent} c */
-const componentLine = (c) =>
-	`- \`${c.slug}\` — ${c.summary}${c.status === 'deprecated' ? ' (wird abgelöst: nicht neu einsetzen)' : ''}${c.aliases.length ? ` Auch: ${c.aliases.join(', ')}.` : ''}`;
+const DEPRECATED = ' (wird abgelöst: nicht neu einsetzen)';
 
-/** @param {GuideInput} input */
-export function guideText({
+/** Ausführlich: Zweck und andere Namen. Fürs Nachschlagen. @param {GuideComponent} c */
+const componentLine = (c) =>
+	`- \`${c.slug}\` — ${c.summary}${c.status === 'deprecated' ? DEPRECATED : ''}${c.aliases.length ? ` Auch: ${c.aliases.join(', ')}.` : ''}`;
+
+/**
+ * Zweck in wenigen Wörtern: der erste Satzteil des Steckbriefs, höchstens etwa 60 Zeichen; ist er
+ * länger, bis zum ersten Komma, sonst wortweise gekürzt. Die Namen müssen im Kern stehen, die
+ * ganze Beschreibung nicht (die gibt `component` aus).
+ * @param {string} summary
+ */
+export function shortSummary(summary, max = 60) {
+	const text = summary.split(/ — |: |\. |; /)[0].replace(/[.:]$/, '');
+	if (text.length <= max) return text;
+	const comma = text.indexOf(', ');
+	if (comma >= 14 && comma <= max) return text.slice(0, comma);
+	const cut = text.slice(0, max);
+	return `${cut.slice(0, cut.lastIndexOf(' '))} …`;
+}
+
+/** Kurz: eine Zeile je Komponente. @param {GuideComponent} c */
+const componentShort = (c) =>
+	`- \`${c.slug}\` ${shortSummary(c.summary)}${c.status === 'deprecated' ? DEPRECATED : ''}`;
+
+/**
+ * Vorlagen kurz, getrennt nach Seiten und Blocks: Name und Titel.
+ * @param {GuideTemplate[]} templates
+ */
+const templateIndex = (templates) =>
+	[
+		['Seiten-Vorlagen (Startpunkt einer ganzen Seite):', 'page'],
+		['Blocks (Aufbau übernehmen):', 'block']
+	].flatMap(([label, kind]) => {
+		const list = templates.filter((t) => (t.kind ?? 'page') === kind);
+		return list.length
+			? [
+					label,
+					'',
+					...list.map((t) => `- \`${t.name}\` ${t.title ?? shortSummary(t.description)}`),
+					''
+				]
+			: [];
+	});
+
+/**
+ * Die Regeln, die nie fehlen dürfen. Ausgewählt nach dem, was Agenten in den Läufen von
+ * evals/ falsch gemacht haben, und nach den häufigsten Befunden von check. In Klammern die
+ * Prüfregel, deren Meldung bei einem Verstoß kommt.
+ */
+const CORE_RULES = [
+	'1. Nichts erfinden: nur Komponenten, Eigenschaften, Werte und Tokens aus dem Paket, keine eigenen z-Klassen (`zds/unknown-class`). Varianten über `--set variant=…`, nie als neue Klasse.',
+	'2. Nichts nachbauen: kein nacktes `<button>` oder `<input>` (`zds/rebuilt-element`), kein `<div>` als Knopf, kein `href="#"` (`zds/fake-control`), kein eigenes Overlay (`style/overlay-rebuilt`).',
+	'3. Platzieren, nicht umgestalten: Eigenes CSS ändert an z-Klassen nur margin, Breite, Position und den Platz in Flex und Grid (`style/restyle-component`). Kein `!important` (`style/important`), keine internen Variablen (`style/private-property`).',
+	`4. Werte nur aus Tokens: Farben, Abstände, Radien, Schriftgrößen (\`style/fixed-color\`, \`style/fixed-spacing\` …), keine eigenen Dunkelmodus-Farben (\`style/theme-override\`). Schrift und Icons nur aus dem Paket (\`style/foreign-font\`, \`zds/foreign-icon\`). Ebene „rolle“ vor „palette“. Abstände: \`tokens --purpose Abstand\`.`,
+	'5. Seitenrahmen aus `page`, `section`, `grid`, `stack`: kein eigenes Raster, kein eigener Container (`style/own-layout`); Behälter füllt `render` (`children`). Genau ein `<main>` (`page/one-main`), genau eine h1. Vor `<main>` Skip Link und Seitenkopf, danach der Fuß mit Footer (`page/site-header`, `page/site-footer`).',
+	'6. Markup vollständig: alle Pflichtteile (`<slug>/missing-part`), je Auswahl ein Wert (`zds/variant-conflict`), jede id einmal (`zds/duplicate-id`).',
+	'7. Barrierefrei: alt an jedem Bild (`zds/img-alt`), aria-label an Knöpfen nur mit Icon (`zds/icon-button-label`); Section-Titel h2, Teaser h3 wie in den Vorlagen.',
+	'8. Keine Platzhalter wie `[TITEL]` (`zds/placeholder-text`), kein Beispieltext aus `render` wie „Vor 2 Stunden“ (`zds/default-text`).',
+	`9. Fehlt eine Komponente, Variante oder ein Token: nicht nachbauen, an die Stelle \`render gap-marker\` und in den Bericht. \`gap\` und \`imagine\` (Entwurf mit \`data-zds-draft\`) nur auf Wunsch der Person.`,
+	'10. Bei 320 px läuft nichts seitlich über. Je Abschnitt höchstens ein Primary-Knopf (Pager zählt nicht); die Hauptaktion ist auf beiden Breiten sofort zu sehen.'
+];
+
+/** Der zweite Blick vor der Abgabe (Astryx: senkt Nachbauten etwa auf ein Viertel). */
+const SELF_CHECK = `Lies die Datei noch einmal ganz. Ersetze style-Attribute, feste Werte, eigene Layout-Hüllen, nachgebaute Elemente und erfundene z-Klassen durch Komponenten und Tokens. Danach \`check\` und \`inspect\` noch einmal.`;
+
+/**
+ * Kern der Anleitung (`zds guide`, dist/AGENTS.md). Budget: 12 KB, ein Test hält es fest.
+ * @param {GuideInput} input
+ */
+export function guideText({ run, name, version, components, templates, docs, tokenCount }) {
+	/** @type {Record<string, string[]>} */
+	const docsByCategory = {};
+	for (const d of docs) (docsByCategory[d.category] ??= []).push(`\`${d.slug}\``);
+	const pages = templates.filter((t) => (t.kind ?? 'page') === 'page').length;
+	return [
+		'# ZEIT-Designsystem — Anleitung für KI-Assistenten',
+		'',
+		`${name} ${version}: ${components.length} Komponenten, ${pages} Seiten-Vorlagen und ${templates.length - pages} Blocks aus HTML und CSS (\`.z-…\`), ${tokenCount} Tokens (\`var(--z-ds-…)\`). Das Paket gilt, Figma und alte Seiten können älter sein: nachschlagen statt erinnern. Befehle beginnen mit \`${run}\`, \`--json\` gibt Daten aus. Als MCP-Werkzeuge (\`zds_build\` …): \`claude mcp add zds -- ${run} mcp\`.`,
+		'',
+		'## Einbinden',
+		'',
+		'- `<head>`: erst `dist/fonts.css` (Hausschriften), dann `dist/tokens.css` und `dist/zds.css`, dazu `<script type="module" src=".../dist/behaviors.js">` (Accordion, Toast Message, Link kopieren). Ohne Bundler relativ zur Seite, etwa `node_modules/@zeitonline/zds/dist/zds.css`; `inspect` löst `@zeitonline/zds/dist/…` selbst auf.',
+		`- Das Icon-Sprite mit genau den Icons der Seite gehört in \`<body>\`, nach dem Skip Link oder ans Ende: \`${run} icon --sprite bookmark,comment\`. Sonst bleiben Icons leer. Am einfachsten: \`${run} template <name> --document\` liefert die ganze Seite mit \`<head>\`, Skript und Sprite.`,
+		'- Toast Message: in einem `<template>`, zeigen mit `showToastMessage` (`dist/components/toast-message/toast-message.js`).',
+		'',
+		'## Ablauf',
+		'',
+		'Jede Seite beginnt mit einer Vorlage, nie mit einem leeren Blatt.',
+		'',
+		`1. **Plan:** ganze Seite → zuerst \`${run} build "<was, Teile mit Komma>"\` (Startpunkt, Blocks, Lücken). Plan kurz nennen, bevor du baust; bei Lücken oder mehreren Kandidaten fragen. „Vorschläge“ nur als Frage.`,
+		`2. **Vorlage:** \`${run} template <name>\`. Rahmen, Reihenfolge und Abstände der Abschnitte behalten; Inhalte und ganze Abschnitte ersetzen (aus Blocks) oder weglassen. Passt keine: \`${run} render page\`, je Abschnitt \`render section\`.`,
+		`3. **Einzelteile:** Zweck in einem Satz → \`${run} suggest "<Zweck>"\`, nur unter diesen Kandidaten wählen („mehrere“: Person wählen lassen, „unsicher“: fragen, „keine“: Lücke). Dann \`${run} component <slug> --detail brief\`: „Wann verwenden“ und „Wann nicht“ prüfen, Einschränkungen im Status nennen.`,
+		`4. **Markup:** nur aus \`${run} render <slug> --set key=value\` oder der Vorlage; danach nur Texte und Eigenschaften ändern, keine Teile weglassen.`,
+		`5. **Prüfen:** \`${run} check <datei>\`. Fehler beheben; Warnungen nur mit Grund: \`<!-- zds-ignore <regel> – Grund -->\` (in CSS \`/* … */\`). check sieht das Markup, nicht ob die Komponente passt.`,
+		`6. **Ansehen:** \`${run} inspect <datei>\`: 320 und 1280 px, Überlauf mit Ursache, Bilder. Die Bilder wirklich ansehen: Ist etwas abgeschnitten?`,
+		'7. **Selbstkontrolle, dann Bericht.** Höchstens drei Runden aus 5 und 6, dann berichten, was offen ist.',
+		'',
+		`**Bestehende Seite ändern?** Aufbau, Vorlage, Komponenten und Texte behalten, die der Auftrag nicht nennt; nicht neu bauen. Vorher \`check\` auf die alte Fassung, um neue Befunde von alten zu trennen.`,
+		'',
+		'## Regeln',
+		'',
+		...CORE_RULES,
+		'',
+		'## Selbstkontrolle vor der Abgabe',
+		'',
+		SELF_CHECK,
+		'',
+		'## Bericht',
+		'',
+		'- **Geprüft:** was du ausgeführt und angesehen hast, mit Befehl und Breite.',
+		'- **Ungeprüft:** was nicht. Das Wort ist „ungeprüft“, nicht „sieht gut aus“.',
+		'- **Lücken:** was fehlt und was an seiner Stelle steht, auch Layout oder Schrift nicht aus dem Paket.',
+		'- **Entwürfe:** Elemente mit `data-zds-draft`, nicht im System.',
+		'',
+		'Musstest du etwas mehrmals korrigieren oder hat die Person dich korrigiert, schlag eine prüfbare Regel vor („keine festen Farben“, nicht „sauber gestalten“) und wohin sie gehört. Das Paket änderst du nicht.',
+		'',
+		'## Fragen und Vorschau',
+		'',
+		'- Antworte nur, was im Paket steht, mit Quelle (Komponente, Leitfaden); steht es nirgends, nenne die Lücke. Antworte in der Sprache der Frage, erkläre Fachwörter.',
+		`- Fragt jemand ausdrücklich nach einem Element, zeig es: \`${run} preview <slug> --set key=value\` (hell/dunkel, Handybreite; \`--and\`, \`--state\`, \`--theme dark\`, eigenes Markup mit \`--html <datei>\`). Keine eigenen Vorschauseiten; in einer eigenen Vorschaufläche (Artifact) die geschriebene Datei zeigen. Sag, was zu sehen ist und mit welchem Befehl.`,
+		'',
+		'## Befehle',
+		'',
+		`- \`build\` Seite planen (zuerst); \`template <name>\` / \`--list\`; \`suggest "<Zweck>"\`; \`search <wort>\` (auch andere Namen); \`list\``,
+		`- \`component <slug>\`: \`--detail brief\` zum Vergleichen, \`--detail full\` ergänzt Tokens, Anatomie und Herkunft`,
+		`- \`render <slug> --set key=value --state <name>\`; \`check <datei>\` und \`inspect <datei>\` (Pflicht vor der Abgabe)`,
+		`- \`tokens --purpose Abstand\`; \`icon <name>\` / \`--sprite a,b\`; \`docs <slug>\`; \`preview <slug>\`; \`gap\` und \`imagine\` (nur auf Wunsch); \`manifest\``,
+		`- \`agents install\`: \`zds-co-designer\` (Entwurf → Vorschläge, fragt nach) und \`zds-pruefer\` (Urteil gut / nacharbeiten / nicht geprüft je Bereich), beide nur lesend; im MCP-Server die Prompts zds-vorschlagen und zds-pruefen.`,
+		'',
+		'## Komponenten',
+		'',
+		...components.map(componentShort),
+		'',
+		...templateIndex(templates),
+		'## Nachschlagen',
+		'',
+		`- \`${run} component <slug>\`: Regeln, Barrierefreiheit, „Nicht verwechseln mit“.`,
+		`- \`${run} tokens\`: Zweck, Ebene, hell und dunkel, wo genutzt. Der Name sagt die Aufgabe (\`text-…\`, \`background-…\`, \`border-…\` …), die Zahl die Abstufung; nach Aufgabe wählen, nicht nach Farbwert.`,
+		`- \`${run} docs <slug>\`: ${Object.entries(docsByCategory)
+			.map(([category, list]) => `${category} ${list.join(', ')}`)
+			.join('; ')}.`,
+		`- Meldungen von \`check\` nennen Regel und Ersatz. Alle Regeln mit Ausnahmen, Verwechslungen und Verzeichnisse ausführlich: \`${REFERENCE_FILE}\`.`,
+		''
+	].join('\n');
+}
+
+/**
+ * Nachschlagen (dist/reference.md): alles, was der Kern nur kurz nennt, in voller Länge.
+ * @param {GuideInput} input
+ */
+export function referenceText({
 	run,
 	name,
 	version,
@@ -49,7 +207,7 @@ export function guideText({
 	docs,
 	rules,
 	styleRules,
-	colorTokens,
+	colorTokens = [],
 	tokenCount
 }) {
 	/** @type {Record<string, typeof docs>} */
@@ -57,65 +215,22 @@ export function guideText({
 	for (const d of docs) (byCategory[d.category] ??= []).push(d);
 	const confusable = components.filter((c) => c.confusedWith);
 	return [
-		'# ZEIT-Designsystem — Anleitung für KI-Assistenten',
+		'# ZEIT-Designsystem — Nachschlagen für KI-Assistenten',
 		'',
-		`Du hilfst jemandem, mit dem ZEIT-Designsystem zu arbeiten (${name} ${version}). Alles Wissen dazu steht im Paket. Schlag nach, statt aus dem Gedächtnis zu antworten: Das Paket ist die gültige Fassung.`,
-		'',
-		`Die Befehle unten beginnen mit \`${run}\`. Jeder gibt mit \`--json\` Daten statt Text aus.`,
-		'',
-		'## Fragen zum System beantworten',
-		'',
-		`1. Suchen: \`${run} search <stichwort>\` findet Komponenten. Die Leitfäden stehen unten; \`${run} docs <slug>\` gibt einen ganz aus.`,
-		`2. Nachlesen: \`${run} component <slug>\` nennt zuerst, wann die Komponente passt und wann nicht, dann Einbinden, Eigenschaften, Beispiele, Regeln, Barrierefreiheit und Hinweise zum Einbauen. Zum Vergleichen mehrerer Kandidaten reicht \`--detail brief\`; \`--detail full\` ergänzt Tokens, Anatomie und Herkunft.`,
-		'3. Antworten: nur, was dort steht. Sag dazu, woher es kommt (welche Komponente, welcher Leitfaden).',
-		'4. Steht es nirgends, sag das offen und nenne die Lücke. Nichts ergänzen, was plausibel klingt.',
-		'',
-		'Antworte in der Sprache der Frage. Erkläre Fachwörter, wenn die Person selbst keine benutzt.',
-		'',
-		'## Elemente zeigen',
-		'',
-		`Fragt jemand ausdrücklich nach einem Element (einer Komponente, einer Variante, einem Zustand oder einem Baustein daraus), zeig es zusätzlich zur Antwort: \`${run} preview <slug> --set key=value\` öffnet eine Vorschau im Browser, mit Umschalter für hell und dunkel und für Handybreite.`,
-		'',
-		`- Mehrere nebeneinander, etwa Haupt- und Nebenaktion: \`${run} preview button --set variant=primary --set label=Speichern --and "button label=Abbrechen"\`.`,
-		'- Ein Zustand: `--state <name>`. Dunkel beginnen: `--theme dark`.',
-		`- Eigenes Markup aus mehreren Bausteinen: erst mit \`${run} check <datei>\` prüfen, dann \`${run} preview --html <datei>\`.`,
-		'- Keine eigenen Vorschauseiten zusammenbauen: Der Befehl bringt das gültige CSS mit.',
-		'- Gibt es in deiner Umgebung eine eigene Vorschaufläche (etwa ein Artifact), zeig dort den Inhalt der geschriebenen Datei; mit `--no-open` bleibt der Browser zu.',
-		'- Sag in der Antwort, was die Vorschau zeigt und mit welchem Befehl sie entstanden ist. Geht es nur um Regeln oder Text, braucht es keine Vorschau.',
-		'',
-		'## Oberflächen bauen',
-		'',
-		`0. Aus einem Entwurf oder einer Aufgabe bauen? Erst je Element den Zweck in einem Satz beschreiben und \`${run} suggest "<Zweck>"\` fragen. Die Vorauswahl kommt fest aus dem Katalog; schlag nur unter diesen Kandidaten vor. Ergebnis „mehrere“: die Person wählen lassen. „unsicher“: der eine Kandidat ist schwach belegt, als Frage stellen. „keine“: nichts nachbauen, die Lücke nennen und fragen. Ein Element aus mehreren Teilen (Formular mit Feld, Häkchen und Knopf) in Teile zerlegen und je Teil fragen.`,
-		`1. Nachschlagen statt raten: \`${run} search <stichwort>\`, dann \`${run} component <slug>\`. Die Suche kennt auch andere Namen (etwa „Toast“ für die Toast Message). Nennt „Wann nicht“ eine andere Komponente (Slug in Klammern), schlag sie nach. Steht dort, dass es noch keine Komponente gibt, bau nichts Eigenes, sondern nenne die Lücke. Steht im Kopf ein Status mit Einschränkung, sag sie dazu.`,
-		`2. Erst Templates, dann Einzelteile: Brauchst du mehrere Komponenten zusammen, schau zuerst in \`${run} template --list\`.`,
-		`3. Markup erzeugen statt erfinden: \`${run} render <slug> --set key=value\`. Danach nur Texte und Eigenschaften ändern; keine Teile weglassen und keine z-Klassen erfinden. \`render\` nennt Texte, die noch auf der Vorgabe stehen (Beispieltexte, ids): ersetzen, wo sie nicht passen.`,
-		'4. Platzieren, nicht umgestalten: Eigenes CSS ändert an einer Komponente nur den Abstand nach außen, die Breite und den Platz im Layout. Passt keine Variante, nenne die Lücke, statt die Komponente umzubauen.',
-		`   Seitenlayout (Raster, Spalten, Seitenbreiten, Abstände zwischen Abschnitten) hat das Designsystem noch nicht. Bis dahin: schlichtes CSS mit Flexbox oder Grid, Abstände nur aus \`${run} tokens --purpose Abstand\`, keine eigenen z-Klassen, und im Bericht sagen, dass das Layout nicht aus dem Paket kommt.`,
-		`5. Prüfen: \`${run} check <datei>\`. Fehler beheben, Warnungen nur mit Begründung stehen lassen. Jede Meldung sagt, was stattdessen gilt. \`check\` prüft das Markup, nicht ob die Komponente zur Aufgabe passt; das entscheidet „Wann verwenden“ und „Wann nicht“.`,
-		`6. Ansehen: \`${run} inspect <datei>\` öffnet die Seite bei 360 und 1280 px, meldet seitlichen Überlauf mit Ursache und schreibt Bilder. Die Bilder wirklich ansehen: Passt es zur Aufgabe, ist die wichtigste Aktion sofort erkennbar, ist nichts abgeschnitten?`,
-		'7. Begrenzen: Höchstens drei Runden aus Prüfen und Ansehen. Danach berichten, was offen bleibt, statt weiter zu raten.',
-		`8. Lücken melden: Fehlt eine Komponente, eine Variante oder ein Token, nichts erfinden. Die Lücke im Bericht nennen; auf Wunsch der Person mit \`${run} gap "<element>" --context "<wo>"\` festhalten.`,
-		'9. Ehrlich berichten: Sag getrennt, was du geprüft und angesehen hast und was nicht. Was du nicht angesehen hast, heißt „ungeprüft“.',
-		'',
-		'## Eine ganze Seite einbinden',
-		'',
-		'- Im <head>: `dist/tokens.css` und `dist/zds.css` aus @zeitonline/zds, dazu `<script type="module" src=".../dist/behaviors.js">` für Accordion, Toast Message und Copy Link.',
-		`- Icons verweisen auf ein Sprite: einmal am Anfang von <body> das Sprite mit genau den Icons der Seite einfügen, \`${run} icon --sprite bookmark,comment\` (über MCP: zds_icon mit sprite). Sonst bleiben Icons leer; \`check\` nennt die fehlenden Namen.`,
-		'- Was erst bei einem Anlass erscheint (Toast Message), liegt in einem <template> und wird mit `showToastMessage` aus `dist/components/toast-message/toast-message.js` gezeigt.',
-		'- Die Hausschriften (Tablet Gothic, Tiemann) liefert das Paket nicht mit; auf zeit.de sind sie geladen. Anderswo fällt die Schrift auf Systemschriften zurück: im Bericht sagen.',
-		'',
-		`Für Werkzeuge statt Befehle gibt es denselben Umfang als MCP-Server: \`claude mcp add zds -- ${run} mcp\``,
-		'',
-		'## Mitgelieferte Agenten',
-		'',
-		`Zwei Agenten mit festem Auftrag, beide nur lesend: \`zds-co-designer\` übersetzt einen Entwurf in Vorschläge aus dem Katalog und fragt nach, statt zu entscheiden; \`zds-pruefer\` prüft Gebautes über \`check\` hinaus (Einsatz, Ansicht, ehrliche Lücken). Einrichten für Claude Code: \`${run} agents install\`. Im MCP-Server als Prompts zds-vorschlagen und zds-pruefen.`,
+		`${name} ${version}. Der Kern mit Ablauf und den wichtigsten Regeln steht in \`dist/AGENTS.md\` (\`${run} guide\`). Hier steht alles in voller Länge; Einzelnes geben auch \`${run} component <slug>\`, \`${run} tokens\`, \`${run} template --list\` und \`${run} docs\` aus.`,
 		'',
 		'## Aufbau',
 		'',
 		'- Der Code im Paket ist die gültige Fassung. Figma-Entwürfe, Screenshots und alte Seiten können älter sein; im Zweifel gilt das Paket.',
 		'- Zwei Ebenen: Komponenten sind Grundbausteine (Button, Accordion), Templates setzen mehrere Komponenten zu einem Seitenbaustein zusammen. Ein Template nutzt Komponenten, nie umgekehrt.',
-		'- Varianten stehen in Eigenschaften, nicht im Namen: \`--set variant=primary\` statt einer neuen Klasse wie \`.z-button-primary-big\`.',
+		'- Varianten stehen in Eigenschaften, nicht im Namen: `--set variant=primary` statt einer neuen Klasse wie `.z-button-primary-big`.',
 		'- Etwas wird erst Komponente, wenn zwei unabhängige Stellen es brauchen. Bis dahin bleibt es im Projekt, aus vorhandenen Komponenten gebaut.',
+		'',
+		'## Formulare',
+		'',
+		'- Zusammengehörige Felder in eine Reihe (`grid columns=halves`): „Jahr von“ und „Jahr bis“, PLZ und Ort. Kurze Werte schmal (`grid columns=auto-narrow`), Freitext volle Breite.',
+		'- Filter direkt unter dem Suchfeld, Gruppen als Radios oder Checkboxen mit Überschrift nebeneinander (`grid columns=auto`). Ein Hauptknopf am Ende.',
+		`- Keine Spalte aus schmalen Feldern, neben der die halbe Breite leer bleibt. Mehr: \`${run} docs seiten-bauen\` (Formulare).`,
 		'',
 		'## Komponenten',
 		'',
@@ -153,7 +268,7 @@ export function guideText({
 		'',
 		`${tokenCount} Design-Tokens (Farben hell und dunkel, Schriftgrößen, Abstände, Radien, Schatten). Im CSS als \`var(--z-ds-…)\`; \`${run} tokens\` zeigt sie mit Zweck und Ebene (\`--purpose Abstand\`). Keine festen Werte schreiben, wo es einen Token gibt. Ebene „rolle“ zuerst; die Grundfarben \`color-general-…\` (Ebene „palette“) nur, wenn keine Rolle passt.`,
 		'',
-		'Der Name sagt die Aufgabe, die Zahl die Abstufung: \`text-…\` für Schrift und Icons, \`background-…\` für Flächen, \`border-…\` für Linien, \`focus-…\` für den Fokusrahmen, \`error-…\` für Fehler, \`accent-…\` für den Markenakzent. Wähle nach Aufgabe, nicht nach dem Farbwert: Zwei Tokens können heute gleich aussehen und sich im dunklen Modus unterscheiden.',
+		'Der Name sagt die Aufgabe, die Zahl die Abstufung: `text-…` für Schrift und Icons, `background-…` für Flächen, `border-…` für Linien, `focus-…` für den Fokusrahmen, `error-…` für Fehler, `accent-…` für den Markenakzent. Wähle nach Aufgabe, nicht nach dem Farbwert: Zwei Tokens können heute gleich aussehen und sich im dunklen Modus unterscheiden.',
 		'',
 		...(colorTokens.length
 			? [
@@ -172,10 +287,6 @@ export function guideText({
 		`\`${run} check\` schaut auch in \`<style>\`-Blöcke, \`style\`-Attribute und CSS-Dateien. Eine begründete Ausnahme steht als Kommentar in der Datei: \`<!-- zds-ignore <regel> – Grund -->\` (in CSS \`/* … */\`); ohne Grund gilt sie nicht. Die Ausnahmen der Regeln selbst stehen bei der Regel:`,
 		'',
 		...styleRules.map(ruleLine),
-		'',
-		'## Regeln verbessern',
-		'',
-		'Musstest du bei dieser Arbeit etwas mehr als einmal korrigieren, oder hat die Person dich korrigiert? Dann schlag am Ende eine Regel für das Designsystem vor: ein Satz, so genau, dass er sich prüfen lässt (nicht „sauber gestalten“, sondern „keine festen Farben“), dazu, wo er hingehört (Komponente, Leitfaden oder Prüfregel) und welche Korrektur dahintersteht. Ändere das Paket nicht selbst.',
 		''
 	].join('\n');
 }
@@ -258,7 +369,7 @@ export const INDEX_END = '<!-- zds:end -->';
  * Kurzverzeichnis für die AGENTS.md eines Projekts: Agenten lesen diese Datei bei jedem Lauf.
  * Deshalb steht hier nur das Nötigste: wo die Anleitung steht, welche Bausteine es gibt und die
  * Regeln, die nie fehlen dürfen. Alles Weitere steht in `zds guide`.
- * @param {{ run: string, components: GuideComponent[], templates: { name: string, description: string }[] }} input
+ * @param {{ run: string, components: GuideComponent[], templates: GuideTemplate[] }} input
  */
 export function indexText({ run, components, templates }) {
 	return [
@@ -269,19 +380,26 @@ export function indexText({ run, components, templates }) {
 		'',
 		'Komponenten:',
 		'',
-		...components.map(componentLine),
+		...components.map(componentShort),
 		'',
-		...(templates.length
-			? ['Templates:', '', ...templates.map((t) => `- \`${t.name}\` — ${t.description}`), '']
-			: []),
+		// Vorlagen kurz: Name und Titel; die strukturelle Beschreibung liefert zds template --list.
+		...templateIndex(templates),
+		'Ablauf:',
+		'',
+		`1. Ganze Seite: zuerst \`${run} build "<was, Teile mit Komma>"\`. Er nennt Startpunkt, Blocks, Lücken und Vorschläge (Ergänzungen, die die Idee nicht nennt: der Person als Frage nennen, nicht einbauen). Einzelnes Element: \`${run} suggest "<Zweck>"\`, dann \`${run} component <slug> --detail brief\`. „keine“ heißt: nicht nachbauen, Lücke nennen. Den Plan vor dem Bauen in wenigen Zeilen nennen; bei Lücken oder mehreren Kandidaten fragen statt raten.`,
+		`2. Markup nur aus \`${run} template <name>\` (Seite, Block) oder \`${run} render <slug>\`, dann nur Texte und Eigenschaften ändern. Bestehende Seite: Aufbau und Komponenten behalten, nur das Verlangte ändern.`,
+		`3. Pflicht vor der Abgabe: \`${run} check <datei>\`, dann \`${run} inspect <datei>\` und die Bilder bei 320 und 1280 px wirklich ansehen.`,
+		'',
 		'Regeln:',
 		'',
-		`- Markup mit \`${run} render <slug>\` erzeugen, nicht abschreiben oder erfinden.`,
-		`- Nach jeder Änderung \`${run} check <datei>\`. Jede Meldung sagt, was stattdessen gilt.`,
-		'- Werte nur aus Tokens (`var(--z-ds-…)`), keine festen Farben, Abstände oder Radien.',
+		'- Werte nur aus Tokens (`var(--z-ds-…)`), keine festen Farben, Abstände, Radien oder Schriftgrößen.',
 		'- Komponenten platzieren, nicht umgestalten: Eigenes CSS ändert nur Abstand nach außen, Breite und Platz im Layout.',
-		'- Fehlt eine Komponente, eine Variante oder ein Token, nichts nachbauen: die Lücke nennen.',
-		'- Was du nicht angesehen hast, heißt „ungeprüft“.',
+		'- Seitenrahmen aus `page`, `section`, `grid` und `stack`: kein eigenes Raster, kein eigener Container.',
+		'- Kein nachgebauter Knopf, kein eigenes Overlay, keine eigenen Dunkelmodus-Farben: dafür gibt es Komponenten und Tokens.',
+		'- Fehlt eine Komponente, eine Variante oder ein Token, nichts nachbauen: die Lücke nennen und im Entwurf an der Stelle einen Gap Marker setzen (`render gap-marker`, grau und gestrichelt, mit Verweis auf den Slack-Kanal #designsystem).',
+		'- Bericht: geprüft, ungeprüft, Lücken, Entwürfe. Was du nicht angesehen hast, heißt „ungeprüft“.',
+		'',
+		`Selbstkontrolle vor dem Abgeben: ${SELF_CHECK}`,
 		INDEX_END
 	].join('\n');
 }

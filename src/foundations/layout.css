@@ -1,0 +1,96 @@
+/* Layout-Grundwerte, wie zeit.de sie setzt (custom-properties.css und base.css, lokale Kopie vom
+   2026-11-27). Seitenrand und Inhaltsbreite fehlen im Paket @zeitonline/design-system; hier
+   stehen sie, damit Seiten außerhalb von zeit.de dieselben Maße haben.
+   --z-ds-page-width ist neu benannt: zeit.de schreibt 62.5rem direkt an .page__content. */
+:root {
+	--z-gap: 1rem;
+	--z-ds-content-width: 55.75rem;
+	--z-ds-page-width: 62.5rem;
+}
+
+@media (min-width: 48em) {
+	:root {
+		--z-gap: 2rem;
+	}
+}
+
+/* Wie base.css von zeit.de: Breiten schließen Innenabstand und Rahmen ein, und die Seite hat
+   Text- und Grundfarbe aus den Rollen-Tokens, die Hausschrift mit Zeilenhöhe 1,5 und keinen Rand des Browsers. Ohne das laufen Bausteine mit Innenabstand auf dem
+   Handy über, und freier Text (etwa die Rangzahl im Teaser) bleibt im Dunkelmodus schwarz. */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	padding: 0;
+	color: var(--z-ds-color-text-100);
+	background-color: var(--z-ds-color-background-0);
+	font-family: TabletGothic, 'Helvetica Neue', Helvetica, Arial, FreeSans, sans-serif;
+	font-size: 1em;
+	line-height: 1.5;
+}
+
+/* Hilfsklasse aus base.css von zeit.de: nur für Screenreader. Bisher nur innerhalb einzelner
+   Komponenten erklärt; auf Seiten (versteckte h1 der Suche, Texte in Entwürfen) war sie sichtbar. */
+.visually-hidden {
+	border: 0;
+	clip-path: rect(0 0 0 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	white-space: nowrap;
+	width: 1px;
+}
+
+/* Knöpfe und Felder erben die Schrift nicht von selbst (der Browser setzt eine Systemschrift).
+   Ohne diese Regel stand „Abonnieren“ in Arial. :where() ohne Gewichtung: Komponenten gehen vor. */
+:where(button, input, select, textarea) {
+	font-family: inherit;
+}
+
+/* Links, die selbst Teil einer Komponente sind (z-topic, z-button als Link, z-teaser__link …),
+   ohne Unterstreichung in Textfarbe wie in base.css von zeit.de. Bewusst nur diese: Links in
+   eigenem Fließtext behalten ihre Unterstreichung, sonst wären sie nur an der Farbe zu erkennen.
+   :where() hat keine Gewichtung, jede Komponente kann das überschreiben. */
+a:where([class^='z-'], [class*=' z-']) {
+	color: var(--z-ds-color-text-100);
+	text-decoration: none;
+}
+
+/* Entwürfe aus zds imagine sichtbar kennzeichnen: gestrichelter Rahmen und das Wort „Entwurf“ mit
+   Namen. So sieht jede Person beim Ansehen, was nicht aus dem System stammt. */
+[data-zds-draft] {
+	outline: 2px dashed var(--z-ds-color-border-100);
+	outline-offset: var(--z-ds-space-xxs);
+	position: relative;
+}
+[data-zds-draft]::before {
+	background-color: var(--z-ds-color-background-0);
+	color: var(--z-ds-color-text-70);
+	content: 'Entwurf: ' attr(data-zds-draft);
+	font-size: var(--z-ds-fontsize-12);
+	inset-block-start: calc(var(--z-ds-space-s) * -1 - var(--z-ds-space-xxs));
+	inset-inline-start: 0;
+	line-height: 1;
+	padding-inline: var(--z-ds-space-xxs);
+	position: absolute;
+}
+
+/* Mischmodus für Bilder auf getönten Flächen, auf zeit.de ein globaler Wert (custom-properties.css),
+   der im Token-Paket fehlt: hell multiply, dunkel screen (multiply würde dort Text verschlucken). */
+:root {
+	--z-ds-mix-blend-mode: multiply;
+}
+@media (prefers-color-scheme: dark) {
+	html:not(.color-scheme-light) {
+		--z-ds-mix-blend-mode: screen;
+	}
+}
+html.color-scheme-dark {
+	--z-ds-mix-blend-mode: screen;
+}

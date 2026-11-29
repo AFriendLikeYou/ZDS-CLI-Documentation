@@ -1,0 +1,60 @@
+/* z-follow-button — nach base.css von zeit.de (.follow-button), lokale Kopie vom 2026-11-28. Größe,
+   Schrift und Fläche kommen vom Button (z-button). Weggelassen: Glocke und Menü (.follow-button__grid,
+   __icon--notify, __icon--menu), deren Markup nicht vorlag. */
+.z-follow-button {
+	align-items: center;
+	display: flex;
+	outline: 1px solid rgba(0, 0, 0, 0);
+}
+@media (prefers-reduced-motion: no-preference) {
+	.z-follow-button {
+		transition:
+			background-color 0.3s,
+			outline-color 0.3s;
+	}
+}
+.z-follow-button.z-button:active,
+.z-follow-button.z-button:focus {
+	background-color: var(--z-ds-color-background-20);
+}
+@media (hover: hover) {
+	.z-follow-button.z-button:hover {
+		background-color: var(--z-ds-color-background-20);
+	}
+}
+.z-follow-button.z-follow-button--followed {
+	background-color: rgba(0, 0, 0, 0);
+	outline-color: var(--z-ds-color-border-100);
+}
+.z-follow-button.z-follow-button--followed:active,
+.z-follow-button.z-follow-button--followed:focus {
+	background-color: var(--z-ds-color-background-10);
+}
+@media (hover: hover) {
+	.z-follow-button.z-follow-button--followed:hover {
+		background-color: var(--z-ds-color-background-10);
+	}
+}
+/* Paket: Der Fokusrahmen bleibt sichtbar; zeit.de nutzt outline für den Rahmen im gefolgten Zustand. */
+.z-follow-button.z-button:focus-visible {
+	outline: 2px solid var(--z-ds-color-focus-100);
+	outline-offset: 2px;
+}
+/* Platzierung an einem Bereich (zeit.de centerpage.css): in der Überschrift nur ab 48em, darunter in
+   eigener Zeile nur auf dem Handy. */
+@media screen and (max-width: 47.999em) {
+	.z-follow-button.z-follow-button--heading {
+		display: none;
+	}
+}
+.z-follow-button-wrapper {
+	box-sizing: content-box;
+	margin: var(--z-ds-space-l) auto;
+	max-width: min(100% - 2 * var(--z-gap), var(--z-ds-content-width));
+	padding: 0 var(--z-gap);
+}
+@media screen and (min-width: 48em) {
+	.z-follow-button-wrapper {
+		display: none;
+	}
+}

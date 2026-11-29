@@ -1,0 +1,236 @@
+/* z-volume-navbar — nach volume-navbar.css von zeit.de, lokale Kopie vom 2026-11-28. Umbenannt:
+   .volume-navbar → .z-volume-navbar, .slim-volume → .z-volume-navbar__volume, .navbar-teaser →
+   .z-volume-navbar__teaser. Paket: Die Popover öffnen über max-height (zeit.de per Skript) und
+   werden von volume-navbar.js unter die Leiste gesetzt. Weggelassen: Regeln für Artikelseiten
+   (.main--article) und die Fassung ohne Popover-Unterstützung. */
+.z-volume-navbar {
+	padding-inline: var(--z-gap);
+	position: relative;
+}
+.z-volume-navbar--sticky {
+	background-color: var(--z-ds-color-background-0);
+	position: sticky;
+	top: env(safe-area-inset-top, 0);
+	z-index: 899;
+}
+.z-volume-navbar__content {
+	align-items: center;
+	display: flex;
+	gap: var(--z-ds-space-xxxs);
+	justify-content: space-between;
+	margin-inline: auto;
+	padding-block: var(--z-ds-space-6);
+}
+@media screen and (min-width: 48em) {
+	.z-volume-navbar__content {
+		max-width: 55.75rem;
+		padding-block: var(--z-ds-space-10);
+	}
+}
+.z-volume-navbar a:focus-visible {
+	border-radius: var(--z-ds-border-radius-2);
+	outline: 2px solid var(--z-ds-color-focus-100);
+	outline-offset: 2px;
+}
+@media screen and (min-width: 48em) {
+	.z-volume-navbar__button.z-text-button {
+		font-size: var(--z-ds-fontsize-16);
+	}
+}
+.z-volume-navbar__button--left.z-text-button {
+	margin: 0 auto 0 -0.625rem;
+	padding: 0.375rem 0.625rem;
+}
+.z-volume-navbar__button--right.z-text-button {
+	line-height: 1.25rem;
+	margin-right: -0.625rem;
+	padding: 0.625rem;
+}
+.z-volume-navbar__button-icon {
+	display: none;
+	height: 0.875rem;
+	width: 0.875rem;
+}
+.z-volume-navbar__button-icon--large {
+	height: 1.25rem;
+	width: 1.25rem;
+}
+.z-volume-navbar__button-icon--open {
+	display: block;
+}
+.z-volume-navbar__button[aria-expanded='true'] {
+	background-color: var(--z-ds-color-background-10);
+}
+.z-volume-navbar__button[aria-expanded='true'] .z-volume-navbar__button-icon--open {
+	display: none;
+}
+.z-volume-navbar__button[aria-expanded='true'] .z-volume-navbar__button-icon--close {
+	display: block;
+}
+.z-volume-navbar__button-label {
+	display: none;
+}
+@media screen and (min-width: 32.5em) {
+	.z-volume-navbar__button-label {
+		display: contents;
+	}
+}
+/* Ab 32,5em steht „Inhalt“ als Text; die großen Symbole fallen weg, auch im offenen Zustand
+   (gleiches Gewicht wie die Regel davor, deshalb danach). */
+@media screen and (min-width: 32.5em) {
+	.z-volume-navbar__button[aria-expanded] .z-volume-navbar__button-icon--large {
+		display: none;
+	}
+}
+.z-volume-navbar__dropdown {
+	--volume-navbar-teaserlist-padding: var(--z-ds-space-m);
+	background-color: var(--z-ds-color-background-0);
+	border: 0 solid var(--z-ds-color-border-70);
+	border-bottom-left-radius: var(--z-ds-border-radius-4);
+	border-bottom-right-radius: var(--z-ds-border-radius-4);
+	border-top-width: 1px;
+	box-shadow:
+		0 338px 135px 0 rgba(0, 0, 0, 0.01),
+		0 190px 114px 0 rgba(0, 0, 0, 0.04),
+		0 85px 85px 0 rgba(0, 0, 0, 0.07),
+		0 21px 47px 0 rgba(0, 0, 0, 0.08);
+	color: var(--z-ds-color-text-100);
+	inset: unset;
+	left: 0;
+	list-style: none;
+	margin: 0;
+	max-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: var(--volume-navbar-teaserlist-padding);
+	width: 100%;
+}
+/* Paket: offen bis knapp ans untere Fensterende; volume-navbar.js setzt --z-volume-navbar-top. */
+.z-volume-navbar__dropdown:popover-open {
+	max-height: calc(100dvh - var(--z-volume-navbar-top, 0px) - var(--z-ds-space-16));
+	top: var(--z-volume-navbar-top, 0px);
+}
+@media (prefers-reduced-motion: no-preference) {
+	.z-volume-navbar__dropdown {
+		transition: max-height 0.2s ease-out;
+	}
+}
+@media screen and (min-width: 48em) {
+	.z-volume-navbar__dropdown {
+		--volume-navbar-teaserlist-padding: var(--z-ds-space-l);
+		border-radius: var(--z-ds-border-radius-4);
+		border-width: 1px;
+		box-shadow: 0 4px 10px 0 rgba(0, 0, 0, 0.05);
+		width: 360px;
+	}
+	.z-volume-navbar__dropdown:popover-open {
+		left: var(--z-volume-navbar-left, 0px);
+	}
+}
+.z-volume-navbar__volumes > li:not(:last-child) {
+	padding-bottom: var(--z-ds-space-m);
+}
+@media screen and (min-width: 48em) {
+	.z-volume-navbar__archive-link.z-text-button {
+		font-size: var(--z-ds-fontsize-16);
+	}
+}
+.z-volume-navbar__ressort-title {
+	color: var(--z-ds-color-text-70);
+	display: block;
+	font-family: ZeitTiemannSchmal, Georgia, Palatino, 'Palatino Linotype', FreeSerif, serif;
+	font-size: var(--z-ds-fontsize-30);
+	font-style: normal;
+	font-weight: normal;
+	letter-spacing: 0.9px;
+	line-height: var(--z-ds-lineheight-10);
+	margin: var(--z-ds-space-s) 0 var(--z-ds-space-xs) 0;
+	padding-top: var(--z-ds-space-m);
+	text-decoration: none;
+	text-transform: uppercase;
+}
+:first-child > .z-volume-navbar__ressort-title {
+	padding-top: 0;
+}
+.z-volume-navbar__teaser-list {
+	list-style: none;
+	padding: 0;
+}
+.z-volume-navbar__teaser {
+	--volume-navbar-teaserlist-padding-offset: calc(var(--volume-navbar-teaserlist-padding) / 2);
+	color: var(--z-ds-color-text-100);
+	display: block;
+	line-height: var(--z-ds-lineheight-15);
+	margin: 0 calc(var(--volume-navbar-teaserlist-padding-offset) * -1);
+	padding: var(--z-ds-space-s) var(--volume-navbar-teaserlist-padding-offset);
+	text-decoration: none;
+	transition: color 300ms ease-out;
+}
+@media (hover: hover) {
+	.z-volume-navbar__teaser:hover {
+		color: var(--z-ds-color-text-55);
+	}
+}
+.z-volume-navbar__teaser:active,
+.z-volume-navbar__teaser:focus {
+	color: var(--z-ds-color-text-55);
+}
+.z-volume-navbar__teaser-title {
+	display: block;
+	font-size: var(--z-ds-fontsize-16);
+	font-weight: bold;
+	hyphens: auto;
+	line-height: var(--z-ds-lineheight-12);
+	margin: var(--z-ds-space-4) 0 0 0;
+	overflow-wrap: break-word;
+	text-wrap: pretty;
+}
+.z-volume-navbar__teaser-info {
+	color: var(--z-ds-color-accent-100);
+	display: block;
+	font-size: var(--z-ds-fontsize-14);
+	font-weight: normal;
+	overflow-wrap: break-word;
+}
+.z-volume-navbar__volume {
+	align-items: center;
+	color: inherit;
+	display: flex;
+	font-size: var(--z-ds-fontsize-14);
+	gap: var(--z-ds-space-s);
+	text-decoration: none;
+}
+@media screen and (min-width: 48em) {
+	.z-volume-navbar__volume {
+		font-size: var(--z-ds-fontsize-16);
+	}
+}
+.z-volume-navbar__volume-label {
+	align-items: center;
+	color: var(--z-ds-color-text-70);
+	display: flex;
+	gap: var(--z-ds-space-xxxs);
+}
+.z-volume-navbar__volume-label--current {
+	font-weight: bold;
+}
+.z-volume-navbar__cover {
+	border-radius: 2.4px;
+	box-shadow:
+		0 3px 2px 0 rgba(0, 0, 0, 0.2),
+		0 2px 6px 0 rgba(0, 0, 0, 0.12);
+}
+.z-volume-navbar__checkmark {
+	margin-left: auto;
+}
+/* Paket: Hilfsklasse aus base.css von zeit.de (.visually-hidden), auf die Leiste begrenzt. */
+.z-volume-navbar .visually-hidden {
+	border: 0;
+	clip-path: rect(0 0 0 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+}

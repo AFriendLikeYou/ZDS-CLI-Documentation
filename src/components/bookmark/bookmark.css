@@ -1,0 +1,52 @@
+/* z-bookmark — aus dem Produktions-Stylesheet von zeit.de (web.core/base/base.css, Klasse
+   .bookmark), lokale Kopie vom 2026-11-27. Klassen auf z- umbenannt (.bookmark-icon--active →
+   .z-bookmark--active), die Maske nur von Leerzeichen befreit; sonst Werte und Reihenfolge
+   unverändert. Sitzt auf einem Text Button (z-bookmark z-text-button). */
+@property --bookmark-icon-fill {
+	inherits: false;
+	initial-value: 0%;
+	syntax: '<percentage>';
+}
+.z-bookmark {
+	position: relative;
+	z-index: 0;
+}
+.z-bookmark[hidden] {
+	opacity: 0;
+}
+/* Die Füllung: dieselbe Lesezeichen-Form als Maske, von oben mit currentColor gefüllt. */
+.z-bookmark::before {
+	--bookmark-icon-fill: 0%;
+	aspect-ratio: 1;
+	background-image: linear-gradient(
+		to bottom,
+		currentColor 0%,
+		currentColor var(--bookmark-icon-fill),
+		transparent var(--bookmark-icon-fill),
+		transparent 100%
+	);
+	content: '';
+	display: block;
+	height: 100%;
+	left: 0;
+	-webkit-mask-image: url("data:image/svg+xml,%3Csvg width='18' height='18' viewBox='0 0 18 18' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M8.6646 13.3292L3.75 15.7865V2C3.75 1.86193 3.86193 1.75 4 1.75H14C14.1381 1.75 14.25 1.86193 14.25 2V15.7865L9.33542 13.3292L9.00001 13.1615L8.6646 13.3292Z'/%3E%3C/svg%3E");
+	mask-image: url("data:image/svg+xml,%3Csvg width='18' height='18' viewBox='0 0 18 18' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M8.6646 13.3292L3.75 15.7865V2C3.75 1.86193 3.86193 1.75 4 1.75H14C14.1381 1.75 14.25 1.86193 14.25 2V15.7865L9.33542 13.3292L9.00001 13.1615L8.6646 13.3292Z'/%3E%3C/svg%3E");
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	position: absolute;
+	top: 0;
+	z-index: -1;
+}
+.z-bookmark.z-bookmark--active::before {
+	--bookmark-icon-fill: 100%;
+}
+.z-bookmark:not([data-prevent-animation])::before {
+	transition: --bookmark-icon-fill 0.3s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+	.z-bookmark::before {
+		transition: none;
+	}
+}

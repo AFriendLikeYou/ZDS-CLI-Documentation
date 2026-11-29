@@ -1,9 +1,9 @@
 // @ts-check
 // Nach Figma gebaut (Tag 643:673); das echte zeit.de-Markup lag nicht vor.
 
-/** Linien-Icon: schmückend, der Name steckt im versteckten Text daneben. */
+/** Icon mit Fläche (audio, kein z-icon-stroke): schmückend, der Name steckt im versteckten Text daneben. */
 const ICON =
-	'<svg class="svg-symbol z-icon z-icon-stroke z-tag__icon" aria-hidden="true"><use href="#svg-audio"></use></svg>';
+	'<svg class="svg-symbol z-icon z-tag__icon" aria-hidden="true"><use href="#svg-audio"></use></svg>';
 
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
@@ -49,6 +49,7 @@ export default {
 	rules: [
 		{
 			id: 'tag/name',
+			fix: '<span class="z-tag__text">Podcast</span> neben das Icon setzen.',
 			level: 'error',
 			text: 'Ein Tag mit nur einem Icon braucht einen Namen für Screenreader: den Text in .z-tag__text.',
 			check: ({ byClass, line }) =>
@@ -64,6 +65,7 @@ export default {
 		},
 		{
 			id: 'tag/keine-aktion',
+			fix: '<span class="z-tag"><span class="z-tag__text">Podcast</span></span>',
 			level: 'error',
 			text: 'Ein Tag ist nur eine Markierung: kein Link und kein Button. Für Schlagwörter mit Ziel das Topic nehmen.',
 			check: ({ byClass, line }) =>

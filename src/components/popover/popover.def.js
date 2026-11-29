@@ -1,0 +1,212 @@
+// @ts-check
+// Markup nach gespeicherten Seiten von zeit.de (Podcast-Artikel, Podcast-Übersicht, 28.11.2026):
+// Menüs „Podcast abonnieren“ (.popover.js-show-podcast-feed) und „Teilen“ (Artikel, .js-sharing-menu). Abweichungen des Pakets: Klassen auf z-,
+// Icons aus dem Sprite (für den RSS-Feed gibt es keins, dort steht link), type="button" am Auslöser.
+
+const icon = (/** @type {string} */ name, /** @type {boolean} */ stroke) =>
+	`<svg class="svg-symbol z-icon${stroke ? ' z-icon-stroke' : ''}" aria-hidden="true"><use href="#svg-${name}"></use></svg>`;
+
+const link = (
+	/** @type {string} */ href,
+	/** @type {string} */ name,
+	/** @type {boolean} */ stroke,
+	/** @type {string} */ text
+) =>
+	`\t\t\t<li class="z-popover__item"><a class="z-popover__link" href="${href}">${icon(name, stroke)}${text}</a></li>`;
+
+const FEED = [
+	link(
+		'https://open.spotify.com/show/6YMJMAh8zJcCwHwe5kSmjT',
+		'podcast-spotify',
+		false,
+		'Podcast bei Spotify'
+	),
+	link(
+		'https://podcasts.apple.com/podcast/id1374777021',
+		'podcast-itunes',
+		false,
+		'Podcast bei Apple Podcasts'
+	),
+	link('https://www.deezer.com/us/show/56975', 'podcast-deezer', false, 'Podcast bei Deezer'),
+	link(
+		'https://www.zeit.de/podcasts/alles-gesagt/rss-podcatcher',
+		'link',
+		true,
+		'Podcast als RSS-Feed'
+	)
+].join('\n');
+
+/** Teilen: Ziele wie auf zeit.de; die Seite setzt die Adresse des Artikels ein ({shareUrl}). */
+const SHARE = [
+	link(
+		'https://www.facebook.com/sharer/sharer.php?u={shareUrl}',
+		'social-facebook',
+		false,
+		'Facebook'
+	),
+	link('https://twitter.com/intent/tweet?url={shareUrl}', 'social-x', false, 'X'),
+	link(
+		'https://share.flipboard.com/bookmarklet/popout?v=2&amp;url={shareUrl}',
+		'social-flipboard',
+		false,
+		'Flipboard'
+	),
+	link('whatsapp://send?text={shareUrl}', 'social-whatsapp', false, 'WhatsApp'),
+	link('https://t.me/share/url?url={shareUrl}', 'social-telegram', false, 'Telegram'),
+	link('fb-messenger://share/?link={shareUrl}', 'social-messenger', false, 'Facebook Messenger'),
+	link('mailto:?body={shareUrl}', 'mail', true, 'E-Mail')
+].join('\n');
+
+/** @type {import('../../core/types.js').ComponentDef} */
+export default {
+	slug: 'popover',
+	name: 'Popover',
+	category: 'Aktionen',
+	root: 'z-popover',
+	extraClasses: [
+		'z-popover__trigger',
+		'z-popover__modal',
+		'z-popover__header',
+		'z-popover__header--mobile',
+		'z-popover__headline',
+		'z-popover__close-button',
+		'z-popover__items',
+		'z-popover__item',
+		'z-popover__link',
+		'z-text-button',
+		'z-text-button--icon'
+	],
+	files: { css: 'popover.css', js: 'popover.js' },
+	// Geöffnet liegt der Dialog über dem Auslöser; die Vorschau braucht Platz darüber.
+	preview: 'frame',
+	template: [
+		'<div class="z-popover{classes}">',
+		`\t<button type="button" class="z-text-button z-popover__trigger" aria-haspopup="dialog" aria-expanded="{expanded}">{triggerIcon}{triggerText}</button>`,
+		'\t<dialog class="z-popover__modal" aria-label="{menuTitle}"{openAttr}>',
+		'\t\t<form method="dialog" class="z-popover__header z-popover__header--mobile">',
+		'\t\t\t<h3 class="z-popover__headline">{menuTitle}</h3>',
+		`\t\t\t<button type="submit" class="z-popover__close-button z-text-button z-text-button--icon" aria-label="Schließen">${icon('close', true)}</button>`,
+		'\t\t</form>',
+		'\t\t<ul class="z-popover__items">',
+		'{items}',
+		'\t\t</ul>',
+		'\t</dialog>',
+		'</div>'
+	].join('\n'),
+	derive: (values) => {
+		const share = values.menu === 'share';
+		return {
+			triggerText: values.label ? '{label}' : share ? 'Teilen' : 'Abonnieren',
+			menuTitle: values.title ? '{title}' : share ? 'Teilen' : 'Podcast abonnieren'
+		};
+	},
+	props: {
+		menu: {
+			type: 'enum',
+			default: 'podcastFeed',
+			description:
+				'Welches Menü. Podcast abonnieren: Spotify, Apple Podcasts, Deezer, RSS-Feed (am Podcast Player). Teilen: Facebook, X, Flipboard, WhatsApp, Telegram, Messenger, E-Mail (in den Aktionen eines Artikels).',
+			options: {
+				podcastFeed: {
+					label: 'Podcast abonnieren',
+					vars: { triggerIcon: icon('podcast-subscribe', true), items: FEED }
+				},
+				share: { label: 'Teilen', vars: { triggerIcon: icon('share', true), items: SHARE } }
+			}
+		},
+		shareUrl: {
+			type: 'text',
+			default: 'https%3A%2F%2Fwww.zeit.de%2Fwirtschaft%2F2026-11%2Fgucci-preise-luxus',
+			description:
+				'Nur Teilen: Adresse des Artikels, URL-kodiert (encodeURIComponent), für die Teilen-Links.'
+		},
+		open: {
+			type: 'boolean',
+			default: false,
+			description:
+				'Geöffnet ausliefern, nur für Vorschau und Doku. Auf Seiten geschlossen lassen; popover.js öffnet ihn beim Klick (Handy als Blatt von unten, ab 48em als Sprechblase über dem Auslöser).',
+			vars: { openAttr: ['', ' open'], expanded: ['false', 'true'] }
+		},
+		label: {
+			type: 'text',
+			default: '',
+			description: 'Text des Auslösers, kurz. Leer: „Abonnieren“ bzw. „Teilen“, je nach menu.'
+		},
+		title: {
+			type: 'text',
+			default: '',
+			description:
+				'Name des Menüs: Überschrift im Blatt auf dem Handy und Name des Dialogs (aria-label). Leer: „Podcast abonnieren“ bzw. „Teilen“.'
+		}
+	},
+	states: {
+		default: { label: 'Geschlossen', implemented: true },
+		open: { label: 'Offen', implemented: true, values: { open: true } }
+	},
+	rules: [
+		{
+			id: 'popover/expanded',
+			fix: 'Den Auslöser mit aria-haspopup="dialog" und aria-expanded versehen; popover.js hält aria-expanded aktuell.',
+			level: 'error',
+			text: 'Der Auslöser sagt, dass er einen Dialog öffnet und ob der offen ist.',
+			check: ({ byClass, line }) =>
+				byClass('z-popover__trigger')
+					.filter(
+						(b) =>
+							b.getAttribute('aria-haspopup') !== 'dialog' ||
+							!['true', 'false'].includes(b.getAttribute('aria-expanded') ?? '')
+					)
+					.map((b) => ({
+						rule: 'popover/expanded',
+						level: /** @type {const} */ ('error'),
+						line: line(b),
+						message: 'Popover-Auslöser ohne aria-haspopup="dialog" oder aria-expanded.',
+						suggestion:
+							'Den Auslöser mit aria-haspopup="dialog" und aria-expanded versehen; popover.js hält aria-expanded aktuell.'
+					}))
+		},
+		{
+			id: 'popover/dialog-name',
+			fix: 'Dem <dialog> ein aria-label geben, gleichlautend mit der Überschrift.',
+			level: 'error',
+			text: 'Der Dialog hat einen Namen; die Überschrift ist ab 48em ausgeblendet.',
+			check: ({ byClass, line }) =>
+				byClass('z-popover__modal')
+					.filter((d) => !(d.getAttribute('aria-label') ?? '').trim())
+					.map((d) => ({
+						rule: 'popover/dialog-name',
+						level: /** @type {const} */ ('error'),
+						line: line(d),
+						message: 'Popover-Dialog ohne aria-label.',
+						suggestion: 'Dem <dialog> ein aria-label geben, gleichlautend mit der Überschrift.'
+					}))
+		}
+	],
+	related: ['text-button', 'modal', 'podcast-header'],
+	anatomy: {
+		parts: [
+			{
+				selector: '.z-popover__trigger',
+				label: 'Auslöser',
+				text: 'Text Button mit Icon.',
+				properties: ['color']
+			},
+			{
+				selector: '.z-popover__items',
+				label: 'Liste',
+				text: 'Ab 48em eine Sprechblase mit Spitze, mindestens 250 px breit; auf dem Handy ein Blatt von unten.',
+				properties: ['background-color', 'border-radius', 'min-width']
+			},
+			{
+				selector: '.z-popover__link',
+				label: 'Eintrag',
+				text: '14 px mit Icon, 14 px Abstand oben und unten, Linie zwischen den Einträgen.',
+				properties: ['font-size', 'padding', 'gap']
+			}
+		]
+	},
+	provenance: {
+		source:
+			'zeit.de-Stylesheet (base.css, .popover) und gespeicherte Seiten (Podcast-Artikel, Podcast-Übersicht), alles vom 2026-11-28'
+	}
+};

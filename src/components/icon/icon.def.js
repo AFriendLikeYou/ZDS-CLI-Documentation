@@ -29,6 +29,7 @@ export default {
 	rules: [
 		{
 			id: 'icon/a11y',
+			fix: 'Schmückend: aria-hidden="true". Allein stehend mit Bedeutung: role="img" aria-label="…".',
 			level: 'error',
 			text: 'Ein Icon ist entweder schmückend (aria-hidden="true") oder trägt Bedeutung (role="img" mit aria-label).',
 			check: ({ root, line }) =>

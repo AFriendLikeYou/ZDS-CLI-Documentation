@@ -24,6 +24,7 @@ export default {
 		},
 		text: {
 			type: 'text',
+			example: true,
 			default: 'Beispieltext',
 			description: 'Der sichtbare Text.'
 		}

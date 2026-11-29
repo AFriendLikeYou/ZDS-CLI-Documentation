@@ -39,6 +39,7 @@ export default {
 		},
 		text: {
 			type: 'text',
+			example: true,
 			default: 'Die Zahlen stammen aus der Erhebung von 2025 und wurden von der Redaktion geprüft.',
 			description: 'Der Hinweistext.'
 		},
@@ -60,6 +61,7 @@ export default {
 	rules: [
 		{
 			id: 'box/close-label',
+			fix: 'aria-label="Hinweis schließen" setzen.',
 			level: 'error',
 			text: 'Der Schließen-Knopf zeigt nur ein Kreuz und braucht deshalb einen Namen (aria-label).',
 			check: ({ byClass, line }) =>

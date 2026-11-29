@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as api from '../src/core/api.js';
 import { forcedStatesCss, topLevelRules } from '../src/core/forced-states.js';
 import { examples, instantiate, instantiateState, matrix } from '../src/core/instantiate.js';
-import { COMPONENTS, TEMPLATES } from '../src/core/registry.js';
+import { COMPONENTS, ROOT, TEMPLATES } from '../src/core/registry.js';
 import { DEFAULT_DETAIL, DETAILS, GLOBAL_OPTIONS } from '../src/cli/commands.js';
 import { editorialSections, MAINTENANCE, SECTION_TITLES } from '../src/core/markdown.js';
 
@@ -18,7 +19,8 @@ test('Registry findet jede Komponente über ihren Ordner', () => {
 	for (const slug of ['accordion', 'button', 'icon', 'toast-message', 'text-button', 'topic'])
 		assert.ok(slugs.includes(slug), `${slug} fehlt`);
 	assert.deepEqual(slugs, [...slugs].sort(), 'alphabetisch nach Ordner');
-	assert.deepEqual([...TEMPLATES.keys()], ['faq']);
+	for (const name of ['faq', 'ressort', 'newsletter-form', 'order-form'])
+		assert.ok(TEMPLATES.has(name), `Vorlage ${name} fehlt`);
 });
 
 test('instantiate: Default, Varianten, Attribute', () => {
@@ -105,8 +107,13 @@ test('INVARIANTE: Jedes abgeleitete Beispiel und jedes Template besteht den eige
 				`${def.slug}/${ex.title}: ${JSON.stringify(result.findings)}`
 			);
 		}
-	for (const t of api.listTemplates())
-		assert.equal(api.check(api.template(t.name).html).findings.length, 0, t.name);
+	// Vorlagen tragen absichtlich auffällige Platzhalter ([TITEL 1]); nur diese Warnung ist erlaubt.
+	for (const t of api.listTemplates()) {
+		const rest = api
+			.check(api.template(t.name).html)
+			.findings.filter((f) => f.rule !== 'zds/placeholder-text');
+		assert.equal(rest.length, 0, `${t.name}: ${JSON.stringify(rest)}`);
+	}
 });
 
 test('check findet die typischen Fehler — mit Zeile und Vorschlag', () => {
@@ -528,6 +535,14 @@ test('Ebenen: Templates nutzen nur Komponenten, die sie nennen, und bestehen die
 		for (const [, cls] of html.matchAll(/class="([^"]*)"/g))
 			for (const c of cls.split(/\s+/))
 				if (owner.has(c)) assert.ok(t.uses.includes(owner.get(c)), `${t.name} nutzt ${c}`);
+		// Und umgekehrt: Was die Liste nennt, steckt auch drin (wie componentsUsed bei Astryx).
+		for (const slug of t.uses) {
+			const root = COMPONENTS.get(slug)?.def.root;
+			assert.ok(
+				root && new RegExp(`class="[^"]*\\b${root}\\b`).test(html),
+				`${t.name} nennt ${slug}, nutzt es aber nicht`
+			);
+		}
 		assert.ok(api.check(html).ok, `${t.name} besteht zds check`);
 	}
 });
@@ -540,7 +555,7 @@ test('Vorauswahl (suggest): nur aus dem Katalog, ehrlich „keine“, Test-Kompo
 	const known = new Set([...COMPONENTS.keys(), ...TEMPLATES.keys()]);
 	for (const c of toast.candidates) assert.ok(known.has(c.slug), `${c.slug} steht im Katalog`);
 	// Was es nicht gibt, wird nicht passend gemacht.
-	const none = api.suggest('Karussell mit Bildern zum Wischen');
+	const none = api.suggest('Tabs mit Reitern zum Umschalten');
 	assert.equal(none.result, 'keine');
 	assert.deepEqual(none.candidates, []);
 	assert.match(none.next, /Lücke/);
@@ -558,7 +573,8 @@ test('Vorauswahl: fester Satz von Anfragen (Tippfehler, Wortteile, bekannte Lüc
 	const cases = [
 		['Meldung nach dem Speichern', 'toast-message'],
 		['Akordeon', 'accordion'],
-		['aufklappbarer Bereich Häufige Fragen', 'accordion'],
+		// Ein fertiger Block schlägt die einzelne Komponente, wenn er die Aufgabe ganz abdeckt.
+		['aufklappbarer Bereich Häufige Fragen', 'faq'],
 		['Häkchen', 'checkbox'],
 		['Suchfeld', 'input'],
 		['E-Mail-Feld', 'input'],
@@ -566,8 +582,14 @@ test('Vorauswahl: fester Satz von Anfragen (Tippfehler, Wortteile, bekannte Lüc
 		['Dialog mit Rückfrage', 'modal'],
 		['Schlagwort', 'topic'],
 		['Plus und Minus für die Anzahl', 'stepper'],
+		// Mehrteiliger anderer Name trifft, auch wenn seine Wörter einzeln Füllwörter sind (Runde 10).
+		['„Mehr zum Thema: Gucci“ mit drei weiteren Artikeln', 'topicbox'],
+		// Zahlwörter allein lösen keine Lücke aus (früher: „drei“ traf den Video-Satz im Grid).
+		['drei weitere Artikel', 'keine'],
+		// Personen (Runde 12): früher führte das zuerst zum Eingabefeld.
+		['Moderatoren mit Bild, Name und Funktion', 'teaser'],
 		['für', 'keine'],
-		['Karussell', 'keine'],
+		['Karussell', 'carousel'],
 		['Dropdown', 'keine', 'input'],
 		['Tabs', 'keine', 'accordion'],
 		['Fortschrittsanzeige', 'keine', 'stepper'],
@@ -586,7 +608,7 @@ test('Vorauswahl: fester Satz von Anfragen (Tippfehler, Wortteile, bekannte Lüc
 	// Wer mehr Wörter abdeckt, steht vorn; ein Tippfehler im Namen ist so gut wie der Name.
 	assert.equal(api.suggest('Akordeon').result, 'eindeutig');
 	// Ein klarer Treffer kommt ohne Mitläufer; ein schwacher einzelner heißt „unsicher“.
-	assert.equal(api.suggest('Dialog mit Rückfrage').candidates.length, 1);
+	assert.equal(api.suggest('Häkchen').candidates.length, 1);
 	for (const q of ['Plus und Minus für die Anzahl', 'Seitenblättern unten', 'Schalter an aus']) {
 		const r = api.suggest(q);
 		assert.equal(
@@ -773,4 +795,298 @@ test('Sprite nur mit den gebrauchten Icons; offene Behälter werden gemeldet', (
 		api.check(page).findings.find((f) => f.rule === 'zds/icon-sprite')?.suggestion ?? '',
 		/--sprite bookmark/
 	);
+});
+
+test('Regeln nach outtrue, Runde 2: Varianten-Konflikt, Dunkelmodus-Override, eigenes Overlay', () => {
+	const rules = (/** @type {string} */ html, /** @type {any} */ opts) =>
+		api.check(html, opts).findings.map((f) => f.rule);
+	assert.ok(
+		rules(
+			'<button type="button" class="z-button z-button--primary z-button--zplus">x</button>'
+		).includes('zds/variant-conflict')
+	);
+	// Printbox trägt die Klasse von „standard“ mit: kein Widerspruch.
+	assert.ok(!rules(api.render('teaser', { layout: 'printbox' })).includes('zds/variant-conflict'));
+	const css =
+		'@media (prefers-color-scheme: dark) { .box { color: #fff } } .layer { position: fixed; inset: 0 }';
+	const found = rules(css, { type: 'css' });
+	assert.ok(found.includes('style/theme-override'));
+	assert.ok(found.includes('style/overlay-rebuilt'));
+	assert.ok(
+		!rules('.bar { position: fixed; bottom: 0; left: 0 }', { type: 'css' }).includes(
+			'style/overlay-rebuilt'
+		)
+	);
+});
+
+test('Layout-Ebene: Page, Page Header, Section, Grid, nest und die Ressort-Vorlage', () => {
+	const section = api.render('section', { title: 'Themen', headingId: 'themen' });
+	assert.match(section, /aria-labelledby="themen"/);
+	assert.match(section, /<h2 class="z-section__title" id="themen">Themen<\/h2>/);
+	assert.doesNotMatch(api.render('section', { headed: false }), /aria-labelledby|z-section__head/);
+	const filled = api.nest(api.render('grid', { columns: 'auto' }), [api.render('topic')]);
+	assert.match(filled, /<div class="z-grid z-grid--auto">\n\t<a class="z-topic"/);
+	assert.throws(
+		() => api.nest('<div></div>', 'x'),
+		(e) => e.code === 'ERR_NO_SLOT'
+	);
+	const page = api.template('ressort').html;
+	assert.ok(api.check(page).ok, 'Ressort-Vorlage besteht die Prüfung');
+	assert.equal((page.match(/<main/g) ?? []).length, 1);
+	assert.equal((page.match(/<h1/g) ?? []).length, 1);
+	// Layout-Grundwerte sind Tokens; eigene Raster werden gemeldet.
+	assert.ok(api.tokens({ purpose: 'Layout' }).some((t) => t.name === '--z-ds-content-width'));
+	const rules = (/** @type {string} */ css) =>
+		api.check(css, { type: 'css' }).findings.map((f) => f.rule);
+	assert.ok(rules('.page { max-width: 48rem; margin: 0 auto }').includes('style/own-layout'));
+	assert.ok(rules('.g { grid-template-columns: 1fr 1fr }').includes('style/own-layout'));
+	assert.ok(!rules('.x { max-width: 40rem }').includes('style/own-layout'));
+	assert.ok(
+		rules('.s { display: flex; flex-direction: column; gap: 1rem }').includes('style/own-layout')
+	);
+	assert.match(
+		api.render('stack', { gap: 'small', stretch: true }),
+		/z-stack z-stack--small z-stack--stretch/
+	);
+});
+
+test('Agenten-Doku: Varianten als Änderung, Zustände mit Auslöser, Regeln mit Lösung, Zahlen geprüft', () => {
+	const doc = api.componentDoc('input', { detail: 'compact' });
+	assert.match(doc, /E-Mail \(`--set type=email`\): `<input \.z-input__field>` `type="email"`/);
+	assert.match(doc, /\| Zustand \| Auslöser \| Umgesetzt \|/);
+	assert.match(doc, /Lösung: Dem Feld eine id geben/);
+	assert.match(api.componentDoc('accordion', { detail: 'brief' }), /Pflichtteile/);
+	assert.match(api.componentDoc('toast-message'), /warning-contrast.*von Hand prüfen/);
+	assert.throws(
+		() => api.render('stepper', { value: 'fünf' }),
+		(e) => e.code === 'ERR_INVALID_VALUE'
+	);
+	// Jede Regel nennt ihre Lösung (Krehel: jede Meldung sagt, was stattdessen gilt).
+	for (const { def } of COMPONENTS.values())
+		for (const r of def.rules) assert.ok(r.fix, `${r.id} hat eine Lösung`);
+});
+
+test('Ganze Seiten: tokens.css muss dabei sein; Platzhalter werden gemeldet', () => {
+	const rules = (/** @type {string} */ html) => api.check(html).findings.map((f) => f.rule);
+	const head = (/** @type {string} */ links) =>
+		`<html><head>${links}</head><body><p>Text</p></body></html>`;
+	assert.ok(
+		rules(
+			head('<link rel="stylesheet" href="@zeitonline/zds/dist/components/button/button.css">')
+		).includes('zds/tokens-missing')
+	);
+	assert.ok(
+		!rules(
+			head(
+				'<link rel="stylesheet" href="@zeitonline/zds/dist/tokens.css"><link rel="stylesheet" href="@zeitonline/zds/dist/zds.css">'
+			)
+		).includes('zds/tokens-missing')
+	);
+	assert.ok(rules('<h2>[Titel 1]</h2>').includes('zds/placeholder-text'));
+	assert.match(api.componentDoc('button', { detail: 'compact' }), /dist\/tokens\.css/);
+});
+
+test('Blocks und Seiten-Vorlagen: Steckbrief vollständig, build liefert Startpunkt, Blocks und Lücken', () => {
+	for (const t of api.listTemplates()) {
+		const def = TEMPLATES.get(t.name);
+		assert.ok(def?.kind, `${t.name}: Art (page oder block) ausdrücklich angeben`);
+		assert.ok(t.keywords.length >= 3, `${t.name}: mindestens drei Schlüsselwörter`);
+		// Wie die Bewertung bei Astryx: Die Beschreibung sagt Aufbau und Aufgabe, nicht nur den Namen.
+		assert.ok(t.description.split(/\s+/).length >= 12, `${t.name}: Beschreibung zu knapp`);
+	}
+	const playbook = api.build('');
+	assert.equal(playbook.type, 'playbook');
+	assert.ok(playbook.rules.some((r) => /Vorlage/.test(r)));
+	const kit = api.build(
+		'Digitalabo bestellen, Anzahl mit Plus und Minus, Häkchen für die AGB, Häufige Fragen'
+	);
+	assert.equal(kit.start.name, 'subscription-order');
+	assert.ok(kit.blocks.some((b) => b.name === 'order-form'));
+	assert.ok(kit.blocks.some((b) => b.name === 'faq'));
+	const settings = api.build('Einstellungen mit Schaltern, Tabs für Profil und Abo');
+	assert.ok(
+		settings.gaps.some((g) => /Tabs/.test(g.part)),
+		'Tabs als Lücke'
+	);
+	const none = api.build('Wetterkarte mit Radarfilm');
+	assert.equal(none.start.basis, 'fallback');
+	assert.ok(none.hint);
+	assert.deepEqual(none.ideas, [], 'ohne Vorlage keine Vorschläge');
+	// Vorschläge: Ergänzungen der Start-Vorlage, die die Idee nicht nennt; Genanntes nicht doppelt.
+	const article = api.build('Artikelseite mit Text, Zwischenüberschriften und Schlagwörtern');
+	assert.equal(article.start.name, 'article');
+	assert.ok(article.ideas.some((i) => i.slug === 'newsletter-signup'));
+	assert.ok(!article.ideas.some((i) => i.slug === 'article' || i.slug === 'article-header'));
+	assert.match(api.componentDoc('checkbox', { detail: 'brief' }), /In Blocks.*newsletter-form/);
+});
+
+test('Ebenen nur nach unten: Blocks enthalten keinen Seitenrahmen und keinen Seitenkopf', () => {
+	for (const t of api.listTemplates({ kind: 'block' }))
+		for (const slug of ['page', 'page-header'])
+			assert.ok(
+				!t.uses.includes(slug),
+				`Block ${t.name} nutzt ${slug}; das gehört in eine Seiten-Vorlage`
+			);
+	for (const t of api.listTemplates({ kind: 'page' }))
+		assert.ok(t.uses.includes('page'), `Seite ${t.name} beginnt mit dem Seitenrahmen`);
+});
+
+test('Teaser nach zeit.de: direkt untereinander, nie im Stack (sonst doppelter Abstand)', () => {
+	const inStack = api.nest(api.render('stack'), [api.render('teaser'), api.render('teaser')]);
+	assert.ok(api.check(inStack).findings.some((f) => f.rule === 'stack/no-teasers'));
+	const inGrid = api.nest(api.render('grid', { columns: 'halves' }), [
+		api.render('teaser'),
+		api.render('teaser')
+	]);
+	assert.ok(api.check(inGrid).findings.some((f) => f.rule === 'grid/no-standard-teaser'));
+	const listInGrid = api.nest(api.render('grid', { columns: 'wide-narrow' }), [
+		api.render('teaser', { layout: 'list' })
+	]);
+	assert.ok(!api.check(listInGrid).findings.some((f) => f.rule === 'grid/no-standard-teaser'));
+	for (const name of ['teaser-list', 'ressort-area', 'ressort'])
+		assert.ok(
+			!api.check(api.template(name).html).findings.some((f) => f.rule === 'stack/no-teasers'),
+			name
+		);
+	// Ressortseite wie gemessen: Aufmacher und Standard-Teaser in einem Abschnitt, ohne Linie dazwischen.
+	const page = api.template('ressort').html;
+	const firstSection = page.split('<section')[1];
+	assert.ok((firstSection.match(/<article class="z-teaser/g) ?? []).length >= 4);
+});
+
+test('Tokens sagen, wo das Paket sie nutzt: passende Stellen zuerst, ehrlich „nicht genutzt“', () => {
+	const text = api
+		.tokens({ query: 'color-text-100' })
+		.find((t) => t.name === '--z-ds-color-text-100');
+	assert.ok(text && text.usedCount > 0 && /\(color\)$/.test(text.usedIn[0]), text?.usedIn[0]);
+	const gap = api.tokens({ purpose: 'Layout' }).find((t) => t.name === '--z-gap');
+	// Je Komponente höchstens ein Eintrag; gezählt werden alle Stellen.
+	const owners = (gap?.usedIn ?? []).map((u) => u.split(':')[0]);
+	assert.ok(gap && owners.length > 1 && new Set(owners).size === owners.length, owners.join());
+	assert.ok(gap.usedCount >= owners.length);
+	assert.ok(
+		api.tokens({}).some((t) => t.usedCount === 0),
+		'ungenutzte Tokens bleiben sichtbar'
+	);
+});
+
+test('Interne Werte einer Komponente werden gemeldet, Stellschrauben mit --z- nicht (Primer)', () => {
+	const rules = (/** @type {string} */ css) =>
+		api.check(css, { type: 'css' }).findings.map((f) => f.rule);
+	assert.ok(rules('.x { --teaser-padding: 4px }').includes('style/private-property'));
+	assert.ok(!rules('.x { --z-teaser-tile-color: red }').includes('style/private-property'));
+	assert.ok(!rules('.x { --mein-wert: 4px }').includes('style/private-property'));
+});
+
+test('Doku-Links zeigen auf etwas, das es gibt (wie die Doku-Prüfung bei Astryx)', () => {
+	const components = new Set(api.listComponents().map((c) => c.slug));
+	const docs = new Set(api.listDocs().map((d) => d.slug));
+	const broken = [];
+	const scan = (/** @type {string} */ dir, /** @type {(t: string) => boolean} */ ok) => {
+		for (const file of readdirSync(dir, { recursive: true }))
+			if (String(file).endsWith('.md'))
+				for (const [, target] of readFileSync(join(dir, String(file)), 'utf8').matchAll(
+					/\]\(([a-z0-9-]+)(?:#[^)]*)?\)/g
+				))
+					if (!ok(target)) broken.push(`${file} → ${target}`);
+	};
+	// Auf Komponentenseiten meint ein kurzer Link eine Komponente, in Leitfäden auch einen Leitfaden.
+	scan(join(ROOT, 'src', 'components'), (t) => components.has(t));
+	scan(join(ROOT, 'src', 'docs'), (t) => components.has(t) || docs.has(t));
+	assert.deepEqual(broken, []);
+});
+
+test('Redaktionstexte nennen nur Klassen, die es gibt (veraltete Doku fällt auf)', async () => {
+	const { allowedClasses } = await import('../src/core/check.js');
+	const known = new Set();
+	for (const { def } of COMPONENTS.values()) {
+		known.add(def.root);
+		for (const c of allowedClasses(def)) known.add(c);
+	}
+	// Gewollt: ein Ereignisname, zwei ältere zeit.de-Klassen, über die der Text spricht, ein Tippfehler als Beispiel.
+	const intended = new Set([
+		'z-date-picker-change',
+		'z-toast-bottom',
+		'z-toast-inline',
+		'z-button--primery'
+	]);
+	const unknown = [];
+	for (const dir of ['components', 'docs'])
+		for (const file of readdirSync(join(ROOT, 'src', dir), { recursive: true }))
+			if (String(file).endsWith('.md'))
+				for (const [, cls] of readFileSync(join(ROOT, 'src', dir, String(file)), 'utf8').matchAll(
+					/(?<![\w-])\.?(z-[a-z0-9]+(?:[_-]{1,2}[a-z0-9]+)*)/g
+				))
+					if (!/^z-(ds-|index|gap|icon)/.test(cls) && !known.has(cls) && !intended.has(cls))
+						unknown.push(`${file}: ${cls}`);
+	assert.deepEqual(unknown, []);
+});
+
+test('Karussell: randlose Section, Name, keine Lücke mehr; Absenden-Knopf nicht sperren', () => {
+	const slides = [api.render('teaser', { layout: 'poster' })];
+	const inContent = api.nest(api.render('section', { title: 'Videos' }), [
+		api.nest(api.render('carousel'), slides)
+	]);
+	const inBleed = api.nest(api.render('section', { title: 'Videos', width: 'bleed' }), [
+		api.nest(api.render('carousel'), slides)
+	]);
+	const rules = (/** @type {string} */ html) => api.check(html).findings.map((f) => f.rule);
+	assert.ok(rules(inContent).includes('carousel/section-bleed'));
+	assert.ok(!rules(inBleed).includes('carousel/section-bleed'));
+	assert.equal(api.suggest('Karussell').candidates[0].slug, 'carousel');
+	assert.ok(
+		rules('<button class="z-button" type="submit" disabled>Bestellen</button>').includes(
+			'button/submit-disabled'
+		)
+	);
+});
+
+test('Galerie: Zähler und Knöpfe über den Bildern, eine Folie, sonst Knöpfe unter der Reihe', () => {
+	const gallery = api.render('carousel', { variant: 'gallery', label: 'Bilder' });
+	assert.match(gallery, /z-carousel--gallery/);
+	assert.ok(gallery.indexOf('z-carousel__meter') < gallery.indexOf('z-carousel__scroll-container'));
+	const row = api.render('carousel');
+	assert.ok(!row.includes('z-carousel__meter'));
+	assert.ok(
+		row.indexOf('z-carousel__scroll-container') < row.indexOf('z-carousel__slide-control-wrapper')
+	);
+	assert.ok(api.check(gallery).ok);
+});
+
+test('Pager: Seitenzahlen aus current und total, „Nächste Seite“ nur vor der letzten', () => {
+	const numbers = (/** @type {string} */ html) =>
+		[...html.matchAll(/<li[^>]*>(?:<span[^>]*>|<a[^>]*>)([^<]*)/g)].map((m) => m[1]).join(' ');
+	const middle = String(api.render('pager', { current: '6', total: '12' }));
+	assert.equal(numbers(middle), '1 … 5 6 7 … 12');
+	assert.match(middle, /<span aria-current="page">6<\/span>/);
+	assert.match(middle, /href="\?p=7">Nächste Seite/);
+	const last = String(api.render('pager', { current: '3', total: '3' }));
+	assert.equal(numbers(last), '1 2 3');
+	assert.doesNotMatch(last, /Nächste Seite/);
+	assert.ok(api.check(middle).ok);
+	assert.throws(() => api.render('pager', { current: 'zwei' }), /Zahl/);
+});
+
+test('imagine: Bauauftrag für Fehlendes, Entwürfe meldet check immer', () => {
+	const brief = api.imagine(
+		'Börsenticker: Kurse mit Veränderung, steigend oder fallend, laufendes Band'
+	);
+	assert.equal(brief.type, 'draft-brief');
+	assert.ok(brief.tokens.text.some((t) => t.name === '--z-ds-color-text-100'));
+	assert.ok(
+		brief.tokens.space.length > 0 && !brief.tokens.text.some((t) => t.name.endsWith('--rgb'))
+	);
+	assert.ok(brief.rules.some((r) => /nur über Farbe/.test(r)));
+	assert.throws(() => api.imagine(''), /Beschreibung fehlt/);
+	const draft =
+		'<div class="z-stock-ticker" data-zds-draft="stock-ticker" role="region" aria-label="Kurse">' +
+		'<span class="z-stock-ticker__item z-stock-ticker__item--up">DAX ▲ 0,4 %</span></div>' +
+		'<style>.z-stock-ticker { display: flex; gap: var(--z-ds-space-s); } .z-stock-ticker__item { font-size: 14px; }</style>';
+	const rules = api.check(draft).findings.map((f) => f.rule);
+	assert.ok(rules.includes('zds/draft'), 'Entwurf wird gemeldet');
+	assert.ok(!rules.includes('zds/unknown-class'), 'Klassen des Entwurfs sind gewollt neu');
+	assert.ok(!rules.includes('style/restyle-component'), 'Entwurf darf gestalten');
+	assert.ok(rules.includes('style/fixed-font-size'), 'Tokens gelten trotzdem');
+	const taken = api.check('<div class="z-button" data-zds-draft="button"></div>').findings;
+	assert.ok(taken.some((f) => f.rule === 'zds/draft-exists' && f.level === 'error'));
 });

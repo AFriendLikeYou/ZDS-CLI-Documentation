@@ -1,0 +1,36 @@
+/* z-gallery-image — ein Bild der Galerie, nach zon-carousel.css ([variant=gallery] .gallery__media)
+   und content.css (.figure__caption) von zeit.de, lokale Kopien vom 2026-11-28. Paket: die Regeln
+   gelten ohne das Karussell, damit ein Bild auch allein steht. Als Tabelle, damit die
+   Bildunterschrift so breit ist wie das Bild. */
+.z-gallery-image {
+	display: table;
+	margin: auto;
+}
+.z-gallery-image__item {
+	display: block;
+	height: auto;
+	margin: auto;
+	max-height: 38.75rem;
+	max-width: 100%;
+	width: auto;
+}
+.z-gallery-image__caption {
+	caption-side: bottom;
+	color: var(--z-ds-color-text-70);
+	display: table-caption;
+	font-size: var(--z-ds-fontsize-14);
+	font-weight: normal;
+	line-height: var(--z-ds-lineheight-15);
+	margin: var(--z-ds-space-m) auto 0;
+	/* zeit.de: .article__item--rimless .figure__caption — die Galerie ist auf dem Handy randlos. */
+	padding-inline: var(--z-gap);
+}
+@media screen and (min-width: 48em) {
+	.z-gallery-image__caption {
+		max-width: 41.25rem;
+		padding-inline: 0;
+	}
+}
+.z-gallery-image__copyright {
+	color: var(--z-ds-color-text-55);
+}

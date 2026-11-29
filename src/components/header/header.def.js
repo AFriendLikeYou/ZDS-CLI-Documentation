@@ -1,0 +1,367 @@
+// @ts-check
+// Markup nach der gespeicherten Politik-Seite von zeit.de (27.11.2026). Abweichungen des Pakets:
+// Icons aus dem Sprite; der Konto-Knopf zeigt „Anmelden“ als Text (ein Personen-Icon fehlt im
+// Icon-Paket); das Kontomenü besteht aus Button und Button Group des Pakets; Logo-Überschrift
+// abschaltbar. Das Logo ist das Sprite-Symbol svg-logo-zeit, das die Seite bereitstellt.
+import { escapeHtml, instantiate } from '../../core/instantiate.js';
+import button from '../button/button.def.js';
+import buttonGroup from '../button-group/button-group.def.js';
+
+const icon = (/** @type {string} */ name, /** @type {string} */ cls) =>
+	`<svg class="svg-symbol z-icon z-icon-stroke ${cls}" aria-hidden="true"><use href="#svg-${name}"></use></svg>`;
+
+const indent = (/** @type {string} */ html, /** @type {number} */ tabs) =>
+	html
+		.split('\n')
+		.map((l) => '\t'.repeat(tabs) + l)
+		.join('\n');
+
+const link = (/** @type {string} */ label, /** @type {string} */ path) =>
+	`\t\t\t\t<li><a class="z-header__link" href="https://www.zeit.de/${path}">${label}</a></li>`;
+
+const RESSORTS = [
+	['Politik', 'politik/index'],
+	['Wirtschaft', 'wirtschaft/index'],
+	['Gesellschaft', 'gesellschaft/index'],
+	['Feuilleton', 'feuilleton/index'],
+	['Wissenschaft', 'wissenschaft/index'],
+	['Digital', 'digital/index'],
+	['Arbeit', 'arbeit/index'],
+	['Campus', 'campus/index']
+];
+const FORMATS = [
+	['Podcasts', 'podcasts/index'],
+	['Video', 'video/index'],
+	['Newsletter', 'newsletter/index'],
+	['Schlagzeilen', 'news/index']
+];
+
+const MENU = [
+	'\t\t<nav class="z-header__content z-header__content--main" id="{id}-menu" aria-label="Navigation" aria-hidden="{menuHidden}">',
+	'\t\t\t<ul class="z-header__section">',
+	'\t\t\t\t<li>',
+	'\t\t\t\t\t<form class="z-header__search-form" role="search" aria-label="Suche" action="https://www.zeit.de/suche/index">',
+	'\t\t\t\t\t\t<div class="z-header__search-container">',
+	'\t\t\t\t\t\t\t<label for="{id}-query" class="visually-hidden">suchen</label>',
+	'\t\t\t\t\t\t\t<input class="z-header__search-input" id="{id}-query" name="q" type="search" placeholder="Suche">',
+	`\t\t\t\t\t\t\t<button class="z-header__search-button" type="submit" aria-label="Suche starten">${icon('search', 'z-header__search-icon')}</button>`,
+	'\t\t\t\t\t\t</div>',
+	'\t\t\t\t\t</form>',
+	'\t\t\t\t</li>',
+	'\t\t\t</ul>',
+	'\t\t\t<ul class="z-header__section z-header__section--bold">',
+	link('Startseite', 'index'),
+	'\t\t\t</ul>',
+	'\t\t\t<ul class="z-header__section z-header__section--split z-header__section--border z-header__section--bold">',
+	...RESSORTS.map(([l, p]) => link(l, p)),
+	'\t\t\t</ul>',
+	'\t\t\t<ul class="z-header__section z-header__section--border z-header__section--bold">',
+	...FORMATS.map(([l, p]) => link(l, p)),
+	'\t\t\t</ul>',
+	'\t\t</nav>'
+].join('\n');
+
+const ACCOUNT = [
+	'\t\t<nav class="z-header__content z-header__content--account" id="{id}-account" aria-label="Nutzermenü" aria-hidden="{accountHidden}">',
+	'\t\t\t<ul class="z-header__section z-header__section--border">',
+	'\t\t\t\t<li>',
+	indent(
+		instantiate(button, { type: 'button', variant: 'primary', fullwidth: true, label: 'Anmelden' }),
+		5
+	),
+	'\t\t\t\t</li>',
+	'\t\t\t</ul>',
+	'\t\t\t<ul class="z-header__section">',
+	'\t\t\t\t<li>',
+	indent(instantiate(buttonGroup, { label: 'Erscheinungsbild' }), 5),
+	'\t\t\t\t</li>',
+	'\t\t\t</ul>',
+	'\t\t</nav>'
+].join('\n');
+
+/** Vorgabe der Themenleiste wie auf zeit.de am 28.11.2026: „Name|Adresse“, durch Semikolon getrennt. */
+const TOPICS =
+	'Schwarz-rote Koalition|https://www.zeit.de/thema/schwarz-rote-koalition; Berlin|https://www.zeit.de/thema/berlin; Donald Trump|https://www.zeit.de/thema/donald-trump; Alle Themen|https://www.zeit.de/thema/index';
+
+/** Liveblog vorn in der Leiste, gleiches Format; leer = kein Liveblog. */
+const LIVEBLOG = 'Ukraine-Liveblog|https://www.zeit.de/politik/ausland/ukraine-liveblog';
+
+/** „Name|Adresse; …“ in Paare zerlegen. Nur echte Ziele: http(s), Pfade, Anker; kein javascript:. */
+const topicPairs = (/** @type {string} */ list) =>
+	String(list)
+		.split(';')
+		.map((pair) => pair.split('|').map((x) => x.trim()))
+		.filter(([label, href]) => label && /^(https?:\/\/|\/|#)/.test(href ?? ''));
+
+/** Themen-Links; Name und Adresse escaped, weil sie nicht über die Texte von instantiate laufen. */
+const topicItems = (/** @type {string} */ list) =>
+	topicPairs(list)
+		.map(
+			([label, href]) =>
+				`\t\t\t\t<li><a class="z-header__topics-link" href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`
+		)
+		.join('\n');
+
+/** @type {import('../../core/types.js').ComponentDef} */
+export default {
+	slug: 'header',
+	name: 'Header',
+	category: 'Navigation',
+	root: 'z-header',
+	extraClasses: [
+		'z-header--sticky',
+		'z-header--transparent',
+		'z-header__navigation',
+		'z-header__area',
+		'z-header__area--main',
+		'z-header__area--logo',
+		'z-header__area--account',
+		'z-header__button',
+		'z-header__button--main',
+		'z-header__button--account',
+		'z-header__menu-icon',
+		'z-header__logo',
+		'z-header__subscription-link',
+		'z-header__content',
+		'z-header__content--main',
+		'z-header__content--account',
+		'z-header__section',
+		'z-header__section--bold',
+		'z-header__section--split',
+		'z-header__section--border',
+		'z-header__section-headline',
+		'z-header__search-form',
+		'z-header__search-container',
+		'z-header__search-input',
+		'z-header__search-button',
+		'z-header__search-icon',
+		'z-header__link',
+		'z-header__liveblogs-topics',
+		'z-header__liveblog',
+		'z-header__liveblog-prefix',
+		'z-header__liveblog-badge',
+		'z-header__topics',
+		'z-header__topics-list',
+		'z-header__topics-link'
+	],
+	files: { css: 'header.css', js: 'header.js' },
+	preview: 'fill',
+	template: [
+		'<header class="z-header z-header--sticky{classes}">',
+		'\t<div class="z-header__navigation">',
+		'\t\t<div class="z-header__area z-header__area--main">',
+		`\t\t\t<a class="z-header__button z-header__button--main" role="button" href="#{id}-menu" aria-controls="{id}-menu" aria-expanded="{menuExpanded}" title="Navigation">${icon('menu', 'z-header__menu-icon')}<span>Menü</span></a>`,
+		'\t\t</div>',
+		MENU,
+		'\t\t<{logoTag} class="z-header__area z-header__area--logo"><a href="https://www.zeit.de/index"><svg class="svg-symbol z-header__logo" width="224" height="34" role="img" aria-label="{logoLabel}"><use href="#svg-logo-zeit"></use></svg></a></{logoTag}>',
+		'\t\t<div class="z-header__area z-header__area--account">',
+		'\t\t\t<a class="z-header__subscription-link" href="https://premium.zeit.de/probe-abo"><span>Abo testen</span></a>',
+		'\t\t\t<a class="z-header__button z-header__button--account" role="button" href="#{id}-account" aria-controls="{id}-account" aria-expanded="{accountExpanded}" title="Nutzermenü"><span>Anmelden</span></a>',
+		'\t\t</div>',
+		ACCOUNT,
+		'\t</div>',
+		'{topicBar}</header>'
+	].join('\n'),
+	derive: (values) => {
+		const [live] = topicPairs(String(values.liveblog ?? LIVEBLOG));
+		return {
+			topicItems: topicItems(String(values.topicLinks ?? TOPICS)),
+			liveblogNav: live
+				? [
+						'',
+						'\t\t<nav class="z-header__liveblog" aria-label="Liveblogs">',
+						'\t\t\t<span class="z-header__liveblog-prefix"><span class="z-header__liveblog-badge"></span></span>',
+						`\t\t\t<ul class="z-header__topics-list"><li><a class="z-header__topics-link" href="${escapeHtml(live[1])}">${escapeHtml(live[0])}</a></li></ul>`,
+						'\t\t</nav>'
+					].join('\n')
+				: ''
+		};
+	},
+	props: {
+		open: {
+			type: 'enum',
+			default: 'none',
+			description:
+				'Welches Menü offen ist. Im Produkt öffnet und schließt das Skript die Menüs (header.js); offen gerendert nur für Vorschau und Doku.',
+			options: {
+				none: {
+					label: 'Zu',
+					vars: {
+						menuHidden: 'true',
+						menuExpanded: 'false',
+						accountHidden: 'true',
+						accountExpanded: 'false'
+					}
+				},
+				menu: {
+					label: 'Menü offen',
+					vars: {
+						menuHidden: 'false',
+						menuExpanded: 'true',
+						accountHidden: 'true',
+						accountExpanded: 'false'
+					}
+				},
+				account: {
+					label: 'Nutzermenü offen',
+					vars: {
+						menuHidden: 'true',
+						menuExpanded: 'false',
+						accountHidden: 'false',
+						accountExpanded: 'true'
+					}
+				}
+			}
+		},
+		transparent: {
+			type: 'boolean',
+			default: false,
+			description:
+				'Durchsichtig über einem Bildkopf (article-header layout=fullwidth): weiße Schrift, keine Linie, Abo-Link als helle Fläche; liegt oben auf der Seite über dem Bild. Auf dem Handy wird der Kopf weiß, sobald ein Menü offen ist.',
+			class: 'z-header--transparent'
+		},
+		topics: {
+			type: 'boolean',
+			default: true,
+			description:
+				'Leiste unter dem Kopf mit Liveblog und Themen-Links, wie auf den Übersichtsseiten von zeit.de.',
+			vars: {
+				topicBar: [
+					'',
+					[
+						'\t<div class="z-header__liveblogs-topics">{liveblogNav}',
+						'\t\t<nav class="z-header__topics" aria-label="Themen">',
+						'\t\t\t<ul class="z-header__topics-list">',
+						'{topicItems}',
+						'\t\t\t</ul>',
+						'\t\t</nav>',
+						'\t</div>',
+						''
+					].join('\n')
+				]
+			}
+		},
+		liveblog: {
+			type: 'text',
+			default: LIVEBLOG,
+			description:
+				'Nur mit topics: ein Liveblog vorn in der Leiste, mit rotem Punkt, als „Name|Adresse“. Leer lassen, wenn es keinen gibt.'
+		},
+		id: {
+			type: 'text',
+			default: 'z-header',
+			description:
+				'Präfix für die ids von Menü, Nutzermenü und Suchfeld ({id}-menu, {id}-account, {id}-query). Nur ändern, wenn zwei Köpfe auf einer Seite stehen.',
+			internal: true
+		},
+		topicLinks: {
+			type: 'text',
+			example: true,
+			default: TOPICS,
+			description:
+				'Nur mit topics: die Themen der Leiste als „Name|Adresse“, durch Semikolon getrennt, etwa „Klima|https://www.zeit.de/thema/klima; Alle Themen|https://www.zeit.de/thema/index“. Die Vorgabe sind Beispielthemen von zeit.de; für eine echte Seite die eigenen setzen oder topics=false.'
+		},
+		logoHeading: {
+			type: 'boolean',
+			default: false,
+			description:
+				'Logo als Überschrift (h1) — auf Übersichtsseiten wie bei zeit.de, mit dem Seitentitel als Name. Auf Artikelseiten aus, dort ist die Überschrift des Artikels die h1.',
+			vars: { logoTag: ['div', 'h1'] }
+		},
+		logoLabel: {
+			type: 'text',
+			default: 'DIE ZEIT',
+			description:
+				'Name des Logos für Screenreader. Mit logoHeading der Titel der Seite (zeit.de: „Politik - aktuelle Nachrichten und Reportagen“).'
+		}
+	},
+	states: {
+		default: { label: 'Zu', implemented: true },
+		menu: { label: 'Menü offen', implemented: true, values: { open: 'menu' } },
+		hover: {
+			label: 'Hover',
+			implemented: true,
+			force: [':hover'],
+			target: 'z-header__button',
+			note: 'Erzwungen am Menü-Knopf: getönte Fläche.'
+		}
+	},
+	rules: [
+		{
+			id: 'header/menu-sync',
+			fix: 'aria-expanded am Knopf und aria-hidden am Menü gemeinsam umschalten (offen: true und false).',
+			level: 'error',
+			text: 'Menü-Knopf und Menü sagen dasselbe: aria-expanded="true" am Knopf heißt aria-hidden="false" am Menü, auf das aria-controls zeigt.',
+			check: ({ byClass, line, root }) =>
+				byClass('z-header__button').flatMap((btn) => {
+					const id = btn.getAttribute('aria-controls');
+					const menu = id ? root.querySelector(`#${id}`) : null;
+					if (!menu) return [];
+					const open = btn.getAttribute('aria-expanded') === 'true';
+					const shown = menu.getAttribute('aria-hidden') === 'false';
+					return open === shown
+						? []
+						: [
+								{
+									rule: 'header/menu-sync',
+									level: /** @type {const} */ ('error'),
+									line: line(btn),
+									message: `aria-expanded="${btn.getAttribute('aria-expanded')}" am Knopf, aria-hidden="${menu.getAttribute('aria-hidden')}" am Menü.`,
+									suggestion:
+										'aria-expanded am Knopf und aria-hidden am Menü gemeinsam umschalten (offen: true und false).'
+								}
+							];
+				})
+		},
+		{
+			id: 'header/logo-name',
+			fix: 'aria-label am Logo setzen: „DIE ZEIT“ oder, als Überschrift, den Seitentitel.',
+			level: 'error',
+			text: 'Das Logo hat einen Namen (aria-label); als Überschrift ist es der Titel der Seite.',
+			check: ({ byClass, line }) =>
+				byClass('z-header__logo')
+					.filter((el) => !el.getAttribute('aria-label'))
+					.map((el) => ({
+						rule: 'header/logo-name',
+						level: /** @type {const} */ ('error'),
+						line: line(el),
+						message: 'Logo ohne aria-label.',
+						suggestion:
+							'aria-label am Logo setzen: „DIE ZEIT“ oder, als Überschrift, den Seitentitel.'
+					}))
+		}
+	],
+	related: ['button', 'button-group', 'search-form', 'page'],
+	anatomy: {
+		parts: [
+			{
+				selector: '.z-header__navigation',
+				label: 'Leiste',
+				text: 'Drei Spalten: Menü links, Logo in der Mitte, Abo und Konto rechts; feine Linie unten.',
+				properties: ['grid-template-columns', 'border-bottom', 'padding']
+			},
+			{
+				selector: '.z-header__logo',
+				label: 'Logo',
+				text: '22 px hoch, ab 768 px 34 px.',
+				properties: ['height']
+			},
+			{
+				selector: '.z-header__subscription-link',
+				label: 'Abo-Link',
+				text: 'Rot und fett, auf dem Handy ausgeblendet.',
+				properties: ['color', 'font-weight']
+			},
+			{
+				selector: '.z-header__liveblogs-topics',
+				label: 'Themenleiste',
+				text: 'Liveblog mit rotem Punkt, dann Themen-Links; waagrecht scrollbar.',
+				properties: ['font-size', 'padding', 'overflow-x']
+			}
+		]
+	},
+	provenance: {
+		source:
+			'zeit.de-Stylesheet (navigation.css) und gespeicherte Politik-Seite, beides vom 2026-11-27; Kontomenü aus Button und Button Group'
+	}
+};

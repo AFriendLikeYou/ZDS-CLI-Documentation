@@ -30,6 +30,8 @@ Pilot: ZEIT-Designsystem als Paket nach dem Astryx-Prinzip. Überblick und Begr�
 - Pattern-CSS: flache Regeln, At-Rules nur für Medienbedingungen (werden beim Klonen
   der Zustände übersprungen).
 - Animationen: starke ease-out, < 300 ms, `prefers-reduced-motion` beachten.
+- Hover nur in `@media (hover: hover)`, auch Farb- und Unterstrich-Wechsel: Auf Touch-Geräten bleibt `:hover` sonst
+  nach dem Tippen stehen. Gemischte Regeln (`a:hover, a:focus`) teilen.
 
 ## Wo was liegt
 
@@ -44,6 +46,8 @@ Pilot: ZEIT-Designsystem als Paket nach dem Astryx-Prinzip. Überblick und Begr�
   - `markdown.js` liest die Redaktion, `anatomy.js`, `motion.js`, `figma.js`, `zeitde.js` die Fachdaten.
 - `src/cli/` — `commands.js` (Befehle als Daten), `zds.js` (dünne Hülle um `api.js`).
 - `src/mcp/server.js` — dieselben Funktionen als MCP-Werkzeuge, dazu Resources und Prompts.
+- `src/foundations/layout.css` — Layout-Grundwerte (Seitenrand, Inhaltsbreite) aus zeit.de, vorn in `dist/zds.css`.
+- `evals/` — Agenten-Tests: Aufgaben, MCP-Client, Bewertung (`npm run eval:score -- <läufe>`).
 - `src/docs/` — Leitfäden als Markdown. `scripts/build.js` schreibt `dist/`. `site/` liest nur `dist/`.
 
 ## Code-Stil
@@ -78,7 +82,7 @@ Gilt gleichlautend in der Doku-Version — beide Abschnitte gleich halten.
 ## Gate vor „fertig“
 
 ```bash
-npm test            # node:test, 68 Tests
+npm test            # node:test, 131 Tests
 npm run site:build  # baut dist/ und prerendert die Site
 npm run format:check
 ```

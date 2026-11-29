@@ -1,0 +1,35 @@
+/* z-search-counter — aus dem Produktions-Stylesheet von zeit.de (web.site/centerpage/search.css,
+   Block .search-counter), lokale Kopie vom 2026-11-27, Markup nach der gespeicherten Suchseite.
+   Klassen auf z- umbenannt. Paket: alte Farbvariablen durch Tokens ersetzt (Kommentar je Zeile),
+   Seitenrahmen (margin-inline, max-width) weggelassen, Link-Reset ergänzt. */
+.z-search-counter {
+	margin-bottom: var(--z-ds-space-xxl);
+	margin-top: var(--z-ds-space-xxl);
+}
+.z-search-counter__hits {
+	font-size: var(--z-ds-fontsize-24);
+	margin: 0;
+}
+.z-search-counter__label {
+	font-size: var(--z-ds-fontsize-12);
+}
+.z-search-counter__link {
+	color: var(--z-ds-color-text-55); /* --z-color-45 #69696c */
+	font-size: var(--z-ds-fontsize-12);
+	margin-left: 0.9375rem;
+	text-decoration: none;
+}
+.z-search-counter__link--marked {
+	border-bottom: 1px solid currentColor;
+	color: var(--z-ds-color-text-100); /* --z-color-primary #252525 */
+}
+.z-search-counter__link:focus-visible {
+	/* Paket: Hover ergänzt; auf zeit.de färbt ihn das globale a:hover. */
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-search-counter__link:hover {
+		/* Paket: Hover ergänzt; auf zeit.de färbt ihn das globale a:hover. */;
+		color: var(--z-ds-color-text-100);
+	}
+}

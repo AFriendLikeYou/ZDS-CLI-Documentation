@@ -1,0 +1,107 @@
+/* z-newsletter-signup — aus dem Produktions-Stylesheet von zeit.de (web.site/standalone/
+   newslettersignup.css, Block .newsletter-signup), lokale Kopie vom 2026-11-28, Markup nach der
+   gespeicherten Artikelseite und der Newsletter-Seite. Klassen auf z- umbenannt, sonst Werte und
+   Reihenfolge unverändert. Weggelassen: Eingabefeld (der Teaser meldet über einen Knopf an),
+   Datenschutz-Zeile, Einleitung (__prefix) und Seitenregeln (.cp-region …). */
+.z-newsletter-signup {
+	margin: var(--z-ds-space-xl) auto;
+}
+.z-newsletter-signup__content {
+	border-bottom: 1px solid var(--z-ds-color-border-70);
+	border-top: 1px solid var(--z-ds-color-border-70);
+	margin: auto;
+	max-width: 55.75rem;
+	padding: 1.25rem 0 var(--z-ds-space-l);
+}
+.z-newsletter-signup--article .z-newsletter-signup__content {
+	max-width: 41.25rem;
+}
+.z-newsletter-signup__container {
+	max-width: 46.25rem;
+}
+.z-newsletter-signup__kicker {
+	color: var(--z-ds-color-text-70);
+	display: block;
+	font-size: var(--z-ds-fontsize-14);
+	margin: 0 0 calc(var(--z-ds-space-xxs) - 1px);
+}
+.z-newsletter-signup__media {
+	border-radius: 50%;
+	float: right;
+	height: 5rem;
+	margin: 0 0 var(--z-ds-space-m) var(--z-ds-space-m);
+	overflow: hidden;
+	width: 5rem;
+}
+@media screen and (min-width: 48em) {
+	.z-newsletter-signup__media {
+		height: 7.5rem;
+		margin-left: var(--z-ds-space-xl);
+		width: 7.5rem;
+	}
+}
+/* Paket: Bild füllt den Kreis (auf zeit.de über die Bildklassen .scaled-image). */
+.z-newsletter-signup__media-item {
+	display: block;
+	height: 100%;
+	object-fit: cover;
+	width: 100%;
+}
+.z-newsletter-signup__headline {
+	color: var(--z-ds-color-text-100);
+	display: flow-root;
+	font-size: var(--z-ds-fontsize-22);
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0 0 0.3125rem;
+}
+.z-newsletter-signup__text {
+	color: var(--z-ds-color-text-70);
+	display: flow-root;
+}
+.z-newsletter-signup__text {
+	margin: 0 0 var(--z-ds-space-m);
+}
+.z-newsletter-signup__form {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 var(--z-ds-space-xs);
+	justify-content: space-between;
+}
+.z-newsletter-signup__icon {
+	display: none;
+}
+.z-newsletter-signup__button {
+	align-items: center;
+	display: flex;
+	gap: var(--z-ds-space-xxxs);
+}
+.z-newsletter-signup__button[data-subscribed='true'] {
+	background-color: rgba(0, 0, 0, 0);
+	color: var(--z-ds-color-text-70);
+	padding-left: 0;
+}
+.z-newsletter-signup__button[data-subscribed='true'] .z-newsletter-signup__icon {
+	display: inline-block;
+}
+.z-newsletter-signup__error {
+	color: var(--z-ds-color-error-70);
+	flex-basis: 100%;
+	font-size: var(--z-ds-fontsize-14);
+	margin-top: 0.75rem;
+}
+.z-newsletter-signup__error:empty {
+	display: none;
+}
+/* Mehrere untereinander (Newsletter-Seite): eine Linie zwischen zweien, nicht zwei. */
+.z-newsletter-signup--centerpage + .z-newsletter-signup {
+	margin-top: 0;
+}
+.z-newsletter-signup--centerpage + .z-newsletter-signup:not(:last-of-type) {
+	margin-bottom: 0;
+}
+.z-newsletter-signup--centerpage + .z-newsletter-signup .z-newsletter-signup__content {
+	border-top: none;
+}
+.z-newsletter-signup--centerpage:nth-last-of-type(n + 2):not(.z-newsletter-signup + .z-newsletter-signup) {
+	margin-bottom: 0;
+}

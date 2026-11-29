@@ -18,17 +18,18 @@ a11y:
 
 ### Andere Namen
 
-Eingabefeld, Textfeld, Text Field, Suchfeld, E-Mail-Feld
+Eingabefeld, Textfeld, Text Field, Suchfeld, E-Mail-Feld, Namensfeld, Name, Formularfeld, Zahlenfeld, Jahresfeld, Jahreszahl, Postleitzahl
 
 ### Nicht verwechseln mit
 
-[Stepper](stepper): für kleine Mengen mit Plus und Minus.
+[Stepper](stepper): für kleine Mengen mit Plus und Minus. [Date Picker](date-picker): wählt einen Jahrgang aus einer Liste; für eine frei eingegebene Jahreszahl das Input mit `type=number`.
 
 ## Wann verwenden
 
 - Wenn jemand einen kurzen Text eingeben soll: Name, Ort, E-Mail-Adresse, Suchbegriff.
 - Mit `type` die passende Art wählen, zum Beispiel E-Mail. Dann zeigt das Handy die passende Tastatur.
 - Mit Lupe vor dem Text für eine Suche.
+- Mit `type=number` für Ziffern: Jahreszahl, Postleitzahl, „Jahr von“ und „Jahr bis“ als zwei Felder nebeneinander.
 
 ## Wann nicht
 
@@ -55,6 +56,7 @@ In Figma gibt es beides (Clear Icon, Dropdown). Im Code ist beides nicht umgeset
 
 ## Entscheidungen und Verlauf
 
+- 28.11.2026 (nach Agenten-Runde 14): `type=number` für Ziffern (Jahr von/bis). Es rendert ein Textfeld mit `inputmode="numeric"` und `pattern="[0-9]*"`, kein `type="number"`: Dort ändern Mausrad und Pfeiltasten den Wert unbemerkt, Screenreader lesen es uneinheitlich, und führende Nullen gehen verloren (Empfehlung von GOV.UK).
 - 25.11.2026: Nach Figma gebaut (Input 477:3021, Form Item 948:964). Beschriftung, Hinweis und Fehlertext stammen aus dem Form Item und gehören hier zur Komponente.
 - Es gab kein zeit.de-CSS. Der Abgleich mit zeit.de ist offen, deshalb Entwurf.
 - Hover ist in Figma nicht vorhanden und im Code nicht gestaltet.

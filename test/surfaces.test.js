@@ -116,9 +116,13 @@ test('MCP: handle() — initialize, tools/list, tools/call, Fehler als isError',
 			'zds_render',
 			'zds_docs',
 			'zds_icon',
+			'zds_build',
 			'zds_template',
+			'zds_guide',
+			'zds_manifest',
 			'zds_check',
 			'zds_inspect',
+			'zds_imagine',
 			'zds_gap'
 		]
 	);
@@ -162,9 +166,14 @@ test('CLI und MCP: Leitfäden der Redaktion', () => {
 test('MCP: echter stdio-Durchlauf über `zds mcp`', async () => {
 	const child = spawn('node', [CLI, 'mcp'], { stdio: ['pipe', 'pipe', 'inherit'] });
 	const lines = [];
-	child.stdout
-		.setEncoding('utf8')
-		.on('data', (chunk) => lines.push(...chunk.split('\n').filter(Boolean)));
+	let buffer = '';
+	child.stdout.setEncoding('utf8').on('data', (chunk) => {
+		// Lange Antworten kommen in mehreren Stücken: erst bei Zeilenende auswerten.
+		buffer += chunk;
+		const parts = buffer.split('\n');
+		buffer = parts.pop() ?? '';
+		lines.push(...parts.filter(Boolean));
+	});
 	child.stdin.write(
 		`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })}\n`
 	);
@@ -311,7 +320,7 @@ test('MCP: Anleitung mit Kurzverzeichnis, Resources, Prompts, Version in Ergebni
 		jsonrpc: '2.0',
 		id: 7,
 		method: 'tools/call',
-		params: { name: 'zds_suggest', arguments: { text: 'Karussell mit Bildern' } }
+		params: { name: 'zds_suggest', arguments: { text: 'Tabs mit Reitern zum Umschalten' } }
 	});
 	assert.equal(call.result.structuredContent.result, 'keine');
 	assert.ok(call.result.structuredContent.zdsVersion);
@@ -363,6 +372,15 @@ test('MCP: Anleitung mit Kurzverzeichnis, Resources, Prompts, Version in Ergebni
 	});
 	assert.equal(wrongArg.result.isError, true);
 	assert.equal(wrongArg.result.structuredContent.code, 'ERR_UNKNOWN_ARGUMENT');
+	// Eine Liste als Text (Runde 14: sprite "search,bookmark") wird zur Liste statt zum internen Fehler.
+	const spriteText = handle({
+		jsonrpc: '2.0',
+		id: 351,
+		method: 'tools/call',
+		params: { name: 'zds_icon', arguments: { sprite: 'search, bookmark' } }
+	});
+	assert.notEqual(spriteText.result.isError, true);
+	assert.match(spriteText.result.content[0].text, /id="svg-bookmark"/);
 	const guideRes = handle({
 		jsonrpc: '2.0',
 		id: 36,
@@ -373,7 +391,7 @@ test('MCP: Anleitung mit Kurzverzeichnis, Resources, Prompts, Version in Ergebni
 });
 
 test(
-	'inspect: Überlauf bei 360 px mit Ursache, Bilder für MCP (nur mit Chrome)',
+	'inspect: Überlauf bei 320 px (kleinste Breite wie bei Primer) mit Ursache, Bilder für MCP (nur mit Chrome)',
 	{ skip: !findChrome() },
 	() => {
 		const page =
@@ -381,6 +399,7 @@ test(
 		const r = api.inspect(page);
 		assert.equal(r.ok, false);
 		assert.match(r.findings[0].suggestion, /img \(900 px\)/);
+		assert.equal(r.views.find((v) => v.width === 320)?.overflow, true);
 		assert.equal(r.views.find((v) => v.width === 1280)?.overflow, false);
 		const mcp = handle({
 			jsonrpc: '2.0',
@@ -391,3 +410,17 @@ test(
 		assert.equal(mcp.result.content[1].type, 'image');
 	}
 );
+
+test('CLI und MCP deckungsgleich: jeder Befehl ist ein Werkzeug, außer denen, die Dateien schreiben', () => {
+	const r = handle({
+		jsonrpc: '2.0',
+		id: 50,
+		method: 'tools/call',
+		params: { name: 'zds_manifest', arguments: {} }
+	});
+	assert.deepEqual(
+		[...r.result.structuredContent.cliOnly].sort(),
+		['add', 'agents', 'figma', 'hook', 'index', 'mcp', 'new', 'preview', 'skill'],
+		'Neuer Befehl? Werkzeug in src/mcp/server.js ergänzen oder bewusst hier aufnehmen.'
+	);
+});

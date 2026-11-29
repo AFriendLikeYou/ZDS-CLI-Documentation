@@ -1,0 +1,87 @@
+/* Aus zeit.de content.css: .article--padded, .article__item, .paragraph/.list, .article__subheading.
+   Paket: Die Textspalte hängt an den Kindern von .z-article__body (> *) statt an einer Klasse je
+   Element; so schreiben Agenten schlichte p, h2, ul. Linkfarben als Tokens (zeit.de:
+   --z-color-link = text-100, --z-color-link-hover = accent-100). */
+.z-article {
+	padding-inline: var(--z-gap);
+}
+.z-article__body > * {
+	width: 100%;
+}
+/* Randlos nur auf dem Handy: Auf zeit.de setzt ab 48em die Zentrierung von .article__item (gleiche
+   Gewichtung, spätere Regel) den Rand wieder auf auto. */
+@media (max-width: 47.999em) {
+	.z-article__body > .z-article__item--rimless {
+		margin-inline: calc(var(--z-gap) * -1);
+		width: auto;
+	}
+}
+.z-article__body > p,
+.z-article__body > ul,
+.z-article__body > ol {
+	font-family: FranziskaWebPro, Georgia, Palatino, 'Palatino Linotype', FreeSerif, serif;
+	font-size: var(--z-ds-fontsize-18);
+	line-height: 1.4;
+	margin-bottom: 0.6em;
+	margin-top: 0;
+}
+.z-article__body > p a,
+.z-article__body > ul a,
+.z-article__body > ol a {
+	border-bottom: 1px solid color-mix(in srgb, var(--z-ds-color-text-100) 50%, transparent);
+	color: var(--z-ds-color-text-100);
+	overflow-wrap: anywhere;
+	text-decoration: none;
+	transition-duration: 0.2s;
+	transition-property: border-bottom-color, color;
+}
+@media (hover: hover) {
+	.z-article__body > p a:hover,
+	.z-article__body > ul a:hover,
+	.z-article__body > ol a:hover {
+		border-bottom-color: color-mix(in srgb, var(--z-ds-color-accent-100) 50%, transparent);
+		color: var(--z-ds-color-accent-100);
+	}
+}
+.z-article__body > h2 {
+	font-size: var(--z-ds-fontsize-20);
+	font-weight: bold;
+	line-height: var(--z-ds-lineheight-12);
+	margin-bottom: var(--z-ds-space-m);
+	margin-top: var(--z-ds-space-xl);
+}
+@media (min-width: 48em) {
+	.z-article__body > * {
+		margin-left: auto;
+		margin-right: auto;
+		max-width: 41.25rem;
+	}
+	.z-article__body > .z-article__item--wide {
+		max-width: var(--z-ds-content-width);
+	}
+	.z-article__body > .z-article__item--large {
+		max-width: var(--z-ds-page-width);
+	}
+	.z-article__body > p,
+	.z-article__body > ul,
+	.z-article__body > ol {
+		line-height: 1.5;
+	}
+}
+@media (min-width: 61.25em) {
+	.z-article__body > p,
+	.z-article__body > ul,
+	.z-article__body > ol {
+		font-size: var(--z-ds-fontsize-20);
+	}
+	.z-article__body > h2 {
+		font-size: var(--z-ds-fontsize-22);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.z-article__body > p a,
+	.z-article__body > ul a,
+	.z-article__body > ol a {
+		transition: none;
+	}
+}

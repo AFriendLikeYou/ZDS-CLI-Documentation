@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import tokenList from '@zeitonline/zds/dist/tokens.json';
 import { COMPONENTS, findComponent } from '$lib/server/data.js';
 import { blockList } from '$lib/server/blocks.js';
+import { layoutDemo } from '$lib/server/layout-demo.js';
 import { anchor, usageCards } from '$lib/server/guide.js';
 import { renderGuidance, renderMarkdown } from '$lib/server/markdown.js';
 
@@ -66,6 +67,7 @@ export function load({ params }) {
 		tokenList.filter((t) => used.has(t.name)).map((t) => [t.name, { light: t.light, dark: t.dark }])
 	);
 	return {
+		layoutDemo: layoutDemo(params.slug),
 		tokenValues,
 		component: rest,
 		facts: facts(parts.find((p) => p.title === FACTS)?.text ?? ''),

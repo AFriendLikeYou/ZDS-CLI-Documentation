@@ -1,0 +1,97 @@
+/* z-article-image — Bild im Text, nach content.css (.article__media, .figure__caption, .variant--…)
+   und base.css (.u-apart) von zeit.de, lokale Kopien vom 2026-11-28. Die Breite setzt der Article
+   (.z-article__body > *, --wide, --large, --rimless). */
+/* Paket: der Rand des Browsers an <figure> (40 px seitlich) weg, ohne Gewicht, damit der Article
+   ab 48em weiter mit margin auto zentriert. */
+:where(.z-article-image) {
+	margin-inline: 0;
+}
+.z-article-image {
+	--image-padding: 0;
+	clear: both;
+	margin-block: var(--z-ds-space-xl);
+}
+.z-article-image--small,
+.z-article-image--extra-small {
+	padding-inline: var(--image-padding);
+}
+.z-article-image--small {
+	--image-padding: 2.5rem;
+}
+.z-article-image--extra-small {
+	--image-padding: 3.75rem;
+}
+@media screen and (min-width: 48em) {
+	.z-article-image--small {
+		--image-padding: 5rem;
+	}
+	.z-article-image--extra-small {
+		--image-padding: 10rem;
+	}
+}
+.z-article-image--wide .z-article-image__container {
+	aspect-ratio: 16/9;
+}
+.z-article-image--super .z-article-image__container {
+	aspect-ratio: 3/2;
+}
+.z-article-image--square .z-article-image__container {
+	aspect-ratio: 1;
+}
+.z-article-image--portrait .z-article-image__container {
+	aspect-ratio: 3/4;
+}
+/* Paket: Das Bild füllt das Format (zeit.de liefert es passend zugeschnitten aus). */
+.z-article-image__item {
+	display: block;
+	height: 100%;
+	object-fit: cover;
+	width: 100%;
+}
+.z-article-image__caption {
+	color: var(--z-ds-color-text-70);
+	font-family: inherit;
+	font-size: var(--z-ds-fontsize-14);
+	font-weight: normal;
+	line-height: var(--z-ds-lineheight-15);
+	margin: var(--z-ds-space-m) auto 0;
+}
+@media screen and (min-width: 48em) {
+	.z-article-image__caption {
+		max-width: 41.25rem;
+	}
+}
+.z-article__item--rimless .z-article-image__caption {
+	padding-inline: var(--z-gap);
+}
+@media screen and (min-width: 48em) {
+	.z-article__item--rimless .z-article-image__caption {
+		padding-inline: 0;
+	}
+}
+.z-article-image__copyright {
+	color: var(--z-ds-color-text-55);
+}
+/* Nur Copyright, ohne Text: als Schild unten links auf dem Bild (zeit.de:
+   .article__media:has(.figure__copyright):not(:has(.figure__text))). */
+.z-article-image:not(:has(.z-article-image__text)) {
+	position: relative;
+}
+.z-article-image:not(:has(.z-article-image__text)) .z-article-image__caption {
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	background-color: rgba(0, 0, 0, 0.2);
+	border-top-right-radius: var(--z-ds-border-radius-4);
+	bottom: 0;
+	font-size: var(--z-ds-fontsize-12);
+	left: 0;
+	line-height: var(--z-ds-lineheight-15);
+	margin: 0;
+	margin-inline: var(--image-padding);
+	padding: var(--z-ds-space-xxxs) var(--z-ds-space-xs);
+	position: absolute;
+}
+.z-article-image:not(:has(.z-article-image__text)) .z-article-image__copyright {
+	color: var(--z-ds-color-general-white-80);
+	text-shadow: 0 0 12px rgba(0, 0, 0, 0.7);
+}

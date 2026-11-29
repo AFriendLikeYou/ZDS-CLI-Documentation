@@ -9,6 +9,7 @@
 	import FigmaCompare from '$lib/FigmaCompare.svelte';
 	import Playground from '$lib/Playground.svelte';
 	import VariantMatrix from '$lib/VariantMatrix.svelte';
+	import LayoutDemo from '$lib/LayoutDemo.svelte';
 
 	let { data } = $props();
 	const c = $derived(data.component);
@@ -97,6 +98,7 @@
 		[
 			['', 'Überblick'],
 			['steckbrief', 'Steckbrief'],
+			['aufbau', 'Aufbau'],
 			['playground', 'Playground'],
 			['varianten', 'Varianten'],
 			['', 'Guidelines und Usage'],
@@ -115,6 +117,7 @@
 		].filter(
 			([id]) =>
 				(id !== 'anatomie' || c.anatomy) &&
+				(id !== 'aufbau' || data.layoutDemo) &&
 				(id !== 'varianten' || hasVariants) &&
 				(id !== 'verlauf' || data.historyHtml) &&
 				(id !== 'tokens' || c.tokens?.length) &&
@@ -177,6 +180,18 @@
 					<dd>{@html f.html}</dd>
 				{/each}
 			</dl>
+		</section>
+	{/if}
+
+	{#if data.layoutDemo}
+		<section class="section" id="aufbau" aria-labelledby="h-aufbau">
+			<h2 id="h-aufbau">Aufbau</h2>
+			<p>
+				{data.layoutDemo.kind === 'measures'
+					? 'Maßstäblich: wie viel vom Bildschirm Seitenrahmen, Inhalt und Seitenrand einnehmen.'
+					: 'Mit nummerierten Platzhaltern statt Inhalt, damit Spalten und Abstände sichtbar werden.'}
+			</p>
+			{#key c.slug}<LayoutDemo demo={data.layoutDemo} name={c.name} />{/key}
 		</section>
 	{/if}
 

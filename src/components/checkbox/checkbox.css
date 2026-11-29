@@ -41,14 +41,18 @@
 .z-checkbox__input:checked::after {
 	display: block;
 }
-.z-checkbox__input:hover,
-.z-checkbox:hover .z-checkbox__input {
-	background-color: var(--z-ds-color-background-10);
+@media (hover: hover) {
+	.z-checkbox__input:hover,
+	.z-checkbox:hover .z-checkbox__input {
+		background-color: var(--z-ds-color-background-10);
+	}
 }
-.z-checkbox__input:checked:hover,
-.z-checkbox:hover .z-checkbox__input:checked {
-	background-color: var(--z-ds-color-text-70);
-	border-color: var(--z-ds-color-text-70);
+@media (hover: hover) {
+	.z-checkbox__input:checked:hover,
+	.z-checkbox:hover .z-checkbox__input:checked {
+		background-color: var(--z-ds-color-text-70);
+		border-color: var(--z-ds-color-text-70);
+	}
 }
 .z-checkbox__input:focus-visible {
 	outline: 2px solid var(--z-ds-color-focus-100);

@@ -21,7 +21,7 @@ export default {
 		},
 		href: {
 			type: 'text',
-			default: '/beispiel-artikel#kommentare',
+			default: 'https://www.zeit.de/beispiel-artikel#kommentare',
 			description: 'Adresse der Seite oder des Abschnitts, zu dem der Shortcut springt.'
 		},
 		icon: {
@@ -50,6 +50,7 @@ export default {
 	rules: [
 		{
 			id: 'page-shortcut/link',
+			fix: '<a class="z-page-shortcut" href="…">Zu den Kommentaren</a>',
 			level: 'error',
 			text: 'Ein Seiten-Shortcut führt auf eine Seite oder einen Abschnitt: ein <a href>, kein <button> und kein <span>.',
 			check: ({ byClass, line }) =>
@@ -65,6 +66,7 @@ export default {
 		},
 		{
 			id: 'page-shortcut/label',
+			fix: 'Das Ziel in Worten nennen, z. B. „Zum Liveblog“.',
 			level: 'error',
 			text: 'Ein Seiten-Shortcut braucht eine sichtbare Beschriftung, die das Ziel nennt; ein Icon allein genügt nicht.',
 			check: ({ byClass, line }) =>

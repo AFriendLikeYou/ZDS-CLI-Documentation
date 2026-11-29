@@ -1,0 +1,111 @@
+/* z-button-group — aus dem Produktions-Stylesheet von zeit.de (web.core/base/base.css,
+   Klassen .buttongroup, .buttongroup-item, .buttongroup-button), lokale Kopie vom 2026-11-27.
+   Klassen auf z- und BEM umbenannt (.buttongroup-item → .z-button-group__item), sonst Werte
+   und Reihenfolge unverändert. */
+.z-button-group {
+	list-style: none;
+	margin: var(--z-ds-space-m) auto var(--z-ds-space-xl) auto;
+	overflow-x: auto;
+	width: max-content;
+	max-width: 100%;
+	padding: 0;
+	white-space: nowrap;
+	padding-bottom: var(--z-ds-space-12);
+}
+.z-button-group__item {
+	background: var(--z-ds-color-background-10);
+	border: 0.125rem var(--z-ds-color-background-10) solid;
+	color: var(--z-ds-color-text-55);
+	display: inline-block;
+	font-size: var(--z-ds-fontsize-16);
+	line-height: var(--z-ds-lineheight-10);
+	position: relative;
+}
+.z-button-group__item--active .z-button-group__button {
+	background: var(--z-ds-color-background-0);
+	color: var(--z-ds-color-text-100);
+	cursor: default;
+}
+.z-button-group__item:first-child {
+	border-radius: var(--z-ds-border-radius-4) 0 0 var(--z-ds-border-radius-4);
+}
+.z-button-group__item:last-child {
+	border-radius: 0 var(--z-ds-border-radius-4) var(--z-ds-border-radius-4) 0;
+}
+.z-button-group__item::before {
+	background: var(--z-ds-color-border-100);
+	content: ' ';
+	height: 0.5rem;
+	left: -2px;
+	position: absolute;
+	top: calc(50% - 0.25rem);
+	width: 0.0625rem;
+}
+.z-button-group__item:first-child::before {
+	content: none;
+}
+.z-button-group__item--active::before {
+	content: none;
+}
+.z-button-group__item--active + .z-button-group__item::before {
+	content: none;
+}
+.z-button-group__item:active::before,
+.z-button-group__item:focus::before {
+	content: none;
+}
+@media (hover: hover) {
+	.z-button-group__item:hover::before {
+		content: none;
+	}
+}
+.z-button-group__item:active + .z-button-group__item::before,
+.z-button-group__item:focus + .z-button-group__item::before {
+	content: none;
+}
+@media (hover: hover) {
+	.z-button-group__item:hover + .z-button-group__item::before {
+		content: none;
+	}
+}
+button.z-button-group__button {
+	background-color: rgba(0, 0, 0, 0);
+	border-width: 0;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+	letter-spacing: inherit;
+	line-height: inherit;
+	margin: 0;
+}
+.z-button-group__item:not(.z-button-group__item--active) .z-button-group__button:active,
+.z-button-group__item:not(.z-button-group__item--active) .z-button-group__button:focus {
+	background-color: var(--z-ds-color-background-20);
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	.z-button-group__item:not(.z-button-group__item--active) .z-button-group__button:hover {
+		background-color: var(--z-ds-color-background-20);
+		color: var(--z-ds-color-text-100);
+	}
+}
+.z-button-group__button {
+	border-radius: var(--z-ds-border-radius-4);
+	display: inline-block;
+	padding: var(--z-ds-space-xs) var(--z-ds-space-m);
+	transition: background-color 300ms ease-out;
+}
+a.z-button-group__button {
+	color: inherit;
+}
+a.z-button-group__button:active,
+a.z-button-group__button:focus {
+	background-color: var(--z-ds-color-background-20);
+	color: var(--z-ds-color-text-100);
+}
+@media (hover: hover) {
+	a.z-button-group__button:hover {
+		background-color: var(--z-ds-color-background-20);
+		color: var(--z-ds-color-text-100);
+	}
+}

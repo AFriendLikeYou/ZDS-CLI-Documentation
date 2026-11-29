@@ -1,0 +1,28 @@
+/* z-news-teaser — nach centerpage.css von zeit.de (.zon-newsteaser), lokale Kopie vom 2026-11-28. Die Zeit
+   steht wie dort inline unter dem Link; ihr margin-top wirkt deshalb nicht, ist aber von zeit.de übernommen. */
+.z-news-teaser__link {
+	color: inherit;
+	text-decoration: none;
+}
+.z-news-teaser__heading {
+	color: var(--z-ds-color-text-100);
+	font-size: var(--z-ds-fontsize-18);
+	font-weight: bold;
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0;
+}
+.z-news-teaser__heading:active,
+.z-news-teaser__heading:focus {
+	color: var(--z-ds-color-text-55);
+}
+@media (hover: hover) {
+	.z-news-teaser__heading:hover {
+		color: var(--z-ds-color-text-55);
+	}
+}
+.z-news-teaser__time {
+	color: var(--z-ds-color-text-55);
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-15);
+	margin-top: var(--z-ds-space-8);
+}

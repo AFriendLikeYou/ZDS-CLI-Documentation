@@ -1,0 +1,159 @@
+/* z-podcast-player — aus dem Stylesheet von zeit.de (podcast-player.css, Block .podcast-player),
+   lokale Kopie vom 2026-11-28, Markup nach dem gespeicherten Podcast-Artikel. Klassen auf z- umbenannt;
+   die Farbe heißt hier --z-podcast-player-color und ist ein Hexwert (zeit.de:
+   --podcast-player-background--rgb als RGB-Tripel). Die Schrift kommt von der Seite. */
+.z-podcast-player {
+	--podcast-player-fontsize-title: var(--z-ds-fontsize-30);
+	--podcast-player-image-size: 11.25rem;
+	--podcast-player-padding: var(--z-ds-space-l);
+	background-color: color-mix(in srgb, var(--z-podcast-player-color) 40%, transparent);
+	border-radius: var(--z-ds-border-radius-4);
+	padding: var(--podcast-player-padding) var(--z-ds-space-m);
+}
+@media (prefers-color-scheme: dark) {
+	html:not(.color-scheme-light) .z-podcast-player {
+		background-color: color-mix(in srgb, var(--z-podcast-player-color) 30%, transparent);
+	}
+}
+html.color-scheme-dark .z-podcast-player {
+	background-color: color-mix(in srgb, var(--z-podcast-player-color) 30%, transparent);
+}
+@media screen and (min-width: 48em) {
+	.z-podcast-player {
+		--podcast-player-image-size: 10rem;
+		padding: var(--podcast-player-padding);
+	}
+}
+@media screen and (min-width: 61.25em) {
+	.z-podcast-player {
+		--podcast-player-fontsize-title: var(--z-ds-fontsize-32);
+	}
+}
+/* Im Kopf des Podcast-Artikels (zeit.de content.css: .article-header--podcast .podcast-player). */
+.z-podcast-player--article-header {
+	--podcast-player-fontsize-title: var(--z-ds-fontsize-34);
+	--podcast-player-image-size: 16.25rem;
+	--podcast-player-padding: var(--z-ds-space-xl);
+	margin: 0 auto var(--z-ds-space-xl);
+	max-width: 55.75rem;
+}
+@media screen and (min-width: 48em) {
+	.z-podcast-player--article-header {
+		--podcast-player-image-size: 12rem;
+	}
+}
+@media screen and (min-width: 61.25em) {
+	.z-podcast-player--article-header {
+		--podcast-player-fontsize-title: var(--z-ds-fontsize-42);
+	}
+}
+@media screen and (min-width: 48em) {
+	.z-podcast-player__content {
+		display: flex;
+		gap: var(--z-ds-space-l);
+		justify-content: space-between;
+	}
+}
+.z-podcast-player__info {
+	flex-grow: 1;
+}
+.z-podcast-player__cover {
+	background-color: var(--z-podcast-player-color);
+	border-radius: var(--z-ds-border-radius-4);
+	height: var(--podcast-player-image-size);
+	margin: 0 auto var(--z-ds-space-l);
+	width: var(--podcast-player-image-size);
+}
+@media screen and (min-width: 48em) {
+	.z-podcast-player__cover {
+		align-self: center;
+		flex-shrink: 0;
+		margin: 0;
+		order: 1;
+	}
+}
+.z-podcast-player__image {
+	/* Paket: box-sizing, damit das Padding (11,54 %) im Quadrat bleibt. */
+	box-sizing: border-box;
+	display: block;
+	height: 100%;
+	padding: 11.54%;
+	width: 100%;
+}
+.z-podcast-player__headline {
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0 0 var(--z-ds-space-m);
+}
+.z-podcast-player__kicker {
+	align-items: center;
+	color: var(--z-ds-color-text-70);
+	display: inline-flex;
+	font-size: var(--z-ds-fontsize-14);
+	font-weight: normal;
+	gap: var(--z-ds-space-4);
+	line-height: 1.125rem;
+	margin-bottom: var(--z-ds-space-xs);
+}
+.z-podcast-player__kicker-text {
+	mix-blend-mode: var(--z-ds-mix-blend-mode);
+}
+.z-podcast-player__title {
+	color: var(--z-ds-color-text-100);
+	display: block;
+	font-size: var(--podcast-player-fontsize-title);
+	font-weight: bold;
+	line-height: var(--z-ds-lineheight-12);
+	mix-blend-mode: var(--z-ds-mix-blend-mode);
+}
+.z-podcast-player__audio {
+	container: audio-actions / inline-size;
+	display: flex;
+}
+.z-podcast-player__links {
+	align-items: center;
+	display: flex;
+	gap: var(--z-ds-space-xs);
+	justify-content: space-between;
+	margin-inline: calc(var(--z-ds-space-xs) * -1);
+}
+@media screen and (min-width: 32.5em) {
+	.z-podcast-player__links:not(:only-child) {
+		float: right;
+		justify-content: flex-end;
+	}
+}
+.z-podcast-player__footer {
+	color: var(--z-ds-color-text-55);
+	display: flow-root;
+	font-size: var(--z-ds-fontsize-14);
+	margin-bottom: calc(var(--z-ds-space-xs) * -1);
+	margin-top: var(--z-ds-space-l);
+}
+.z-podcast-player__footer::before {
+	border-top: 1px solid var(--z-ds-color-border-70);
+	content: '';
+	display: block;
+	mix-blend-mode: var(--z-ds-mix-blend-mode);
+	padding-top: var(--z-ds-space-m);
+}
+/* Paket: ohne :where(), sonst gewinnt text-button.css (lädt alphabetisch später) mit text-70; Hover
+   und Fokus des Text Buttons gewinnen weiter, sie haben dasselbe Gewicht und stehen später. */
+.z-podcast-player__footer .z-text-button {
+	color: inherit;
+	mix-blend-mode: var(--z-ds-mix-blend-mode);
+}
+/* Die Liste im Popover steht auf eigener Fläche und bleibt in der Textfarbe. */
+.z-podcast-player__footer .z-popover__modal {
+	mix-blend-mode: normal;
+}
+/* Paket: Hilfsklasse aus base.css von zeit.de, auf den Player begrenzt. */
+.z-podcast-player .visually-hidden {
+	border: 0;
+	clip-path: rect(0 0 0 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+}

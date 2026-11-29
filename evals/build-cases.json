@@ -1,0 +1,739 @@
+[
+	{
+		"idea": "Börse und Finanzen: Börsenticker, Aufmacher, vier Artikel, Reihe zum Wischen, Brotkrumen",
+		"start": "ressort",
+		"note": "Übersicht aus Artikeln ohne eigene Vorlage: der Rahmen der Ressortseite, nicht die Videoseite",
+		"parts": [
+			{
+				"part": "Aufmacher",
+				"top": "teaser"
+			},
+			{
+				"part": "vier Artikel",
+				"top": "teaser",
+				"topAnyOf": ["teaser", "teaser-list"]
+			},
+			{
+				"part": "Reihe zum Wischen",
+				"top": "carousel"
+			},
+			{
+				"part": "Brotkrumen",
+				"top": "breadcrumbs"
+			}
+		]
+	},
+	{
+		"idea": "Profilseite einer Autorin: Porträt, Name, Funktion, neueste Artikel als Aufmacher und Raster, Themen, Blättern",
+		"start": "page",
+		"startAnyOf": ["page", "ressort"],
+		"note": "Autorenseite gibt es nicht als Vorlage; Name ist hier Inhalt, kein Formularfeld",
+		"parts": [
+			{
+				"part": "Name",
+				"top": "teaser"
+			},
+			{
+				"part": "Funktion",
+				"top": "teaser"
+			},
+			{
+				"part": "neueste Artikel als Aufmacher und Raster",
+				"top": "teaser",
+				"topAnyOf": ["teaser", "teaser-list"]
+			},
+			{
+				"part": "Themen",
+				"top": "topic-row",
+				"topAnyOf": ["topic-row", "topic", "article-tags"]
+			},
+			{
+				"part": "Blättern",
+				"top": "pager"
+			}
+		]
+	},
+	{
+		"idea": "Startseite mit Aufmacher, Schlagzeilen, Meistgelesen, Podcasts-Karussell",
+		"start": "ressort",
+		"parts": [
+			{
+				"part": "Aufmacher",
+				"top": "teaser"
+			},
+			{
+				"part": "Schlagzeilen",
+				"top": "news-teaser"
+			},
+			{
+				"part": "Meistgelesen",
+				"top": "most-read"
+			},
+			{
+				"part": "Podcasts-Karussell",
+				"top": "carousel"
+			}
+		]
+	},
+	{
+		"idea": "Themenseite Landtagswahl: Hinweis, Ergebnisse, Analysen, Fragen zum Aufklappen",
+		"start": "ressort",
+		"startAnyOf": ["ressort", "page"],
+		"parts": [
+			{
+				"part": "Hinweis",
+				"top": "notice-box"
+			},
+			{
+				"part": "Fragen zum Aufklappen",
+				"top": "faq",
+				"topAnyOf": ["faq", "accordion"]
+			}
+		]
+	},
+	{
+		"idea": "Artikelseite mit Bildkopf, Text, Zwischenüberschriften, Infokasten und Schlagwörtern am Ende",
+		"start": "article",
+		"parts": [
+			{
+				"part": "Bildkopf",
+				"top": "article-header"
+			},
+			{
+				"part": "Infokasten und Schlagwörtern am Ende",
+				"top": "box",
+				"topAnyOf": ["box", "article-tags"]
+			}
+		]
+	},
+	{
+		"idea": "Eine Reportage mit großem Bild oben, langem Lesetext, Bildern zwischen den Absätzen und Mehr zum Thema",
+		"start": "article",
+		"parts": [
+			{
+				"part": "langem Lesetext",
+				"top": "article"
+			}
+		]
+	},
+	{
+		"idea": "Kommentar eines Autors: Kicker und Titel, Autorenzeile, Text, Teilen und Kommentieren am Ende",
+		"start": "article",
+		"parts": [
+			{
+				"part": "Autorenzeile",
+				"top": "article-header"
+			},
+			{
+				"part": "Teilen und Kommentieren am Ende",
+				"top": "article-footer"
+			}
+		]
+	},
+	{
+		"idea": "Ein langer Text mit Zwischenüberschriften, Bildern im Text und Schlagwörtern",
+		"start": "article",
+		"parts": [
+			{
+				"part": "Bildern im Text und Schlagwörtern",
+				"top": "article-image",
+				"topAnyOf": ["article-image", "article-tags"]
+			}
+		]
+	},
+	{
+		"idea": "Seite mit allen Schlagzeilen des Tages: Meldungen untereinander mit Uhrzeit und Quelle, Umschalter zwischen allen und den wichtigsten",
+		"start": "headlines",
+		"parts": [
+			{
+				"part": "Meldungen untereinander mit Uhrzeit und Quelle",
+				"top": "teaser"
+			},
+			{
+				"part": "Umschalter zwischen allen und den wichtigsten",
+				"top": "button-group"
+			}
+		]
+	},
+	{
+		"idea": "Newsticker: die neuesten Agenturmeldungen ohne Bild, nur Uhrzeit, Thema und Titel",
+		"start": "headlines"
+	},
+	{
+		"idea": "Übersicht aller Newsletter der Redaktion zum Abonnieren, je mit Bild, Name und Beschreibung",
+		"start": "newsletter"
+	},
+	{
+		"idea": "Newsletter-Seite: großes Bild mit Titel, ein Satz Einleitung, Liste der Newsletter mit Abonnieren-Knopf",
+		"start": "newsletter",
+		"parts": [
+			{
+				"part": "großes Bild mit Titel",
+				"top": "image-header"
+			},
+			{
+				"part": "ein Satz Einleitung",
+				"top": "text-block"
+			},
+			{
+				"part": "Liste der Newsletter mit Abonnieren-Knopf",
+				"top": "newsletter-signup"
+			}
+		]
+	},
+	{
+		"idea": "Übersicht aller Podcasts: großes Poster oben, Karussell mit Folgen zum Abspielen, Serien nach Themen in zwei Spalten",
+		"start": "podcasts",
+		"parts": [
+			{
+				"part": "Karussell mit Folgen zum Abspielen",
+				"top": "carousel"
+			}
+		]
+	},
+	{
+		"idea": "Audio-Startseite mit allen Podcast-Serien der ZEIT, nach Themenfeldern gruppiert",
+		"start": "podcasts"
+	},
+	{
+		"idea": "Alle Podcasts auf einen Blick",
+		"start": "podcasts"
+	},
+	{
+		"idea": "Seite eines Podcasts wie „Was jetzt?“: Kopf mit Cover und Folgen-Knopf, Liste der Episoden, Moderatoren, Infos und Abo-Links",
+		"start": "podcast-series",
+		"parts": [
+			{
+				"part": "Kopf mit Cover und Folgen-Knopf",
+				"top": "podcast-header"
+			},
+			{
+				"part": "Liste der Episoden",
+				"top": "teaser",
+				"topAnyOf": ["teaser", "teaser-list"]
+			},
+			{
+				"part": "Moderatoren",
+				"top": "teaser"
+			},
+			{
+				"part": "Infos und Abo-Links",
+				"top": "podcast-metadata"
+			}
+		]
+	},
+	{
+		"idea": "Serienseite für unseren Wissenspodcast mit allen Folgen untereinander und Podcast folgen",
+		"start": "podcast-series"
+	},
+	{
+		"idea": "Ein Podcast mit seinen Episoden und der Moderation",
+		"start": "podcast-series"
+	},
+	{
+		"idea": "Seite einer einzelnen Podcast-Folge mit Player, Shownotes als Text, Bildergalerie und Schlagwörtern",
+		"start": "podcast-episode",
+		"parts": [
+			{
+				"part": "Player",
+				"top": "podcast-player",
+				"topAnyOf": ["podcast-player", "audio-player"]
+			},
+			{
+				"part": "Bildergalerie und Schlagwörtern",
+				"top": "gallery-image",
+				"topAnyOf": ["gallery-image", "carousel", "article-tags"]
+			}
+		]
+	},
+	{
+		"idea": "Eine Episode zum Anhören: großer Abspielknopf im Kopf, darunter Einleitung und Autor",
+		"start": "podcast-episode"
+	},
+	{
+		"idea": "Die neue Folge von „Das Politikteil“ mit Player und Text",
+		"start": "podcast-episode"
+	},
+	{
+		"idea": "Suchergebnisseite: Suchfeld mit Filtern für den Zeitraum, Anzahl der Treffer mit Sortierung, Trefferliste, Blättern",
+		"start": "search",
+		"parts": [
+			{
+				"part": "Suchfeld mit Filtern für den Zeitraum",
+				"top": "search-form"
+			},
+			{
+				"part": "Anzahl der Treffer mit Sortierung",
+				"top": "search-counter"
+			},
+			{
+				"part": "Trefferliste",
+				"top": "teaser"
+			},
+			{
+				"part": "Blättern",
+				"top": "pager"
+			}
+		]
+	},
+	{
+		"idea": "Volltextsuche über alle Artikel mit Filter nach Typ",
+		"start": "search"
+	},
+	{
+		"idea": "Archivsuche nach Artikeln aus dem Jahr 2020",
+		"start": "search"
+	},
+	{
+		"idea": "Treffer zu einer Suche nach „Klima“ mit Sortierung",
+		"start": "search"
+	},
+	{
+		"idea": "Archiv der gedruckten Ausgaben eines Jahres: Jahrgang wählen, Titelseiten als Raster, voriger Jahrgang",
+		"start": "archive",
+		"parts": [
+			{
+				"part": "Jahrgang wählen",
+				"top": "date-picker"
+			},
+			{
+				"part": "Titelseiten als Raster",
+				"top": "volume-overview"
+			},
+			{
+				"part": "voriger Jahrgang",
+				"top": "pager"
+			}
+		]
+	},
+	{
+		"idea": "Heftarchiv 1990 mit allen Ausgaben",
+		"start": "archive"
+	},
+	{
+		"idea": "Alle Ausgaben des Jahres 2019 zum Durchblättern",
+		"start": "archive"
+	},
+	{
+		"idea": "Mein Konto: Hinweis zum Abo, Schalter für Benachrichtigungen, Anzeigename ändern, Konto löschen",
+		"start": "account-settings",
+		"parts": [
+			{
+				"part": "Hinweis zum Abo",
+				"top": "notice-box"
+			},
+			{
+				"part": "Schalter für Benachrichtigungen",
+				"top": "toggle",
+				"topAnyOf": ["toggle", "settings-list"]
+			},
+			{
+				"part": "Anzeigename ändern",
+				"top": "input"
+			},
+			{
+				"part": "Konto löschen",
+				"top": "confirm-delete",
+				"topAnyOf": ["confirm-delete", "modal"]
+			}
+		]
+	},
+	{
+		"idea": "Einstellungsseite für Push-Mitteilungen und Datenschutz-Optionen",
+		"start": "account-settings"
+	},
+	{
+		"idea": "Digitalabo bestellen, Anzahl mit Plus und Minus, Häkchen für die AGB, Häufige Fragen",
+		"start": "subscription-order",
+		"parts": [
+			{
+				"part": "Anzahl mit Plus und Minus",
+				"top": "stepper",
+				"topAnyOf": ["stepper", "order-form"]
+			},
+			{
+				"part": "Häkchen für die AGB",
+				"top": "checkbox",
+				"topAnyOf": ["checkbox", "order-form"]
+			},
+			{
+				"part": "Häufige Fragen",
+				"top": "faq"
+			}
+		]
+	},
+	{
+		"idea": "Bestellseite für das Studentenabo mit E-Mail, AGB und Hinweis zur Kündigung",
+		"start": "subscription-order"
+	},
+	{
+		"idea": "Videoseite: großes Aufmachervideo, darunter Reihen mit Videos zum Wischen",
+		"start": "video",
+		"parts": [
+			{
+				"part": "darunter Reihen mit Videos zum Wischen",
+				"top": "carousel"
+			}
+		]
+	},
+	{
+		"idea": "Mediathek mit allen Videoformaten der Redaktion",
+		"start": "video"
+	},
+	{
+		"idea": "Video-Übersicht mit Karussells je Rubrik",
+		"start": "video"
+	},
+	{
+		"idea": "Ressortseite Wissen mit Aufmacher, Teasern untereinander, Meistgelesen und Blättern",
+		"start": "ressort",
+		"parts": [
+			{
+				"part": "Teasern untereinander",
+				"top": "teaser-list",
+				"topAnyOf": ["teaser-list", "teaser"]
+			},
+			{
+				"part": "Meistgelesen und Blättern",
+				"top": "most-read",
+				"topAnyOf": ["most-read", "pager"]
+			}
+		]
+	},
+	{
+		"idea": "Übersichtsseite Kultur: wichtigster Artikel groß, darunter weitere Artikel, ein Bereich Literatur mit eigenen Themen",
+		"start": "ressort",
+		"parts": [
+			{
+				"part": "ein Bereich Literatur mit eigenen Themen",
+				"top": "ressort-area"
+			}
+		]
+	},
+	{
+		"idea": "Sportseite mit den neuesten Berichten und Meistkommentiert",
+		"start": "ressort",
+		"parts": [
+			{
+				"part": "Meistkommentiert",
+				"top": "most-read"
+			}
+		]
+	},
+	{
+		"idea": "Politik: Aufmacher, Teaser, Ressort-Bereich Ausland, Meistgelesen",
+		"start": "ressort",
+		"parts": [
+			{
+				"part": "Aufmacher",
+				"top": "teaser"
+			},
+			{
+				"part": "Ressort-Bereich Ausland",
+				"top": "ressort-area"
+			},
+			{
+				"part": "Meistgelesen",
+				"top": "most-read"
+			}
+		]
+	},
+	{
+		"idea": "Neueste Meldungen im Minutentakt",
+		"start": "headlines"
+	},
+	{
+		"idea": "Wetterseite mit Vorhersage für fünf Tage und Regenradar",
+		"start": "page"
+	},
+	{
+		"idea": "Veranstaltungsseite für ein Leserfest: Datum, Ort, Programm, Anmeldung",
+		"start": "page",
+		"parts": [
+			{
+				"part": "Datum",
+				"top": "keine"
+			}
+		]
+	},
+	{
+		"idea": "Wahlergebnisse der Bundestagswahl als interaktive Karte",
+		"start": "page"
+	},
+	{
+		"idea": "Impressum mit Kontaktdaten und Verantwortlichen",
+		"start": "page"
+	},
+	{
+		"idea": "Kreuzworträtsel zum Mitspielen",
+		"start": "page"
+	},
+	{
+		"idea": "Börsenkurse und Aktienindex mit Diagramm",
+		"start": "page"
+	},
+	{
+		"idea": "Stellenangebote als Liste mit Bewerbungsformular",
+		"start": "page"
+	},
+	{
+		"idea": "Ein Formular für die Newsletter-Anmeldung mit E-Mail und Datenschutz-Häkchen",
+		"start": "page",
+		"parts": [
+			{
+				"part": "Ein Formular für die Newsletter-Anmeldung mit E-Mail und Datenschutz-Häkchen",
+				"top": "newsletter-form"
+			}
+		]
+	},
+	{
+		"idea": "Ein Bestellformular mit Anzahl und AGB-Häkchen",
+		"start": "page",
+		"parts": [
+			{
+				"part": "Ein Bestellformular mit Anzahl und AGB-Häkchen",
+				"top": "order-form"
+			}
+		]
+	},
+	{
+		"idea": "Eine Rückfrage, bevor die Downloads gelöscht werden",
+		"start": "page",
+		"parts": [
+			{
+				"part": "Eine Rückfrage",
+				"top": "confirm-delete",
+				"topAnyOf": ["confirm-delete", "modal"]
+			}
+		]
+	},
+	{
+		"idea": "Eine Knopfreihe mit Speichern und Abbrechen",
+		"start": "page",
+		"parts": [
+			{
+				"part": "Eine Knopfreihe mit Speichern und Abbrechen",
+				"top": "action-row"
+			}
+		]
+	},
+	{
+		"idea": "Ein Kasten mit Zusatzinfos für die Artikelseite",
+		"start": "article",
+		"parts": [
+			{
+				"part": "Ein Kasten mit Zusatzinfos für die Artikelseite",
+				"top": "box"
+			}
+		]
+	},
+	{
+		"idea": "Füge der Artikelseite eine Newsletter-Anmeldung nach dem dritten Absatz hinzu",
+		"start": "article",
+		"parts": [
+			{
+				"part": "Füge der Artikelseite eine Newsletter-Anmeldung nach dem dritten Absatz hinzu",
+				"top": "newsletter-signup"
+			}
+		]
+	},
+	{
+		"idea": "Ergänze auf der Suchseite einen Filter nach Typ",
+		"start": "search",
+		"parts": [
+			{
+				"part": "Ergänze auf der Suchseite einen Filter nach Typ",
+				"top": "search-form"
+			}
+		]
+	},
+	{
+		"idea": "Auf der Ressortseite soll unten noch Meistgelesen dazu",
+		"start": "ressort",
+		"parts": [
+			{
+				"part": "Auf der Ressortseite soll unten noch Meistgelesen dazu",
+				"top": "most-read"
+			}
+		]
+	},
+	{
+		"idea": "In die Podcast-Folge eine Bildergalerie zum Wischen einbauen",
+		"start": "podcast-episode",
+		"parts": [
+			{
+				"part": "In die Podcast-Folge eine Bildergalerie zum Wischen einbauen",
+				"top": "gallery-image",
+				"topAnyOf": ["gallery-image", "carousel"]
+			}
+		]
+	},
+	{
+		"idea": "Füge den Konto-Einstellungen einen Schalter für den Newsletter am Morgen hinzu",
+		"start": "account-settings",
+		"parts": [
+			{
+				"part": "Füge den Konto-Einstellungen einen Schalter für den Newsletter am Morgen hinzu",
+				"top": "toggle",
+				"topAnyOf": ["toggle", "settings-list"]
+			}
+		]
+	},
+	{
+		"idea": "Ressortseite Gesellschaft mit breitem Aufmacher und Blättern unten",
+		"start": "ressort",
+		"heldOut": true
+	},
+	{
+		"idea": "Übersicht der Podcast-Serien mit großem Poster und Kacheln",
+		"start": "podcasts",
+		"heldOut": true
+	},
+	{
+		"idea": "Seite mit Suchtreffern zu einem Stichwort und Sortierung nach Relevanz",
+		"start": "search",
+		"heldOut": true
+	},
+	{
+		"idea": "Jahrgang 2005 der Zeitung mit allen Titelseiten",
+		"start": "archive",
+		"heldOut": true
+	},
+	{
+		"idea": "Rezeptseite mit Zutatenliste und Zubereitungsschritten",
+		"start": "page",
+		"heldOut": true
+	},
+	{
+		"idea": "Füge der Newsletter-Übersicht oben einen Hinweis hinzu",
+		"start": "newsletter",
+		"heldOut": true,
+		"parts": [
+			{
+				"part": "Füge der Newsletter-Übersicht oben einen Hinweis hinzu",
+				"top": "notice-box"
+			}
+		]
+	},
+	{
+		"idea": "Ein Fenster, das vor dem Kündigen noch einmal nachfragt",
+		"start": "page",
+		"heldOut": true,
+		"parts": [
+			{
+				"part": "Ein Fenster, das vor dem Kündigen noch einmal nachfragt",
+				"top": "modal",
+				"topAnyOf": ["modal", "confirm-delete"]
+			}
+		]
+	},
+	{
+		"idea": "Interview mit Fragen und Antworten im Text, Bild zwischen den Absätzen, Schlagwörter",
+		"start": "article",
+		"heldOut": true
+	},
+	{
+		"idea": "Konto-Seite mit Profil und Benachrichtigungen",
+		"start": "account-settings",
+		"heldOut": true
+	},
+	{
+		"idea": "Kinoprogramm der Woche mit Spielzeiten",
+		"start": "page",
+		"heldOut": true
+	},
+	{
+		"idea": "Folge eines Podcasts mit Abspielen, Text und Galerie",
+		"start": "podcast-episode",
+		"heldOut": true
+	},
+	{
+		"idea": "Wirtschaft: Aufmacher, weitere Artikel untereinander, Meistgelesen",
+		"start": "ressort",
+		"heldOut": true,
+		"parts": [
+			{
+				"part": "weitere Artikel untereinander",
+				"top": "teaser-list",
+				"topAnyOf": ["teaser-list", "teaser"]
+			}
+		]
+	},
+	{
+		"idea": "Ausgabe 12/2025 der ZEIT: Titelseite, Titelgeschichte, Artikel je Ressort",
+		"start": "volume",
+		"note": "Seite einer Ausgabe; die Titelgeschichte steckt in der Vorlage selbst, keine Lücke",
+		"parts": [
+			{
+				"part": "Titelseite",
+				"top": "volume-header"
+			}
+		]
+	},
+	{
+		"idea": "Die aktuelle Printausgabe mit E-Paper-Knopf und Wechsel zur vorigen Ausgabe",
+		"start": "volume",
+		"parts": [
+			{
+				"part": "E-Paper-Knopf und Wechsel zur vorigen Ausgabe",
+				"top": "volume-header",
+				"topAnyOf": ["volume-header", "volume-navbar"]
+			}
+		]
+	},
+	{
+		"idea": "Eine einzelne Ausgabe aus dem Archiv mit ihren Artikeln",
+		"start": "volume",
+		"note": "Grenzfall gegen archive: eine Ausgabe, nicht der Jahrgang",
+		"heldOut": true
+	},
+	{
+		"idea": "Alle Hefte eines Jahrgangs als Übersicht der Titelseiten",
+		"start": "archive",
+		"note": "Grenzfall gegen volume: der Jahrgang mit allen Ausgaben, nicht eine Ausgabe"
+	},
+	{
+		"idea": "Themenseite Klimawandel: Aufmacher, Analysen, Videos, Fragen und Antworten",
+		"start": "ressort",
+		"startAnyOf": ["ressort", "page"],
+		"note": "„Videos“ ist keine Lücke (es gibt die Vorlage video); „Fragen und Antworten“ bleibt ein Teil",
+		"parts": [
+			{
+				"part": "Videos",
+				"top": "video"
+			},
+			{
+				"part": "Fragen und Antworten",
+				"top": "faq"
+			}
+		]
+	},
+	{
+		"idea": "Wirtschaft mit Aufmacher und Artikeln",
+		"start": "ressort",
+		"note": "„und“ trennt zwei Teile, wenn beide Seiten sicher je etwas anderes treffen",
+		"parts": [
+			{
+				"part": "Aufmacher",
+				"top": "teaser"
+			},
+			{
+				"part": "Artikeln",
+				"top": "teaser-list",
+				"topAnyOf": ["teaser-list", "teaser"]
+			}
+		]
+	},
+	{
+		"idea": "Abo-Bestellung mit Plus und Minus für die Anzahl",
+		"start": "subscription-order",
+		"note": "„Plus und Minus“ ist ein Baustein, kein Paar von Teilen",
+		"parts": [
+			{
+				"part": "Plus und Minus für die Anzahl",
+				"top": "stepper",
+				"topAnyOf": ["stepper", "order-form"]
+			}
+		]
+	}
+]

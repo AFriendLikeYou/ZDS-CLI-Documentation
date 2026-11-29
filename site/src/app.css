@@ -23,6 +23,15 @@
 	font-style: normal;
 	font-display: swap;
 }
+/* Fließtext im Artikel (zeit.de: FranziskaWebPro); die halbfette Fassung fehlt noch, fetter Text
+   wird bis dahin vom Browser errechnet. */
+@font-face {
+	font-family: 'FranziskaWebPro';
+	src: url('/fonts/FranziskaWebPro.woff2') format('woff2');
+	font-weight: normal;
+	font-style: normal;
+	font-display: swap;
+}
 @font-face {
 	font-family: 'ZeitTiemannSchmal';
 	src: url('/fonts/ZeitTiemann-Schmal.woff2') format('woff2');
@@ -367,6 +376,13 @@ h1.display {
 	font-size: 13px;
 	font-weight: 600;
 	color: var(--site-text);
+}
+.site-side h4 {
+	margin: 14px 0 2px;
+	padding: 0 10px;
+	font-size: 12px;
+	font-weight: 400;
+	color: var(--site-muted);
 }
 .site-side h3:first-child {
 	margin-top: 0;
@@ -850,6 +866,18 @@ h1.display {
 }
 
 /* Karten */
+/* Überschrift einer Übersichtsgruppe mit Anzahl dahinter (Komponenten, Vorlagen). */
+.overview-group {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+}
+.overview-group span {
+	font-size: 14px;
+	font-weight: 400;
+	color: var(--site-muted);
+	font-variant-numeric: tabular-nums;
+}
 .cards {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));

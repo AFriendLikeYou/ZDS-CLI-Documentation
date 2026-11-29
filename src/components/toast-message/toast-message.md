@@ -157,6 +157,7 @@ Die kleine Schwester ohne feste Position: ein Hinweis direkt an einem Element, e
 
 ## Entscheidungen und Verlauf
 
+- 28.11.2026 (Audit): Zeigen oder Fokus halten den Countdown an, danach läuft die Restzeit weiter (WCAG 2.2.1); der Ring pausiert mit (`--paused`) und steht bei „Bewegung reduzieren“ still. War der Fokus beim Schließen in der Meldung, geht er an das Element zurück, das ihn vorher hatte. Übergänge mit ease-out statt ease-in-out.
 **Woher kommt das Markup?**
 Aus den Klassen im zeit.de-CSS abgeleitet. Das Paket ruft keine Seiten von zeit.de ab; ob die Produktion genau dieses Markup schreibt, ist nicht nachgemessen. Deshalb steht die Komponente noch auf „Entwurf“.
 

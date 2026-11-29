@@ -1,0 +1,187 @@
+// @ts-check
+// Markup nach gespeicherten Seiten von zeit.de (27.11.2026): der Umschalter „Erscheinungsbild“ im
+// Menü (Buttons) und die Umschaltung auf der Schlagzeilen-Seite (Links). Die Klasse --active setzt dort
+// ein Skript; aria-pressed (Buttons) und aria-current (Links) ergänzt das Paket.
+
+const ITEMS = [
+	['Automatisch', ''],
+	['Hell', 'light'],
+	['Dunkel', 'dark']
+];
+
+/** Drei Teile; der aktive trägt --active am <li> und aria-pressed am Button. */
+const items = (/** @type {number} */ active) =>
+	ITEMS.map(([label, value], i) =>
+		i === active
+			? `\t<li class="z-button-group__item z-button-group__item--active"><button type="button" class="z-button-group__button" value="${value}" aria-pressed="true">${label}</button></li>`
+			: `\t<li class="z-button-group__item"><button type="button" class="z-button-group__button" value="${value}" aria-pressed="false">${label}</button></li>`
+	).join('\n');
+
+const LINKS = [
+	['Alle Schlagzeilen', 'https://www.zeit.de/news/index'],
+	['Die wichtigsten Nachrichten', 'https://www.zeit.de/news/nachrichten']
+];
+
+/** Navigation zwischen Seiten: der aktive Teil ist die aktuelle Seite (span mit aria-current), die anderen Links. */
+const links = (/** @type {number} */ active) =>
+	LINKS.map(([label, href], i) =>
+		i === active
+			? `\t\t<li class="z-button-group__item z-button-group__item--active"><span class="z-button-group__button" aria-current="page">${label}</span></li>`
+			: `\t\t<li class="z-button-group__item"><a class="z-button-group__button" href="${href}">${label}</a></li>`
+	).join('\n');
+
+/** @type {import('../../core/types.js').ComponentDef} */
+export default {
+	slug: 'button-group',
+	name: 'Button Group',
+	category: 'Navigation',
+	root: 'z-button-group',
+	extraClasses: ['z-button-group__item', 'z-button-group__item--active', 'z-button-group__button'],
+	files: { css: 'button-group.css' },
+	template: '{list}',
+	props: {
+		selected: {
+			type: 'enum',
+			default: 'first',
+			description: 'Welcher Teil gewählt ist. Er steht weiß auf der getönten Leiste.',
+			options: {
+				first: { label: 'Erstes gewählt', vars: { buttonItems: items(0), linkItems: links(0) } },
+				second: { label: 'Zweites gewählt', vars: { buttonItems: items(1), linkItems: links(1) } }
+			}
+		},
+		element: {
+			type: 'enum',
+			default: 'button',
+			description:
+				'Buttons: Umschalter auf derselben Seite (aria-pressed), etwa das Erscheinungsbild. Links: Navigation zwischen Seiten (aria-current="page" am aktiven Teil), etwa „Alle Schlagzeilen / Die wichtigsten Nachrichten“; dann in einem <nav>.',
+			options: {
+				button: {
+					label: 'Buttons',
+					vars: {
+						list: '<ul class="z-button-group{classes}" aria-label="{label}">\n{buttonItems}\n</ul>'
+					}
+				},
+				link: {
+					label: 'Links',
+					vars: {
+						list: '<nav aria-label="{label}">\n\t<ul class="z-button-group{classes}">\n{linkItems}\n\t</ul>\n</nav>'
+					}
+				}
+			}
+		},
+		label: {
+			type: 'text',
+			default: 'Erscheinungsbild',
+			description:
+				'Wonach umgeschaltet wird — für Screenreader (aria-label an der Liste, bei Links am <nav>).'
+		}
+	},
+	states: {
+		default: { label: 'Ruhe', implemented: true },
+		hover: {
+			label: 'Hover',
+			implemented: true,
+			force: [':hover'],
+			target: 'z-button-group__button',
+			values: { selected: 'second' },
+			note: 'Erzwungen am ersten, nicht gewählten Teil. Der Trennstrich daneben verschwindet.'
+		},
+		focus: {
+			label: 'Focus',
+			implemented: true,
+			force: [':focus'],
+			target: 'z-button-group__button',
+			values: { selected: 'second' },
+			note: 'zeit.de zeigt den Fokus wie den Hover (dunklere Fläche), ohne eigenen Rahmen.'
+		}
+	},
+	rules: [
+		{
+			id: 'button-group/link-current',
+			fix: 'Den aktiven Teil als <span class="z-button-group__button" aria-current="page"> schreiben, die anderen als Links.',
+			level: 'error',
+			text: 'In der Link-Fassung ist der aktive Teil die aktuelle Seite: kein Link, sondern ein span mit aria-current="page".',
+			check: ({ byClass, line }) =>
+				byClass('z-button-group__item--active')
+					.filter((item) => !item.querySelector('button'))
+					.filter((item) => item.querySelector('a') || !item.querySelector('[aria-current="page"]'))
+					.map((item) => ({
+						rule: 'button-group/link-current',
+						level: /** @type {const} */ ('error'),
+						line: line(item),
+						message: 'Aktiver Teil ist ein Link oder ohne aria-current="page".',
+						suggestion:
+							'Den aktiven Teil als <span class="z-button-group__button" aria-current="page"> schreiben, die anderen als Links.'
+					}))
+		},
+		{
+			id: 'button-group/pressed-sync',
+			fix: 'Beides gemeinsam setzen.',
+			level: 'error',
+			text: 'Der gewählte Teil trägt --active am <li> und aria-pressed="true" am Button; alle anderen aria-pressed="false".',
+			check: ({ byClass, line }) =>
+				byClass('z-button-group__item').flatMap((item) => {
+					const button = item.querySelector('button.z-button-group__button');
+					if (!button) return [];
+					const active = item.classList.contains('z-button-group__item--active');
+					const pressed = button.getAttribute('aria-pressed') === 'true';
+					return active === pressed
+						? []
+						: [
+								{
+									rule: 'button-group/pressed-sync',
+									level: /** @type {const} */ ('error'),
+									line: line(item),
+									message: `--active ist ${active ? 'gesetzt' : 'nicht gesetzt'}, aria-pressed sagt "${button.getAttribute('aria-pressed')}".`,
+									suggestion: 'Beides gemeinsam setzen.'
+								}
+							];
+				})
+		},
+		{
+			id: 'button-group/one-active',
+			fix: 'Genau einem <li> die Klasse z-button-group__item--active geben.',
+			level: 'error',
+			text: 'Genau ein Teil ist gewählt.',
+			check: ({ byClass, line }) =>
+				byClass('z-button-group')
+					.filter((el) => el.querySelectorAll('.z-button-group__item--active').length !== 1)
+					.map((el) => ({
+						rule: 'button-group/one-active',
+						level: /** @type {const} */ ('error'),
+						line: line(el),
+						message: `${el.querySelectorAll('.z-button-group__item--active').length} Teile gewählt.`,
+						suggestion: 'Genau einem <li> die Klasse z-button-group__item--active geben.'
+					}))
+		}
+	],
+	related: ['button', 'text-button'],
+	anatomy: {
+		parts: [
+			{
+				selector: '.z-button-group__item',
+				label: 'Leiste',
+				text: 'Getönte Fläche (background-10); außen gerundet, innen gerade.',
+				properties: ['background', 'border', 'border-radius']
+			},
+			{
+				selector: '.z-button-group__item--active .z-button-group__button',
+				label: 'Gewählter Teil',
+				text: 'Weiße Fläche, volle Textfarbe.',
+				properties: ['background', 'color']
+			},
+			{
+				selector: '.z-button-group__item:not(:first-child)',
+				css: '.z-button-group__item',
+				target: 'before',
+				label: 'Trennstrich',
+				text: '8 px hoch zwischen zwei Teilen; neben dem gewählten und im Hover verschwindet er.',
+				properties: ['height', 'width', 'background']
+			}
+		]
+	},
+	provenance: {
+		source:
+			'zeit.de-Stylesheet (base.css, Klassen .buttongroup, .buttongroup-item, .buttongroup-button) und gespeicherte Seiten, beides vom 2026-11-27'
+	}
+};

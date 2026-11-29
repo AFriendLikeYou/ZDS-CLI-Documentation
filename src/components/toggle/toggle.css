@@ -45,11 +45,15 @@
 .z-toggle__input:checked + .z-toggle__track::after {
 	transform: translateX(0.625rem);
 }
-.z-toggle:hover .z-toggle__input:not(:disabled) + .z-toggle__track {
-	background-color: var(--z-ds-color-text-55);
+@media (hover: hover) {
+	.z-toggle:hover .z-toggle__input:not(:disabled) + .z-toggle__track {
+		background-color: var(--z-ds-color-text-55);
+	}
 }
-.z-toggle:hover .z-toggle__input:checked:not(:disabled) + .z-toggle__track {
-	background-color: var(--z-ds-color-text-70);
+@media (hover: hover) {
+	.z-toggle:hover .z-toggle__input:checked:not(:disabled) + .z-toggle__track {
+		background-color: var(--z-ds-color-text-70);
+	}
 }
 .z-toggle__input:focus-visible + .z-toggle__track {
 	outline: 2px solid var(--z-ds-color-focus-100);

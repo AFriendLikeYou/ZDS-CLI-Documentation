@@ -20,7 +20,8 @@ export const FOUNDATIONS = [
  *   brand: Doc[],
  *   a11y: Doc[],
  *   docGroups: { title: string, items: Doc[] }[],
- *   components: { slug: string, name: string }[]
+ *   componentGroups: { title: string, items: { slug: string, name: string }[] }[],
+ *   templates: { pages: { name: string, title: string }[], blocks: { name: string, title: string }[] }
  * }} SiteNav
  * @typedef {{ label: string, href: string, area: string }} SearchEntry
  */
@@ -42,8 +43,12 @@ export function searchIndex(nav) {
 			list.push({ label: d.title, href: `/docs/${d.slug}`, area: 'Design-System' });
 	for (const [path, hash, label] of FOUNDATIONS)
 		list.push({ label, href: hash ? `${path}#${hash}` : path, area: 'Design-System' });
-	for (const c of nav.components)
-		list.push({ label: c.name, href: `/components/${c.slug}`, area: 'Design-System' });
+	for (const g of nav.componentGroups)
+		for (const c of g.items)
+			list.push({ label: c.name, href: `/components/${c.slug}`, area: 'Design-System' });
+	list.push({ label: 'Vorlagen', href: '/templates', area: 'Design-System' });
+	for (const t of [...nav.templates.pages, ...nav.templates.blocks])
+		list.push({ label: t.title, href: `/templates/${t.name}`, area: 'Design-System' });
 	list.push({ label: 'Übersicht', href: '/accessibility', area: 'Accessibility' });
 	for (const d of nav.a11y)
 		list.push({ label: d.title, href: `/docs/${d.slug}`, area: 'Accessibility' });

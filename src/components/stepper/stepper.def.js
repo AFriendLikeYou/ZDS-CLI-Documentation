@@ -32,17 +32,20 @@ export default {
 		},
 		value: {
 			type: 'text',
+			format: 'number',
 			default: '2',
 			description: 'Die Zahl beim Start (in Figma die Textebene „Placeholder“, keine Property).'
 		},
 		min: {
 			type: 'text',
+			format: 'number',
 			default: '0',
 			description: 'Kleinste erlaubte Zahl.',
 			internal: true
 		},
 		max: {
 			type: 'text',
+			format: 'number',
 			default: '99',
 			description: 'Größte erlaubte Zahl.',
 			internal: true
@@ -81,6 +84,7 @@ export default {
 	rules: [
 		{
 			id: 'stepper/button-name',
+			fix: 'aria-label="Weniger" bzw. aria-label="Mehr" setzen.',
 			level: 'error',
 			text: 'Die Knöpfe zeigen nur Plus und Minus und brauchen deshalb einen Namen (aria-label).',
 			check: ({ byClass, line }) =>
@@ -96,6 +100,7 @@ export default {
 		},
 		{
 			id: 'stepper/group-label',
+			fix: 'role="group" mit aria-label (zum Beispiel „Anzahl Exemplare“) setzen.',
 			level: 'error',
 			text: 'Die Gruppe braucht eine Beschriftung (aria-label), sonst weiß niemand, was gezählt wird.',
 			check: ({ byClass, line }) =>

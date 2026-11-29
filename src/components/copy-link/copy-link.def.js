@@ -70,6 +70,7 @@ export default {
 	rules: [
 		{
 			id: 'copy-link/button',
+			fix: '<button type="button" class="z-button">Link kopieren</button> hineinsetzen.',
 			level: 'error',
 			text: 'Im Tag steht ein echtes <button>: Es ist ohne Maus bedienbar und wird als Knopf vorgelesen.',
 			check: ({ byClass, line }) =>
@@ -86,6 +87,7 @@ export default {
 		},
 		{
 			id: 'copy-link/hint-status',
+			fix: 'role="status" ergänzen.',
 			level: 'warn',
 			text: 'Der Hinweis trägt role="status", damit „Link kopiert“ auch vorgelesen wird.',
 			check: ({ byClass, line }) =>

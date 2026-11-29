@@ -8,8 +8,12 @@ export default {
 			handleHttpError: 'warn',
 			// Icons verweisen mit <use href="#svg-…"> auf das Sprite, das erst im Browser
 			// eingehängt wird — das sind keine kaputten Sprungmarken.
-			handleMissingId: ({ id, message }) => {
-				if (!id.startsWith('svg-')) throw new Error(message);
+			// Der Sprunglink zeigt wie auf zeit.de auf #main; in seiner Vorschau auf der Komponenten-Seite
+			// gibt es kein main. Nur dort ist das kein kaputter Anker.
+			handleMissingId: ({ id, path, message }) => {
+				if (id.startsWith('svg-')) return;
+				if (id === 'main' && path.startsWith('/components/skip-link')) return;
+				throw new Error(message);
 			}
 		}
 	}

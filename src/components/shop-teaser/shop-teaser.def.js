@@ -1,0 +1,76 @@
+// @ts-check
+// Markup nach der gespeicherten Startseite von zeit.de (Karussell des ZEIT Shops, 28.11.2026):
+// <article class="teaser-shop"> mit Bild, Titel, Text und Knopf in einem Link. Abweichungen des Pakets:
+// Klassen auf z-, Platzhalterbild, „Mehr erfahren“ statt „Mehr Erfahren“.
+
+const placeholder = (/** @type {number} */ w, /** @type {number} */ h) =>
+	`data:image/svg+xml,${encodeURIComponent(
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="100%" height="100%" fill="#d8d8d8"/></svg>`
+	)}`;
+
+/** @type {import('../../core/types.js').ComponentDef} */
+export default {
+	slug: 'shop-teaser',
+	name: 'Shop Teaser',
+	category: 'Inhalt',
+	root: 'z-shop-teaser',
+	extraClasses: [
+		'z-shop-teaser__link',
+		'z-shop-teaser__media',
+		'z-shop-teaser__image',
+		'z-shop-teaser__info',
+		'z-shop-teaser__title',
+		'z-shop-teaser__text',
+		'z-shop-teaser__button',
+		'z-button'
+	],
+	files: { css: 'shop-teaser.css' },
+	template: [
+		'<article class="z-shop-teaser{classes}">',
+		'\t<a class="z-shop-teaser__link" href="{href}">',
+		`\t\t<figure class="z-shop-teaser__media"><img class="z-shop-teaser__image" src="${placeholder(320, 213)}" alt="" width="320" height="213" loading="lazy"></figure>`,
+		'\t\t<div class="z-shop-teaser__info">',
+		'\t\t\t<h3 class="z-shop-teaser__title">{title}</h3>',
+		'\t\t\t<p class="z-shop-teaser__text">{text}</p>',
+		'\t\t</div>',
+		'\t\t<span class="z-shop-teaser__button z-button">{button}</span>',
+		'\t</a>',
+		'</article>'
+	].join('\n'),
+	props: {
+		title: { type: 'text', default: 'ZEIT Buch-Editionen', description: 'Name des Angebots.' },
+		text: {
+			type: 'text',
+			example: true,
+			default: 'Zwölf Romane in einer Edition, ausgewählt von der Redaktion.',
+			description: 'Ein, zwei Sätze zum Angebot.'
+		},
+		button: {
+			type: 'text',
+			default: 'Mehr erfahren',
+			description: 'Text des Knopfs; der ganze Teaser ist ein Link, der Knopf zeigt nur, wohin.'
+		},
+		href: {
+			type: 'text',
+			default: 'https://shop.zeit.de/',
+			description: 'Seite des Angebots im Shop.'
+		}
+	},
+	states: { default: { label: 'Ruhe', implemented: true } },
+	rules: [],
+	related: ['carousel', 'kiosk-item', 'teaser'],
+	anatomy: {
+		parts: [
+			{
+				selector: '.z-shop-teaser',
+				label: 'Karte',
+				text: 'Rahmen in border-70, Ecken 4 px; Bild 3:2 oben, darunter Titel 16 px, Text 14 px, Knopf unten.',
+				properties: ['border', 'border-radius']
+			}
+		]
+	},
+	provenance: {
+		source:
+			'zeit.de-Stylesheet (centerpage.css, .teaser-shop) und gespeicherte Startseite, alles vom 2026-11-28'
+	}
+};

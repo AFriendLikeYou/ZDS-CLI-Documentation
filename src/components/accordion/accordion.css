@@ -70,10 +70,14 @@
 .z-accordion__button[aria-expanded=true] .z-accordion__arrow {
 	transform: rotate(180deg);
 }
-.z-accordion__button:hover,
 .z-accordion__button:active,
 .z-accordion__button:focus-visible {
 	color: var(--z-ds-color-text-55);
+}
+@media (hover: hover) {
+	.z-accordion__button:hover {
+		color: var(--z-ds-color-text-55);
+	}
 }
 .z-accordion__arrow {
 	color: var(--z-ds-color-text-70);

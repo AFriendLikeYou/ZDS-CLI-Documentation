@@ -1,0 +1,25 @@
+/* z-kiosk-item — nach centerpage.css von zeit.de (.zon-printkiosk, Bildformat aus
+   .zon-teaser__media--desktop-tile / --mobile-tile: 4:5), lokale Kopie vom 2026-11-28. */
+.z-kiosk-item__link {
+	color: inherit;
+	display: block;
+	text-decoration: none;
+}
+.z-kiosk-item__media {
+	aspect-ratio: 4/5;
+	margin: 0;
+}
+.z-kiosk-item__image {
+	display: block;
+	height: 100%;
+	object-fit: contain;
+	width: 100%;
+}
+.z-kiosk-item__title {
+	color: var(--z-ds-color-text-100);
+	font-size: var(--z-ds-fontsize-12);
+	font-weight: normal;
+	line-height: var(--z-ds-lineheight-12);
+	margin: var(--z-ds-space-8) 0;
+	text-align: center;
+}

@@ -1,8 +1,9 @@
 import { json } from '@sveltejs/kit';
-import { manifest } from '$lib/server/data.js';
+// Die schlanke Fassung: Agenten lesen jedes Byte. Die volle Datei nutzt nur die Website selbst.
+import slim from '@zeitonline/zds/dist/manifest.slim.json';
 
 export const prerender = true;
 
 export function GET() {
-	return json(manifest);
+	return json(slim);
 }

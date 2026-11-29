@@ -1,0 +1,175 @@
+/* Aus zeit.de zon-carousel.css. Paket: .z-carousel statt des Elements <zon-carousel>; die Ränder
+   (Verläufe) hängen an den Klassen --at-start / --at-end, die carousel.js setzt, statt an
+   :has(:disabled). Varianten kiosk und single wie [variant=kiosk] und [view-mode=single]. */
+.z-carousel {
+	--_z-carousel-padding-inline: var(--z-gap);
+	--_z-carousel-button-size: 1.875rem;
+	--_z-carousel-icon-size: 0.875rem;
+	--_z-carousel-slide-gap: var(--z-ds-space-m);
+	--_z-carousel-slide-width: calc(320 / 343 * 100%);
+	display: grid;
+	grid-template-areas: 'left middle right';
+	grid-template-columns: var(--_z-carousel-padding-inline) 1fr var(--_z-carousel-padding-inline);
+	margin-bottom: var(--z-ds-space-l);
+	row-gap: var(--z-ds-space-m);
+}
+.z-carousel__scroll-container {
+	display: flex;
+	gap: var(--_z-carousel-slide-gap);
+	grid-area: 1/1/2/-1;
+	overflow: auto hidden;
+	padding-inline: var(--_z-carousel-padding-inline);
+	position: relative;
+	scroll-padding-left: var(--_z-carousel-padding-inline);
+	scroll-snap-type: x mandatory;
+}
+.z-carousel__scroll-container > * {
+	flex: 0 0 var(--_z-carousel-slide-width);
+	scroll-snap-align: start;
+}
+.z-carousel__scroll-container:focus-visible {
+	outline: 2px solid var(--z-ds-color-focus-100);
+	outline-offset: 2px;
+}
+.z-carousel__slide-control-wrapper {
+	grid-area: 2/middle;
+	justify-self: end;
+}
+.z-carousel__direction-button {
+	background: var(--z-ds-color-background-10);
+	border: none;
+	border-radius: 50%;
+	color: var(--z-ds-color-text-70);
+	cursor: pointer;
+	height: var(--_z-carousel-button-size);
+	padding: 0;
+	width: var(--_z-carousel-button-size);
+}
+.z-carousel__direction-button:active,
+.z-carousel__direction-button:focus-visible {
+	background: var(--z-ds-color-background-20);
+}
+@media (hover: hover) {
+	.z-carousel__direction-button:hover {
+		background: var(--z-ds-color-background-20);
+	}
+}
+.z-carousel__direction-button:disabled {
+	background: var(--z-ds-color-background-10);
+	cursor: default;
+}
+.z-carousel__direction-button:disabled svg {
+	opacity: 0.6;
+}
+.z-carousel__direction-button:focus-visible {
+	outline: 2px solid var(--z-ds-color-focus-100);
+	outline-offset: 2px;
+}
+.z-carousel__direction-button--previous {
+	margin-right: var(--z-ds-space-s);
+}
+.z-carousel__direction-icon {
+	display: block;
+	height: var(--_z-carousel-icon-size);
+	margin: auto;
+	width: var(--_z-carousel-icon-size);
+}
+/* Wie zon-carousel:has(.zon-teaser--poster): Poster-Folien 20 bis 22,5rem, enger Abstand, auf allen Breiten. */
+.z-carousel:has(.z-teaser--poster) {
+	--_z-carousel-slide-width: clamp(20rem, 93.2944606414%, 22.5rem);
+	--_z-carousel-slide-gap: var(--z-ds-space-s);
+}
+.z-carousel--kiosk {
+	--_z-carousel-slide-width: 12.25rem;
+}
+/* Wie zon-carousel[variant=poster-tiny]. Nach der Poster-Regel, damit sie gewinnt. */
+.z-carousel.z-carousel--poster-tiny {
+	--_z-carousel-slide-width: clamp(12.5rem, 58.3090379009%, 13.1875rem);
+	--_z-carousel-slide-gap: var(--z-ds-space-s);
+}
+.z-carousel--single {
+	--_z-carousel-slide-width: 100%;
+	--_z-carousel-slide-gap: 0;
+}
+.z-carousel--single .z-carousel__scroll-container {
+	--_z-carousel-padding-inline: 0;
+}
+/* Galerie wie zon-carousel[variant=gallery][view-mode=single]: eine Folie, Steuerung mit Zähler darüber. */
+.z-carousel--gallery {
+	--_z-carousel-slide-width: 100%;
+	--_z-carousel-slide-gap: 0;
+	display: block;
+}
+.z-carousel--gallery .z-carousel__scroll-container {
+	--_z-carousel-padding-inline: 0;
+}
+.z-carousel--gallery .z-carousel__slide-control-wrapper {
+	align-items: center;
+	display: flex;
+	justify-content: space-between;
+	margin: 0 auto var(--z-ds-space-m);
+	padding-inline: var(--z-gap);
+	width: 100%;
+}
+.z-carousel__meter {
+	color: var(--z-ds-color-text-70);
+	font-size: var(--z-ds-fontsize-16);
+	font-variant-numeric: lining-nums tabular-nums;
+	margin-right: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.z-carousel__scroll-container {
+		scroll-behavior: smooth;
+	}
+	.z-carousel--gallery .z-carousel__scroll-container {
+		transition: height 0.3s ease;
+	}
+}
+@media screen and (min-width: 48em) {
+	.z-carousel {
+		--_z-carousel-slide-width: calc(320 / 892 * 100%);
+	}
+	.z-carousel--kiosk {
+		--_z-carousel-slide-width: 12.25rem;
+	}
+	.z-carousel--single,
+	.z-carousel--gallery {
+		--_z-carousel-slide-width: 100%;
+	}
+	.z-carousel--gallery .z-carousel__slide-control-wrapper {
+		max-width: min(100% - 2 * var(--z-gap), 41.25rem);
+		padding-inline: 0;
+	}
+	/* Verlauf am Rand, solange es in diese Richtung weitergeht. */
+	.z-carousel:not(.z-carousel--single, .z-carousel--gallery)::before,
+	.z-carousel:not(.z-carousel--single, .z-carousel--gallery)::after {
+		content: '';
+		pointer-events: none;
+		z-index: 9;
+	}
+	.z-carousel:not(.z-carousel--at-start, .z-carousel--single)::before,
+	.z-carousel:not(.z-carousel--at-end, .z-carousel--single)::after {
+		background: linear-gradient(
+			270deg,
+			color-mix(in srgb, var(--z-ds-color-background-0) 0%, transparent) 0%,
+			var(--z-ds-color-background-0) 100%
+		);
+	}
+	.z-carousel::before {
+		grid-area: 1/left;
+	}
+	.z-carousel::after {
+		grid-area: 1/right;
+		transform: rotate(180deg);
+	}
+}
+@media screen and (min-width: 61.25em) {
+	.z-carousel {
+		--_z-carousel-padding-inline: clamp(
+			var(--z-ds-space-m),
+			calc(50% - var(--z-ds-content-width) / 2),
+			3.375rem
+		);
+		margin-bottom: var(--z-ds-space-xl);
+	}
+}
