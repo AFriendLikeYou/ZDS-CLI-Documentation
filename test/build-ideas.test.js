@@ -131,3 +131,20 @@ test('Auswahl, die mit „Alle“ beginnt, führt zu den Filter Chips, nicht zur
 	// Ohne „Alle“ bleibt der Umschalter die Button Group.
 	assert.equal(api.suggest('Umschalter Hell / Dunkel').candidates[0].slug, 'button-group');
 });
+
+test('Formular in einem Abschnitt: Felder nach „mit“ bleiben ein Teil, Kontaktseite ist keine Autorenseite', () => {
+	const kit = kitOf(
+		'Schwerpunktseite „Wohnen in der Krise“: Einleitung, vier Beiträge, Bereich „Schreiben Sie uns“ mit Name, E-Mail, Wohnort, Auswahl Miete oder Eigentum, drei verwandte Themen'
+	);
+	assert.equal(kit.start.name, 'topic');
+	const parts = kit.parts.map((/** @type {any} */ p) => p.part);
+	assert.ok(
+		parts.some((p) => /Schreiben Sie uns.*Name, E-Mail, Wohnort, Auswahl/.test(p)),
+		parts.join(' | ')
+	);
+	assert.ok(!parts.includes('E-Mail') && !parts.includes('Wohnort'));
+	assert.ok(parts.includes('drei verwandte Themen'));
+	const contact = kitOf('Kontaktseite mit Name, E-Mail und Nachricht, darunter Hinweise');
+	assert.notEqual(contact.start.name, 'author');
+	assert.equal(contact.recipe?.recipe, 'form');
+});

@@ -794,6 +794,10 @@ function splitOutside(segment) {
  * @param {string} text
  * @returns {Idea}
  */
+/** Wörter, die ein Feld oder die Aktion eines Formulars nennen. */
+const FIELD_WORD =
+	/(?:^|[\s„"(])(?:vor|nach)?name\b|e-?mail|telefon|adresse|wohnort|\bort\b|\bplz\b|postleitzahl|stra(?:ß|ss)e|auswahl|textfeld|nachricht|betreff|passwort|absenden|\bsenden\b|abschicken|einwilligung|checkbox|häkchen/i;
+
 export function parseIdea(text) {
 	const src = String(text ?? '').trim();
 	const segments = src.split(/(\s*[:;,\n]\s*|\s+mit\s+)/i);
@@ -865,6 +869,24 @@ export function parseIdea(text) {
 	// Steht der Kopf vor einem Doppelpunkt, ist er der Name der Seite, kein Teil.
 	const colon = parts.length ? outsideIndex(parts[0], ':') : -1;
 	if (colon >= 0) parts[0] = parts[0].slice(colon + 1).trim();
+	// Felder eines Formulars bleiben beisammen: „Bereich ‚Schreiben Sie uns‘ mit Name, E-Mail, Wohnort
+	// und Absenden“ ist ein Abschnitt mit einem Formular, nicht sechs Abschnitte (Runde 4, 30.11.2026).
+	// Gilt nur, wenn ein Teil mit „mit <Feld>“ beginnt aufzuzählen; die folgenden kurzen Teile mit
+	// Feldwort gehören dazu.
+	for (let i = 0; i < parts.length; i++) {
+		const tail = /\smit\s+(.+)$/i.exec(parts[i])?.[1];
+		if (!tail || !FIELD_WORD.test(tail)) continue;
+		while (
+			i + 1 < parts.length &&
+			groups[i + 1] !== undefined &&
+			parts[i + 1].split(/\s+/).length <= 5 &&
+			FIELD_WORD.test(parts[i + 1])
+		) {
+			parts[i] = `${parts[i]}, ${parts[i + 1]}`;
+			parts.splice(i + 1, 1);
+			groups.splice(i + 1, 1);
+		}
+	}
 	const separator = segments[cut + 1] ?? '';
 	const afterHead =
 		cut === 0 && /^\s+mit\s+$/i.test(separator) && parts[0]?.startsWith(head)

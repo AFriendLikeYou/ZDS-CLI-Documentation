@@ -12,7 +12,7 @@ Nach dem Stylesheet und der gespeicherten Themenseite von zeit.de (30.11.2026). 
 
 ### Andere Namen
 
-Meldungen, Newsticker, Agenturmeldungen, Nachrichten zum Thema
+Meldungen, Newsticker, Agenturmeldungen, Meldungen zum Thema
 
 ### Nicht verwechseln mit
 

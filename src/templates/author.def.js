@@ -11,7 +11,7 @@ export default {
 	// Eng gehalten: „Autorin“ allein meint meist die Autorenzeile eines Artikels.
 	keywords: ['autorenseite', 'autorinnenseite', 'autorenprofil', 'autorinnenprofil', 'autorenkopf'],
 	description:
-		'Autorenseite wie auf zeit.de: Autorenkopf mit Name (h1), Funktion, Porträt, Schwerpunkten, Biografie, Folgen-Knopf und der Zeile „Kontakt und Plattformen“, dann „Meine wichtigsten Artikel“ und „Weitere Artikel“ als Standard-Teaser untereinander, unten Blättern. Gibt es keine wichtigsten Artikel, entfällt der erste Bereich.',
+		'Autorenseite wie auf zeit.de: Autorenkopf mit Name (h1), Funktion, Porträt, Schwerpunkten, Biografie, Folgen-Knopf und den Links zu ihren Plattformen, dann „Meine wichtigsten Artikel“ und „Weitere Artikel“ als Standard-Teaser untereinander, unten Blättern. Gibt es keine wichtigsten Artikel, entfällt der erste Bereich.',
 	uses: [
 		'skip-link',
 		'footer',

@@ -9,7 +9,7 @@
  * Zusätzlich über HTTP (startHttp, `zds mcp --http`) für Assistenten ohne Zugriff auf den Rechner.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { dirname, relative, resolve, sep } from 'node:path';
 import { createServer } from 'node:http';
 import { createInterface } from 'node:readline';
 import { COMMANDS, DEFAULT_DETAIL, DETAILS } from '../cli/commands.js';
@@ -211,7 +211,13 @@ export const TOOLS = [
 			// Runde 21: Drei von fünf Agenten zerschnitten die 60 KB große Vorlage, um Kopf, Fuß und <head>
 			// um eigene Teile zu bekommen. Mit document setzt der Server das Dokument selbst zusammen.
 			const html =
-				document === true ? api.pageDocument(part, { title: title ?? api.planTitle(plan) }) : part;
+				document === true
+					? api.pageDocument(part, {
+							title: title ?? api.planTitle(plan),
+							// Liegt die Seite in einem Unterordner, zeigen die Pfade zum Paket von dort aus dorthin.
+							base: file ? assetBase(projectFile(file, 'schreiben')) : undefined
+						})
+					: part;
 			const kept = slug && !plan ? api.keptDefaults(String(slug), values) : [];
 			const empty = api.slotNames(html);
 			const answer = markupAnswer(html, file);
@@ -654,6 +660,13 @@ export const TOOLS = [
  * mit Logo im Sprite hat über 54.000 (Plugin-Prüfung 29.11.: Der Agent baute das Logo von Hand nach).
  * @param {unknown} file @param {'lesen' | 'schreiben'} mode
  */
+/** Pfad zu dist/ vom Ordner der Seite aus, wenn das Paket im Projektordner installiert ist. @param {string} path */
+function assetBase(path) {
+	const dist = resolve(process.cwd(), 'node_modules/@zeitonline/zds/dist');
+	if (!existsSync(dist)) return undefined;
+	return relative(dirname(path), dist).split(sep).join('/') || '.';
+}
+
 function projectFile(file, mode) {
 	if (docsOnly)
 		throw new api.ZdsError(
