@@ -890,7 +890,37 @@ export function suggest(text, { limit = 3 } = {}) {
 			'ERR_NO_INPUT',
 			'Beschreibung des Elements fehlt, z. B. „Meldung nach dem Speichern“.'
 		);
-	return suggestFor(text, [...COMPONENTS.values()], listTemplates(), { limit });
+	return headFirst(
+		String(text),
+		suggestFor(text, [...COMPONENTS.values()], listTemplates(), { limit }),
+		limit
+	);
+}
+
+/**
+ * Nennt das Kopfwort einen Baustein eindeutig („Karussell“ in „Karussell mit Folgen“), steht er vorn:
+ * Was nach „mit“, „für“, „zum“ folgt, sagt nur, was drin ist. Sonst gewann der Inhalt („Folgen“ →
+ * Teaser) gegen den Behälter, den die Person beim Namen nennt.
+ * @template {{ result: string, candidates: any[] }} T
+ * @param {string} text @param {T} found @param {number} limit @returns {T}
+ */
+function headFirst(text, found, limit) {
+	const head = text.split(/\s(?:mit|für|zum|zur|zu|von|vom|aus|als)\s/i)[0].trim();
+	if (!head || head === text.trim() || head.split(/\s+/).length > 3) return found;
+	const alone = suggestFor(head, [...COMPONENTS.values()], listTemplates(), { limit });
+	const named = alone.candidates[0];
+	if (!named || named.kind !== 'component') return found;
+	// Mit dem Zusatz nichts gefunden, das Kopfwort allein schon („Teaser mit Bild“): dessen Ergebnis.
+	if (!found.candidates.length) return { ...found, ...alone };
+	if (found.candidates[0].slug === named.slug) return found;
+	// Steht der Baustein des Kopfworts schon in der Auswahl, rückt er nach vorn („Hinweis zur Wahl“ ist
+	// ein Hinweis, kein Auswahlfeld); sonst nur, wenn das Kopfwort ihn eindeutig nennt.
+	const listed = found.candidates.some((c) => c.slug === named.slug);
+	if (!listed && !(alone.result === 'eindeutig' && named.confidence === 'hoch')) return found;
+	return {
+		...found,
+		candidates: [named, ...found.candidates.filter((c) => c.slug !== named.slug)].slice(0, limit)
+	};
 }
 
 /**
@@ -2017,7 +2047,8 @@ export function build(idea) {
 			if (p.result === 'rahmen') continue;
 			const chunks = p.part
 				.split(/\s*,\s*|\s+(?:und|sowie)\s+/)
-				.map((s) => s.trim())
+				// „Formular mit Name“ nennt das Feld Name, nicht ein Feld „Formular mit Name“.
+				.map((s) => s.trim().replace(/^(?:ein\s+|das\s+)?formular\s+(?:mit|für)\s+/i, ''))
 				.filter(Boolean);
 			if (chunks.length < 2 || !chunks.every((c) => flowControl(c))) continue;
 			perPart.splice(i, 1, ...chunks.map((c) => ({ ...p, part: c, query: c })));
@@ -2339,6 +2370,43 @@ export function setText(html, selector, text) {
 }
 
 /**
+ * Listen-Eigenschaften eines neu eingesetzten Bausteins mit Platzhaltern in der richtigen Form füllen
+ * ([["[Spitzmarke 1]", "[Titel 1]", "/adresse-1"], …]): Das Format steht sonst nur in allowed, und in
+ * Runde 9 brauchte es dafür doch wieder einen Nachschlage-Aufruf.
+ * @param {string} slug @param {Record<string, unknown>} values @param {number} [count]
+ */
+function withListPlaceholders(slug, values, count = 3) {
+	const def = COMPONENTS.get(slug)?.def;
+	if (!def) return values;
+	const out = { ...values };
+	for (const [key, p] of Object.entries(def.props)) {
+		const fields = /** @type {any} */ (p).list;
+		if (
+			!Array.isArray(fields) ||
+			!fields.length ||
+			!onlyWithMet(def, key, /** @type {any} */ (out))
+		)
+			continue;
+		// Eine gefüllte Liste der Vorlage bleibt; ersetzt wird nur die Vorgabe des Bausteins.
+		if (
+			key in out &&
+			!(typeof out[key] === 'string' && out[key] === /** @type {any} */ (p).default)
+		)
+			continue;
+		const cell = (/** @type {string} */ f, /** @type {number} */ i) =>
+			/adresse|href|url|ziel/i.test(f)
+				? `/adresse-${i}`
+				: /^wert$/i.test(f)
+					? `wert-${i}`
+					: `[${f} ${i}]`;
+		out[key] = Array.from({ length: Math.max(2, Math.min(count, 8)) }, (_, i) =>
+			fields.length === 1 ? cell(fields[0], i + 1) : fields.map((f) => cell(f, i + 1))
+		);
+	}
+	return out;
+}
+
+/**
  * Bauplan zum Bausatz: bei einer passenden Vorlage deren Plan, sonst das vorgeschlagene Gerüst als
  * Plan mit Platzhaltern. So gibt es auch für den Seitenrahmen einen Plan zum Füllen.
  * @param {string} text
@@ -2379,7 +2447,21 @@ export function buildPlan(text) {
 				inhalt.push({
 					slug: 'section',
 					values: { headed: false },
-					children: { Inhalt: [{ slug, values: withPlaceholders(slug, {}) }] }
+					children: {
+						Inhalt: [
+							{
+								slug,
+								values: withListPlaceholders(
+									slug,
+									withPlaceholders(
+										slug,
+										COMPONENTS.get(slug)?.def.props.label ? { label: `[${p.part}]` } : {}
+									),
+									countOf(p.part) || 3
+								)
+							}
+						]
+					}
 				});
 				done.push(`${slug} ergänzt (am Ende des Inhalts, an die richtige Stelle schieben)`);
 			}
@@ -2458,7 +2540,7 @@ export function buildPlan(text) {
 			}
 			if (def.props.name && n.values.name === undefined) n.values.name = id;
 			if (n.slug === 'select' && def.props.items && n.values.items === undefined)
-				n.values.items = ['[Möglichkeit 1]', '[Möglichkeit 2]', '[Möglichkeit 3]'];
+				Object.assign(n.values, withListPlaceholders('select', {}, 3));
 		}
 		for (const list of Object.values(n.children ?? {}))
 			/** @type {any[]} */ (list).forEach(identify);

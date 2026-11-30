@@ -60,7 +60,7 @@ export default {
 			type: 'text',
 			default: '',
 			description:
-				'Teil der Beschriftung, der ein Link wird, etwa „Datenschutzerklärung“ in „Ich habe die Datenschutzerklärung gelesen.“ (unterstrichen wie auf zeit.de). Steht er nicht in label, folgt der Link am Ende. Leer: kein Link.'
+				'Teil der Beschriftung, der ein Link wird, etwa „Datenschutzerklärung“ in „Ich habe die Datenschutzerklärung gelesen.“ (unterstrichen wie auf zeit.de). Steht er nicht in label, hängt der Baustein den Link hinten an: label dann ohne das Wort schreiben („Ich habe gelesen:“). Leer: kein Link.'
 		},
 		href: {
 			type: 'text',

@@ -584,7 +584,9 @@ const commands = {
 			.split(',')
 			.map(Number)
 			.filter((n) => n > 0);
-		// Bilder im Projekt (.zds/inspect/<datei>/), nicht im Temp-Ordner: Agenten arbeiten nur im Projekt.
+		// Bilder neben der Seite (<ordner der seite>/.zds/inspect/<datei>/), nicht im Temp-Ordner: Agenten
+		// arbeiten nur im Projekt. Neben der Seite, weil zwei Seiten gleichen Namens in verschiedenen Ordnern
+		// sonst dieselben Bilder überschrieben (Runde 9: ein Agent sah das Bild der Nachbaraufgabe).
 		const name = args[0]
 			.replace(/^.*[\\/]/, '')
 			.replace(/\.[^.]*$/, '')
@@ -593,7 +595,9 @@ const commands = {
 			baseDir: dirname(resolve(args[0])),
 			widths,
 			dark: /** @type {any} */ (opts.dark),
-			outDir: resolve(opts.out ?? join('.zds', 'inspect', name || 'seite'))
+			outDir: resolve(
+				opts.out ?? join(dirname(resolve(args[0])), '.zds', 'inspect', name || 'seite')
+			)
 		});
 		// Lange Seiten: das obere Stück zusätzlich als eigenes Bild, verkleinert ist das ganze unlesbar.
 		for (const v of [...r.views, ...r.dark])

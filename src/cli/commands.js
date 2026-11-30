@@ -107,7 +107,7 @@ export const COMMANDS = [
 			{
 				flag: '--out',
 				type: 'string',
-				description: 'Ordner für die Bilder; Vorgabe .zds/inspect/<datei>/ im Arbeitsordner'
+				description: 'Ordner für die Bilder; Vorgabe .zds/inspect/<datei>/ neben der Seite'
 			}
 		],
 		responseType: 'inspect-result',

@@ -169,3 +169,36 @@ test('Plan: benanntes Auswahlmenü ist select, Sortierung über Treffern bleibt 
 		'select'
 	);
 });
+
+// Runde 9
+test('Vorauswahl: das Kopfwort entscheidet, was nach „mit“ oder „zur“ folgt, sagt nur den Inhalt', () => {
+	const first = (/** @type {string} */ q) => api.suggest(q).candidates[0]?.slug;
+	assert.equal(first('Karussell mit Folgen'), 'carousel');
+	assert.equal(first('Hinweis zur Abstimmung'), 'notice-box');
+	assert.equal(first('Teaser mit Bild'), 'teaser');
+});
+
+test('Plan: neu eingesetzte Bausteine tragen Listen als Platzhalter in der richtigen Form', () => {
+	const found = /** @type {any} */ (
+		api.buildPlan(
+			'Seite der Reihe Stadtrad: Kopf mit Titel, acht Folgen als Beiträge, Kasten Mehr zum Thema mit vier Links'
+		)
+	);
+	const json = JSON.stringify(found.plan);
+	const items = /"slug":"topicbox","values":\{[^}]*"items":(\[\[.*?\]\])/.exec(json)?.[1];
+	assert.ok(items, 'items steht im Plan');
+	const list = JSON.parse(/** @type {string} */ (items));
+	assert.equal(list.length, 4);
+	assert.equal(list[0].length, 3);
+	assert.match(list[0][2], /^\/adresse-1$/);
+});
+
+test('Ablauf: „Formular mit Name“ ist das Feld Name, der Abschnitt hat keine eigene Überschrift', () => {
+	const kit = /** @type {any} */ (
+		api.build('Mitgliedschaft widerrufen: Formular mit Vorname und Telefon, Speichern')
+	);
+	const text = kit.skeleton.lines.join('\n');
+	assert.match(text, /input label=\[Vorname\]/);
+	assert.doesNotMatch(text, /Formular mit/);
+	assert.match(text, /section headed=false\n\s+stack gap=medium/);
+});

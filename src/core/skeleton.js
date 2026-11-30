@@ -906,7 +906,8 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 		if (p.control) {
 			if (!flowStack) {
 				flowStack = { slug: 'stack', vars: ['gap=medium'], children: [] };
-				main.push({ ...section([], 'Formular', [flowStack]), form: true });
+				// Ohne eigene Überschrift: Die Seite hat ihren Titel, und „Formular“ wäre keiner (Runde 9).
+				main.push({ slug: 'section', vars: ['headed=false'], children: [flowStack], form: true });
 			}
 			// Beschriftung als Platzhalter aus dem Teil, ohne das Wort für den Baustein („Knopf Absenden“).
 			const name =
