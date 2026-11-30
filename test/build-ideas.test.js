@@ -148,3 +148,34 @@ test('Formular in einem Abschnitt: Felder nach „mit“ bleiben ein Teil, Konta
 	assert.notEqual(contact.start.name, 'author');
 	assert.equal(contact.recipe?.recipe, 'form');
 });
+
+test('Formularseite ohne Vorlage: Einleitung im Seitenkopf, Felder in einem Abschnitt, Paar im Raster, ein Knopf', () => {
+	const kit = kitOf(
+		'Seite „Schreiben Sie der Redaktion“: ein kurzer einleitender Satz, dann ein Formular mit Vorname und Nachname nebeneinander, E-Mail, einer Auswahl des Ressorts, dem Betreff, einem großen Feld für die Nachricht, einer Einwilligung zum Datenschutz und dem Knopf zum Absenden. Darunter drei häufige Fragen zum Aufklappen'
+	);
+	const lines = /** @type {string[]} */ (kit.skeleton.lines);
+	const text = lines.join('\n');
+	assert.match(text, /page-header withIntro=true/);
+	assert.match(text, /grid columns=halves\n\s+input label=Vorname\n\s+input label=Nachname/);
+	for (const field of [
+		'input label=E-Mail',
+		'select',
+		'input label=Betreff',
+		'textarea label=Nachricht',
+		'checkbox'
+	])
+		assert.ok(
+			lines.some((l) => l.trim() === field),
+			field
+		);
+	assert.equal(
+		lines.filter((l) => /^\s+button\b.*type=submit/.test(l)).length,
+		1,
+		'genau ein Absenden-Knopf'
+	);
+	assert.ok(
+		lines.findIndex((l) => /button.*type=submit/.test(l)) >
+			lines.findIndex((l) => /checkbox/.test(l))
+	);
+	assert.equal(kit.recipe?.recipe, 'form');
+});

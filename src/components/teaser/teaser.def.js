@@ -451,11 +451,13 @@ export default {
 		},
 		readAloudDuration: {
 			type: 'text',
+			example: true,
 			default: '9 Min.',
 			description: 'Länge der Vorlesefassung, nur mit readAloud; steckt im Namen des Knopfs.'
 		},
 		audioDuration: {
 			type: 'text',
+			example: true,
 			default: '45 Min.',
 			description: 'Dauer auf dem Abspielknopf (nur mit audio).'
 		},
@@ -504,6 +506,7 @@ export default {
 		},
 		videoDuration: {
 			type: 'text',
+			example: true,
 			default: '23 Min.',
 			description: 'Dauer des Videos auf der Plakette im Bild des Wide-Teasers.'
 		},

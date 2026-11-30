@@ -854,7 +854,7 @@ function siteFrame(root, line) {
  * Screenreader, Maße und Verweise. Erkannt am Namen der Eigenschaft.
  */
 const LABEL_PROP =
-	/^(?:label|legend|placeholder|hint|hintText|errorText|followingLabel|nextLabel|button|action|logoLabel|source|message|frequency|contact|duration|value|rank|total|hits|min|max|color|date|published|time|datetime|href|url|src|id|target|alt|imageAlt)$|(?:Href|Url|Id|Duration|Label|Alt)$/;
+	/^(?:label|legend|placeholder|hint|hintText|errorText|followingLabel|nextLabel|button|action|logoLabel|source|message|frequency|contact|value|rank|total|hits|min|max|color|date|published|time|datetime|href|url|src|id|target|alt|imageAlt)$|(?:Href|Url|Id|Label|Alt)$/;
 /** Vorgaben, die auf jeder passenden Seite so stehen dürfen (Marke, feste Wendungen). */
 const NOT_EXAMPLE = new Set([
 	'Gut zu wissen',

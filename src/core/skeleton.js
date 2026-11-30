@@ -652,6 +652,69 @@ const heading = (s) => s.charAt(0).toUpperCase() + s.slice(1);
  * @param {ProposalInput} input
  * @returns {{ nodes: SkeletonNode[], notes: { part: string, note: string }[] }}
  */
+/** Ein Teil, der nur die Einleitung der Seite meint: Sie steht im Seitenkopf, nicht in einem Abschnitt. */
+const INTRO_PART =
+	/^(?:(?:ein|eine|einen|einem|kurze[rnm]?|knappe[rnm]?|oben)\s+)*(?:einleitung|einleitende[rnm]?\s+(?:satz|text|absatz)|intro|vorspann)(?:\s+(?:oben|darunter))?$/i;
+
+/** Ein Teil, der nur die Aktion eines Formulars nennt. */
+const ACTION_ONLY = /absenden|abschicken|\bsenden\b/i;
+
+/** Felder und Aktion eines Formulars, wie Ideen sie nennen; Reihenfolge wie im Text. */
+const FORM_FIELDS = /** @type {[RegExp, string, string[]][]} */ ([
+	[/vorname/i, 'input', ['label=Vorname']],
+	[/nachname/i, 'input', ['label=Nachname']],
+	[/(?<![a-zäöüß])name\b/i, 'input', ['label=Name']],
+	[/e-?mail/i, 'input', ['label=E-Mail']],
+	[/telefon/i, 'input', ['label=Telefon']],
+	[/stra(?:ß|ss)e|adresse/i, 'input', ['label=Straße und Hausnummer']],
+	[/\bplz\b|postleitzahl/i, 'input', ['label=PLZ']],
+	[/wohnort|(?<![a-zäöüß])ort\b/i, 'input', ['label=Ort']],
+	[/auswahl|auswählen|wählen/i, 'select', []],
+	[/betreff/i, 'input', ['label=Betreff']],
+	[
+		/nachricht|textfeld|gro(?:ß|ss)e[snm]?\s+feld|freitext|mehrzeilig/i,
+		'textarea',
+		['label=Nachricht']
+	],
+	[/einwilligung|datenschutz|häkchen|checkbox|zustimm/i, 'checkbox', []],
+	[/absenden|abschicken|\bsenden\b|knopf|button/i, 'button', ['variant=primary', 'type=submit']]
+]);
+
+/**
+ * Nennt der Teil mindestens zwei Felder, ist er ein Formular: die Felder in der Reihenfolge des
+ * Texts, Vor- und Nachname sowie PLZ und Ort als Paar nebeneinander (Rezept form), die Aktion am Ende.
+ * @param {string} part
+ * @returns {SkeletonNode[]}
+ */
+export function formFields(part) {
+	const found = FORM_FIELDS.map(([re, slug, vars]) => ({ at: part.search(re), slug, vars }))
+		.filter((f) => f.at >= 0)
+		.sort((a, b) => a.at - b.at);
+	if (found.filter((f) => f.slug !== 'button').length < 2) return [];
+	const action = found.filter((f) => f.slug === 'button');
+	const fields = found.filter((f) => f.slug !== 'button');
+	/** @type {SkeletonNode[]} */
+	const out = [];
+	const label = (/** @type {{ vars: string[] }} */ f) => f.vars[0] ?? '';
+	for (let i = 0; i < fields.length; i++) {
+		const pair = `${label(fields[i])}|${label(fields[i + 1] ?? { vars: [] })}`;
+		if (pair === 'label=Vorname|label=Nachname' || pair === 'label=PLZ|label=Ort') {
+			out.push({
+				slug: 'grid',
+				vars: ['columns=halves'],
+				children: [fields[i], fields[i + 1]].map(({ slug, vars }) => ({ slug, vars }))
+			});
+			i++;
+		} else out.push({ slug: fields[i].slug, vars: fields[i].vars });
+	}
+	// Ohne genannten Knopf gehört trotzdem einer ans Ende: Ein Formular ohne Aktion gibt es nicht.
+	out.push({
+		slug: 'button',
+		vars: (action[0] ?? { vars: ['variant=primary', 'type=submit'] }).vars
+	});
+	return out;
+}
+
 export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 	/** @type {{ part: string, note: string }[]} */
 	const notes = [];
@@ -714,8 +777,35 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 		return section(sectionVars(first, first.split(' ')[0]), part, [node]);
 	};
 
+	let afterForm = false;
 	for (const p of parts) {
 		const n = countOf(p.part);
+		// Die Einleitung steht im Seitenkopf (withIntro), nicht in einem eigenen Abschnitt.
+		if (INTRO_PART.test(p.part.trim()) && main[0]?.h1 && main[0].slug === 'page-header') {
+			main[0] = {
+				...main[0],
+				vars: [...(main[0].vars ?? []).filter((v) => !v.startsWith('withIntro')), 'withIntro=true']
+			};
+			notes.push({ part: p.part, note: 'Einleitung im Seitenkopf: withIntro=true und introText' });
+			continue;
+		}
+		// Der Knopf direkt nach einem Formular gehört zu ihm („… und dem Knopf zum Absenden“).
+		if (afterForm && ACTION_ONLY.test(p.part) && p.part.trim().split(/\s+/).length <= 6) {
+			notes.push({ part: p.part, note: 'steht schon am Ende des Formulars' });
+			continue;
+		}
+		afterForm = false;
+		// Ein Formular: alle Felder in einem Abschnitt untereinander, die Aktion am Ende.
+		const fields = formFields(p.part);
+		if (fields.length) {
+			afterForm = true;
+			main.push(section([], p.part, [{ slug: 'stack', vars: ['gap=medium'], children: fields }]));
+			notes.push({
+				part: p.part,
+				note: 'Formular (Rezept form): Felder untereinander in einem <form>, Paare im grid, Aktion am Ende'
+			});
+			continue;
+		}
 		if (p.gap) {
 			main.push(section([], p.part, [{ gap: p.part }]));
 			notes.push({ part: p.part, note: 'Lücke' });
