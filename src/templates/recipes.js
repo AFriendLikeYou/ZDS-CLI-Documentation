@@ -115,6 +115,7 @@ export const RECIPES = [
 			'button/action-last',
 			'button/submit-disabled',
 			'input/label',
+			'input/placeholder-only',
 			'input/error-text',
 			'zds/legend-hint',
 			'page/one-surface'
@@ -228,7 +229,8 @@ export const RECIPES = [
 			'search-form/legend',
 			'search-form/filter-place',
 			'search-counter/one-marked',
-			'pager/current'
+			'pager/current',
+			'pager/last'
 		],
 		why: 'Auf dem Handy stünde eine Filterspalte über oder unter den Treffern; also gleich darunter. Gleiche Einträge liest man als Liste schneller als als Raster.'
 	},
@@ -280,7 +282,7 @@ export const RECIPES = [
 		title: 'Übersicht mit Aufmacher',
 		status: 'ready',
 		templates: ['ressort'],
-		keywords: ['ressort', 'übersicht', 'startseite'],
+		keywords: ['ressort', 'übersicht'],
 		when: 'Redaktionelle Auswahl mit Bereichen: Ressort, Startseite.',
 		notWhen:
 			'Thema, Schwerpunkt oder Dossier → Rezept topic-page. Eine Reihe gleichrangiger Beiträge ohne Bereiche (Serie, Kolumne) → Rezept collection.',
@@ -321,6 +323,7 @@ export const RECIPES = [
 			'teaser/lead-once',
 			'grid/no-standard-teaser',
 			'grid/columns-fit',
+			'pager/last',
 			'page/one-surface',
 			'carousel/section-bleed',
 			'carousel/label',
@@ -381,8 +384,10 @@ export const RECIPES = [
 		checks: [
 			'teaser/lead-once',
 			'teaser/wide-placement',
+			'teaser/topic-rhythm',
 			'grid/no-standard-teaser',
 			'pager/current',
+			'pager/last',
 			'image-header/h1',
 			'wrappable/label-for',
 			'ranking-accordion/three-ranked',
@@ -442,7 +447,10 @@ export const RECIPES = [
 			'teaser/wide-placement',
 			'grid/no-standard-teaser',
 			'stack/no-teasers',
+			'teaser/second-wide',
+			'teaser/list-headings',
 			'pager/current',
+			'pager/last',
 			'centerpage-header/one',
 			'centerpage-header/follow-label'
 		],
@@ -499,7 +507,13 @@ export const RECIPES = [
 			'Page Header oder zweite h1 neben dem Autorenkopf',
 			'Plattform-Links als Knöpfe'
 		],
-		checks: ['author-header/one', 'grid/no-standard-teaser', 'pager/current'],
+		checks: [
+			'author-header/one',
+			'grid/no-standard-teaser',
+			'teaser/second-wide',
+			'pager/current',
+			'pager/last'
+		],
 		why: 'Die Person steht im Kopf, ihre Texte darunter; die Überschriften trennen nur, wenn es eine eigene Auswahl gibt.'
 	},
 	{
@@ -547,7 +561,12 @@ export const RECIPES = [
 			'Knopf ohne Namen daneben',
 			'Vorschläge über dem Gefolgten'
 		],
-		checks: ['follow-button/pressed', 'teaser/one-layout', 'grid/no-standard-teaser'],
+		checks: [
+			'follow-button/pressed',
+			'teaser/one-layout',
+			'teaser/follow-order',
+			'grid/no-standard-teaser'
+		],
 		why: 'Wer verwaltet, will schnell sehen, wem er folgt, und mit einem Klick ändern; die Liste ist dafür am ruhigsten.'
 	},
 	{
@@ -620,7 +639,14 @@ export const RECIPES = [
 			'Platzhalter-Bild für Einträge ohne Bild',
 			'Register unter der Liste'
 		],
-		checks: ['author-list/links', 'alphabet-pager/current', 'page-header/one-h1', 'pager/current'],
+		checks: [
+			'author-list/links',
+			'alphabet-pager/current',
+			'alphabet-pager/before-list',
+			'page-header/one-h1',
+			'pager/current',
+			'pager/last'
+		],
 		why: 'Wer einen Namen sucht, springt über den Buchstaben; die Liste bleibt ruhig, weil nur wenige Einträge ein Bild tragen.'
 	},
 	{
@@ -773,6 +799,166 @@ export const RECIPES = [
 		],
 		checks: ['grid/no-standard-teaser', 'grid/columns-fit'],
 		why: 'Die Hauptspalte trägt die Seite; die Seitenspalte ergänzt und darf auf dem Handy nach unten rutschen.'
+	},
+	{
+		name: 'bookmark-list',
+		title: 'Merkliste',
+		status: 'ready',
+		source:
+			'gespeicherte Seite „Ihre Merkliste“ von zeit.de (30.11.2026) und ihr Stylesheet 3.Bnpi8Utl.css',
+		templates: ['bookmarks'],
+		keywords: ['merkliste', 'gemerkte artikel', 'leseliste', 'später lesen'],
+		when: 'Was jemand sich gemerkt hat, zum Wiederfinden: eine Liste mit Filter nach Art und Blättern.',
+		notWhen: 'Wem jemand folgt → Rezept follow-dashboard. Suchtreffer → Rezept list-with-filter.',
+		slots: [
+			{ name: 'Kopf', use: 'page-header „Ihre Merkliste“', mobile: 'verkleinern' },
+			{
+				name: 'Filter',
+				use: 'filter-chips direkt in der Seite (über die ganze Breite)',
+				rule: 'zuerst „alle“, dann die Arten mit Anzahl in Klammern; „alle“ ist zu Beginn gewählt',
+				mobile: 'wischen'
+			},
+			{
+				name: 'Gemerktes',
+				use: 'teaser (layout default, Standard-Teaser) in einer section headed=false',
+				rule: 'neueste zuerst, ohne Datum, mit Merken-Knopf; Beiträge ohne Bild bleiben ohne Bild',
+				mobile: 'stapeln'
+			},
+			{
+				name: 'Blättern',
+				use: 'pager am Ende derselben section',
+				rule: 'ganz am Ende, sobald es mehr als eine Seite gibt',
+				optional: true
+			}
+		],
+		states: {
+			leer: 'hat jemand nichts gemerkt, steht statt der Liste ein Hinweis, wie man merkt; die Pillen entfallen',
+			danach:
+				'nach dem Entfernen verschwindet der Beitrag aus der Liste, die Anzahl in den Pillen sinkt'
+		},
+		never: [
+			'Beiträge als Kacheln oder in Rasterspalten',
+			'Filter als Auswahlmenü statt Pillen',
+			'Datum an den Beiträgen'
+		],
+		checks: [
+			'filter-chips/legend',
+			'filter-chips/active-sync',
+			'bookmark/pressed-sync',
+			'grid/no-standard-teaser',
+			'pager/current',
+			'pager/last'
+		],
+		why: 'Wer seine Merkliste öffnet, sucht etwas Bestimmtes wieder: Die Pillen grenzen nach Art ein, die ruhige Liste lässt sich überfliegen.'
+	},
+	{
+		name: 'followed-feed',
+		title: 'Gefolgte Inhalte (Strom)',
+		status: 'ready',
+		source: 'gespeicherte Seite „Meine ZEIT: Gefolgte Inhalte“ von zeit.de (30.11.2026)',
+		templates: ['feed'],
+		keywords: ['feed', 'mein feed', 'neues von gefolgten'],
+		when: 'Das Neue aus dem, dem jemand folgt (Autorinnen und Autoren, Podcasts, Serien), und darunter je Art, wem man folgt.',
+		notWhen: 'Folgen ändern und Vorschläge → Rezept follow-dashboard.',
+		slots: [
+			{
+				name: 'Neues',
+				use: 'section width=bleed mit carousel aus teaser layout=poster',
+				rule: 'je Art mit Neuem ein Karussell („Neue Artikel“); ohne Neues entfällt der Bereich ganz',
+				mobile: 'wischen'
+			},
+			{
+				name: 'Gefolgt',
+				use: 'section linked=true mit grid columns=halves; Autoren teaser layout=cell subject=author, Podcasts teaser layout=tile, Serien teaser layout=cell',
+				rule: 'direkt unter dem Karussell derselben Art; darunter text-button element=link size=large weight=bold arrow „Inhalte verwalten“',
+				mobile: 'stapeln'
+			}
+		],
+		states: {
+			leer: 'folgt jemand noch keinem Podcast, steht vorn im Raster eine Kachel ohne Bild, die erklärt, was Folgen bringt'
+		},
+		never: [
+			'Folgen-Zeilen (cellFollow) statt Cells: Verwalten ist eine eigene Seite',
+			'Standard-Teaser im Raster',
+			'Karussell mit weniger als drei Postern'
+		],
+		checks: [
+			'carousel/section-bleed',
+			'carousel/label',
+			'carousel/min-items',
+			'grid/columns-fit',
+			'grid/no-standard-teaser',
+			'teaser/one-layout'
+		],
+		why: 'Oben steht, was neu ist, weil man deshalb kommt; wem man folgt, steht darunter als Kontrolle mit dem Weg zum Verwalten.'
+	},
+	{
+		name: 'homepage',
+		title: 'Startseite von zeit.de',
+		status: 'ready',
+		source:
+			'gespeicherte Startseite von zeit.de (30.11.2026); fehlende Bereichsarten als Gap Marker in der Vorlage',
+		templates: ['homepage'],
+		keywords: ['startseite', 'homepage', 'hauptseite', 'frontpage', 'einstiegsseite'],
+		when: 'Die Homepage von zeit.de selbst: viele Bereiche verschiedener Art untereinander, vom Aufmacher bis zum Kiosk.',
+		notWhen:
+			'Ein Ressort oder eine Übersicht mit wenigen Bereichen → Rezept overview. Thema oder Schwerpunkt → Rezept topic-page.',
+		slots: [
+			{
+				name: 'Aufmacher',
+				use: 'teaser layout=wide lead=true titleSize=extraLarge direkt in der Seite, darunter 2 Standard-Teaser in einer section headed=false',
+				rule: 'genau einer, ganz oben',
+				mobile: 'randlos'
+			},
+			{
+				name: 'Ohne Überschrift',
+				use: 'section headed=false mit teaser layout=wide titleSize=large und Standard-Teasern',
+				mobile: 'stapeln'
+			},
+			{
+				name: 'Ressorts',
+				use: 'section linked=true withTopics=true: 1 breiter, 1 bis 3 Standard-Teaser',
+				rule: 'je Ressort ein Bereich, 2 bis 3 Themen-Links im Kopf; optional „Mehr …“ als text-button size=large',
+				mobile: 'stapeln'
+			},
+			{
+				name: 'Reihen',
+				use: 'section width=bleed mit carousel: Poster (Podcast, mit follow-button placement=heading), shop-teaser (Shop), kiosk-item (variant=kiosk)',
+				mobile: 'wischen'
+			},
+			{
+				name: 'Ranglisten',
+				use: 'ranking-accordion „Beliebt bei Abonnenten; Meistgelesen; Meistkommentiert“, je 3 teaser layout=ranked',
+				mobile: 'einklappen'
+			},
+			{
+				name: 'Kästen',
+				use: 'teaser layout=printbox; news-list in section width=bleed („Schlagzeilen“)',
+				optional: true
+			},
+			{
+				name: 'Fehlt',
+				use: 'gap-marker: Kurzüberblick, Themen-Cluster, Karussell mit Standard-Teasern, Video-Bereich',
+				rule: 'an der Stelle, wo der Bereich hingehört; nicht nachbauen'
+			}
+		],
+		never: [
+			'Standard-Teaser in Rasterspalten',
+			'zweiter Aufmacher',
+			'Werbung oder Fremdanwendungen nachbauen'
+		],
+		checks: [
+			'teaser/lead-once',
+			'teaser/wide-placement',
+			'grid/no-standard-teaser',
+			'carousel/section-bleed',
+			'carousel/label',
+			'carousel/min-items',
+			'ranking-accordion/three-ranked',
+			'news-list/news-teaser',
+			'gap-marker/plain-text'
+		],
+		why: 'Die Startseite ordnet die Nachrichtenlage: oben das Wichtigste, darunter Bereiche, die man am Kopf wiedererkennt, Reihen zum Wischen für das, was man nicht alles sehen muss.'
 	}
 ];
 

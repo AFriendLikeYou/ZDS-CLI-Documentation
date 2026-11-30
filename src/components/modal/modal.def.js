@@ -1,6 +1,7 @@
 // @ts-check
 // Markup aus den Klassen des zeit.de-CSS abgeleitet: Seiten von zeit.de ruft das Paket
 // nicht ab, das echte Markup der Produktion ist deshalb nicht nachgemessen.
+import { headingLevel } from '../heading-level.js';
 
 /** Linien-Icon: Das Sprite trägt keine Strichfarbe, die setzt z-icon-stroke. */
 const CROSS =
@@ -31,7 +32,7 @@ export default {
 		'\t<button class="z-modal__close-button" type="button" aria-label="Dialog schließen">',
 		`\t\t${CROSS}`,
 		'\t</button>',
-		'\t<h2 class="z-modal__title" id="{id}">{title}</h2>',
+		'\t<{headingLevel} class="z-modal__title" id="{id}">{title}</{headingLevel}>',
 		'\t<p class="z-modal__subline">{subtitle}</p>',
 		'\t<div class="z-modal__content">{text}</div>',
 		'\t<div class="z-modal__footer">',
@@ -59,6 +60,10 @@ export default {
 			default: 'Downloads entfernen?',
 			description: 'Die Frage oder Aufgabe des Fensters; zugleich sein Name für Screenreader.'
 		},
+		headingLevel: headingLevel(
+			'h2',
+			'Ebene des Dialogtitels: h2, weil der Dialog über der Seite steht; h3 nur, wenn er zu einem Abschnitt mit eigener h2 gehört.'
+		),
 		subtitle: {
 			type: 'text',
 			example: true,
@@ -71,7 +76,8 @@ export default {
 			example: true,
 			default:
 				'Alle heruntergeladenen Ausgaben werden gelöscht. Sie können sie jederzeit erneut laden.',
-			description: 'Inhalt des Fensters.'
+			description:
+				'Inhalt des Fensters als reiner Text, ein oder zwei Sätze, die die Frage im Titel erklären.'
 		},
 		actionLabel: {
 			type: 'text',

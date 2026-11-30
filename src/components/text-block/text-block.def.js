@@ -63,7 +63,7 @@ const textBlock = {
 			type: 'enum',
 			default: 'paragraph',
 			description:
-				'Absatz: ein Satz oder kurzer Text. Mit Titel: fette Zeile darüber. Liste: Aufzählung mit kleinen Quadraten als Punkten.',
+				'Absatz (paragraph): ein Satz oder kurzer Text. Mit Titel (titled): fette Zeile darüber. Liste (list): Aufzählung mit kleinen Quadraten als Punkten.',
 			options: {
 				paragraph: { label: 'Absatz', vars: { body: '\t\t<p>{text}</p>\n' } },
 				titled: {
@@ -84,7 +84,7 @@ const textBlock = {
 			type: 'enum',
 			default: 'center',
 			description:
-				'Ausrichtung des Textes: mittig wie unter einem Seitenkopf, links für längere Texte.',
+				'Ausrichtung des Textes: center (mittig) wie unter einem Seitenkopf, left (links) für längere Texte, right (rechts).',
 			options: {
 				center: { label: 'Mittig' },
 				left: { label: 'Links', class: 'z-text-block--left' },
@@ -100,7 +100,8 @@ const textBlock = {
 		text: {
 			type: 'text',
 			default: 'Abonnieren Sie hier die Newsletter der ZEIT.',
-			description: 'Der Text, ein oder wenige Sätze.'
+			description:
+				'Der Text, ein oder wenige Sätze als reiner Text; der Baustein setzt ihn in einen Absatz (p).'
 		},
 		collapsible: {
 			type: 'boolean',

@@ -16,8 +16,8 @@ import { cropWidth } from './png-crop.js';
 import { extname, join, normalize } from 'node:path';
 
 const input = JSON.parse(readFileSync(0, 'utf8'));
-/** @type {{ html: string, baseDir: string, dist: string, widths: number[], darkWidths?: number[], outDir: string, chrome: string }} */
-const { html, baseDir, dist, widths, darkWidths, outDir, chrome } = input;
+/** @type {{ html: string, baseDir: string, dist: string, widths: number[], darkWidths?: number[], darkProbeWidths?: number[], outDir: string, chrome: string }} */
+const { html, baseDir, dist, widths, darkWidths, darkProbeWidths, outDir, chrome } = input;
 
 const TYPES = {
 	'.html': 'text/html; charset=utf-8',
@@ -846,9 +846,10 @@ const runChrome = (flags, { lane, dark }) =>
 
 /**
  * Eine Ansicht: messen (DOM mit Messwerten), dann in der gemessenen Höhe fotografieren.
- * @param {{ width: number, dark: boolean }} job @param {number} lane
+ * shot: false misst nur (dunkler Kontrast am Handy), ohne Bild: spart den zweiten Chrome-Lauf.
+ * @param {{ width: number, dark: boolean, shot?: boolean }} job @param {number} lane
  */
-async function view({ width, dark }, lane) {
+async function view({ width, dark, shot = true }, lane) {
 	const narrow = width < 500;
 	const url = narrow ? `${base}/frame/${width}` : `${base}/`;
 	const windowWidth = narrow ? 500 : width;
@@ -866,6 +867,7 @@ async function view({ width, dark }, lane) {
 			)
 		: null;
 	const height = probe?.height ?? 2000;
+	if (!shot) return { width, theme: 'dark', probeOnly: true, probe, png: null, narrow };
 	const png = join(outDir, `ansicht-${width}${dark ? '-dunkel' : ''}.png`);
 	// Schmale Ansicht: Iframe genau so hoch wie die Seite, sonst wird das Bild 8000 px hoch.
 	const shotUrl = narrow ? `${base}/frame/${width}/${height}` : url;
@@ -884,7 +886,8 @@ async function view({ width, dark }, lane) {
 mkdirSync(outDir, { recursive: true });
 const jobs = [
 	...widths.map((width) => ({ width, dark: false })),
-	...(darkWidths ?? []).map((width) => ({ width, dark: true }))
+	...(darkWidths ?? []).map((width) => ({ width, dark: true })),
+	...(darkProbeWidths ?? []).map((width) => ({ width, dark: true, shot: false }))
 ];
 /** @type {any[]} */
 const views = new Array(jobs.length);

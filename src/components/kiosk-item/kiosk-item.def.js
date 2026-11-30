@@ -4,6 +4,7 @@
 // Platzhalter statt Titelseite, h3 statt h4, alt mit dem Namen des Hefts.
 
 import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
+import { headingLevel } from '../heading-level.js';
 
 const placeholder = (/** @type {number} */ w, /** @type {number} */ h) =>
 	`data:image/svg+xml,${encodeURIComponent(
@@ -28,7 +29,7 @@ export default {
 		'<article class="z-kiosk-item{classes}">',
 		'\t<a class="z-kiosk-item__link" href="{href}">',
 		`\t\t<figure class="z-kiosk-item__media"><img class="z-kiosk-item__image" src="{mediaSrc}" alt="Titelseite {title}" width="196" height="245" loading="lazy"></figure>`,
-		'\t\t<h3 class="z-kiosk-item__title">{title}</h3>',
+		'\t\t<{headingLevel} class="z-kiosk-item__title">{title}</{headingLevel}>',
 		'\t</a>',
 		'</article>'
 	].join('\n'),
@@ -41,13 +42,18 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'ZEIT GESCHICHTE',
-			description: 'Name des Hefts.'
+			description:
+				'Name des Hefts, wie er auf dem Titel steht (etwa „ZEIT GESCHICHTE“); Überschrift unter dem Titelbild, Ebene in headingLevel.'
 		},
+		headingLevel: headingLevel(
+			'h3',
+			'Ebene des Titels: h3 unter dem Bereichstitel des Kiosks (h2), h2 direkt unter der Seitenüberschrift.'
+		),
 		href: {
 			type: 'text',
 			example: true,
 			default: 'https://abo.zeit.de/zg-testen',
-			description: 'Ziel: Shop oder Abo des Hefts.'
+			description: 'Ziel des ganzen Eintrags (https://… oder Pfad): Shop- oder Abo-Seite des Hefts.'
 		},
 		imageSrc: {
 			type: 'text',

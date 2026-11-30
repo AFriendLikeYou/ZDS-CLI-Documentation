@@ -1,6 +1,7 @@
 // @ts-check
 // Markup nach der gespeicherten Suchseite von zeit.de (27.11.2026). Abweichung des Pakets:
 // aria-current an der gewählten Sortierung.
+import { headingLevel } from '../heading-level.js';
 
 const link = (
 	/** @type {string} */ label,
@@ -28,7 +29,7 @@ export default {
 	preview: 'fill',
 	template: [
 		'<div class="z-search-counter{classes}">',
-		'\t<h2 class="z-search-counter__hits">{hits} Suchergebnisse für »{query}«</h2>',
+		'\t<{headingLevel} class="z-search-counter__hits">{hits} Suchergebnisse für »{query}«</{headingLevel}>',
 		'\t<nav aria-labelledby="{id}">',
 		'\t\t<span id="{id}" class="z-search-counter__label">Sortieren nach</span>',
 		'{links}',
@@ -39,7 +40,8 @@ export default {
 		sort: {
 			type: 'enum',
 			default: 'recent',
-			description: 'Die gewählte Sortierung: unterstrichen und in voller Textfarbe.',
+			description:
+				'Die gewählte Sortierung, recent (Aktualität) oder relevance (Relevanz): unterstrichen und in voller Textfarbe.',
 			options: {
 				recent: {
 					label: 'Aktualität',
@@ -65,11 +67,16 @@ export default {
 			default: '25',
 			description: 'Zahl der Treffer, mit Tausenderpunkt (26.461).'
 		},
+		headingLevel: headingLevel(
+			'h2',
+			'Ebene der Trefferzeile: h2 direkt unter der Seitenüberschrift der Suche, h3 unter einem weiteren Bereichstitel.'
+		),
 		query: {
 			type: 'text',
 			example: true,
 			default: 'Atomkraft',
-			description: 'Der gesuchte Begriff.'
+			description:
+				'Der gesuchte Begriff, wie eingegeben. Der Baustein setzt „… Suchergebnisse für »…«“ darum und hängt ihn an die Sortier-Links (?q=…); keine Anführungszeichen eintragen.'
 		},
 		id: {
 			type: 'text',

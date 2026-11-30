@@ -4,6 +4,7 @@
 // (28.11.2026), wo ein Skript sie aus JSON baut; das CSS lag nicht vor. Aussehen, Farben und Logos
 // nach Figma (❖ ZDS, Widgets: „ZEIT ONLINE Stellenmarkt“ 5837:55770, „HeyStudium“ 4170:731).
 // Die Logos stehen als Symbole im Sprite (src/foundations/logo-*.svg).
+import { headingLevel } from '../heading-level.js';
 
 /** search ist ein Linien-Icon (z-icon-stroke), arrow-right eins mit Fläche. */
 const icon = (/** @type {string} */ name, /** @type {string} */ cls) =>
@@ -128,7 +129,7 @@ export default {
 	preview: 'fill',
 	template: [
 		'<aside class="z-partner-listing{classes}" aria-labelledby="{id}">',
-		'\t<h2 class="z-partner-listing__title" id="{id}">{title}</h2>',
+		'\t<{headingLevel} class="z-partner-listing__title" id="{id}">{title}</{headingLevel}>',
 		'\t<ul class="z-partner-listing__list">',
 		'{cards}',
 		'\t</ul>',
@@ -147,7 +148,7 @@ export default {
 			type: 'enum',
 			default: 'jobs',
 			description:
-				'Welcher Partner. Stellenmarkt: Berufsfelder mit Lupe, Abbinder „ZEIT ONLINE Stellenmarkt – In Kooperation mit academics“, Akzent grün. Studiengänge: Studienfächer und Ratgeber mit Pfeil, Logo HeyStudium, Akzent lila. Auf zeit.de beide auf der Startseite.',
+				'Welcher Partner. Stellenmarkt (jobs): Berufsfelder mit Lupe, Abbinder „ZEIT ONLINE Stellenmarkt – In Kooperation mit academics“, Akzent grün. Studiengänge (studies): Studienfächer und Ratgeber mit Pfeil, Logo HeyStudium, Akzent lila. Auf zeit.de beide auf der Startseite.',
 			options: {
 				jobs: {
 					label: 'Stellenmarkt',
@@ -167,6 +168,10 @@ export default {
 			description:
 				'Überschrift. Leer: „Jetzt Jobsuche starten“ bzw. „Jetzt Studiengang finden“ wie in Figma.'
 		},
+		headingLevel: headingLevel(
+			'h2',
+			'Ebene der Überschrift (heading): h2 als eigener Bereich, h3 unter einem Bereichstitel.'
+		),
 		id: {
 			type: 'text',
 			default: 'partner-listing-title',

@@ -55,7 +55,7 @@ export default {
 			type: 'enum',
 			default: 'wide',
 			description:
-				'Seitenverhältnis des Bildes (zeit.de variant--…): Wide 16:9, Super 3:2, Quadrat 1:1, Hochformat 3:4. Das Bild füllt das Format und wird beschnitten.',
+				'Seitenverhältnis des Bildes (zeit.de variant--…): Wide 16:9 (wide), Super 3:2 (super), Quadrat 1:1 (square), Hochformat 3:4 (portrait). Das Bild füllt das Format und wird beschnitten.',
 			options: {
 				wide: {
 					label: 'Wide 16:9',
@@ -83,7 +83,7 @@ export default {
 			type: 'enum',
 			default: 'column',
 			description:
-				'Breite im Artikel. Textspalte: 41,25 rem wie die Absätze. Wide: 55,75 rem. Large: 62,5 rem. Klein und Sehr klein: in der Textspalte mit Rand links und rechts (40 px, ab 48em 80 px; 60, ab 48em 160 px), für Hochformate und Porträts. Die Klassen wide und large gehören zum Article.',
+				'Breite im Artikel. Textspalte (column): 41,25 rem wie die Absätze. Wide: 55,75 rem. Large: 62,5 rem. Klein (small) und Sehr klein (extraSmall): in der Textspalte mit Rand links und rechts (40 px, ab 48em 80 px; 60, ab 48em 160 px), für Hochformate und Porträts. Die Klassen wide und large gehören zum Article.',
 			options: {
 				column: { label: 'Textspalte' },
 				wide: { label: 'Wide', class: 'z-article__item--wide' },

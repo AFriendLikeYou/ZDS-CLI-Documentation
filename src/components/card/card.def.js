@@ -1,6 +1,7 @@
 // @ts-check
 // Test-Komponente: zeigt, wie eine neue Komponente ins Paket kommt. Kein Gegenstück
 // auf zeit.de oder in Figma — das CSS entsteht hier im Paket.
+import { headingLevel } from '../heading-level.js';
 
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
@@ -13,7 +14,7 @@ export default {
 	files: { css: 'card.css' },
 	template: [
 		'<article class="z-card{classes}">',
-		'\t<h3 class="z-card__title"><a class="z-card__link" href="{href}">{title}</a></h3>',
+		'\t<{headingLevel} class="z-card__title"><a class="z-card__link" href="{href}">{title}</a></{headingLevel}>',
 		'\t<p class="z-card__text">{text}</p>',
 		'</article>'
 	].join('\n'),
@@ -21,7 +22,7 @@ export default {
 		variant: {
 			type: 'enum',
 			default: 'default',
-			description: 'Graue Fläche oder heller Grund mit Rahmen.',
+			description: 'Fläche der Card: default graue Fläche, outlined heller Grund mit Rahmen.',
 			options: {
 				default: { label: 'Standard' },
 				outlined: { label: 'Mit Rahmen', class: 'z-card--outlined' }
@@ -32,15 +33,20 @@ export default {
 			default: 'Was heute wichtig ist',
 			description: 'Überschrift und Link zugleich: Die ganze Card ist klickbar.'
 		},
+		headingLevel: headingLevel(
+			'h3',
+			'Ebene des Titels: h3 unter einem Bereichstitel (h2), h2 direkt unter der Seitenüberschrift.'
+		),
 		text: {
 			type: 'text',
 			default: 'Ein kurzer Anriss in höchstens zwei Zeilen.',
-			description: 'Anriss unter der Überschrift.'
+			description: 'Anriss unter der Überschrift als reiner Text, höchstens zwei Zeilen.'
 		},
 		href: {
 			type: 'text',
 			default: 'https://www.zeit.de/beispiel-artikel',
-			description: 'Ziel des Links.',
+			description:
+				'Ziel des Titellinks (https://… oder Pfad); die ganze Card ist darüber klickbar.',
 			internal: true
 		}
 	},
@@ -62,7 +68,7 @@ export default {
 	rules: [
 		{
 			id: 'card/heading',
-			fix: 'Eine Überschrift passender Ebene verwenden, meist <h3>.',
+			fix: 'Eine Überschrift passender Ebene verwenden: Eigenschaft headingLevel (h2, h3, h4), meist h3.',
 			level: 'warn',
 			text: 'Der Titel ist eine Überschrift (h2–h6), damit die Überschriften-Navigation die Card findet.',
 			check: ({ byClass, line }) =>
@@ -73,7 +79,8 @@ export default {
 						level: /** @type {const} */ ('warn'),
 						line: line(el),
 						message: `.z-card__title auf <${el.tagName.toLowerCase()}>.`,
-						suggestion: 'Eine Überschrift passender Ebene verwenden, meist <h3>.'
+						suggestion:
+							'Eine Überschrift passender Ebene verwenden: Eigenschaft headingLevel (h2, h3, h4), meist h3.'
 					}))
 		}
 	],

@@ -37,9 +37,9 @@
 	},
 	{
 		"idea": "Startseite",
-		"start": "ressort",
-		"startAnyOf": ["ressort", "page"],
-		"note": "keine eigene Vorlage; die Ressortseite ist die nächste Übersicht"
+		"start": "homepage",
+		"startAnyOf": ["homepage", "ressort"],
+		"note": "seit 30.11. eigene Vorlage homepage (Entscheidung Sören); vorher war die Ressortseite die nächste Übersicht"
 	},
 	{
 		"idea": "homepage with hero article, latest news list and most read",

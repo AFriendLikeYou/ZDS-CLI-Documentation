@@ -10,6 +10,7 @@ export default {
 		'einstellungen',
 		'konto',
 		'mein konto',
+		'abo verwalten',
 		'benachrichtigungen',
 		'präferenzen',
 		'account',

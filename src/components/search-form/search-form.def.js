@@ -218,7 +218,7 @@ export default {
 			type: 'enum',
 			default: 'shown',
 			description:
-				'Filter unter dem Feld: Zeitraum (eine Wahl) und Typ (mehrere). Ohne Filter bleibt nur das Feld.',
+				'Filter unter dem Feld. shown (Mit Filtern): Zeitraum (eine Wahl) und Typ (mehrere). none (Ohne Filter): nur das Feld.',
 			options: {
 				shown: {
 					label: 'Mit Filtern',
@@ -232,7 +232,7 @@ export default {
 			onlyWith: { layout: 'open' },
 			default: 'ranges',
 			description:
-				'Nur bei layout=open: Zeitraum als Auswahl (Heute bis 1 Jahr, wie auf zeit.de) oder als zwei Jahresfelder „von“ und „bis“ nebeneinander, für das Archiv.',
+				'Nur bei layout=open: ranges (Zeiträume) als Auswahl von Heute bis 1 Jahr, wie auf zeit.de, oder years (Jahre von – bis) als zwei Jahresfelder „von“ und „bis“ nebeneinander, für das Archiv.',
 			options: { ranges: { label: 'Zeiträume' }, years: { label: 'Jahre von – bis' } }
 		},
 		groupLabel: {

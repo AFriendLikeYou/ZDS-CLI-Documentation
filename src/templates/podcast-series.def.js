@@ -72,7 +72,10 @@ export default {
 				[
 					render('podcast-metadata', {
 						frequency: '[Erscheinungsrhythmus]',
-						contact: '[Kontaktadresse]'
+						contact: '[Kontaktadresse]',
+						// Neutrale Adressen: Die Vorgabe sind die Links von „Alles gesagt?“ (check: zds/default-text).
+						platformLinks:
+							'Spotify|/adresse-1; Apple Podcasts|/adresse-1; Deezer|/adresse-1; RSS-Feed|/adresse-1'
 					})
 				]
 			)

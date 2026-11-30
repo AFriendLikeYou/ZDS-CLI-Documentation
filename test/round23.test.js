@@ -75,8 +75,9 @@ test('Bauplan mit Titel: {"title", "nodes"} neben der Liste, --title geht vor', 
 		assert.equal(titleOf(fromPlan.stdout), 'Fragen');
 		const flag = run(dir, ['render', '--from-plan', 'plan.json', '--document', '--title', 'Hilfe']);
 		assert.equal(titleOf(flag.stdout), 'Hilfe');
-		// Die Vorlage gibt weiter die Liste aus: Bestehende Pläne und Skripte bleiben gültig.
-		run(dir, ['template', 'faq', '--plan', '--out', 'list.json']);
+		// Mit --bare gibt die Vorlage weiter die bloße Liste aus; ohne kommt { allowed, nodes } (30.11.).
+		// Alte Pläne als Liste bleiben baubar (oben geprüft).
+		run(dir, ['template', 'faq', '--plan', '--bare', '--out', 'list.json']);
 		assert.ok(Array.isArray(JSON.parse(readFileSync(join(dir, 'list.json'), 'utf8'))));
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
@@ -143,6 +144,9 @@ const ownTeaser = (/** @type {Record<string, unknown>} */ values = {}) =>
 		summary: 'Ein eigener Anriss.',
 		author: 'Jana Muster',
 		date: '12. März 2026',
+		// Seit 30.11. meldet die Prüfung Beispielwerte auch in Attributen: eigene Adresse, eigenes Datum.
+		href: '/klima/eigener-artikel',
+		datetime: '2026-03-12',
 		comments: false,
 		...values
 	});
@@ -199,17 +203,18 @@ test('build: Stücke des Artikelkopfs stecken in der Vorlage, ohne andere Kandid
 
 test('build: Gerüst-Vorschlag mit neutralen Überschriften, Lücke ohne eigenen Abschnitt', () => {
 	const kit = /** @type {any} */ (
-		api.build('Seite Abo verwalten mit Hinweis Abo endet, Tabs für Rechnungen')
+		// Ohne Vorlage: „Abo verwalten“ führt seit 30.11. zur Konto-Seite, deshalb eine Seite ohne Vorlage.
+		api.build('Seite Hundesteuer verwalten mit Hinweis Frist endet, Tabs für Bescheide')
 	);
 	assert.equal(kit.skeleton.basis, 'proposal');
 	const text = kit.skeleton.lines.join('\n');
 	assert.match(text, /page-header „\[Titel\]“ \(h1\)/);
 	assert.doesNotMatch(text, /section „Hinweis/, 'kein Bruchstück als Überschrift');
-	assert.match(text, /section „\[Titel\]“ — für „Hinweis Abo endet“/);
-	assert.match(text, /^ {4}gap-marker name="Tabs für Rechnungen" \(Lücke\)$/m);
+	assert.match(text, /section „\[Titel\]“ — für „Hinweis Frist endet“/);
+	assert.match(text, /^ {4}gap-marker name="Tabs für Bescheide" \(Lücke\)$/m);
 	assert.doesNotMatch(text, /section „Tabs/);
-	const named = /** @type {any} */ (api.build('Seite „Mein Abo“ mit Hinweis Abo endet'));
-	assert.match(named.skeleton.lines.join('\n'), /page-header „Mein Abo“ \(h1\)/);
+	const named = /** @type {any} */ (api.build('Seite „Meine Hundesteuer“ mit Hinweis Frist endet'));
+	assert.match(named.skeleton.lines.join('\n'), /page-header „Meine Hundesteuer“ \(h1\)/);
 });
 
 test('inspect: das obere Stück einer langen Ansicht als eigenes Bild', () => {

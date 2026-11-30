@@ -118,7 +118,12 @@ test('zds/default-text: stehen gebliebene Beispieltexte und gleiche Kommentarzah
 		main: [section([api.render('teaser', { title: '[TITEL 1]' }), ...teasers].join('\n'))],
 		foot: foot()
 	});
-	assert.deepEqual(hits(withPlaceholder, 'zds/default-text'), []);
+	// Attribute bekommen keine Platzhalter und werden deshalb immer geprüft (30.11.): nur sie bleiben.
+	assert.ok(
+		hits(withPlaceholder, 'zds/default-text').every((x) =>
+			/steht noch in (?:href|datetime)/.test(x.message)
+		)
+	);
 	assert.deepEqual(hits(section(teasers.join('\n')), 'zds/default-text'), []);
 
 	// Eigene Texte: still.
@@ -128,6 +133,8 @@ test('zds/default-text: stehen gebliebene Beispieltexte und gleiche Kommentarzah
 		summary: 'Ein eigener Anriss.',
 		author: 'Jana Muster',
 		date: '12. März 2026',
+		href: '/wahl/eigener-artikel',
+		datetime: '2026-03-12',
 		comments: false
 	});
 	assert.deepEqual(

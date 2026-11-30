@@ -263,7 +263,7 @@ export default {
 			aliases: ['open'],
 			default: 'none',
 			description:
-				'Welches Menü offen ist. Im Produkt öffnet und schließt das Skript die Menüs (header.js); offen gerendert nur für Vorschau und Doku.',
+				'Welches Menü offen ist: none keins, menu das Menü, account das Nutzermenü. Im Produkt öffnet und schließt das Skript die Menüs (header.js); offen gerendert nur für Vorschau und Doku.',
 			options: {
 				none: {
 					label: 'Zu',

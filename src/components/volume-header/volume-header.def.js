@@ -121,7 +121,8 @@ export default {
 			type: 'text',
 			example: true,
 			default: '51/2026',
-			description: 'Nummer und Jahr der Ausgabe.'
+			description:
+				'Nummer und Jahr der Ausgabe im Format „51/2026“ (Nummer/Jahr, ohne „Nr.“). Der Baustein setzt „DIE ZEIT … vom“ davor und nutzt sie im Alternativtext der Titelseite.'
 		},
 		title: {
 			type: 'text',
@@ -147,7 +148,8 @@ export default {
 			type: 'text',
 			example: true,
 			default: '25. November 2026',
-			description: 'Erscheinungstag.'
+			description:
+				'Erscheinungstag in Worten im Format „25. November 2026“ (Tag. Monat Jahr); dieselbe Angabe maschinenlesbar in datetime.'
 		},
 		datetime: {
 			type: 'text',
@@ -159,7 +161,8 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'https://premium.zeit.de/abo/diezeit/2026/51',
-			description: 'Link zum E-Paper der Ausgabe.'
+			description:
+				'Adresse des E-Papers dieser Ausgabe (https://…), Ziel des Links „E-Paper“; den Linktext setzt der Baustein.'
 		},
 		magazineTitle: {
 			aliases: ['magazinTitle'],

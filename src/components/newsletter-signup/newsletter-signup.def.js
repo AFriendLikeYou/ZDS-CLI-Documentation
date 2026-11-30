@@ -3,6 +3,7 @@
 // Abweichungen des Pakets: Platzhalterbild, Häkchen aus dem Sprite, ohne Bildnachweis.
 
 import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
+import { headingLevel } from '../heading-level.js';
 
 const placeholder = `data:image/svg+xml,${encodeURIComponent(
 	'<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="100%" height="100%" fill="#d8d8d8"/></svg>'
@@ -40,7 +41,7 @@ export default {
 		'\t\t</figure>',
 		'\t\t<div class="z-newsletter-signup__container">',
 		'\t\t\t<span class="z-newsletter-signup__kicker">Newsletter</span>',
-		'\t\t\t<h2 class="z-newsletter-signup__headline">{name}</h2>',
+		'\t\t\t<{headingLevel} class="z-newsletter-signup__headline">{name}</{headingLevel}>',
 		'\t\t\t<p class="z-newsletter-signup__text">{text}</p>',
 		'\t\t\t<form class="z-newsletter-signup__form" aria-label="Abonnieren Sie unseren Newsletter" action="{actionHref}" method="POST">',
 		'\t\t\t\t<button class="z-newsletter-signup__button z-button" type="submit" value="subscribe"{subscribedAttr}><svg class="svg-symbol z-icon z-icon-stroke z-newsletter-signup__icon" aria-hidden="true"><use href="#svg-checkmark"></use></svg><span>{buttonLabel}</span></button>',
@@ -57,7 +58,7 @@ export default {
 			type: 'enum',
 			default: 'article',
 			description:
-				'Im Artikel: so breit wie die Textspalte (41,25 rem). Liste: auf einer Übersicht wie der Newsletter-Seite, mehrere untereinander mit je einer Linie dazwischen.',
+				'Im Artikel (article): so breit wie die Textspalte (41,25 rem). Liste (centerpage): auf einer Übersicht wie der Newsletter-Seite, mehrere untereinander mit je einer Linie dazwischen.',
 			options: {
 				article: { label: 'Im Artikel', class: 'z-newsletter-signup--article' },
 				centerpage: { label: 'Liste', class: 'z-newsletter-signup--centerpage' }
@@ -79,6 +80,10 @@ export default {
 			default: 'Was jetzt, America?',
 			description: 'Name des Newsletters, als Überschrift.'
 		},
+		headingLevel: headingLevel(
+			'h2',
+			'Ebene der Überschrift (Name des Newsletters): h2 als eigener Bereich, h3 unter einem Bereichstitel.'
+		),
 		text: {
 			type: 'text',
 			example: true,

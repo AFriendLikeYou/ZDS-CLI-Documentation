@@ -1,6 +1,7 @@
 // @ts-check
 // Markup nach der gespeicherten Startseite von zeit.de (Bereich „Schlagzeilen“, 28.11.2026):
 // <article class="zon-newsteaser"> mit Kicker, Titel und Zeit. Abweichung des Pakets: Klassen auf z-.
+import { headingLevel } from '../heading-level.js';
 
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
@@ -20,7 +21,7 @@ export default {
 	template: [
 		'<article class="z-news-teaser{classes}">',
 		'\t<a class="z-news-teaser__link" href="{href}">',
-		'\t\t<h3 class="z-news-teaser__heading"><span class="z-news-teaser__kicker">{kicker}</span>: <span class="z-news-teaser__title">{title}</span></h3>',
+		'\t\t<{headingLevel} class="z-news-teaser__heading"><span class="z-news-teaser__kicker">{kicker}</span>: <span class="z-news-teaser__title">{title}</span></{headingLevel}>',
 		'\t</a>',
 		'\t<time class="z-news-teaser__time" datetime="{datetime}">{time}</time>',
 		'</article>'
@@ -30,14 +31,20 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'Arbeitsmarkt',
-			description: 'Thema, vor dem Doppelpunkt.'
+			description:
+				'Thema der Meldung in einem oder wenigen Wörtern, ohne Doppelpunkt; den Doppelpunkt vor dem Titel setzt der Baustein.'
 		},
 		title: {
 			type: 'text',
 			example: true,
 			default: 'Schweitzer sorgt sich um Jobchancen junger Leute',
-			description: 'Schlagzeile der Meldung.'
+			description:
+				'Schlagzeile der Meldung als ein Satz ohne Schlusspunkt; steht hinter Spitzmarke und Doppelpunkt.'
 		},
+		headingLevel: headingLevel(
+			'h3',
+			'Ebene der Überschrift aus Spitzmarke und Titel: h3 in einer Liste unter einem Bereichstitel (h2), h2 direkt unter der Seitenüberschrift.'
+		),
 		time: {
 			type: 'text',
 			example: true,
@@ -55,7 +62,7 @@ export default {
 			example: true,
 			default:
 				'https://www.zeit.de/news/2026-11/27/schweitzer-sorgt-sich-um-jobchancen-junger-leute',
-			description: 'Adresse der Meldung.'
+			description: 'Adresse der Meldung (https://… oder Pfad), Ziel des ganzen Eintrags.'
 		}
 	},
 	states: {

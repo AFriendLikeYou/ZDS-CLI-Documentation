@@ -73,6 +73,7 @@ import {
 import { motionDeclarations } from './motion.js';
 import { scaffold } from './scaffold.js';
 import { tasteLines } from './taste.js';
+import { themeContract as buildContract, themeContractDoc } from './theme-contract.js';
 import { usageOf, usageText } from './usage.js';
 import { blockOf, classesInCss, compareCss } from './zeitde.js';
 import { durationToken, EASINGS, easingToken, PROPOSAL } from '../foundations/motion.js';
@@ -509,7 +510,10 @@ export function behaviorNote(slug) {
 /** Erster Satz einer Beschreibung, höchstens 80 Zeichen. „z. B.“ und „etwa“ beenden keinen Satz. */
 function firstSentence(/** @type {string} */ text) {
 	const m = /^.*?[^A-Zz]\.(?=\s+[A-ZÄÖÜ„(])|^.*?[!?](?=\s)/.exec(text);
-	const s = (m ? m[0] : text).trim();
+	let s = (m ? m[0] : text).trim();
+	// Lange Sätze bis zum ersten Semikolon: Die Hauptsache steht davor, der Zusatz in der Beschreibung.
+	const head = /^(.{24,}?);\s/.exec(s);
+	if (s.length > 80 && head) s = `${head[1]}.`;
 	return s.length > 80 ? `${s.slice(0, 78).replace(/\s+\S*$/, '')} …` : s;
 }
 
@@ -543,7 +547,8 @@ export function propsDoc(slug) {
 				? Object.entries(p.options)
 						.map(
 							([o, opt]) =>
-								`${o}${o === p.default ? '*' : ''}${opt.label && opt.label !== o ? ` (${opt.label})` : ''}`
+								// Etikett nur, wenn es mehr sagt als der Wert (nicht „H2“ zu h2, „Default“ zu default).
+								`${o}${o === p.default ? '*' : ''}${opt.label && opt.label.toLowerCase() !== o.toLowerCase() ? ` (${opt.label})` : ''}`
 						)
 						.join(' | ')
 				: p.type === 'boolean'
@@ -945,6 +950,15 @@ export function tokens({ purpose, query } = {}) {
 }
 
 /**
+ * Theme-Vertrag: welche Tokens ein Entwurf nutzen darf, wofür und in welchen Stufen (theme-contract.js).
+ * Dieselben Stufen nutzt das Bedienfeld der Vorschau.
+ */
+export function themeContract() {
+	const contract = buildContract(tokens({}));
+	return { ...contract, text: themeContractDoc(contract) };
+}
+
+/**
  * Wofür die Rollen-Stufen gedacht sind (Krehel: primary/secondary/tertiary-foreground). Die Namen
  * kommen von zeit.de und bleiben; der Zweck ist aus den Stellen abgeleitet, an denen das Paket die
  * Tokens nutzt (usedIn), und steht deshalb hier, nicht an zweiter Stelle im CSS.
@@ -1261,7 +1275,18 @@ function withoutFalseGap(p, pages, start, topic = []) {
 	if (p.result !== 'keine') return p;
 	const page = suggestFor(p.query, [], pages, { limit: 1, focus: { topic } }).candidates[0];
 	if (!page || page.score < GOOD_SCORE) return p;
-	if (page.slug === start) return { ...p, result: 'vorlage', candidates: [], knownGaps: [] };
+	if (page.slug === start) {
+		// Nur wenn die Vorlage jedes Wort des Teils trägt: „Tabs für Profil und Abo“ trifft die Konto-Seite
+		// über Profil und Abo, Tabs hat sie nicht. Das bleibt eine Lücke.
+		const own = pages.find((x) => x.name === start);
+		const text = own
+			? `${own.title} ${own.description} ${(own.keywords ?? []).join(' ')}`.toLowerCase()
+			: '';
+		const words = p.part.toLowerCase().match(/[a-zäöüß]{4,}/g) ?? [];
+		const stem = (/** @type {string} */ w) => w.replace(/(innen|in|en|er|e|n|s)$/, '');
+		if (!words.every((w) => text.includes(stem(w)))) return p;
+		return { ...p, result: 'vorlage', candidates: [], knownGaps: [] };
+	}
 	return { ...p, result: 'unsicher', candidates: [page], knownGaps: [], viaPage: true };
 }
 
@@ -1660,6 +1685,55 @@ function resolveParts(plan, startTemplate, { pages, blocks, entries }) {
 		if (many) {
 			s.candidates = s.candidates.filter((c) => !single(c));
 			plain.candidates = plain.candidates.filter((c) => !single(c));
+		}
+		// Eine Anzahl auf einer Seite ohne Formular zählt Inhalte („Auswahl der Redaktion mit drei
+		// Beiträgen“), keine Felder: Formular-Bausteine fallen dort heraus.
+		const field = (/** @type {any} */ c) =>
+			c?.kind === 'component' && COMPONENTS.get(c.slug)?.def.category === 'Formular';
+		if (many && !context.form) {
+			s.candidates = s.candidates.filter((c) => !field(c));
+			plain.candidates = plain.candidates.filter((c) => !field(c));
+			pure.candidates = pure.candidates.filter((c) => !field(c));
+			if (!s.candidates.length) s.result = 'keine';
+		}
+		// „Auswahl Sortieren“, „Land auswählen“, „Dropdown …“ nennt das Auswahlmenü beim Namen. Der
+		// Search Counter trägt die Sortierung nur über Suchtreffern (Runde 8: Sortieren auf einer Serienseite).
+		const menu =
+			(/dropdown|auswahlmen(?:ü|ue)|ausw(?:ä|ae)hlen/i.test(part) ||
+				(/(?:^|\s)auswahl(?:\s|$)/i.test(part) && part.trim().split(/\s+/).length <= 3)) &&
+			COMPONENTS.has('select')
+				? (pure.candidates.find((c) => c.slug === 'select') ?? {
+						kind: 'component',
+						slug: 'select',
+						name: COMPONENTS.get('select')?.def.name,
+						status: COMPONENTS.get('select')?.def.status,
+						score: 1,
+						confidence: 'mittel'
+					})
+				: null;
+		if (menu) {
+			const rest = [...plain.candidates, ...s.candidates].filter(
+				(c, i, all) => c.slug !== 'select' && all.findIndex((x) => x.slug === c.slug) === i
+			);
+			const result = {
+				part,
+				query,
+				result: 'mehrere',
+				candidates: [menu, ...rest].slice(0, 3),
+				knownGaps: s.knownGaps
+			};
+			asked.set(part, result);
+			return result;
+		}
+		// Ein Teil ist nie die Seite selbst: Trifft er nur über Wörter der Start-Vorlage („Tabs für Profil
+		// und Abo“ auf der Konto-Seite), ist die Vorlage kein Kandidat. Sonst verschwindet eine echte Lücke
+		// hinter „steckt in der Vorlage“.
+		const self = (/** @type {any} */ c) => c?.kind === 'template' && c.slug === startName;
+		if (s.candidates.some(self) || plain.candidates.some(self)) {
+			s.candidates = s.candidates.filter((c) => !self(c));
+			plain.candidates = plain.candidates.filter((c) => !self(c));
+			if (!s.candidates.length) s.result = 'keine';
+			if (!plain.candidates.length) plain.result = 'keine';
 		}
 		const top = literal && !(many && single(literal)) ? literal : plain.candidates[0];
 		if (literal && top === literal) plain.result = 'eindeutig';
@@ -2120,7 +2194,7 @@ function repeatHint(p, start) {
  * es weder Seitenrand noch Abstand (Runde 7, Hinweis vor den Beiträgen).
  * @param {string} html @param {string} fragment
  * @param {{ after?: string, before?: string, replace?: string, wrap?: boolean }} where
- * @returns {{ html: string, wrapped: boolean, matches: number, place: string }}
+ * @returns {{ html: string, wrapped: boolean, matches: number, place: string, icons: string[] }}
  */
 export function insertInto(html, fragment, where) {
 	const mode = where.replace ? 'replace' : where.before ? 'before' : 'after';
@@ -2334,13 +2408,82 @@ export function buildPlan(text) {
 						: {})
 				};
 	const plan = skeletonPlan(kit.skeleton.nodes).map(fill);
+	// Felder bekommen Kennung und Namen aus ihrer Beschriftung („[Grund auswählen]“ → grund), ein
+	// Auswahlmenü seine Möglichkeiten als Liste von Platzhaltern. In Runde 8 schlug der Agent genau
+	// diese Pflichtwerte je Baustein einzeln nach.
+	/** @type {Set<string>} */
+	const taken = new Set();
+	const identify = (/** @type {any} */ n) => {
+		if (!n || typeof n === 'string') return;
+		const def = COMPONENTS.get(n.slug)?.def;
+		const label = String(n.values?.label ?? '').replace(/^\[|\]$/g, '');
+		if (def?.category === 'Formular' && label && n.slug !== 'button') {
+			const base =
+				(
+					label
+						.replace(/ausw(?:ä|ae)hlen|w(?:ä|ae)hlen|\smit\s.*$/gi, '')
+						.toLowerCase()
+						.replace(/ä/g, 'ae')
+						.replace(/ö/g, 'oe')
+						.replace(/ü/g, 'ue')
+						.replace(/ß/g, 'ss')
+						.match(/[a-z0-9]+/g) ?? []
+				)
+					.slice(0, 2)
+					.join('-') || n.slug;
+			let id = base;
+			for (let i = 2; taken.has(id); i++) id = `${base}-${i}`;
+			taken.add(id);
+			// Eine Kennung, die nur unter einer Bedingung im Markup steht (Checkbox: nur mit Fehlertext), bleibt weg.
+			if (
+				def.props.id &&
+				n.values.id === undefined &&
+				!(/** @type {any} */ (def.props.id).onlyWith)
+			)
+				n.values.id = id;
+			// Das Beispiel im Feld ist freiwillig: leer, statt eines Platzhalters, den man füllen müsste.
+			if (
+				def.props.placeholder &&
+				n.slug !== 'select' &&
+				/^\[/.test(String(n.values.placeholder ?? '['))
+			)
+				n.values.placeholder = '';
+			if (n.slug === 'input' && /** @type {any} */ (def.props.type)?.options) {
+				const type = /e-?mail/i.test(label)
+					? 'email'
+					: /telefon|handy|mobil/i.test(label)
+						? 'tel'
+						: '';
+				if (type && type in /** @type {any} */ (def.props.type).options) n.values.type = type;
+			}
+			if (def.props.name && n.values.name === undefined) n.values.name = id;
+			if (n.slug === 'select' && def.props.items && n.values.items === undefined)
+				n.values.items = ['[Möglichkeit 1]', '[Möglichkeit 2]', '[Möglichkeit 3]'];
+		}
+		for (const list of Object.values(n.children ?? {}))
+			/** @type {any[]} */ (list).forEach(identify);
+	};
+	plan.forEach(identify);
 	// Kopf und Fuß der Seite wie in den Seiten-Vorlagen: Skip Link, Seitenkopf, Brotkrumen, Footer.
 	const frame = templatePlan('account-settings').find((n) => n.slug === 'page')?.children ?? {};
 	for (const n of plan)
 		if (n.slug === 'page')
 			n.children = {
 				Inhalt: n.children?.Inhalt ?? [],
-				...(frame.Kopf ? { Kopf: frame.Kopf } : {}),
+				// Seitenkopf ohne die Leiste mit Liveblog und Themen: Sie gehört zu Übersichtsseiten, und ihre
+				// Platzhalter musste der Agent sonst selbst abschalten (Runde 8).
+				...(frame.Kopf
+					? {
+							Kopf: frame.Kopf.map((/** @type {any} */ n) =>
+								n.slug === 'header'
+									? {
+											...n,
+											values: { logoHeading: n.values?.logoHeading ?? false, withTopics: false }
+										}
+									: n
+							)
+						}
+					: {}),
 				...(frame['Fuß'] ? { Fuß: frame['Fuß'] } : {})
 			};
 	return { plan, from: 'Gerüst aus den Teilen der Idee' };
@@ -2602,6 +2745,46 @@ export const renderPlan = (plan) =>
 		.join('\n');
 
 /**
+ * Erlaubte Werte je Baustein eines Plans, knapp: Auswahl mit allen Werten (Vorgabe mit *), Schalter,
+ * Texte mit Namen. Steht mit im Plan (`{ "allowed": …, "nodes": … }`), damit niemand je Baustein
+ * einzeln nachschlagen muss: In den Runden 7 und 8 waren 5 bis 9 von 16 bis 26 Aufrufen solche
+ * Nachschlage-Aufrufe (`component <slug> --props`).
+ * @param {unknown} plan
+ * @returns {Record<string, string>}
+ */
+export function planLegend(plan) {
+	/** @type {Set<string>} */
+	const slugs = new Set();
+	const visit = (/** @type {any} */ n) => {
+		if (!n || typeof n === 'string') return;
+		if (n.slug) slugs.add(n.slug);
+		for (const list of Object.values(n.children ?? {})) /** @type {any[]} */ (list).forEach(visit);
+	};
+	planNodes(plan).forEach(visit);
+	/** @type {Record<string, string>} */
+	const out = {};
+	for (const slug of slugs) {
+		const def = COMPONENTS.get(slug)?.def;
+		if (!def) continue;
+		const parts = Object.entries(def.props).map(([key, p]) => {
+			const prop = /** @type {any} */ (p);
+			const only = conditionText(prop, def);
+			const tail = only ? ` (nur mit ${only})` : '';
+			if (prop.type === 'enum')
+				return `${key}: ${Object.keys(prop.options)
+					.map((o) => (o === prop.default ? `${o}*` : o))
+					.join('|')}${tail}`;
+			if (prop.type === 'boolean')
+				return `${key}: ${prop.default ? 'true*|false' : 'true|false*'}${tail}`;
+			if (prop.list) return `${key}: [[${prop.list.join(', ')}], …]${tail}`;
+			return `${key}${tail}`;
+		});
+		if (parts.length) out[slug] = parts.join('; ');
+	}
+	return out;
+}
+
+/**
  * Bausteine eines Bauplans in jeder angenommenen Form: Liste, einzelner Baustein oder Objekt mit
  * `nodes` (und `title`).
  * @param {unknown} plan @returns {PlanItem[]}
@@ -2679,8 +2862,17 @@ function withPlaceholders(slug, values = {}) {
 			// Ist die Bedingung (onlyWith) nicht erfüllt, zeigt das Markup die Eigenschaft nicht: kein Platzhalter.
 			if (!onlyWithMet(def, key, /** @type {any} */ (out))) continue;
 			// Adressen, Farben und Zeitstempel stehen in Attributen (href, style, datetime): „[href]“ wäre
-			// dort ein kaputter Wert, und check sieht Attribute ohnehin nicht. Sie bleiben wie die Vorgabe.
-			if (ATTRIBUTE_VALUE.test(String(p.default))) continue;
+			// dort ein kaputter Wert. Dafür neutrale Werte statt der Vorgabe: Echte Artikeladressen und Zeitstempel blieben sonst
+			// auf fertigen Seiten stehen (check meldet sie als zds/default-text). /adresse-1 und ein reines
+			// Datum meldet check nicht. Farben bleiben.
+			const given = String(p.default);
+			if (ATTRIBUTE_VALUE.test(given)) {
+				if (/^\d{4}-\d\d-\d\dT/.test(given)) out[key] = given.slice(0, 10);
+				// Überall dieselbe: Vorlage und Bauplan (templatePlan) ergeben so dasselbe Markup.
+				else if (/^https?%3A/i.test(given)) out[key] = '%2Fadresse-1';
+				else if (/^(?:https?:|\/)/i.test(given)) out[key] = '/adresse-1';
+				continue;
+			}
 			const word = PLACEHOLDER_WORDS[/** @type {keyof typeof PLACEHOLDER_WORDS} */ (key)] ?? key;
 			// Listen „Name|Adresse; …“ (Themenleiste im Seitenkopf): je Eintrag ein Platzhalter mit Anker.
 			// Sonst blieben echte Themen von zeit.de (Liveblog, Personen) auf jeder Seite aus einer Vorlage

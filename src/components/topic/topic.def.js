@@ -18,7 +18,8 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'https://www.zeit.de/thema/kaschmir',
-			description: 'Adresse der Themenseite.'
+			description:
+				'Adresse der Themenseite (https://… oder Pfad), meist https://www.zeit.de/thema/<thema>.'
 		}
 	},
 	states: {

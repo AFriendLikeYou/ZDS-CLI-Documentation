@@ -50,7 +50,8 @@ export default {
 		type: {
 			type: 'enum',
 			default: 'info',
-			description: 'Art der Rückmeldung; bestimmt die Hintergrundfarbe.',
+			description:
+				'Art der Rückmeldung; bestimmt die Hintergrundfarbe: info neutral, success Erfolg, warning Warnung (mit schwarzer Schrift), error Fehler.',
 			options: {
 				info: { label: 'Info', class: 'z-notification--info' },
 				success: { label: 'Erfolg', class: 'z-notification--success' },
@@ -61,7 +62,8 @@ export default {
 		position: {
 			type: 'enum',
 			default: 'bottom',
-			description: 'Wo die Meldung am Fensterrand erscheint.',
+			description:
+				'Wo die Meldung am Fensterrand erscheint: bottom unten mittig, top oben mittig, topRight oben rechts.',
 			options: {
 				bottom: { label: 'Unten', class: 'z-notification--bottom' },
 				top: { label: 'Oben', class: 'z-notification--top' },

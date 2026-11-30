@@ -34,13 +34,15 @@ export default {
 			type: 'text',
 			onlyWith: { element: 'link' },
 			default: 'https://www.zeit.de/thema/beispiel',
-			description: 'Ziel, nur bei element=link.',
+			description:
+				'Ziel des Links (https://… oder Pfad); nur mit element=link, sonst ist der Text Button ein <button>.',
 			internal: true
 		},
 		size: {
 			type: 'enum',
 			default: 'default',
-			description: 'Größe: Slim mit weniger Höhe, Large mit größerer Schrift.',
+			description:
+				'Größe: default normal, slim mit weniger Höhe, large mit größerer Schrift (16 px).',
 			figma: 'Size',
 			options: {
 				default: { label: 'Default' },
@@ -51,7 +53,7 @@ export default {
 		weight: {
 			type: 'enum',
 			default: 'regular',
-			description: 'Schriftstärke.',
+			description: 'Schriftstärke der Beschriftung: regular normal, bold fett.',
 			figma: 'Weight',
 			options: {
 				regular: { label: 'Regular' },
@@ -68,7 +70,8 @@ export default {
 		disabled: {
 			type: 'boolean',
 			default: false,
-			description: 'Sperrt den Button (nativ).',
+			description:
+				'Sperrt den Button (natives Attribut disabled). Nur für element=button: Ein Link lässt sich so nicht sperren.',
 			attr: 'disabled',
 			figma: 'State=Disabled'
 		},

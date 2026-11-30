@@ -38,7 +38,7 @@ export default {
 			type: 'enum',
 			default: 'k',
 			description:
-				'Der Buchstabe der gerade gezeigten Liste: volle Textfarbe, die übrigen gedämpft.',
+				'Der Buchstabe der gerade gezeigten Liste, als Kleinbuchstabe a bis z (Vorgabe k): volle Textfarbe, die übrigen gedämpft.',
 			// Alle 26 Buchstaben; K ist die Vorgabe der gespeicherten Seite und steht deshalb vorn.
 			options: Object.fromEntries(
 				['K', ...LETTERS.filter((l) => l !== 'K')].map((l) => [

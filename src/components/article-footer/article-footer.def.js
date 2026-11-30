@@ -7,6 +7,7 @@
 import { instantiate } from '../../core/instantiate.js';
 import popover from '../popover/popover.def.js';
 import articleTags from '../article-tags/article-tags.def.js';
+import { headingLevel } from '../heading-level.js';
 
 const indent = (/** @type {string} */ html) =>
 	html
@@ -42,7 +43,10 @@ export default {
 		'\t\t<a class="z-article-footer__button z-button" href="{nextHref}">{nextLabel}</a>',
 		'\t</nav>',
 		`\t<a class="z-text-button" href="{commentsHref}" title="Zu den Kommentaren">${icon('comment')}<span>Kommentieren</span></a>`,
-		indent(instantiate(popover, { menu: 'share', shareUrl: '{shareUrl}' })),
+		// Überschrift des Teilen-Menüs auf der Ebene dieses Fußes (headingLevel).
+		indent(instantiate(popover, { menu: 'share', shareUrl: '{shareUrl}' }))
+			.replace('<h3 class="z-popover__headline">', '<{headingLevel} class="z-popover__headline">')
+			.replace('</h3>', '</{headingLevel}>'),
 		`\t<button type="button" class="z-text-button z-article-footer__copy" data-url="{articleUrl}">${icon('link')}<span class="z-article-footer__copy-label">Link kopieren</span></button><span class="visually-hidden" role="status"></span>`,
 		`\t<button type="button" class="z-text-button z-article-footer__print">${icon('print')}Drucken</button>`,
 		'{tags}</div>'
@@ -65,6 +69,10 @@ export default {
 			description:
 				'Nur mit withTags: die Schlagwörter als Liste, je Eintrag Name und Adresse, wie tags bei Article Tags ([["Klimawandel", "https://www.zeit.de/thema/klimawandel"], …] oder „Klimawandel|https://www.zeit.de/thema/klimawandel; Energie|/thema/energie“). Die Vorgabe sind Beispiele aus einem Artikel über Gucci.'
 		},
+		headingLevel: headingLevel(
+			'h3',
+			'Ebene der Überschrift „Teilen“ im Menü, das auf dem Handy als Blatt aufgeht (ab 48em ausgeblendet): h3 wie auf zeit.de; eine Stufe unter der letzten Überschrift des Artikels.'
+		),
 		nextLabel: {
 			type: 'text',
 			default: 'Startseite',
@@ -74,7 +82,8 @@ export default {
 		nextHref: {
 			type: 'text',
 			default: 'https://www.zeit.de/index',
-			description: 'Ziel des Knopfs.'
+			description:
+				'Ziel des Knopfs nextLabel als Adresse (https://… oder Pfad); bei „Startseite“ die Startseite.'
 		},
 		commentsHref: {
 			type: 'text',

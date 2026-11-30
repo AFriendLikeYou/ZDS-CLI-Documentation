@@ -54,16 +54,19 @@ const LEAN = {
 		})),
 		next: d.next
 	}),
+	// Mit contract kommt der Vertrag als Markdown (null: der Text gilt), sonst die knappe Liste
 	zds_tokens: (d) =>
-		d.tokens.map((/** @type {any} */ t) => ({
-			name: t.name,
-			purpose: t.purpose,
-			tier: t.tier,
-			light: t.light,
-			...(t.dark && t.dark !== t.light ? { dark: t.dark } : {}),
-			...(t.use ? { use: t.use } : {}),
-			...(t.usedIn?.length ? { usedIn: t.usedIn.slice(0, 2) } : {})
-		})),
+		!d.tokens
+			? null
+			: d.tokens.map((/** @type {any} */ t) => ({
+					name: t.name,
+					purpose: t.purpose,
+					tier: t.tier,
+					light: t.light,
+					...(t.dark && t.dark !== t.light ? { dark: t.dark } : {}),
+					...(t.use ? { use: t.use } : {}),
+					...(t.usedIn?.length ? { usedIn: t.usedIn.slice(0, 2) } : {})
+				})),
 	zds_search: (d) =>
 		d.results.map((/** @type {any} */ r) => ({ kind: r.kind, name: r.name, summary: r.summary })),
 	zds_component: (d, args) => {
@@ -124,42 +127,45 @@ const LEAN = {
 		};
 	},
 	zds_build: (d) =>
-		d.type === 'playbook'
-			? null
-			: {
-					start: {
-						name: d.start.name,
-						title: d.start.title,
-						fit: d.start.fit,
-						command: d.start.command
+		// Mit plan true ist die Antwort der Bauplan selbst, kein Bausatz.
+		d.nodes
+			? d
+			: d.type === 'playbook'
+				? null
+				: {
+						start: {
+							name: d.start.name,
+							title: d.start.title,
+							fit: d.start.fit,
+							command: d.start.command
+						},
+						alternatives: d.alternatives.map((/** @type {any} */ a) => a.name),
+						// Woher das Gerüst kommt: aus der Vorlage (Reihenfolge und Abstände behalten) oder als Vorschlag.
+						...(d.skeleton
+							? {
+									skeletonFrom:
+										d.skeleton.basis === 'template'
+											? `Vorlage ${d.skeleton.name}; Reihenfolge und Abstände behalten`
+											: 'Vorschlag aus den Teilen, nach den Seiten-Vorlagen'
+								}
+							: {}),
+						skeleton: d.skeleton?.lines ?? [],
+						parts: d.parts.map((/** @type {any} */ p) => ({
+							part: p.part,
+							result: p.result,
+							...(p.top ? { use: p.top } : {})
+						})),
+						gaps: d.gaps.map((/** @type {any} */ g) => g.part),
+						read: [
+							...d.blocks.map((/** @type {any} */ b) => `zds_template ${b.name}`),
+							...d.components.map((/** @type {any} */ c) => `zds_component ${c.slug}`)
+						],
+						...(d.hint ? { hint: d.hint } : {}),
+						ideas: d.ideas.map((/** @type {any} */ i) => i.slug),
+						// Layout-Rezept: Stellen, Grenzen und Warum für die Aufgabe (src/templates/recipes.js)
+						...(d.recipe ? { recipe: d.recipe } : {}),
+						next: d.next
 					},
-					alternatives: d.alternatives.map((/** @type {any} */ a) => a.name),
-					// Woher das Gerüst kommt: aus der Vorlage (Reihenfolge und Abstände behalten) oder als Vorschlag.
-					...(d.skeleton
-						? {
-								skeletonFrom:
-									d.skeleton.basis === 'template'
-										? `Vorlage ${d.skeleton.name}; Reihenfolge und Abstände behalten`
-										: 'Vorschlag aus den Teilen, nach den Seiten-Vorlagen'
-							}
-						: {}),
-					skeleton: d.skeleton?.lines ?? [],
-					parts: d.parts.map((/** @type {any} */ p) => ({
-						part: p.part,
-						result: p.result,
-						...(p.top ? { use: p.top } : {})
-					})),
-					gaps: d.gaps.map((/** @type {any} */ g) => g.part),
-					read: [
-						...d.blocks.map((/** @type {any} */ b) => `zds_template ${b.name}`),
-						...d.components.map((/** @type {any} */ c) => `zds_component ${c.slug}`)
-					],
-					...(d.hint ? { hint: d.hint } : {}),
-					ideas: d.ideas.map((/** @type {any} */ i) => i.slug),
-					// Layout-Rezept: Stellen, Grenzen und Warum für die Aufgabe (src/templates/recipes.js)
-					...(d.recipe ? { recipe: d.recipe } : {}),
-					next: d.next
-				},
 	zds_template: (d, args) =>
 		args?.name
 			? null

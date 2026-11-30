@@ -123,9 +123,21 @@ export const COMMANDS = [
 		summary:
 			'Design-Tokens mit Ebene (rolle oder palette) und Zweck (Text, Fläche, Linie, Abstand …), hell und dunkel. Rollen zuerst nehmen.',
 		args: [{ name: 'query', required: false }],
-		options: [{ flag: '--purpose', type: 'string', description: 'nur ein Zweck, z. B. Text' }],
+		options: [
+			{ flag: '--purpose', type: 'string', description: 'nur ein Zweck, z. B. Text' },
+			{
+				flag: '--contract',
+				type: 'boolean',
+				description: 'Theme-Vertrag: was ein Entwurf nutzen darf, wofür, Stufen und Lücken'
+			}
+		],
 		responseType: 'tokens',
-		examples: ['zds tokens', 'zds tokens --purpose Abstand', 'zds tokens text --json']
+		examples: [
+			'zds tokens',
+			'zds tokens --purpose Abstand',
+			'zds tokens --contract',
+			'zds tokens text --json'
+		]
 	},
 	{
 		name: 'component',
@@ -339,6 +351,12 @@ export const COMMANDS = [
 				description:
 					'Bauplan zum Bausatz als JSON: der Plan der Vorlage oder, ohne passende Vorlage, das Gerüst als Plan. Füllen und mit zds render --from-plan bauen.'
 			},
+			{
+				flag: '--bare',
+				type: 'boolean',
+				description:
+					'Nur mit --plan: ohne die erlaubten Werte je Baustein (allowed), nur die Liste der Bausteine'
+			},
 			{ flag: '--out', type: 'string', description: 'Nur mit --plan: Datei für den Bauplan' }
 		],
 		responseType: 'build',
@@ -383,6 +401,12 @@ export const COMMANDS = [
 				type: 'boolean',
 				description:
 					'Bauplan als JSON statt HTML: Bausteine mit Werten, rund ein Zehntel so lang. Ändern und mit zds render --from-plan bauen.'
+			},
+			{
+				flag: '--bare',
+				type: 'boolean',
+				description:
+					'Nur mit --plan: ohne die erlaubten Werte je Baustein (allowed), nur die Liste der Bausteine'
 			},
 			{
 				flag: '--repeat',

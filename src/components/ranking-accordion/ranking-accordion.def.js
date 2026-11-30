@@ -7,6 +7,7 @@
 // layout=ranked (data-rank), nicht aus dem CSS-Zähler des Bereichs; geschlossene Inhalte ohne
 // aria-hidden, weil das Accordion des Pakets es beim Öffnen nicht entfernt.
 import { listItems } from '../../core/instantiate.js';
+import { headingLevel } from '../heading-level.js';
 
 const ARROW =
 	'<svg class="z-accordion__arrow z-ranking-accordion__arrow" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m13 4-6 6-6-6"></path></svg>';
@@ -31,9 +32,9 @@ const sections = (/** @type {unknown} */ list, /** @type {string} */ prefix) =>
 			const panel = text(`${prefix}-panel-${n}`);
 			return [
 				`\t<section class="z-accordion z-ranking-accordion__section${open ? ' is-active' : ''}">`,
-				'\t\t<h2 class="z-accordion__title z-ranking-accordion__title">',
+				'\t\t<{headingLevel} class="z-accordion__title z-ranking-accordion__title">',
 				`\t\t\t<button class="z-accordion__button z-ranking-accordion__button" type="button" id="${trigger}" aria-expanded="${open}" aria-controls="${panel}">${text(title)}${ARROW}</button>`,
-				'\t\t</h2>',
+				'\t\t</{headingLevel}>',
 				`\t\t<div class="z-accordion__content z-ranking-accordion__content" role="region" aria-labelledby="${trigger}" id="${panel}">`,
 				'\t\t\t<div class="z-ranking-accordion__teasers">',
 				`\t\t\t\t<!-- Rangliste${n}: drei Teaser aus zds render teaser --set layout=ranked --set rank=1 … 3, Platz 1 mit Bild -->`,
@@ -74,6 +75,10 @@ export default {
 			description:
 				'Titel der Abschnitte als Liste (["Meistgelesen", …] oder mit Semikolon getrennt); je Titel ein Akkordeon-Kopf mit einer Stelle „Rangliste1“, „Rangliste2“ … für drei Teaser. Der erste Abschnitt ist offen. Vorgabe: die vier Abschnitte der Themenseite auf zeit.de.'
 		},
+		headingLevel: headingLevel(
+			'h2',
+			'Ebene der Abschnittstitel („Meistgelesen“ …): h2 wie auf zeit.de, wenn die Ranglisten ein eigener Bereich sind; h3 unter einem Bereichstitel. Die Teaser darin eine Ebene tiefer setzen.'
+		),
 		idPrefix: {
 			type: 'text',
 			default: 'kpi-accordion',

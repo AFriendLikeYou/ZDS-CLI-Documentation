@@ -24,7 +24,7 @@ export default {
 			type: 'enum',
 			default: 'default',
 			description:
-				'Inhaltsbreite der ganzen Seite: Standard 55,75rem; schmal 46,25rem wie die Podcast-Serienseiten auf zeit.de (dort setzt die Seite --z-ds-content-width um). Gilt für alle Abschnitte darin.',
+				'Inhaltsbreite der ganzen Seite: Standard (default) 55,75rem; schmal (narrow) 46,25rem wie die Podcast-Serienseiten auf zeit.de (dort setzt die Seite --z-ds-content-width um). Gilt für alle Abschnitte darin.',
 			options: {
 				default: { label: 'Standard' },
 				narrow: { label: 'Schmal', class: 'z-page--narrow' }

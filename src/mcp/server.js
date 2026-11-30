@@ -91,10 +91,22 @@ export const TOOLS = [
 					type: 'string',
 					description: `Nur ein Zweck: ${[...new Set(api.tokens({}).map((t) => t.purpose))].join(', ')}`
 				},
-				query: { type: 'string', description: 'Teil des Namens oder Wert, z. B. text oder 24px' }
+				query: { type: 'string', description: 'Teil des Namens oder Wert, z. B. text oder 24px' },
+				contract: {
+					type: 'boolean',
+					description:
+						'true: der Theme-Vertrag (was ein Entwurf nutzen darf, wofür, Stufen, Lücken) statt der Liste'
+				}
 			}
 		},
-		run: ({ purpose, query }) => {
+		run: ({ purpose, query, contract }) => {
+			if (contract) {
+				const c = api.themeContract();
+				return {
+					text: c.text,
+					data: { steps: c.steps, groups: c.groups, rules: c.rules, gaps: c.gaps }
+				};
+			}
 			const list = api.tokens({ purpose, query });
 			return {
 				text:
@@ -190,6 +202,18 @@ export const TOOLS = [
 						'true: als ganze Seite mit <head> (Schriften, Tokens, Stylesheet, Skript) und dem Icon-Sprite, das die Seite braucht. Für slug "page" mit children: So entsteht eine neue Seite aus Teilen, ohne eine Vorlage zu zerschneiden.'
 				},
 				title: { type: 'string', description: 'Titel der Seite für <title>, nur mit document' },
+				into: {
+					type: 'object',
+					description:
+						'Bestehende Seite ändern statt neu bauen: {"file": "seite.html", "after": "<CSS-Selektor>"} setzt den Baustein (slug) in diese Datei im Projektordner, nach dem ersten Treffer; statt after auch before oder replace. Der Rest der Datei bleibt unverändert; direkt in <main> kommt ein Abschnitt darum, fehlende Icons kommen ins Sprite.',
+					properties: {
+						file: { type: 'string' },
+						after: { type: 'string' },
+						before: { type: 'string' },
+						replace: { type: 'string' }
+					},
+					required: ['file']
+				},
 				file: {
 					type: 'string',
 					description:
@@ -205,11 +229,19 @@ export const TOOLS = [
 			children,
 			document,
 			title,
-			plan: given,
+			plan: raw,
 			template,
 			fill,
-			file
+			file,
+			into
 		}) => {
+			// Ein Plan mit allowed (aus zds_template oder zds_build): Die Liste der erlaubten Werte ist nur zum Lesen.
+			const given =
+				raw && !Array.isArray(raw) && typeof raw === 'object' && Array.isArray(raw.nodes)
+					? raw.title
+						? { title: raw.title, nodes: raw.nodes }
+						: raw.nodes
+					: raw;
 			const plan =
 				typeof template === 'string' && template
 					? fillPlan(api.templatePlan(template), fill)
@@ -224,6 +256,25 @@ export const TOOLS = [
 			const part = plan
 				? api.renderPlan(plan)
 				: api.render(String(slug), values, { state, children });
+			if (into && typeof into === 'object') {
+				const target = projectFile(String(into.file), 'schreiben');
+				const done = api.insertInto(readFileSync(target, 'utf8'), part, {
+					after: into.after,
+					before: into.before,
+					replace: into.replace
+				});
+				writeFileSync(target, done.html);
+				return {
+					text: `${slug ?? 'Bauplan'} ${done.place} in ${into.file} gesetzt${done.wrapped ? ', in einem Abschnitt' : ''}${done.icons.length ? `; Icons ergänzt: ${done.icons.map((/** @type {string} */ i) => i.slice(4)).join(', ')}` : ''}. Jetzt zds_check mit file.`,
+					data: {
+						file: into.file,
+						place: done.place,
+						wrapped: done.wrapped,
+						icons: done.icons,
+						matches: done.matches
+					}
+				};
+			}
 			// Runde 21: Drei von fünf Agenten zerschnitten die 60 KB große Vorlage, um Kopf, Fuß und <head>
 			// um eigene Teile zu bekommen. Mit document setzt der Server das Dokument selbst zusammen.
 			const html =
@@ -326,10 +377,30 @@ export const TOOLS = [
 				idea: {
 					type: 'string',
 					description: 'Was gebaut werden soll, Teile mit Komma oder Zeilen getrennt'
+				},
+				plan: {
+					type: 'boolean',
+					description:
+						'true: statt des Bausatzes gleich der Bauplan zur Idee als JSON {"allowed": …, "nodes": […]}: der Plan der passenden Vorlage (genannte Anzahl gesetzt, fehlende Teile ergänzt) oder, ohne Vorlage, das Gerüst mit Seitenrahmen. allowed nennt je Baustein die erlaubten Werte. Füllen, dann zds_render mit plan und document true.'
 				}
 			}
 		},
-		run: ({ idea }) => {
+		run: ({ idea, plan }) => {
+			if (plan === true) {
+				const found = api.buildPlan(String(idea ?? ''));
+				if (!found)
+					throw new api.ZdsError(
+						'ERR_INVALID_VALUE',
+						'Für diese Idee gibt es kein Gerüst und damit keinen Bauplan.'
+					);
+				const full = { allowed: api.planLegend(found.plan), nodes: found.plan };
+				return {
+					text: JSON.stringify(full),
+					notes: [`<!-- zds: Bauplan aus: ${found.from} -->`],
+					// Die Antwort ist selbst der Plan: so, wie sie ist, an zds_render (plan) geben.
+					data: { from: found.from, ...full }
+				};
+			}
 			const kit = api.build(idea);
 			if (kit.type === 'playbook')
 				return {
@@ -418,7 +489,9 @@ export const TOOLS = [
 		run: ({ name, type, document, skeleton, plan, file }) => {
 			if (name && plan === true) {
 				const items = api.templatePlan(name);
-				return { text: JSON.stringify(items), data: { name, plan: items } };
+				// Erlaubte Werte je Baustein gleich dabei: spart je Baustein einen Aufruf von zds_component.
+				const full = { allowed: api.planLegend(items), nodes: items };
+				return { text: JSON.stringify(full), data: { name, plan: full } };
 			}
 			if (!name) {
 				const templates = api.listTemplates({ kind: type });
@@ -959,7 +1032,7 @@ function instructions() {
 		`ZEIT-Designsystem (${PACKAGE.name} ${PACKAGE.version}). Nichts erfinden: nur Komponenten, Eigenschaften, Werte und Tokens aus diesem Server. Was es gibt: zds_list (Komponenten mit Zweck), zds_template ohne name (Vorlagen), zds_suggest (zum Zweck).`,
 		'Nur zeigen (Vorschau, Fassungen), keine Datei: zds_template mit plan true lesen, dann zds_preview mit template und fill. zds_preview prüft selbst; zds_render, zds_check und zds_inspect braucht es dafür nicht.',
 		'Neue Seite als Datei: 1. zds_build, Plan in wenigen Zeilen nennen, bei Lücken fragen (sonst selbst entscheiden, mit Alternativen im Bericht). 2. zds_template mit plan true, Texte und values ändern. 3. zds_render mit plan, document true, title und file "page.html" (schreibt die Seite, statt sie zu schicken). Weitere Elemente: zds_suggest, dann zds_component (detail "props" für die Werte). Markup nur aus zds_render.',
-		'Bestehende Seite ändern: nicht neu bauen; den neuen Teil mit zds_render erzeugen und an der Stelle einsetzen, alles andere behalten.',
+		'Bestehende Seite ändern: nicht neu bauen; den neuen Teil mit zds_render und into ({"file", "after"|"before"|"replace": Selektor}) an die Stelle setzen, alles andere behalten.',
 		'Vor der Abgabe: zds_check (Fehler beheben), dann zds_inspect und die Bilder ansehen (320 und 1280 px, dazu dunkel); bei Dateien beide mit file. Passt nichts: nicht nachbauen, Lücke nennen; zds_gap und zds_imagine nur auf Wunsch der Person. Eigenes CSS nur zum Platzieren und nur mit Tokens (zds_tokens).',
 		'Selbstkontrolle und Bericht (geprüft, ungeprüft, Lücken) stehen in zds_guide; Arbeitsaufträge als Prompts zds-bauen, zds-vorschlagen, zds-pruefen.',
 		...(docsOnly

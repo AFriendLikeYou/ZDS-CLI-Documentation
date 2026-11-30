@@ -70,7 +70,8 @@ export default {
 		title: {
 			type: 'text',
 			default: 'Newsletter',
-			description: 'Titel der Seite; die h1.'
+			description:
+				'Titel der Seite, wenige Wörter; zusammen mit der Spitzmarke kicker die h1 der Seite.'
 		},
 		imageSrc: {
 			type: 'text',

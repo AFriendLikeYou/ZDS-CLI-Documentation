@@ -50,7 +50,8 @@ export default {
 			example: true,
 			default:
 				'Schreiben Sie an abo@zeit.de oder nutzen Sie das Kündigungsformular in Ihrem Kundenkonto.',
-			description: 'Der aufklappbare Inhalt.'
+			description:
+				'Der aufklappbare Inhalt als reiner Text, ein oder wenige Sätze; der Baustein setzt ihn in einen Absatz (p), Markup darin wird als Text ausgegeben.'
 		},
 		id: {
 			type: 'text',

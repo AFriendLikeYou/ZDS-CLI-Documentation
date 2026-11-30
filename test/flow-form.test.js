@@ -138,3 +138,34 @@ test('Plan: wörtlicher Name gewinnt, eine Anzahl meint nie einen Baustein, den 
 	assert.equal(json.match(/"slug":"teaser"/g)?.length, 8);
 	assert.equal(json.match(/"slug":"topicbox"/g)?.length, 1);
 });
+
+// Restpunkte R4 und R7 (30.11.)
+test('Gerüst-Plan: Seitenkopf ohne Themenleiste und ohne Platzhalter', () => {
+	const found = /** @type {any} */ (api.buildPlan('Zugang sperren: Begründung, Speichern'));
+	const header = found.plan[0].children.Kopf.find((/** @type {any} */ n) => n.slug === 'header');
+	assert.equal(header.values.withTopics, false);
+	assert.doesNotMatch(JSON.stringify(header), /\[/);
+});
+
+test('Plan: benanntes Auswahlmenü ist select, Sortierung über Treffern bleibt der Search Counter', () => {
+	const top = (/** @type {string} */ idea, /** @type {string} */ start) =>
+		/** @type {any} */ (api.build(idea)).parts.find((/** @type {any} */ p) =>
+			p.part.startsWith(start)
+		).top;
+	assert.equal(
+		top('Seite der Reihe Stadtrad: Kopf, Auswahl Reihenfolge, acht Beiträge', 'Auswahl'),
+		'select'
+	);
+	assert.equal(
+		top('Suche: Suchfeld, Trefferzahl mit Sortierung, Treffer', 'Trefferzahl'),
+		'search-counter'
+	);
+	// Eine Anzahl auf einer Seite ohne Formular zählt Inhalte, keine Felder.
+	assert.notEqual(
+		top(
+			'Ressortseite Wissen: Aufmacher, Auswahl der Redaktion mit drei Beiträgen, Blättern',
+			'Auswahl'
+		),
+		'select'
+	);
+});

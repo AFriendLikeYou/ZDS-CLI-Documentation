@@ -6,7 +6,10 @@
 
 import { instantiate } from '../../core/instantiate.js';
 import audioPlayer from '../audio-player/audio-player.def.js';
-import podcastPlayer from '../podcast-player/podcast-player.def.js';
+import podcastPlayer, {
+	subscribe as playerSubscribe
+} from '../podcast-player/podcast-player.def.js';
+import { PLATFORM_EXAMPLE_HREFS, platformLinksProp } from '../podcast-platforms.js';
 import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
 
 const placeholder = (/** @type {number} */ w, /** @type {number} */ h) =>
@@ -56,7 +59,7 @@ const META = [
 	'{datePanel}\t</div>'
 ].join('\n');
 
-const COMMENTS = `\t\t<a class="z-text-button" href="https://www.zeit.de/wirtschaft/2026-11/gucci-preise-luxus#comments" title="Kommentare anzeigen">${icon('comment')}46 <span class="visually-hidden">Kommentare</span></a>`;
+const COMMENTS = `\t\t<a class="z-text-button" href="{commentsHref}" title="Kommentare anzeigen">${icon('comment')}{commentCount} <span class="visually-hidden">Kommentare</span></a>`;
 const SUMMARIZE = `\t\t<button type="button" class="z-text-button z-article-header__summary-button" id="{id}-summary-control" aria-controls="{id}-summary" aria-expanded="false"><span>Zusammenfassen</span></button>`;
 const BOOKMARK = `\t\t<button type="button" class="z-bookmark z-text-button" aria-label="Artikel merken" title="Artikel merken" aria-pressed="false"><svg class="svg-symbol z-bookmark__icon z-icon z-icon-stroke" aria-hidden="true"><use href="#svg-bookmark"></use></svg></button>`;
 
@@ -122,7 +125,12 @@ const PODCAST_ACTIONS = [
 /** Der Podcast Player trägt Kicker und Titel des Kopfs (als h1); randlos wie zeit.de .u-rimless. */
 const PODCAST = [
 	'\t<div class="z-article-header__rimless">',
-	instantiate(podcastPlayer, { kicker: '{kicker}', title: '{title}' })
+	// Die Plattform-Links des Players kommen aus platformLinks des Kopfs (derive), nicht aus dessen Vorgabe.
+	instantiate(podcastPlayer, { kicker: '{kicker}', title: '{title}', seriesHref: '{seriesHref}' })
+		.replace(
+			playerSubscribe(/** @type {any} */ (podcastPlayer.props.platformLinks).default),
+			'{podcastSubscribe}'
+		)
 		.split('\n')
 		.map((l) => `\t\t${l}`)
 		.join('\n'),
@@ -198,14 +206,20 @@ export default {
 	// Eigenes Bild statt der Platzhalter (Bild unter dem Kopf, Bildkopf bei fullwidth).
 	derive: (values) => ({
 		figureSrc: imageSrc(values.imageSrc, placeholder(1320, 880), placeholder(1320, 880)),
-		heroSrc: imageSrc(values.imageSrc, placeholder(1500, 1000), placeholder(1320, 880))
+		heroSrc: imageSrc(values.imageSrc, placeholder(1500, 1000), placeholder(1320, 880)),
+		podcastSubscribe: playerSubscribe(/** @type {any} */ (values.platformLinks))
+			.split('\n')
+			.map((l, i) => (i ? `\t\t${l}` : l))
+			.join('\n')
 	}),
+	// Die Plattform-Adressen der Vorgabe gehören zu „Alles gesagt?“: check meldet sie auf fertigen Seiten.
+	exampleTexts: PLATFORM_EXAMPLE_HREFS,
 	props: {
 		layout: {
 			type: 'enum',
 			default: 'default',
 			description:
-				'Standard: Titel, Anriss und Zeilen in der Textspalte, darunter die Aktionen (und optional ein Aufmacherbild). Bildkopf: Bild über die volle Breite, darunter Bildunterschrift und der ganze Kopf zentriert, samt Anriss, Zeilen und Aktionen (zeit.de: .header-fullwidth--alternative). Dazu gehört der durchsichtige Seitenkopf (header transparent=true), der über dem Bild liegt. Podcast-Folge: oben der Podcast Player (randlos, mit Kicker und Titel als h1), darunter Anriss, Autorzeile, Serie und Datum, Aktionen ohne Vorlesen und Verschenken (zeit.de: .article-header--podcast).',
+				'Standard (default): Titel, Anriss und Zeilen in der Textspalte, darunter die Aktionen (und optional ein Aufmacherbild). Bildkopf: Bild über die volle Breite, darunter Bildunterschrift und der ganze Kopf zentriert, samt Anriss, Zeilen und Aktionen (zeit.de: .header-fullwidth--alternative). Dazu gehört der durchsichtige Seitenkopf (header transparent=true), der über dem Bild liegt. Podcast-Folge: oben der Podcast Player (randlos, mit Kicker und Titel als h1), darunter Anriss, Autorzeile, Serie und Datum, Aktionen ohne Vorlesen und Verschenken (zeit.de: .article-header--podcast).',
 			options: {
 				default: {
 					label: 'Standard',
@@ -256,7 +270,8 @@ export default {
 			// Wie im Teaser: Auf zeit.de zeigen Teaser Spitzmarke, Titel und Anriss des Artikels unverändert.
 			length: { typical: 18, max: 40 },
 			default: 'Luxusmarke',
-			description: 'Spitzmarke über dem Titel, in Rot.'
+			description:
+				'Spitzmarke über dem Titel, in Rot: Thema in wenigen Wörtern, ohne Doppelpunkt; den versteckten Doppelpunkt vor dem Titel setzt der Baustein.'
 		},
 		title: {
 			type: 'text',
@@ -283,7 +298,8 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'https://www.zeit.de/autoren/S/Anja_Stehle/index',
-			description: 'Adresse der Autorenseite.'
+			description:
+				'Adresse der Autorenseite (https://… oder Pfad), auf die der Autorenname in der Zeile „Von …“ verlinkt; „Von“ setzt der Baustein.'
 		},
 		id: {
 			type: 'text',
@@ -331,6 +347,22 @@ export default {
 			description:
 				'Nur Podcast-Folge: Name der Serie in der Datumszeile („Aus der Serie“), verlinkt.'
 		},
+		platformLinks: { ...platformLinksProp(), onlyWith: { layout: 'podcast' } },
+		commentsHref: {
+			type: 'text',
+			example: true,
+			default: 'https://www.zeit.de/wirtschaft/2026-11/gucci-preise-luxus#comments',
+			description:
+				'Adresse der Kommentare, meist die Adresse des Artikels mit #comments; Ziel des Kommentar-Links in der Leiste unter dem Kopf.'
+		},
+		commentCount: {
+			type: 'text',
+			example: true,
+			format: 'number',
+			default: '46',
+			description:
+				'Zahl der Kommentare als Ziffern, steht neben dem Kommentar-Icon; „Kommentare“ ergänzt der Baustein für Screenreader.'
+		},
 		seriesHref: {
 			type: 'text',
 			example: true,
@@ -343,7 +375,8 @@ export default {
 			onlyWith: [{ layout: 'fullwidth' }, { image: true }],
 			example: true,
 			default: 'Gucci senkt die Preise – und riskiert seine Glaubwürdigkeit.',
-			description: 'Bildunterschrift.'
+			description:
+				'Bildunterschrift unter dem Aufmacherbild, ein Satz; nur mit Bild (layout=fullwidth oder image=true).'
 		},
 		copyright: {
 			type: 'text',

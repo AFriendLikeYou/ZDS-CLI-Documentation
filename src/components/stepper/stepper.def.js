@@ -41,20 +41,20 @@ export default {
 			type: 'text',
 			format: 'number',
 			default: '0',
-			description: 'Kleinste erlaubte Zahl.',
+			description: 'Kleinste erlaubte Zahl (Attribut min am Feld), als Ziffern, etwa 0.',
 			internal: true
 		},
 		max: {
 			type: 'text',
 			format: 'number',
 			default: '99',
-			description: 'Größte erlaubte Zahl.',
+			description: 'Größte erlaubte Zahl (Attribut max am Feld), als Ziffern, etwa 99.',
 			internal: true
 		},
 		disabled: {
 			type: 'boolean',
 			default: false,
-			description: 'Sperrt Zahl und beide Knöpfe.',
+			description: 'Sperrt das Zahlenfeld und beide Knöpfe (Attribut disabled an allen dreien).',
 			figma: 'State=Disabled',
 			vars: { disabled: ['', ' disabled'] }
 		}

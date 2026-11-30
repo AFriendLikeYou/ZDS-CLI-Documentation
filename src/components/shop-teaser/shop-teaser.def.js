@@ -4,6 +4,7 @@
 // Klassen auf z-, Platzhalterbild, „Mehr erfahren“ statt „Mehr Erfahren“.
 
 import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
+import { headingLevel } from '../heading-level.js';
 
 const placeholder = (/** @type {number} */ w, /** @type {number} */ h) =>
 	`data:image/svg+xml,${encodeURIComponent(
@@ -33,7 +34,7 @@ export default {
 		'\t<a class="z-shop-teaser__link" href="{href}">',
 		`\t\t<figure class="z-shop-teaser__media"><img class="z-shop-teaser__image" src="{mediaSrc}" alt="" width="320" height="213" loading="lazy"></figure>`,
 		'\t\t<div class="z-shop-teaser__info">',
-		'\t\t\t<h3 class="z-shop-teaser__title">{title}</h3>',
+		'\t\t\t<{headingLevel} class="z-shop-teaser__title">{title}</{headingLevel}>',
 		'\t\t\t<p class="z-shop-teaser__text">{text}</p>',
 		'\t\t</div>',
 		'\t\t<span class="z-shop-teaser__button z-button">{button}</span>',
@@ -49,13 +50,18 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'ZEIT Buch-Editionen',
-			description: 'Name des Angebots.'
+			description:
+				'Name des Angebots, wenige Wörter; Überschrift des Teasers, Ebene in headingLevel.'
 		},
+		headingLevel: headingLevel(
+			'h3',
+			'Ebene des Titels: h3 unter einem Bereichstitel (h2), h2 direkt unter der Seitenüberschrift.'
+		),
 		text: {
 			type: 'text',
 			example: true,
 			default: 'Zwölf Romane in einer Edition, ausgewählt von der Redaktion.',
-			description: 'Ein, zwei Sätze zum Angebot.'
+			description: 'Ein, zwei Sätze zum Angebot als reiner Text: was man bekommt.'
 		},
 		button: {
 			type: 'text',
@@ -66,7 +72,7 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'https://shop.zeit.de/',
-			description: 'Seite des Angebots im Shop.'
+			description: 'Seite des Angebots im Shop (https://… oder Pfad), Ziel des ganzen Teasers.'
 		},
 		imageSrc: {
 			type: 'text',

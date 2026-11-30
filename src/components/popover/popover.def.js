@@ -2,6 +2,12 @@
 // Markup nach gespeicherten Seiten von zeit.de (Podcast-Artikel, Podcast-Übersicht, 28.11.2026):
 // Menüs „Podcast abonnieren“ (.popover.js-show-podcast-feed) und „Teilen“ (Artikel, .js-sharing-menu). Abweichungen des Pakets: Klassen auf z-,
 // Icons aus dem Sprite (für den RSS-Feed gibt es keins, dort steht link), type="button" am Auslöser.
+import { headingLevel } from '../heading-level.js';
+import {
+	PLATFORM_EXAMPLE_HREFS,
+	platformEntries,
+	platformLinksProp
+} from '../podcast-platforms.js';
 
 const icon = (/** @type {string} */ name, /** @type {boolean} */ stroke) =>
 	`<svg class="svg-symbol z-icon${stroke ? ' z-icon-stroke' : ''}" aria-hidden="true"><use href="#svg-${name}"></use></svg>`;
@@ -14,27 +20,18 @@ const link = (
 ) =>
 	`\t\t\t<li class="z-popover__item"><a class="z-popover__link" href="${href}">${icon(name, stroke)}${text}</a></li>`;
 
-const FEED = [
-	link(
-		'https://open.spotify.com/show/6YMJMAh8zJcCwHwe5kSmjT',
-		'podcast-spotify',
-		false,
-		'Podcast bei Spotify'
-	),
-	link(
-		'https://podcasts.apple.com/podcast/id1374777021',
-		'podcast-itunes',
-		false,
-		'Podcast bei Apple Podcasts'
-	),
-	link('https://www.deezer.com/us/show/56975', 'podcast-deezer', false, 'Podcast bei Deezer'),
-	link(
-		'https://www.zeit.de/podcasts/alles-gesagt/rss-podcatcher',
-		'link',
-		true,
-		'Podcast als RSS-Feed'
-	)
-].join('\n');
+/** Podcast abonnieren: je Plattform ein Link (platformLinks); RSS-Feed und andere mit Link-Icon. */
+const feed = (/** @type {unknown} */ list) =>
+	platformEntries(list)
+		.map(({ name, href, icon, rss }) =>
+			link(
+				href,
+				rss ? 'link' : (icon ?? 'link'),
+				rss || !icon,
+				rss ? 'Podcast als RSS-Feed' : `Podcast bei ${name}`
+			)
+		)
+		.join('\n');
 
 /** Teilen: Ziele wie auf zeit.de; die Seite setzt die Adresse des Artikels ein ({shareUrl}). */
 const SHARE = [
@@ -64,6 +61,8 @@ export default {
 	category: 'Aktionen',
 	level: 'molecule',
 	root: 'z-popover',
+	// Die Plattform-Adressen der Vorgabe gehören zu „Alles gesagt?“: check meldet sie auf fertigen Seiten.
+	exampleTexts: PLATFORM_EXAMPLE_HREFS,
 	extraClasses: [
 		'z-popover__trigger',
 		'z-popover__modal',
@@ -85,7 +84,7 @@ export default {
 		`\t<button type="button" class="z-text-button z-popover__trigger" aria-haspopup="dialog" aria-expanded="{expanded}">{triggerIcon}{triggerText}</button>`,
 		'\t<dialog class="z-popover__modal" aria-label="{menuTitle}"{openAttr}>',
 		'\t\t<form method="dialog" class="z-popover__header z-popover__header--mobile">',
-		'\t\t\t<h3 class="z-popover__headline">{menuTitle}</h3>',
+		'\t\t\t<{headingLevel} class="z-popover__headline">{menuTitle}</{headingLevel}>',
 		`\t\t\t<button type="submit" class="z-popover__close-button z-text-button z-text-button--icon" aria-label="Schließen">${icon('close', true)}</button>`,
 		'\t\t</form>',
 		'\t\t<ul class="z-popover__items">',
@@ -97,6 +96,7 @@ export default {
 	derive: (values) => {
 		const share = values.menu === 'share';
 		return {
+			feedItems: share ? '' : feed(values.platformLinks),
 			triggerText: values.label ? '{label}' : share ? 'Teilen' : 'Abonnieren',
 			menuTitle: values.title ? '{title}' : share ? 'Teilen' : 'Podcast abonnieren'
 		};
@@ -106,15 +106,16 @@ export default {
 			type: 'enum',
 			default: 'podcastFeed',
 			description:
-				'Welches Menü. Podcast abonnieren: Spotify, Apple Podcasts, Deezer, RSS-Feed (am Podcast Player). Teilen: Facebook, X, Flipboard, WhatsApp, Telegram, Messenger, E-Mail (in den Aktionen eines Artikels).',
+				'Welches Menü. Podcast abonnieren (podcastFeed): Spotify, Apple Podcasts, Deezer, RSS-Feed (am Podcast Player). Teilen (share): Facebook, X, Flipboard, WhatsApp, Telegram, Messenger, E-Mail (in den Aktionen eines Artikels).',
 			options: {
 				podcastFeed: {
 					label: 'Podcast abonnieren',
-					vars: { triggerIcon: icon('podcast-subscribe', true), items: FEED }
+					vars: { triggerIcon: icon('podcast-subscribe', true), items: '{feedItems}' }
 				},
 				share: { label: 'Teilen', vars: { triggerIcon: icon('share', true), items: SHARE } }
 			}
 		},
+		platformLinks: { ...platformLinksProp(), onlyWith: { menu: 'podcastFeed' } },
 		shareUrl: {
 			type: 'text',
 			example: true,
@@ -130,6 +131,10 @@ export default {
 				'Geöffnet ausliefern, nur für Vorschau und Doku. Auf Seiten geschlossen lassen; popover.js öffnet ihn beim Klick (Handy als Blatt von unten, ab 48em als Sprechblase über dem Auslöser).',
 			vars: { openAttr: ['', ' open'], expanded: ['false', 'true'] }
 		},
+		headingLevel: headingLevel(
+			'h3',
+			'Ebene der Überschrift im Blatt auf dem Handy (ab 48em ausgeblendet): h3 wie auf zeit.de, wenn der Popover in einem Abschnitt mit h2 steht; sonst eine Stufe unter der Überschrift darüber.'
+		),
 		label: {
 			type: 'text',
 			default: '',

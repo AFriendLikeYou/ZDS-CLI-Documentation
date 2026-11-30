@@ -5,6 +5,7 @@
 import { instantiate } from '../../core/instantiate.js';
 import followButton from '../follow-button/follow-button.def.js';
 import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
+import { headingLevel } from '../heading-level.js';
 
 const placeholder = `data:image/svg+xml,${encodeURIComponent(
 	'<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 384 384"><rect width="100%" height="100%" fill="#d8d8d8"/></svg>'
@@ -33,7 +34,7 @@ export default {
 		`\t<img class="z-podcast-header__image" src="{mediaSrc}" alt="" width="192" height="192">`,
 		'\t<div class="z-podcast-header__heading">',
 		'\t\t<span class="z-podcast-header__kicker">{kicker}</span>',
-		'\t\t<h2 class="z-podcast-header__title">{title}</h2>',
+		'\t\t<{headingLevel} class="z-podcast-header__title">{title}</{headingLevel}>',
 		'\t</div>',
 		'\t<p class="z-podcast-header__summary">{summary}</p>',
 		'\t<p class="z-podcast-header__frequency">{frequency}</p>',
@@ -74,19 +75,25 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'Alles gesagt?',
-			description: 'Name des Podcasts.'
+			description:
+				'Name des Podcasts, etwa „Alles gesagt?“; Überschrift des Kopfs, Ebene in headingLevel.'
 		},
+		headingLevel: headingLevel(
+			'h2',
+			'Ebene des Podcast-Titels: h2 direkt unter der Seitenüberschrift, h3 unter einem weiteren Bereichstitel.'
+		),
 		summary: {
 			type: 'text',
 			example: true,
 			default:
 				'Christoph Amend und Jochen Wegner befragen in ihrem Interviewpodcast außergewöhnliche Menschen – so lange, bis sie selbst erklären, dass »alles gesagt« sei.',
-			description: 'Ein, zwei Sätze zum Podcast.'
+			description: 'Ein, zwei Sätze zum Podcast: worum es geht und wer spricht. Reiner Text.'
 		},
 		frequency: {
 			type: 'text',
 			default: 'Alle zwei bis drei Wochen',
-			description: 'Wann neue Folgen erscheinen.'
+			description:
+				'Wann neue Folgen erscheinen, als kurze Angabe ohne Satzzeichen, etwa „Jeden Freitag“ oder „Alle zwei bis drei Wochen“.'
 		},
 		imageSrc: {
 			type: 'text',

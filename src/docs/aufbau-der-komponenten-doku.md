@@ -169,17 +169,13 @@ Status: draft (Entwurf: einsetzbar, aber noch nicht abgenommen) · Kategorie: In
 - Für einen kurzen Zusatz ohne Titel und ohne Schließen-Knopf: dafür die Notice Box (`notice-box`).
 - …
 
-## Einbinden
-
-<link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/components/box/box.css">
-
-Oder ins Projekt kopieren: `npx zds add box`
+Einbinden: `dist/tokens.css` und `dist/zds.css` (alle Komponenten); einzeln und mit Skript: `npx zds component box --detail full`.
 
 ## Eigenschaften
 
 | Name | Typ | Default | Klasse/Attribut | Beschreibung |
 |---|---|---|---|---|
-| title | string | "Gut zu wissen" | — | Überschrift der Box. |
+| title | string | "Gut zu wissen" | — | Überschrift der Box, wenige Wörter, etwa „Gut zu wissen“; Ebene in headingLevel. |
 …
 
 ## Beispiele

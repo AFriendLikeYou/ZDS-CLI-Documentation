@@ -66,8 +66,10 @@ export function findChrome() {
  *   measured: boolean,
  *   checked: number,
  *   skipped: Record<string, number>,
- *   contrast: LayoutFinding[]
- * }} DarkView  dieselbe Seite im Dunkelmodus: Bild und Kontrast von Text gegen seine Fläche
+ *   contrast: LayoutFinding[],
+ *   alsoMeasured?: number[]
+ * }} DarkView  dieselbe Seite im Dunkelmodus: Bild und Kontrast von Text gegen seine Fläche; alsoMeasured:
+ *   weitere Breiten, deren Kontrast mitgezählt ist (ohne eigenes Bild)
  */
 
 /** Standardbreiten: Handy, Tablet (48em), Desktop. */
@@ -85,6 +87,19 @@ export function darkWidthsFor(widths, dark = 'wide') {
 	return [Math.max(...widths)];
 }
 
+/**
+ * Breiten, die dunkel nur gemessen werden (Kontrast, kein Bild): bei „wide“ die schmalste. Am Handy
+ * stehen Texte auf anderen Flächen (eingeklappte Menüs, gestapelte Kacheln); ein zweites Bild kostete
+ * unter Last merklich Zeit, die Messung allein einen Chrome-Lauf.
+ * @param {number[]} widths @param {'wide' | 'all' | 'off' | undefined} dark
+ * @returns {number[]}
+ */
+export function darkProbeWidthsFor(widths, dark = 'wide') {
+	if (dark !== 'wide' || widths.length < 2) return [];
+	const narrow = Math.min(...widths);
+	return narrow === Math.max(...widths) ? [] : [narrow];
+}
+
 /** Was die Kontrastmessung auslässt, als Wörter (für den Bericht). */
 const SKIPPED = {
 	image: 'auf Bild oder Verlauf',
@@ -98,13 +113,13 @@ const SKIPPED = {
  * @param {DarkView} view
  * @returns {string[]}
  */
-export function darkLines({ contrast = [], checked = 0, skipped = {} }) {
+export function darkLines({ contrast = [], checked = 0, skipped = {}, alsoMeasured = [] }) {
 	const left = Object.entries(skipped)
 		.filter(([, n]) => n > 0)
 		.map(([k, n]) => `${n} ${SKIPPED[/** @type {keyof typeof SKIPPED} */ (k)] ?? k}`);
 	return [
 		...contrast.map((f) => `  Warnung  ${f.rule}  ${f.message}\n      → ${f.suggestion}`),
-		`  Kontrast: ${checked} Textstellen gemessen, ${contrast.length ? `${contrast.length} unter 4,5:1 (große Schrift 3:1)` : 'keine unter 4,5:1 (große Schrift 3:1)'}${left.length ? `; nicht gemessen: ${left.join(', ')}` : ''}`
+		`  Kontrast: ${checked} Textstellen gemessen${alsoMeasured.length ? ` (auch bei ${alsoMeasured.join(', ')} px, ohne Bild)` : ''}, ${contrast.length ? `${contrast.length} unter 4,5:1 (große Schrift 3:1)` : 'keine unter 4,5:1 (große Schrift 3:1)'}${left.length ? `; nicht gemessen: ${left.join(', ')}` : ''}`
 	];
 }
 
@@ -187,6 +202,7 @@ export function inspectPage({
 				dist,
 				widths,
 				darkWidths: darkWidthsFor(widths, dark),
+				darkProbeWidths: darkProbeWidthsFor(widths, dark),
 				outDir,
 				chrome
 			}),
@@ -242,6 +258,7 @@ export function inspectPageAsync(
 				dist,
 				widths,
 				darkWidths: darkWidthsFor(widths, dark),
+				darkProbeWidths: darkProbeWidthsFor(widths, dark),
 				outDir,
 				chrome
 			})
@@ -255,7 +272,7 @@ export function inspectPageAsync(
  * @param {string} raw @param {string} html
  */
 function toViews(raw, html) {
-	/** @type {{ width: number, theme?: 'dark', png: string | null, probe: any }[]} */
+	/** @type {{ width: number, theme?: 'dark', probeOnly?: boolean, png: string | null, probe: any }[]} */
 	const result = JSON.parse(raw);
 	const ignored = ignoredRules(html);
 	const views = result
@@ -279,19 +296,36 @@ function toViews(raw, html) {
 			].filter((/** @type {LayoutFinding} */ f) => !ignored.has(f.rule)),
 			outline: probe?.outline ?? []
 		}));
+	// Nur gemessene Breiten (ohne Bild) gehen in die erste dunkle Ansicht mit Bild ein: eine Liste,
+	// gleiche Stellen nur einmal.
+	const probes = result.filter((v) => v.theme === 'dark' && v.probeOnly && v.probe?.dark);
 	/** @type {DarkView[]} */
 	const dark = result
-		.filter((v) => v.theme === 'dark')
-		.map(({ width, png, probe }) => {
+		.filter((v) => v.theme === 'dark' && !v.probeOnly)
+		.map(({ width, png, probe }, i) => {
 			const c = probe?.contrast;
+			const extra = i === 0 ? probes.filter((p) => p.probe?.contrast) : [];
+			const seen = new Set();
+			const low = [...(c?.low ?? []), ...extra.flatMap((p) => p.probe.contrast.low ?? [])].filter(
+				(/** @type {any} */ l) => {
+					const key = `${l.element} ${l.color} ${l.background}`;
+					return seen.has(key) ? false : (seen.add(key), true);
+				}
+			);
+			/** @type {Record<string, number>} */
+			const skipped = { ...(c?.skipped ?? {}) };
+			for (const p of extra)
+				for (const [k, n] of Object.entries(p.probe.contrast.skipped ?? {}))
+					skipped[k] = (skipped[k] ?? 0) + Number(n);
 			return {
 				width,
 				png,
 				// Nur gemessen, wenn Chrome wirklich dunkel gerendert hat.
 				measured: Boolean(probe?.dark && c),
-				checked: c?.checked ?? 0,
-				skipped: c?.skipped ?? {},
-				contrast: ignored.has(CONTRAST_RULE) ? [] : contrastFindings(c?.low ?? [], CONTRAST_RULE)
+				checked: (c?.checked ?? 0) + extra.reduce((n, p) => n + (p.probe.contrast.checked ?? 0), 0),
+				skipped,
+				contrast: ignored.has(CONTRAST_RULE) ? [] : contrastFindings(low, CONTRAST_RULE),
+				...(extra.length ? { alsoMeasured: extra.map((p) => p.width) } : {})
 			};
 		});
 	return { views, dark };

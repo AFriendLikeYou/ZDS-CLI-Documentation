@@ -45,7 +45,7 @@ export default {
 			type: 'enum',
 			default: 'default',
 			description:
-				'Größe der Überschrift: Normal 30 px, ab 48em 32 px (.centerpage-header). Groß 32 px, ab 48em 42 px, wie der Kopf der Schlagzeilen (.news-header-title).',
+				'Größe der Überschrift: Normal (default) 30 px, ab 48em 32 px (.centerpage-header). Groß (large) 32 px, ab 48em 42 px, wie der Kopf der Schlagzeilen (.news-header-title).',
 			options: {
 				default: { label: 'Normal' },
 				large: { label: 'Groß', class: 'z-page-header--large' }

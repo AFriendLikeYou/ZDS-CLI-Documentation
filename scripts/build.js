@@ -82,6 +82,13 @@ const tokenData = api
 		usedCount
 	}));
 write(join(out, 'tokens.json'), `${JSON.stringify(tokenData, null, '\t')}\n`);
+// Theme-Vertrag: was ein Entwurf nutzen darf, wofür und in welchen Stufen (für Agenten und die Vorschau)
+const contract = api.themeContract();
+write(join(out, 'theme-contract.md'), `${contract.text}\n`);
+write(
+	join(out, 'theme-contract.json'),
+	`${JSON.stringify({ steps: contract.steps, groups: contract.groups, rules: contract.rules, gaps: contract.gaps }, null, '\t')}\n`
+);
 const stageThemes = `${BANNER}.zds-stage--light {\n\t${light.body}\n}\n.zds-stage--dark {\n\t${light.body}\n\t${dark.body}\n}\n`;
 
 // ── Komponenten ─────────────────────────────────────────────

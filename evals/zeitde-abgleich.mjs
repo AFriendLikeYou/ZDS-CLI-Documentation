@@ -282,6 +282,85 @@ const FOLLOWING_ROLES = {
 		zds: '.z-section .z-text-button'
 	}
 };
+// Merkliste: Live ist der Titel eine h3 der Merklisten-Anwendung, im Paket der Titel im Page Header.
+const BOOKMARKS_ROLES = {
+	title: { label: 'Titel', zeit: '.cp-area > h3', zds: '.z-page-header__title' },
+	chips: { label: 'Filterpillen', zeit: '.merkl-categories', zds: '.z-filter-chips' },
+	standard: {
+		label: 'Gemerkter Beitrag',
+		zeit: '.zon-teaser--merkl.zon-teaser--standard:has(.zon-teaser__media)',
+		zds: '.z-teaser--standard:has(.z-teaser__media)'
+	},
+	pager: { label: 'Seitenzahlen', zeit: '.pager', zds: '.z-pager' }
+};
+const FEED_ROLES = {
+	heading: {
+		label: 'Bereichs-Überschrift',
+		zeit: '.headed-meta__headline',
+		zds: '.z-section__title'
+	},
+	carousel: {
+		label: 'Karussell',
+		zeit: '.zon-carousel__scroll-container',
+		zds: '.z-carousel__scroll-container'
+	},
+	poster: { label: 'Poster', zeit: '.zon-teaser--poster', zds: '.z-teaser--poster' },
+	author: {
+		label: 'Autor (Cell)',
+		zeit: '.zon-teaser--cell.zon-teaser--is-author',
+		zds: '.z-teaser--cell.z-teaser--is-author'
+	},
+	podcast: {
+		label: 'Podcast-Kachel',
+		zeit: '.zon-teaser--tile:not(.merkl-teaser--tile)',
+		zds: '.z-teaser--tile.z-teaser--is-podcast-series'
+	},
+	series: {
+		label: 'Serie (Cell)',
+		zeit: '.zon-teaser--cell:not(.zon-teaser--is-author)',
+		zds: '.z-teaser--cell:not(.z-teaser--is-author)'
+	},
+	more: {
+		label: 'Inhalte verwalten',
+		zeit: '.headed-readmore a',
+		zds: '.z-section .z-text-button--large'
+	}
+};
+// Startseite: je Bereichsart das erste Vorkommen. Werbung steht live zwischen den Bereichen, deshalb
+// misst der Abstand nur, wo direkt ein Teaser folgt.
+const HOMEPAGE_ROLES = {
+	lead: { label: 'Aufmacher', zeit: '.zon-teaser--is-lead', zds: '.z-teaser--is-lead' },
+	wide: {
+		label: 'Breiter Teaser',
+		zeit: '.cp-area--standard > .zon-teaser--wide',
+		zds: '.z-teaser--wide:not(.z-teaser--is-lead)'
+	},
+	standard: {
+		label: 'Standard-Teaser',
+		zeit: '.cp-area--standard > .zon-teaser--standard:not(:has(.zon-teaser__media--hidden-mobile))',
+		zds: '.z-section > .z-section__body > .z-teaser--wide + .z-teaser--standard'
+	},
+	heading: {
+		label: 'Bereichs-Überschrift',
+		zeit: '.cp-area--headed .headed-meta__headline',
+		zds: '.z-section__link .z-section__title, .z-section__title'
+	},
+	rankingHeading: {
+		label: 'Ranglisten-Überschrift',
+		zeit: '.kpi-area__title',
+		zds: '.z-ranking-accordion__title'
+	},
+	ranked: { label: 'Rangliste', zeit: '.zon-teaser--kpi-accordion', zds: '.z-teaser--ranked' },
+	printbox: { label: 'Printbox', zeit: '.zon-teaser--printbox', zds: '.z-teaser--printbox' },
+	poster: {
+		label: 'Podcast-Poster',
+		zeit: '.zon-teaser--poster-pictorial',
+		zds: '.z-teaser--poster'
+	},
+	shop: { label: 'Shop-Teaser', zeit: '.teaser-shop', zds: '.z-shop-teaser' },
+	news: { label: 'Meldung', zeit: '.zon-newsteaser', zds: '.z-news-teaser' },
+	kiosk: { label: 'Kiosk-Heft', zeit: '.zon-printkiosk', zds: '.z-kiosk-item' }
+};
 
 const PAGES = [
 	{
@@ -305,12 +384,19 @@ const PAGES = [
 	{ template: 'archive', page: 'DIE ZEIT: Jahrgang 2026 | DIE ZEIT.html', roles: ARCHIVE_ROLES },
 	{ template: 'author', page: 'autorenseite.html', roles: AUTHOR_ROLES },
 	{ template: 'series', page: 'serienseite.html', roles: SERIES_PAGE_ROLES },
-	// Themen- und Schwerpunktseite zeigen dieselbe Seite. Zu themenseite.html fehlen im Material base.css
+	// Themen- und Schwerpunktseite zeigen dieselbe Seite. Zu themenseite.html fehlten bis 30.11. base.css
 	// und centerpage.css in der dort geladenen Fassung; schwerpunktseite.html lädt die vorhandenen.
 	{ template: 'topic', page: 'schwerpunktseite.html', roles: TOPIC_ROLES },
 	{ template: 'topic', page: 'themenseite.html', roles: TOPIC_ROLES },
 	{ template: 'author-directory', page: 'autorein-übersichtsseite.html', roles: DIRECTORY_ROLES },
-	{ template: 'following', page: 'verwalten-seite.html', roles: FOLLOWING_ROLES }
+	{ template: 'following', page: 'verwalten-seite.html', roles: FOLLOWING_ROLES },
+	{ template: 'bookmarks', page: 'Ihre Merkliste | DIE ZEIT.html', roles: BOOKMARKS_ROLES },
+	{ template: 'feed', page: 'gefolgteinhalte-seite.html', roles: FEED_ROLES },
+	{
+		template: 'homepage',
+		page: 'DIE ZEIT | Nachrichten, News, Hintergründe und Debatten.html',
+		roles: HOMEPAGE_ROLES
+	}
 ];
 // Gilt für alle Seitenarten: Brotkrumen im Seitenfuß.
 for (const { roles } of PAGES)

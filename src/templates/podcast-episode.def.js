@@ -58,7 +58,10 @@ export default {
 						summary: '[Worum es in der Folge geht]',
 						author: '[Moderation]',
 						series: '[Podcast]',
-						seriesHref: 'https://www.zeit.de/serie/alles-gesagt'
+						seriesHref: '/serie-1',
+						// Neutrale Adressen: Die Vorgabe sind die Links von „Alles gesagt?“ (check: zds/default-text).
+						platformLinks:
+							'Spotify|/adresse-1; Apple Podcasts|/adresse-1; Deezer|/adresse-1; RSS-Feed|/adresse-1'
 					})
 				],
 				'Kopf'

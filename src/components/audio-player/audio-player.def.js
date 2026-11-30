@@ -62,7 +62,7 @@ export default {
 			type: 'enum',
 			default: 'default',
 			description:
-				'Normal: Knopf mit Icon und Dauer, auf Teasern und im Artikelkopf. Kompakt: Text Button mit Kopfhörern, die Dauer steckt nur im Namen (Vorlesen am Listen-Teaser, wie in der Suche auf zeit.de). Groß: dunkler Knopf im Podcast-Player.',
+				'Normal (default): Knopf mit Icon und Dauer, auf Teasern und im Artikelkopf. Kompakt (condensed): Text Button mit Kopfhörern, die Dauer steckt nur im Namen (Vorlesen am Listen-Teaser, wie in der Suche auf zeit.de). Groß (large): dunkler Knopf im Podcast-Player.',
 			options: {
 				default: { label: 'Normal', vars: { trigger: PILL } },
 				condensed: {
@@ -77,7 +77,7 @@ export default {
 			type: 'enum',
 			default: 'idle',
 			description:
-				'Zustand: Ruhe (nur der Knopf), Spielt, Pause, Ende (Neustart-Icon). Im Produkt setzt ihn das Skript; gerendert nur für Vorschau und Doku.',
+				'Zustand: Ruhe (idle, nur der Knopf), Spielt (playing), Pause (paused), Ende (ended, Neustart-Icon). Im Produkt setzt ihn das Skript; gerendert nur für Vorschau und Doku.',
 			options: {
 				idle: { label: 'Ruhe', vars: { stateAttr: '', body: TRIGGER } },
 				playing: {

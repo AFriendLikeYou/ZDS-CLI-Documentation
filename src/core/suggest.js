@@ -1236,7 +1236,7 @@ export function rankPages(text, pages, { blocks = [], entries = [] } = {}) {
 					: 'der Teil kommt in diese Seite.'
 			}`
 		};
-	else if (intent === 'page' && first && !flow.length && fit >= FIT_MIN)
+	else if (intent === 'page' && first && !flow.length && (fit >= FIT_MIN || namedOnlyFirst))
 		start = {
 			name: first.name,
 			basis: fit >= FIT_DIRECT || namedOnlyFirst ? 'direct' : 'closest',

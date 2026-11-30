@@ -22,7 +22,8 @@ export default {
 		variant: {
 			type: 'enum',
 			default: 'default',
-			description: 'Visuelle Gewichtung der Aktion.',
+			description:
+				'Gewicht der Aktion: default graue Fläche für nachrangige Aktionen, primary dunkle Fläche mit heller Schrift für die eine Hauptaktion, zplus rote Fläche mit weißer Schrift für Z+-Angebote.',
 			figma: 'Type',
 			options: {
 				default: { label: 'Default', figma: 'Secondary' },

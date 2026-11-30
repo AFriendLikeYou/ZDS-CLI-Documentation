@@ -6,6 +6,7 @@ import { instantiate } from '../../core/instantiate.js';
 import audioPlayer from '../audio-player/audio-player.def.js';
 import popover from '../popover/popover.def.js';
 import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
+import { PLATFORM_EXAMPLE_HREFS, platformLinksProp } from '../podcast-platforms.js';
 
 const placeholder = `data:image/svg+xml,${encodeURIComponent(
 	'<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><rect width="100%" height="100%" fill="#d8d8d8"/></svg>'
@@ -28,7 +29,9 @@ const AUDIO = indent(
 	'\t\t\t\t'
 );
 
-const SUBSCRIBE = indent(instantiate(popover), '\t\t\t');
+/** „Abonnieren“: das Popover mit den Plattform-Links dieses Podcasts. @param {unknown} links */
+export const subscribe = (links) =>
+	indent(instantiate(popover, { platformLinks: /** @type {any} */ (links) }), '\t\t\t');
 
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
@@ -73,14 +76,19 @@ export default {
 		'\t</div>',
 		'\t<div class="z-podcast-player__footer">',
 		'\t\t<div class="z-podcast-player__links">',
-		SUBSCRIBE,
+		'{subscribe}',
 		'\t\t\t<a class="z-text-button" href="{seriesHref}">Alle Folgen<svg class="svg-symbol z-icon" aria-hidden="true"><use href="#svg-chevron-right"></use></svg></a>',
 		'\t\t</div>',
 		'\t</div>',
 		'</div>'
 	].join('\n'),
 	// Eigenes Bild statt des Platzhalters; nur sichere Adressen (image-src.js).
-	derive: (values) => ({ mediaSrc: imageSrc(values.imageSrc, placeholder, placeholder) }),
+	derive: (values) => ({
+		mediaSrc: imageSrc(values.imageSrc, placeholder, placeholder),
+		subscribe: subscribe(values.platformLinks)
+	}),
+	// Die Plattform-Adressen der Vorgabe gehören zu „Alles gesagt?“: check meldet sie auf fertigen Seiten.
+	exampleTexts: PLATFORM_EXAMPLE_HREFS,
 	props: {
 		articleHeader: {
 			type: 'boolean',
@@ -95,8 +103,8 @@ export default {
 			description:
 				'Überschriftenebene. Im Podcast-Artikel ist der Player der Kopf der Seite und trägt die h1 (wie auf zeit.de); steht er weiter unten, h2.',
 			options: {
-				h1: { label: 'h1', vars: { headingTag: 'h1' } },
-				h2: { label: 'h2', vars: { headingTag: 'h2' } }
+				h1: { label: 'H1', vars: { headingTag: 'h1' } },
+				h2: { label: 'H2', vars: { headingTag: 'h2' } }
 			}
 		},
 		color: {
@@ -116,13 +124,15 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'Olli Dittrich, was hätte Dittsche gesagt?',
-			description: 'Titel der Folge.'
+			description:
+				'Titel der Folge, ein Satz oder eine Frage; steht in der Überschrift hinter der Spitzmarke kicker.'
 		},
 		duration: {
 			type: 'text',
 			default: '4 Std. 16 Min.',
 			description: 'Länge der Folge auf dem Abspielknopf, gerundet wie auf zeit.de.'
 		},
+		platformLinks: platformLinksProp(),
 		seriesHref: {
 			type: 'text',
 			example: true,

@@ -57,6 +57,7 @@ const OPTIONS = /** @type {const} */ ({
 	port: { type: 'string' },
 	host: { type: 'string' },
 	purpose: { type: 'string' },
+	contract: { type: 'boolean', default: false },
 	context: { type: 'string' },
 	widths: { type: 'string' },
 	dark: { type: 'string' },
@@ -70,6 +71,7 @@ const OPTIONS = /** @type {const} */ ({
 	reporter: { type: 'string' },
 	page: { type: 'string' },
 	'from-plan': { type: 'string' },
+	bare: { type: 'boolean', default: false },
 	into: { type: 'string' },
 	after: { type: 'string' },
 	before: { type: 'string' },
@@ -314,6 +316,20 @@ function readInput(path) {
 	if (!existsSync(file) || statSync(file).isDirectory())
 		throw new api.ZdsError('ERR_FILE_NOT_FOUND', `Nicht gefunden: ${path}`);
 	return readFileSync(file, 'utf8');
+}
+
+/**
+ * Plan samt erlaubten Werten je Baustein: spart die einzelnen Nachschlage-Aufrufe. Mit --bare nur
+ * die Liste der Bausteine wie bisher. @param {any} plan
+ */
+function withAllowed(plan) {
+	if (opts.bare) return plan;
+	const nodes = Array.isArray(plan) ? plan : (plan?.nodes ?? plan);
+	return {
+		...(Array.isArray(plan) ? {} : plan),
+		allowed: api.planLegend(nodes),
+		nodes
+	};
 }
 
 /** Bauplan aus JSON; kaputtes JSON als ERR_INVALID_VALUE mit der Stelle. @param {string} text @param {string} source */
@@ -623,6 +639,14 @@ const commands = {
 		out('suggestion', s, [`Ergebnis: ${s.result}`, ...lines, '', s.next].join('\n'));
 	},
 	tokens() {
+		if (opts.contract) {
+			const c = api.themeContract();
+			return out(
+				'theme-contract',
+				{ steps: c.steps, groups: c.groups, rules: c.rules, gaps: c.gaps },
+				c.text
+			);
+		}
 		const list = api.tokens({ purpose: opts.purpose, query: args[0] });
 		out(
 			'tokens',
@@ -1048,7 +1072,7 @@ const commands = {
 					'Für diese Idee gibt es kein Gerüst und damit keinen Bauplan.',
 					['zds build "<Idee mit den Teilen der Seite>" --plan --out plan.json']
 				);
-			const json = JSON.stringify(found.plan, null, 1);
+			const json = JSON.stringify(withAllowed(found.plan), null, 1);
 			if (opts.out) {
 				mkdirSync(dirname(resolve(opts.out)), { recursive: true });
 				writeFileSync(opts.out, json);
@@ -1151,7 +1175,8 @@ const commands = {
 						[{ name: '--repeat teaser=6', reason: 'Form: <slug>=<Anzahl>' }]
 					);
 			}
-			return emit('template-plan', { name: args[0], plan }, JSON.stringify(plan, null, 1));
+			const full = withAllowed(plan);
+			return emit('template-plan', { name: args[0], plan: full }, JSON.stringify(full, null, 1));
 		}
 		const t = api.template(args[0], {
 			document: Boolean(opts.document),

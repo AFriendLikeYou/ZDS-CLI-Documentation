@@ -203,10 +203,62 @@ export const MARKUP_RULES = [
 	{
 		id: 'zds/input-label',
 		level: /** @type {const} */ ('error'),
-		text: 'Jedes Feld (<input>, <select>, <textarea>) hat einen Namen: <label for>, ein umschließendes <label>, aria-label oder aria-labelledby. Ein Platzhalter allein ist eine Warnung: Er verschwindet beim Tippen.',
+		text: 'Jedes Feld (<input>, <select>, <textarea>) hat einen Namen: <label for>, ein umschließendes <label>, aria-label oder aria-labelledby. Ein Platzhalter allein ist nur beim Suchfeld eine Warnung (er verschwindet beim Tippen), sonst ein Fehler.',
 		exceptions: [
 			'Felder vom Typ hidden, submit, button, reset und image; .z-input__field prüft input/label.'
 		]
+	},
+	{
+		id: 'input/placeholder-only',
+		level: /** @type {const} */ ('error'),
+		text: 'Ein Feld mit Platzhalter hat zusätzlich eine sichtbare Beschriftung (<label>). Der Platzhalter verschwindet beim Tippen, ist zu blass für den Kontrast und wird oft nicht vorgelesen; dann weiß niemand mehr, was ins Feld gehört.',
+		exceptions: [
+			'Suchfelder (type=search, in role=search oder der Suche im Seitenkopf) und ein einzelnes Feld im Formular (input hideLabel): Dort sagt der Knopf daneben, worum es geht. Felder ganz ohne Namen melden zds/input-label (Fehler, beim Suchfeld Warnung) und input/label.'
+		]
+	},
+	{
+		id: 'zds/table-header',
+		level: /** @type {const} */ ('warn'),
+		text: 'Eine Datentabelle hat Kopfzellen (<th>, mit scope="col" oder scope="row"): Sonst lesen Screenreader nur Werte ohne Spalte und Zeile dazu.',
+		exceptions: [
+			'Layout-Tabellen mit role="presentation" oder role="none" und Tabellen mit nur einer Zeile oder einer Zelle. Eine Warnung, kein Fehler: ob eine Tabelle Daten trägt, sieht check nicht sicher.'
+		]
+	},
+	{
+		id: 'teaser/topic-rhythm',
+		level: /** @type {const} */ ('warn'),
+		text: 'Auf einer Themenseite stehen die Beiträge im Takt Standard, Standard, breit (nach je zwei Standard-Teasern ein breiter).',
+		exceptions: [
+			'Geprüft nur, wo die Seite als Themenseite erkennbar ist: Kopf mit Bild (image-header) und ein Abschnitt, der Standard- und breite Teaser mischt. Ressort, Startseite und Medien-Übersicht ordnen anders.'
+		]
+	},
+	{
+		id: 'teaser/second-wide',
+		level: /** @type {const} */ ('warn'),
+		text: 'Auf der Seite einer Serie, Kolumne (centerpage-header) oder Person (author-header) steht höchstens ein breiter Teaser, und zwar vor der Liste; alle weiteren Beiträge sind gleich.'
+	},
+	{
+		id: 'teaser/list-headings',
+		level: /** @type {const} */ ('warn'),
+		text: 'Die Liste einer Serie oder Kolumne (Seite mit centerpage-header) hat keine Zwischenüberschriften: Keine Überschrift steht zwischen zwei Teasern der Liste.'
+	},
+	{
+		id: 'teaser/follow-order',
+		level: /** @type {const} */ ('warn'),
+		text: 'Beim Verwalten von Gefolgtem steht das Gefolgte (Folgen-Knöpfe gedrückt) über den Vorschlägen (Knöpfe nicht gedrückt).'
+	},
+	{
+		id: 'pager/last',
+		level: /** @type {const} */ ('warn'),
+		text: 'Das Blättern (pager) steht ganz am Ende der Liste, die es blättert: Nach ihm folgen keine Teaser, Namen oder Ausgaben dieser Liste mehr.',
+		exceptions: [
+			'Was nach dem Blättern zu Recht folgt, zählt nicht: Ranglisten, Meldungen, Karussells, Seitenspalte und Seitenfuß.'
+		]
+	},
+	{
+		id: 'alphabet-pager/before-list',
+		level: /** @type {const} */ ('warn'),
+		text: 'Das Register A bis Z (alphabet-pager) steht über der Namensliste (author-list), nicht nur darunter.'
 	},
 	{
 		id: 'zds/foreign-icon',
@@ -580,6 +632,9 @@ export function checkMarkup(
 	findings.push(...legendHints(root, line));
 	findings.push(...hiddenFocusable(root, line));
 	findings.push(...fieldNames(root, line));
+	findings.push(...placeholderOnly(root, line));
+	findings.push(...tableHeaders(root, line));
+	findings.push(...recipeOrder(root, line));
 	findings.push(...iconColors(root, line, tokens));
 	findings.push(...autoplay(root, line));
 	findings.push(...pageLang(root, line));
@@ -1291,6 +1346,62 @@ export function exampleTexts(defs) {
 	return texts;
 }
 
+/** Attribute, in denen Beispielvorgaben landen (Adresse, Bildtext, Zeitstempel, Feldwert, Vorlesetext). */
+const EXAMPLE_ATTRS = ['href', 'alt', 'datetime', 'value', 'aria-label', 'title'];
+const ZEIT_ORIGIN = /^https?:\/\/(?:www\.)?zeit\.de(?=\/|$)/i;
+const escapeRe = (/** @type {string} */ v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const letterWords = (/** @type {string} */ v) =>
+	v.split(' ').filter((w) => /\p{L}/u.test(w)).length;
+
+/** Adresse vergleichbar machen: URL-kodiert entschlüsseln, Ursprung zeit.de weg. */
+function addressKey(/** @type {string} */ value) {
+	let v = value.trim();
+	try {
+		v = decodeURIComponent(v);
+	} catch {
+		// Kaputte Kodierung: dann eben roh vergleichen.
+	}
+	return v.replace(ZEIT_ORIGIN, '');
+}
+
+/**
+ * Schlüssel, unter dem eine Beispielvorgabe in einem Attribut erkannt wird, oder null, wenn sie dafür
+ * zu allgemein ist. Schwelle gegen Fehlalarme: Adressen erst ab zwei Pfadteilen (/2026/51/…,
+ * /thema/gucci; nicht /wirtschaft, /, # oder Platzhalter wie /thema-1), Zeitstempel nur mit Uhrzeit
+ * (ein reines Datum trifft jede Seite vom selben Tag), Texte ab zwei Wörtern und zehn Zeichen (ein
+ * Wort wie „Politik“ kann jeder Feldwert sein).
+ * @param {string} value
+ */
+function attrExampleKey(value) {
+	if (/^(?:https?:|https?%3A|\/|#)/i.test(value)) {
+		const key = addressKey(value);
+		const path = key.replace(/^[a-z]+:\/\/[^/]+/i, '').replace(/[?#].*$/, '');
+		if (/beispiel/i.test(key)) return key;
+		// Übersichten (…/index: Ausgabe, Ressort, Autorenseite) verlinkt jede passende Seite zu Recht; die
+		// Person hinter einer Beispiel-Autorenseite meldet schon ihr sichtbarer Name.
+		const parts = path.split('/').filter(Boolean);
+		return parts.length >= 2 && parts.at(-1) !== 'index' ? key : null;
+	}
+	if (/^\d{4}-\d\d-\d\d/.test(value)) return /T\d\d:\d\d/.test(value) ? value : null;
+	return letterWords(value) >= 2 && value.length >= 10 && !RELATIVE_TIME.test(value) ? value : null;
+}
+
+/**
+ * Steht die Vorgabe als Teil eines längeren Texts da? Schwelle gegen Fehlalarme: mindestens zwei
+ * Wörter und zehn Zeichen, an Wortgrenzen („5 Min.“ steckt sonst in „45 Min.“, „alle (28)“ in jeder
+ * Zählung). Ein einzelnes Wort nur in Anführungszeichen (»Atomkraft«): So steht ein eingesetzter
+ * Begriff im Satz; frei im Text ist „Politik“ oder „Mode“ ein ganz normales Wort.
+ * @param {string} text @param {string} v
+ */
+function partOf(text, v) {
+	if (!text.includes(v)) return false;
+	if (letterWords(v) >= 2 && v.length >= 10 && !RELATIVE_TIME.test(v))
+		return new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(v)}(?![\\p{L}\\p{N}])`, 'u').test(text);
+	if (/^[\p{L}-]{4,}$/u.test(v))
+		return new RegExp(`[»«„“”"‚‘’']${escapeRe(v)}[»«„“”"‚‘’']`, 'u').test(text);
+	return false;
+}
+
 /**
  * Stehen gebliebene Beispieltexte auf einer ganzen Seite: Text gleich einer Vorgabe aus zds render
  * oder dieselbe Kommentarzahl an drei oder mehr Teasern. Erst wenn keine
@@ -1323,8 +1434,23 @@ function defaultTexts(root, line, defs) {
 			.trim();
 	const hasClass = (/** @type {any} */ el, /** @type {string} */ cls) =>
 		(el.getAttribute?.('class') ?? '').split(/\s+/).includes(cls);
-	/** @type {{ el: any, value: string, owner: { def: any, prop: string }, instance: any }[]} */
+	/** @type {{ el: any, value: string, owner: { def: any, prop: string }, instance: any, quoted?: boolean }[]} */
 	const hits = [];
+	// Attribute zählen auch, solange Platzhalter stehen: Vorlagen setzen dort keine eckigen Platzhalter,
+	// also nennt sie sonst niemand, bevor die Seite fertig ist.
+	const allTexts = exampleTexts(defs);
+	/** @type {Map<string, string>} Schlüssel im Attribut → Vorgabe */
+	const attrIndex = new Map();
+	for (const value of allTexts.keys()) {
+		const key = value.includes('|') ? null : attrExampleKey(value);
+		if (key) attrIndex.set(key, value);
+	}
+	// Kodierte Adresse in einer fremden (Teilen-Link whatsapp://send?text=https%3A…): nur lange Pfade.
+	const embedded = [...attrIndex.entries()]
+		.filter(([k]) => k.startsWith('/') && k.length >= 15)
+		.map(([k, v]) => ({ re: new RegExp(`zeit\\.de${escapeRe(k)}(?![\\w/-])`), value: v }));
+	/** @type {{ el: any, attr: string, value: string }[]} */
+	const attrHits = [];
 	for (const el of root.querySelectorAll('*')) {
 		if (/^(?:script|style|template)$/i.test(el.tagName)) continue;
 		// Beispiel im Feld (placeholder="Zum Beispiel Hamburg"): steht im Attribut, nicht im Text. In Runde 5
@@ -1337,11 +1463,25 @@ function defaultTexts(root, line, defs) {
 			const instance = ancestor(el, (n) => hasClass(n, hintOwner.def.root));
 			if (instance) hits.push({ el, value: hint, owner: hintOwner, instance });
 		}
+		// Beispielwerte in Attributen (Artikeladresse im href, Zeitstempel, Bildbeschreibung) sieht man
+		// nicht. Auf den Agenten-Seiten vom 30.11. standen so Zeitstempel und Adressen der Beispiel-Teaser
+		// zwischen eigenen Texten.
+		for (const attr of EXAMPLE_ATTRS) {
+			const raw = el.getAttribute?.(attr)?.replace(/\s+/g, ' ').trim();
+			if (!raw) continue;
+			const key = /^(?:https?:|https?%3A|\/|#)/i.test(raw) ? addressKey(raw) : raw;
+			const value =
+				attrIndex.get(key) ??
+				(/^(?:[a-z]+:|\/)/i.test(raw)
+					? embedded.find((e) => e.re.test(addressKey(raw)))?.value
+					: undefined);
+			if (value) attrHits.push({ el, attr, value });
+		}
 		const text = own(el);
 		if (!text) continue;
 		// Je Element nur die längste Vorgabe: Der Newsletter-Name steckt auch in seinem Anriss.
 		const value = [...texts.keys()]
-			.filter((v) => text === v || (v.includes(' ') && text.includes(v)))
+			.filter((v) => text === v || partOf(text, v))
 			.sort((a, b) => b.length - a.length)[0];
 		if (!value) continue;
 		// Nur innerhalb der Komponente, der die Vorgabe gehört: „Wissen“ im Breadcrumb ist kein
@@ -1351,7 +1491,7 @@ function defaultTexts(root, line, defs) {
 				? el
 				: ancestor(el, (n) => hasClass(n, owner.def.root));
 			if (instance) {
-				hits.push({ el, value, owner, instance });
+				hits.push({ el, value, owner, instance, quoted: text !== value && !value.includes(' ') });
 				break;
 			}
 		}
@@ -1365,7 +1505,7 @@ function defaultTexts(root, line, defs) {
 	/** @type {Map<string, { els: any[], owner: { def: any, prop: string } }>} */
 	const found = new Map();
 	for (const h of hits) {
-		if (generic(h.value) && (perInstance.get(h.instance) ?? 0) < 2) continue;
+		if (generic(h.value) && !h.quoted && (perInstance.get(h.instance) ?? 0) < 2) continue;
 		const entry = found.get(h.value) ?? { els: [], owner: h.owner };
 		entry.els.push(h.el);
 		found.set(h.value, entry);
@@ -1380,6 +1520,25 @@ function defaultTexts(root, line, defs) {
 			line: line(els[0]),
 			message: `Beispieltext aus ${owner.def.name} (${owner.prop}) steht noch da${els.length > 1 ? `, ${els.length}-mal` : ''}: „${short}“.`,
 			suggestion: `${owner.prop === 'Inhalt' ? `Der Text ist Beispielinhalt von ${owner.def.slug}: über dessen Eigenschaften eigenen Inhalt setzen (zds component ${owner.def.slug}), den Teil abschalten oder in der Datei ersetzen.` : `Eigenen Text setzen (zds render ${owner.def.slug} --set ${owner.prop}="…" oder in der Datei ersetzen) oder den Teil abschalten.`} Gehört genau dieser Text auf die Seite: <!-- zds-ignore zds/default-text – Grund -->.`
+		});
+	}
+	/** @type {Map<string, { els: any[], attrs: Set<string> }>} */
+	const inAttrs = new Map();
+	for (const h of attrHits) {
+		const entry = inAttrs.get(h.value) ?? { els: [], attrs: new Set() };
+		entry.els.push(h.el);
+		entry.attrs.add(h.attr);
+		inAttrs.set(h.value, entry);
+	}
+	for (const [value, { els, attrs }] of inAttrs) {
+		const owner = (allTexts.get(value) ?? [])[0];
+		const short = value.length > 60 ? `${value.slice(0, 57)} …` : value;
+		out.push({
+			rule: 'zds/default-text',
+			level: 'warn',
+			line: line(els[0]),
+			message: `Beispielwert aus ${owner.def.name} (${owner.prop}) steht noch in ${[...attrs].join(', ')}${els.length > 1 ? `, ${els.length}-mal` : ''}: „${short}“.`,
+			suggestion: `Den eigenen Wert setzen (zds render ${owner.def.slug} --set ${owner.prop}="…" oder in der Datei ersetzen). Fehlt die echte Adresse noch: neutraler Platzhalter wie /adresse-1, im Bericht als offen nennen.`
 		});
 	}
 	// Dieselbe Kommentarzahl an drei oder mehr Teasern ist fast immer die Vorgabe.
@@ -1954,14 +2113,260 @@ function fieldNames(root, line) {
 		const placeholder = (el.getAttribute('placeholder') ?? '').trim();
 		out.push({
 			rule: 'zds/input-label',
-			level: placeholder ? 'warn' : 'error',
+			level: placeholder && searchField(el) ? 'warn' : 'error',
 			line: line(el),
 			message: placeholder
 				? `${field} hat nur den Platzhalter „${placeholder}“ als Namen; beim Tippen verschwindet er.`
 				: `${field} ohne Namen: Screenreader sagen nur „Eingabefeld“.`,
-			suggestion: `${fix}; ohne sichtbare Beschriftung (etwa ein Suchfeld neben seinem Knopf) aria-label="${placeholder || '…'}".`
+			suggestion:
+				placeholder && !searchField(el)
+					? `${fix}; sichtbar, denn der Platzhalter allein verschwindet beim Tippen.`
+					: `${fix}; ohne sichtbare Beschriftung (etwa ein Suchfeld neben seinem Knopf) aria-label="${placeholder || '…'}".`
 		});
 	}
+	return out;
+}
+
+/**
+ * Datentabellen ohne Kopfzellen: Screenreader nennen beim Lesen einer Zelle Spalte und Zeile nur über
+ * <th> (WCAG 1.3.1). Warnung, weil Layout-Tabellen ohne role nicht sicher zu unterscheiden sind.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ */
+function tableHeaders(root, line) {
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const table of root.querySelectorAll('table')) {
+		if (/^(?:presentation|none)$/i.test(table.getAttribute('role') ?? '')) continue;
+		if (ancestor(table, (n) => /^(?:template|code|pre)$/i.test(n.tagName))) continue;
+		// Nur die eigenen Zeilen, nicht die einer Tabelle darin.
+		const own = (/** @type {any} */ el) => ancestor(el, (n) => n.tagName === 'TABLE') === table;
+		if (table.querySelectorAll('th').some(own)) continue;
+		const rows = table.querySelectorAll('tr').filter(own);
+		const cells = table.querySelectorAll('td').filter(own);
+		if (rows.length < 2 || cells.length < 2) continue;
+		out.push({
+			rule: 'zds/table-header',
+			level: 'warn',
+			line: line(table),
+			message: `Tabelle mit ${rows.length} Zeilen ohne Kopfzelle (<th>).`,
+			suggestion:
+				'Die erste Zeile (oder Spalte) als <th scope="col"> (bzw. scope="row") setzen, am besten in <thead>; dient die Tabelle nur dem Layout, role="presentation" setzen oder mit Grid bauen.'
+		});
+	}
+	return out;
+}
+
+/** Suchfeld: type=search, in einem Suchformular oder die Suche im Seitenkopf. */
+function searchField(/** @type {any} */ el) {
+	if ((el.getAttribute('type') ?? '').toLowerCase() === 'search') return true;
+	return Boolean(
+		ancestor(
+			el,
+			(n) =>
+				n.getAttribute('role') === 'search' ||
+				/\b(?:z-search-form|z-header__search)\b/.test(n.getAttribute('class') ?? '')
+		)
+	);
+}
+
+/** Feld zum Eintippen oder Auswählen (keine Knöpfe, Häkchen, Optionen, versteckten Felder). */
+const textField = (/** @type {any} */ el) =>
+	!['hidden', 'submit', 'button', 'reset', 'image', 'checkbox', 'radio'].includes(
+		(el.getAttribute('type') ?? '').toLowerCase()
+	);
+const hasCls = (/** @type {any} */ el, /** @type {string} */ cls) =>
+	(el?.getAttribute?.('class') ?? '').split(/\s+/).includes(cls);
+const at = (/** @type {any} */ el) => el.range?.[0] ?? 0;
+
+/**
+ * Platzhalter als einzige sichtbare Beschriftung (Rezept form). Fehler, weil der Platzhalter beim
+ * Tippen verschwindet und den Kontrast für Text nicht erreicht (WCAG 3.3.2, 1.4.3). Gemeldet, wenn
+ * das Feld zwar einen Namen hat, aber kein sichtbares <label>: nur ein verstecktes (visually-hidden)
+ * oder nur aria-label/title. Ganz ohne Namen melden zds/input-label und input/label.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ */
+function placeholderOnly(root, line) {
+	const labels = root.querySelectorAll('label');
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const el of root.querySelectorAll('input[placeholder], textarea[placeholder]')) {
+		const placeholder = (el.getAttribute('placeholder') ?? '').trim();
+		if (!placeholder || searchField(el)) continue;
+		const type = (el.getAttribute('type') ?? '').toLowerCase();
+		if (['hidden', 'submit', 'button', 'reset', 'image', 'checkbox', 'radio'].includes(type))
+			continue;
+		if (unreachable(el) || ancestor(el, (n) => n.getAttribute('aria-hidden') === 'true')) continue;
+		const id = el.getAttribute('id');
+		const label =
+			(id ? labels.find((l) => l.getAttribute('for') === id) : undefined) ??
+			ancestor(el, (n) => n.tagName === 'LABEL');
+		const visible =
+			label &&
+			label.text.trim() &&
+			!hasCls(label, 'visually-hidden') &&
+			!ancestor(label, (n) => hasCls(n, 'visually-hidden'));
+		if (visible) continue;
+		const named =
+			label ||
+			(el.getAttribute('aria-label') ?? '').trim() ||
+			(el.getAttribute('aria-labelledby') ?? '').trim() ||
+			(el.getAttribute('title') ?? '').trim();
+		if (!named) continue;
+		// Ein einzelnes Feld mit verstecktem Label ist erlaubt (input hideLabel: „nur ein einzelnes
+		// Suchfeld mit Lupe und Platzhalter; in Formularen mit mehreren Feldern immer sichtbar“).
+		const scope = ancestor(el, (n) => n.tagName === 'FORM') ?? root;
+		if (scope.querySelectorAll('input, textarea, select').filter(textField).length < 2) continue;
+		out.push({
+			rule: 'input/placeholder-only',
+			level: 'error',
+			line: line(el),
+			message: `Feld nur mit dem Platzhalter „${placeholder}“ beschriftet${label ? ' (das Label ist versteckt)' : ''}: Beim Tippen verschwindet er, und was ins Feld gehört, steht nirgends mehr.`,
+			suggestion: `Eine sichtbare Beschriftung davorsetzen (zds render input --set label="…"; <label for="${id || '…'}">); der Platzhalter zeigt dann höchstens ein Beispiel.`
+		});
+	}
+	return out;
+}
+
+/**
+ * Reihenfolge und Takt aus den Layout-Rezepten (topic-page, collection, author-page, follow-dashboard,
+ * directory). Jede Regel nur, wo die Seitenart im Markup steht: Kopf der Themen-, Serien- oder
+ * Autorenseite, gedrückte Folgen-Knöpfe, Namensliste. Früher widersprachen allgemeine Regeln
+ * (teaser/lead-first, teaser/one-wide) echten Seiten von zeit.de.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @returns {import('./types.js').Finding[]}
+ */
+function recipeOrder(root, line) {
+	const main = pageMain(root) ?? root;
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	// Teaser, die neben der Liste stehen dürfen: Ranglisten, Meldungen, Karussell, Spalte, Fuß.
+	const aside = (/** @type {any} */ el) =>
+		ancestor(
+			el,
+			(n) =>
+				/^(?:aside|footer|header|nav)$/i.test(n.tagName) ||
+				['z-ranking-accordion', 'z-news-list', 'z-carousel', 'z-page__footer', 'z-header'].some(
+					(c) => hasCls(n, c)
+				)
+		);
+	const listTeasers = main
+		.querySelectorAll('.z-teaser--standard, .z-teaser--wide')
+		.filter((/** @type {any} */ t) => !aside(t));
+	const wide = (/** @type {any} */ t) => hasCls(t, 'z-teaser--wide');
+
+	// Themenseite: Kopf mit Bild und ein Abschnitt mit Standard- und breiten Teasern im Wechsel.
+	if (root.querySelector('.z-image-header'))
+		for (const section of main.querySelectorAll('.z-section')) {
+			const teasers = listTeasers.filter(
+				(t) => ancestor(t, (n) => hasCls(n, 'z-section')) === section
+			);
+			if (teasers.length < 3 || !teasers.some(wide) || teasers.every(wide)) continue;
+			const off = teasers.findIndex((t, i) => wide(t) !== (i % 3 === 2));
+			if (off < 0) continue;
+			out.push({
+				rule: 'teaser/topic-rhythm',
+				level: 'warn',
+				line: line(teasers[off]),
+				message: `Takt der Themenseite gebrochen beim ${off + 1}. Beitrag: ${wide(teasers[off]) ? 'breiter Teaser' : 'Standard-Teaser'}, erwartet ${off % 3 === 2 ? 'ein breiter' : 'ein Standard-Teaser'} (Standard, Standard, breit, …).`,
+				suggestion:
+					'Nach je zwei Standard-Teasern einen breiten setzen (teaser layout=wide titleSize=large); zds template topic --plan --repeat teaser=<Zahl> hält den Wechsel.'
+			});
+		}
+
+	// Serie, Kolumne, Autorenseite: ein breiter Teaser höchstens, und keine Zwischenüberschriften.
+	const series = root.querySelector('.z-centerpage-header');
+	if (series || root.querySelector('.z-author-header')) {
+		const wides = listTeasers.filter(wide);
+		if (wides.length > 1)
+			out.push({
+				rule: 'teaser/second-wide',
+				level: 'warn',
+				line: line(wides[1]),
+				message: `${wides.length} breite Teaser auf der Seite einer ${series ? 'Serie oder Kolumne' : 'Person'}: Nach dem Aufmacher sind alle Beiträge gleich.`,
+				suggestion: 'Den zweiten und jeden weiteren breiten Teaser als Standard-Teaser setzen.'
+			});
+	}
+	if (series) {
+		const standard = listTeasers.filter((t) => !wide(t));
+		if (standard.length >= 2) {
+			const [from, to] = [at(standard[0]), at(standard[standard.length - 1])];
+			const heading = main
+				.querySelectorAll('h2, h3, h4, h5, h6')
+				.find(
+					(/** @type {any} */ h) =>
+						at(h) > from &&
+						at(h) < to &&
+						!ancestor(h, (n) => hasCls(n, 'z-teaser')) &&
+						!hasCls(h, 'visually-hidden')
+				);
+			if (heading)
+				out.push({
+					rule: 'teaser/list-headings',
+					level: 'warn',
+					line: line(heading),
+					message: `Zwischenüberschrift „${heading.text.trim().slice(0, 60)}“ in der Liste der Serie: Die Beiträge stehen ohne Gliederung untereinander, neueste zuerst.`,
+					suggestion:
+						'Die Überschrift entfernen und alle Teaser in einen Abschnitt (section headed=false) setzen.'
+				});
+		}
+	}
+
+	// Folgen verwalten: Abschnitte mit nur gedrückten Knöpfen (gefolgt) vor solchen mit nur offenen.
+	/** @type {{ el: any, followed: boolean }[]} */
+	const groups = [];
+	for (const section of main.querySelectorAll('.z-section')) {
+		const buttons = section
+			.querySelectorAll('.z-teaser--cell-follow .z-follow-button')
+			.filter((/** @type {any} */ b) => ancestor(b, (n) => hasCls(n, 'z-section')) === section);
+		if (!buttons.length) continue;
+		const pressed = buttons.filter((b) => b.getAttribute('aria-pressed') === 'true').length;
+		if (pressed === buttons.length) groups.push({ el: section, followed: true });
+		else if (pressed === 0) groups.push({ el: section, followed: false });
+	}
+	const firstSuggestion = groups.findIndex((g) => !g.followed);
+	const lateFollowed = groups.find(
+		(g, i) => g.followed && firstSuggestion >= 0 && i > firstSuggestion
+	);
+	if (lateFollowed)
+		out.push({
+			rule: 'teaser/follow-order',
+			level: 'warn',
+			line: line(lateFollowed.el),
+			message: 'Gefolgtes steht unter Vorschlägen: Wer verwaltet, will zuerst sehen, wem er folgt.',
+			suggestion: 'Die Abschnitte mit gedrückten Folgen-Knöpfen über die Vorschläge setzen.'
+		});
+
+	// Blättern ganz am Ende der Liste.
+	const listItems = main
+		.querySelectorAll('.z-author-list, .z-volume-overview')
+		.filter((/** @type {any} */ el) => !aside(el));
+	for (const pager of main.querySelectorAll('.z-pager')) {
+		if (aside(pager)) continue;
+		const after = [...listTeasers, ...listItems].filter((el) => at(el) > at(pager));
+		if (!after.length) continue;
+		out.push({
+			rule: 'pager/last',
+			level: 'warn',
+			line: line(pager),
+			message: `Blättern vor ${after.length === 1 ? 'einem Eintrag' : `${after.length} Einträgen`} der Liste: Es gehört ganz an ihr Ende.`,
+			suggestion:
+				'Den pager (in einer section headed=false) nach dem letzten Teaser der Liste setzen.'
+		});
+	}
+
+	// Register A bis Z über der Namensliste.
+	const names = main.querySelector('.z-author-list');
+	const registers = main.querySelectorAll('.z-alphabet-pager');
+	if (names && registers.length && registers.every((r) => at(r) > at(names)))
+		out.push({
+			rule: 'alphabet-pager/before-list',
+			level: 'warn',
+			line: line(registers[0]),
+			message:
+				'Register A bis Z nur unter der Namensliste: Wer einen Namen sucht, springt zuerst über den Buchstaben.',
+			suggestion:
+				'Den alphabet-pager (section headed=false) direkt unter den Kopf und über die author-list setzen.'
+		});
 	return out;
 }
 

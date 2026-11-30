@@ -407,7 +407,8 @@ test('Agenten-Fassung: erst entscheiden, dann bauen; Pflege-Wissen nie, in keine
 			const md = api.componentDoc(slug, { detail });
 			const json = JSON.stringify(api.component(slug, { detail }));
 			assert.ok(
-				md.indexOf('## Wann verwenden') < md.indexOf('## Einbinden'),
+				// Einbinden: in full als Abschnitt, sonst als eine Zeile (R6).
+				md.indexOf('## Wann verwenden') < md.search(/^(## )?Einbinden/m),
 				`${slug}/${detail}: Entscheidung steht nicht vor dem Code`
 			);
 			for (const title of MAINTENANCE) {

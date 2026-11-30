@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as api from '../src/core/api.js';
+import { MARKUP_RULES } from '../src/core/check.js';
 
 test('Rezepte: Vorlagen und Prüfregeln, die sie nennen, gibt es', () => {
 	const templates = new Set(api.listTemplates().map((t) => t.name));
@@ -17,7 +18,8 @@ test('Rezepte: Vorlagen und Prüfregeln, die sie nennen, gibt es', () => {
 			const known =
 				slug === 'zds' || slug === 'style' || slug === 'page'
 					? true
-					: (api.component(slug).rules ?? []).some((x) => x.id === id);
+					: MARKUP_RULES.some((x) => x.id === id) ||
+						(api.component(slug).rules ?? []).some((x) => x.id === id);
 			assert.ok(known, `${r.name}: Regel ${id} gibt es nicht`);
 		}
 	}

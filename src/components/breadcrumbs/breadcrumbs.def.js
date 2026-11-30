@@ -1,6 +1,7 @@
 // @ts-check
 // Markup nach der gespeicherten Artikelseite von zeit.de (28.11.2026). Abweichung des Pakets:
 // aria-current="page" an der letzten Stufe, ohne Schema.org-Attribute.
+import { headingLevel } from '../heading-level.js';
 
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
@@ -14,7 +15,7 @@ export default {
 	preview: 'fill',
 	template: [
 		'<nav class="z-breadcrumbs{classes}" aria-labelledby="{id}">',
-		'\t<h3 id="{id}" class="visually-hidden">Navigationspfad</h3>',
+		'\t<{headingLevel} id="{id}" class="visually-hidden">Navigationspfad</{headingLevel}>',
 		'\t<ul class="z-breadcrumbs__list">',
 		'\t\t<li class="z-breadcrumbs__item"><a class="z-breadcrumbs__link" href="{homeHref}">{home}</a></li>',
 		'{sectionItem}\t\t<li class="z-breadcrumbs__item"><span aria-current="page">{current}</span></li>',
@@ -26,7 +27,7 @@ export default {
 			type: 'enum',
 			default: 'three',
 			description:
-				'Drei Stufen auf Artikeln (Startseite / Ressort / Artikel), zwei auf Ressort- und Übersichtsseiten (Startseite / Ressort; current ist dann das Ressort).',
+				'Drei Stufen (three) auf Artikeln (Startseite / Ressort / Artikel), zwei (two) auf Ressort- und Übersichtsseiten (Startseite / Ressort; current ist dann das Ressort).',
 			options: {
 				three: {
 					label: 'Drei Stufen',
@@ -49,7 +50,7 @@ export default {
 		homeHref: {
 			type: 'text',
 			default: 'https://www.zeit.de/index',
-			description: 'Adresse der ersten Stufe.'
+			description: 'Adresse der ersten Stufe home (https://… oder Pfad), meist die Startseite.'
 		},
 		section: {
 			type: 'text',
@@ -62,7 +63,8 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'https://www.zeit.de/wirtschaft',
-			description: 'Adresse der mittleren Stufe.'
+			description:
+				'Adresse der mittleren Stufe section (https://… oder Pfad), meist die Ressortseite; nur bei levels=three sichtbar.'
 		},
 		current: {
 			type: 'text',
@@ -71,6 +73,10 @@ export default {
 			description:
 				'Die aktuelle Seite, ohne Link: auf Artikeln Kicker und Titel, auf Ressortseiten der Name des Ressorts.'
 		},
+		headingLevel: headingLevel(
+			'h3',
+			'Ebene der versteckten Überschrift „Navigationspfad“, die die Navigation benennt: h3 wie auf zeit.de; h2, wenn der Pfad direkt unter der Seitenüberschrift steht und keine h2 darüber hat.'
+		),
 		id: {
 			type: 'text',
 			default: 'breadcrumbs-title',

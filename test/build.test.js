@@ -96,7 +96,8 @@ test('build: die vier bekannten Fehlgriffe sind behoben', () => {
 	const home = /** @type {any} */ (
 		api.build('Startseite mit Aufmacher, Schlagzeilen, Meistgelesen, Podcasts-Karussell')
 	);
-	assert.equal(home.start.name, 'ressort');
+	// Seit 30.11. hat die Startseite eine eigene Vorlage (Entscheidung Sören).
+	assert.equal(home.start.name, 'homepage');
 	assert.equal(topOf(home, 'Podcasts-Karussell'), 'carousel');
 
 	const topic = /** @type {any} */ (

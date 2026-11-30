@@ -26,7 +26,7 @@ export default {
 			type: 'enum',
 			default: 'block',
 			description:
-				'Fläche: für einen ganzen Baustein, der fehlt, mit Beschreibung. Band: eine Zeile, so hoch wie ein schmales Element (Kursband, Leiste), damit das Layout schon stimmt. Reihe: für ein fehlendes Teil neben anderen Bausteinen, etwa ein Menü neben einem Knopf.',
+				'Fläche (block): für einen ganzen Baustein, der fehlt, mit Beschreibung. Band (band): eine Zeile, so hoch wie ein schmales Element (Kursband, Leiste), damit das Layout schon stimmt. Reihe (inline): für ein fehlendes Teil neben anderen Bausteinen, etwa ein Menü neben einem Knopf.',
 			options: {
 				block: {
 					label: 'Fläche',

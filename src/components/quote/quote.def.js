@@ -27,7 +27,7 @@ export default {
 			type: 'enum',
 			default: 'left',
 			description:
-				'Links wie der Text des Artikels, mittig, oder mittig mit feinen Linien darüber und darunter.',
+				'Ausrichtung: left (Links) wie der Text des Artikels, center (Mittig) oder divider (Mittig mit Linien) mittig mit feinen Linien darüber und darunter.',
 			options: {
 				left: { label: 'Links' },
 				center: { label: 'Mittig', aliases: ['centered'], class: 'z-quote--centered' },

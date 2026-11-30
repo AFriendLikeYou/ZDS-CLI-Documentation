@@ -60,7 +60,9 @@ test('--out: Bauplan und Seite landen ohne Umleiten in Dateien, stdout bleibt le
 		assert.equal(plan.stdout, '');
 		assert.match(plan.stderr, /^Geschrieben: plan\.json$/m);
 		const items = JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8'));
-		assert.equal(items[0].slug, 'page');
+		// Seit 30.11. trägt der Plan die erlaubten Werte je Baustein: { allowed, nodes }.
+		assert.equal(items.nodes[0].slug, 'page');
+		assert.ok(items.allowed.teaser);
 		const page = run(dir, [
 			'render',
 			'--from-plan',

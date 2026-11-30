@@ -47,7 +47,7 @@ export default {
 			type: 'enum',
 			default: 'default',
 			description:
-				'Breite der Folien: Standard 320 von 343 px auf dem Handy und 320 von 892 px ab 48em (etwa drei Poster nebeneinander). Kiosk 12,25rem für Titelseiten. Kleine Poster 12,5 bis 13,2rem (Podcast-Übersicht). Mit Poster-Teasern stellt sich die Breite von selbst auf 20 bis 22,5rem. Einzeln: eine Folie über die ganze Breite. Galerie: einzeln, Knöpfe und Zähler „1/N“ über den Bildern, wie die Bildergalerien in Artikeln (zon-carousel variant=gallery).',
+				'Breite der Folien: Standard (default) 320 von 343 px auf dem Handy und 320 von 892 px ab 48em (etwa drei Poster nebeneinander). Kiosk (kiosk) 12,25rem für Titelseiten. Kleine Poster (posterTiny) 12,5 bis 13,2rem (Podcast-Übersicht). Mit Poster-Teasern stellt sich die Breite von selbst auf 20 bis 22,5rem. Einzeln (single): eine Folie über die ganze Breite. Galerie: einzeln, Knöpfe und Zähler „1/N“ über den Bildern, wie die Bildergalerien in Artikeln (zon-carousel variant=gallery).',
 			options: {
 				default: { label: 'Standard', vars: BOTTOM },
 				kiosk: { label: 'Kiosk', class: 'z-carousel--kiosk', vars: BOTTOM },

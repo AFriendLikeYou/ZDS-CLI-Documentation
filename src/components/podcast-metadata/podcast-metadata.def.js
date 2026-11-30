@@ -2,28 +2,28 @@
 // Markup nach der gespeicherten Übersichtsseite einer Podcast-Serie von zeit.de (28.11.2026).
 // Abweichungen des Pakets: Plattform-Icons aus dem Sprite, Abschnittstitel als h3 statt h4
 // (unter der h2 des Podcast-Kopfs folgt sonst eine Lücke in der Überschriftenfolge).
+import { headingLevel } from '../heading-level.js';
+import {
+	PLATFORM_EXAMPLE_HREFS,
+	platformEntries,
+	platformLinksProp
+} from '../podcast-platforms.js';
 
-// Adressen von „Alles gesagt?“ wie auf allen drei gespeicherten Podcast-Seiten (wie popover und podcast-player).
-const PLATFORMS = [
-	['Spotify', 'podcast-spotify', 'https://open.spotify.com/show/6YMJMAh8zJcCwHwe5kSmjT'],
-	['Apple Podcasts', 'podcast-itunes', 'https://podcasts.apple.com/podcast/id1374777021'],
-	['Deezer', 'podcast-deezer', 'https://www.deezer.com/us/show/56975'],
-	[
-		'Podcast als RSS-Feed',
-		'podcast-subscribe',
-		'https://www.zeit.de/podcasts/alles-gesagt/rss-podcatcher'
-	]
-];
-
-const buttons = PLATFORMS.map(
-	([name, icon, href]) =>
-		`\t\t\t<a class="z-text-button z-podcast-metadata__subscribe-button" href="${href}"${name.startsWith('Podcast') ? '' : ` title="Podcast bei ${name}"`}><svg class="svg-symbol z-icon" aria-hidden="true"><use href="#svg-${icon}"></use></svg>${name}</a>`
-).join('\n');
+/** Je Plattform ein Knopf; RSS-Feed mit eigenem Icon und ohne title, wie auf zeit.de. */
+const buttons = (/** @type {unknown} */ list) =>
+	platformEntries(list)
+		.map(({ name, href, icon, rss }) => {
+			const label = rss ? 'Podcast als RSS-Feed' : name;
+			const symbol = rss ? 'podcast-subscribe' : (icon ?? 'link');
+			const stroke = !rss && !icon ? ' z-icon-stroke' : '';
+			return `\t\t\t<a class="z-text-button z-podcast-metadata__subscribe-button" href="${href}"${rss ? '' : ` title="Podcast bei ${name}"`}><svg class="svg-symbol z-icon${stroke}" aria-hidden="true"><use href="#svg-${symbol}"></use></svg>${label}</a>`;
+		})
+		.join('\n');
 
 const section = (/** @type {string} */ title, /** @type {string} */ content) =>
 	[
 		'\t<div class="z-podcast-metadata__section">',
-		`\t\t<h3 class="z-podcast-metadata__section-title">${title}</h3>`,
+		`\t\t<{headingLevel} class="z-podcast-metadata__section-title">${title}</{headingLevel}>`,
 		content,
 		'\t</div>'
 	].join('\n');
@@ -49,7 +49,7 @@ export default {
 		section('Info', '\t\t<p class="z-podcast-metadata__section-content">{info}</p>'),
 		section(
 			'Podcast abonnieren',
-			`\t\t<div class="z-podcast-metadata__section-content z-podcast-metadata__section-content--button-list">\n${buttons}\n\t\t</div>`
+			`\t\t<div class="z-podcast-metadata__section-content z-podcast-metadata__section-content--button-list">\n{platformButtons}\n\t\t</div>`
 		),
 		section(
 			'Erscheinungsrhythmus',
@@ -58,7 +58,14 @@ export default {
 		section('Kontakt', '\t\t<p class="z-podcast-metadata__section-content">{contact}</p>'),
 		'</div>'
 	].join('\n'),
+	derive: (values) => ({ platformButtons: buttons(values.platformLinks) }),
+	// Die Plattform-Adressen der Vorgabe gehören zu „Alles gesagt?“: check meldet sie auf fertigen Seiten.
+	exampleTexts: PLATFORM_EXAMPLE_HREFS,
 	props: {
+		headingLevel: headingLevel(
+			'h3',
+			'Ebene der vier Abschnittstitel (Info, Podcast abonnieren, Erscheinungsrhythmus, Kontakt): h3 unter dem Podcast-Kopf (h2), h2 direkt unter der Seitenüberschrift.'
+		),
 		info: {
 			type: 'text',
 			example: true,
@@ -69,12 +76,15 @@ export default {
 		frequency: {
 			type: 'text',
 			default: 'Alle zwei bis drei Wochen',
-			description: 'Wann neue Folgen erscheinen.'
+			description:
+				'Wann neue Folgen erscheinen, als kurze Angabe, etwa „Jeden Freitag“; die Überschrift „Erscheinungsrhythmus“ setzt der Baustein.'
 		},
+		platformLinks: platformLinksProp(),
 		contact: {
 			type: 'text',
 			default: 'allesgesagt@zeit.de',
-			description: 'Kontaktadresse der Redaktion.'
+			description:
+				'Kontaktadresse der Redaktion als Text, meist eine E-Mail-Adresse; sie wird nicht verlinkt. Die Überschrift „Kontakt“ setzt der Baustein.'
 		}
 	},
 	states: {

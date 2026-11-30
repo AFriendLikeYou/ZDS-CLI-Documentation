@@ -24,7 +24,7 @@ export default {
 			type: 'enum',
 			default: 'default',
 			description:
-				'Wie beim Button: Standard für nachrangige Aktionen, Primary für die Hauptaktion.',
+				'Wie beim Button: Standard (default) für nachrangige Aktionen, Primary (primary) für die Hauptaktion.',
 			figma: 'Variante',
 			options: {
 				default: { label: 'Standard' },
@@ -34,7 +34,8 @@ export default {
 		label: {
 			type: 'text',
 			default: 'Link kopieren',
-			description: 'Beschriftung des Knopfs.',
+			description:
+				'Beschriftung des Knopfs, ein Verb wie „Link kopieren“; was kopiert wird, steht in url.',
 			figma: 'Beschriftung'
 		},
 		hintText: {

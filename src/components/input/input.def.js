@@ -85,7 +85,7 @@ export default {
 			type: 'enum',
 			default: 'text',
 			description:
-				'Art der Eingabe. Sie bestimmt die Tastatur auf dem Handy und die Prüfung. Zahl: nur Ziffern, etwa eine Jahreszahl oder Postleitzahl; ein Textfeld mit Zifferntastatur (inputmode numeric) statt type="number", das beim Scrollen den Wert ändert. Für einen Bereich „von – bis“ zwei Felder mit eigener Beschriftung.',
+				'Art der Eingabe (type-Attribut): text, email, search, tel, url oder number. Sie bestimmt die Tastatur auf dem Handy und die Prüfung. number (Zahl): nur Ziffern, etwa eine Jahreszahl oder Postleitzahl; ein Textfeld mit Zifferntastatur (inputmode numeric) statt type="number", das beim Scrollen den Wert ändert. Für einen Bereich „von – bis“ zwei Felder mit eigener Beschriftung.',
 			options: {
 				text: { label: 'Text', vars: { type: 'text', numeric: '' } },
 				email: { label: 'E-Mail', vars: { type: 'email', numeric: '' } },
@@ -103,7 +103,8 @@ export default {
 		icon: {
 			type: 'boolean',
 			default: false,
-			description: 'Lupe vor dem Text.',
+			description:
+				'Zeigt eine Lupe (Icon search) vor dem Text im Feld, für Suchfelder; schmückend, ohne eigenen Namen.',
 			class: 'z-input--icon',
 			figma: 'Leading Icon',
 			vars: { symbol: ['', `\t\t${SEARCH}\n`] }
@@ -112,7 +113,7 @@ export default {
 			type: 'enum',
 			default: 'none',
 			description:
-				'Knopf im Feld. search: die Lupe als Absendeknopf rechts, mit dem Feld zu einem Element verbunden, wie das Suchfeld auf zeit.de. Dann keinen eigenen Knopf „Suchen“ daneben.',
+				'Knopf im Feld. none: keiner. search: die Lupe als Absendeknopf rechts, mit dem Feld zu einem Element verbunden, wie das Suchfeld auf zeit.de. Dann keinen eigenen Knopf „Suchen“ daneben.',
 			options: {
 				none: { label: 'Ohne', vars: { actionButton: '' } },
 				search: {

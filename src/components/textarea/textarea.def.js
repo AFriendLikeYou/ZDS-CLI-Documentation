@@ -50,7 +50,12 @@ export default {
 			default: '',
 			description: 'Beispiel im leeren Feld. Ersetzt die Beschriftung nicht; meist leer lassen.'
 		},
-		value: { type: 'text', default: '', description: 'Eingegebener Text.' },
+		value: {
+			type: 'text',
+			default: '',
+			description:
+				'Bereits eingegebener Text im Feld, etwa beim erneuten Anzeigen nach einem Fehler; leer lassen für ein neues Formular.'
+		},
 		size: {
 			type: 'enum',
 			default: 'medium',
@@ -62,7 +67,12 @@ export default {
 				large: { label: '10 Zeilen', vars: { rows: '10' } }
 			}
 		},
-		name: { type: 'text', default: 'text', description: 'name des Feldes beim Absenden.' },
+		name: {
+			type: 'text',
+			default: 'text',
+			description:
+				'name-Attribut des Felds: Schlüssel des Texts beim Absenden des Formulars, englisch ohne Leerzeichen (etwa „text“).'
+		},
 		id: {
 			type: 'text',
 			default: 'textarea-text',
@@ -75,7 +85,12 @@ export default {
 			description: 'Zeigt den Hinweis unter dem Feld, etwa die erlaubte Länge.',
 			vars: { hintHidden: [' hidden', ''] }
 		},
-		hintText: { type: 'text', default: DEFAULTS.hintText, description: 'Kurze Hilfe.' },
+		hintText: {
+			type: 'text',
+			default: DEFAULTS.hintText,
+			description:
+				'Kurze Hilfe unter dem Feld, ein Satz, etwa die Höchstlänge; sichtbar nur mit hint=true.'
+		},
 		error: {
 			type: 'boolean',
 			default: false,
@@ -83,7 +98,12 @@ export default {
 			class: 'z-textarea--error',
 			vars: { invalid: ['', ' aria-invalid="true"'], errorHidden: [' hidden', ''] }
 		},
-		errorText: { type: 'text', default: DEFAULTS.errorText, description: 'Sagt, was zu tun ist.' },
+		errorText: {
+			type: 'text',
+			default: DEFAULTS.errorText,
+			description:
+				'Fehlermeldung unter dem Feld, die sagt, was zu tun ist (etwa „Bitte schreiben Sie Ihren Brief.“); sichtbar nur mit error=true.'
+		},
 		required: {
 			type: 'boolean',
 			default: false,
@@ -93,7 +113,8 @@ export default {
 		disabled: {
 			type: 'boolean',
 			default: false,
-			description: 'Gesperrt (nativ).',
+			description:
+				'Sperrt das Feld (natives Attribut disabled); sein Text wird nicht mitgeschickt.',
 			attr: 'disabled'
 		}
 	},

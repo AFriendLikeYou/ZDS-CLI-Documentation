@@ -100,7 +100,8 @@ export default {
 		label: {
 			type: 'text',
 			default: 'Jahrgang wählen',
-			description: 'Name des Dialogs für Screenreader.'
+			description:
+				'Name des Dialogs für Screenreader (aria-label), etwa „Jahrgang wählen“; sichtbar steht er nicht.'
 		},
 		id: {
 			type: 'text',

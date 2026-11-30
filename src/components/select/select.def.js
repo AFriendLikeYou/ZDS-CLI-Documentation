@@ -74,7 +74,12 @@ export default {
 			description:
 				'Erste Zeile ohne Wert, gewählt und nicht wählbar: zeigt, dass noch nichts gewählt ist. Mit "" weglassen, wenn die erste Möglichkeit vorgewählt sein soll (etwa „Sortieren: Neueste“).'
 		},
-		name: { type: 'text', default: 'ressort', description: 'name des Feldes beim Absenden.' },
+		name: {
+			type: 'text',
+			default: 'ressort',
+			description:
+				'name-Attribut des Felds: Schlüssel des Werts beim Absenden des Formulars, englisch ohne Leerzeichen (etwa „ressort“).'
+		},
 		id: {
 			type: 'text',
 			default: 'select-ressort',
@@ -84,10 +89,15 @@ export default {
 		hint: {
 			type: 'boolean',
 			default: false,
-			description: 'Zeigt den Hinweis unter dem Feld.',
+			description:
+				'Zeigt den Hinweis hintText unter dem Feld (ohne hidden); das Feld verweist per aria-describedby darauf.',
 			vars: { hintHidden: [' hidden', ''] }
 		},
-		hintText: { type: 'text', default: DEFAULTS.hintText, description: 'Kurze Hilfe.' },
+		hintText: {
+			type: 'text',
+			default: DEFAULTS.hintText,
+			description: 'Kurze Hilfe unter dem Feld, ein Satz; sichtbar nur mit hint=true.'
+		},
 		error: {
 			type: 'boolean',
 			default: false,
@@ -98,7 +108,8 @@ export default {
 		errorText: {
 			type: 'text',
 			default: DEFAULTS.errorText,
-			description: 'Sagt, was zu tun ist.'
+			description:
+				'Fehlermeldung unter dem Feld, die sagt, was zu tun ist (etwa „Bitte wählen Sie ein Ressort.“); sichtbar nur mit error=true.'
 		},
 		required: {
 			type: 'boolean',
@@ -109,7 +120,8 @@ export default {
 		disabled: {
 			type: 'boolean',
 			default: false,
-			description: 'Gesperrt (nativ).',
+			description:
+				'Sperrt das Feld (natives Attribut disabled); sein Wert wird nicht mitgeschickt.',
 			attr: 'disabled'
 		}
 	},

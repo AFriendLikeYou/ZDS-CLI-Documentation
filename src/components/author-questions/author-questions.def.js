@@ -5,6 +5,7 @@
 // „Fragebogen“ des Author Header (withQuestions=true).
 // Abweichung des Pakets: Klassen mit z-.
 import { listEntries } from '../../core/instantiate.js';
+import { headingLevel } from '../heading-level.js';
 
 /** Zeichen für HTML kodieren und Klammern schützen, damit instantiate darin nichts mehr füllt. */
 const text = (/** @type {string} */ s) =>
@@ -23,7 +24,7 @@ const items = (/** @type {unknown} */ list) =>
 	pairs(list)
 		.map(([question, answer]) =>
 			[
-				`\t<h3 class="z-author-questions__title">${text(question)}</h3>`,
+				`\t<{headingLevel} class="z-author-questions__title">${text(question)}</{headingLevel}>`,
 				`\t<p class="z-author-questions__text">${text(answer)}</p>`
 			].join('\n')
 		)
@@ -58,7 +59,11 @@ export default {
 			default: SAMPLE,
 			description:
 				'Fragen und Antworten als Liste ([["Frage", "Antwort"], …] oder „Frage|Antwort; …“, ein Semikolon in der Antwort als „\\;“). zeit.de stellt sechs feste Fragen („Das treibt mich an“, „Da komme ich her“, „Dieses Ereignis hat mich journalistisch geprägt“, „Diesem Thema widme ich die meiste Zeit“, „Das mache ich jenseits von meiner Arbeit“, „Mit diesem Menschen hatte ich als Journalist einen unvergesslichen Moment“); Paare ohne Antwort fallen weg. Die Antworten der Vorgabe sind Beispiele.'
-		}
+		},
+		headingLevel: headingLevel(
+			'h3',
+			'Ebene der Fragen: h3 wie auf zeit.de im Profil des Autorenkopfs; sonst eine Stufe unter der Überschrift darüber.'
+		)
 	},
 	states: { default: { label: 'Ruhe', implemented: true } },
 	rules: [],

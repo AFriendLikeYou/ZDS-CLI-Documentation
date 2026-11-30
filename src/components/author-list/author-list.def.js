@@ -6,6 +6,7 @@
 import { listEntries } from '../../core/instantiate.js';
 
 import { imageSrc } from '../image-src.js';
+import { headingLevel } from '../heading-level.js';
 
 /** Zeichen für HTML kodieren und Klammern schützen, damit instantiate darin nichts mehr füllt. */
 const text = (/** @type {string} */ s) =>
@@ -31,7 +32,7 @@ const items = (/** @type {unknown} */ list) =>
 					? `\t\t\t<div class="z-author-list__media-container"><img src="${text(src)}" width="64" height="64" alt=""></div>`
 					: null,
 				'\t\t\t<div class="z-author-list__text">',
-				`\t\t\t\t<h3 class="z-author-list__name">${text(name)}</h3>`,
+				`\t\t\t\t<{headingLevel} class="z-author-list__name">${text(name)}</{headingLevel}>`,
 				role ? `\t\t\t\t<p class="z-author-list__summary">${text(role)}</p>` : null,
 				'\t\t\t</div>',
 				'\t\t</a>',
@@ -66,6 +67,10 @@ export default {
 	template: ['<ul class="z-author-list{classes}">', '{items}', '</ul>'].join('\n'),
 	derive: (values) => ({ items: items(values.authors) }),
 	props: {
+		headingLevel: headingLevel(
+			'h3',
+			'Ebene der Namen: h3 unter einem Bereichstitel (h2), etwa im Autorenverzeichnis unter dem Buchstaben; h2 direkt unter der Seitenüberschrift.'
+		),
 		authors: {
 			type: 'text',
 			list: ['Name', 'Adresse', 'Funktion', 'Bild'],

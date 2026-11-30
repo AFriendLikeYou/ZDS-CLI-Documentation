@@ -25,7 +25,8 @@ export default {
 		title: {
 			type: 'text',
 			default: 'Gut zu wissen',
-			description: 'Überschrift der Box.'
+			description:
+				'Überschrift der Box, wenige Wörter, etwa „Gut zu wissen“; Ebene in headingLevel.'
 		},
 		headingLevel: {
 			type: 'enum',
@@ -42,7 +43,8 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'Die Zahlen stammen aus der Erhebung von 2025 und wurden von der Redaktion geprüft.',
-			description: 'Der Hinweistext.'
+			description:
+				'Der Hinweistext als reiner Text, ein oder wenige Sätze; der Baustein setzt ihn in einen Absatz (p).'
 		},
 		dismissible: {
 			type: 'boolean',

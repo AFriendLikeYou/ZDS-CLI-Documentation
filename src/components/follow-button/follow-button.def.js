@@ -28,7 +28,7 @@ export default {
 			type: 'enum',
 			default: 'standalone',
 			description:
-				'Wo der Knopf steht. Allein: überall sichtbar, etwa im Podcast Header. Überschrift: in der Stelle „Aktion“ einer Section, nur ab 48em sichtbar (zeit.de .headed-meta .follow-button). Darunter: eigene Zeile unter dem Bereich, nur auf dem Handy (zeit.de .headed-follow-button-wrapper). Für Bereiche beide setzen: einen in die Überschrift, einen darunter.',
+				'Wo der Knopf steht. Allein (standalone): überall sichtbar, etwa im Podcast Header. Überschrift (heading): in der Stelle „Aktion“ einer Section, nur ab 48em sichtbar (zeit.de .headed-meta .follow-button). Darunter (below): eigene Zeile unter dem Bereich, nur auf dem Handy (zeit.de .headed-follow-button-wrapper). Für Bereiche beide setzen: einen in die Überschrift, einen darunter.',
 			options: {
 				standalone: { label: 'Allein', vars: { wrapStart: '', wrapEnd: '' } },
 				heading: {
@@ -60,7 +60,7 @@ export default {
 			type: 'text',
 			onlyWith: 'following',
 			default: 'Gefolgt',
-			description: 'Text nach dem Folgen.'
+			description: 'Text des Knopfs, solange man folgt (following=true), etwa „Gefolgt“.'
 		}
 	},
 	states: {

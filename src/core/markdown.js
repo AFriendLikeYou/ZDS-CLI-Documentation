@@ -135,12 +135,71 @@ export function linksOf(text) {
 }
 
 /**
- * Beispiele je Fassung: Seit Varianten kompakt nur eine Zeile kosten (Befehl und Änderung), stehen
- * alle da; nur die Kurzfassung (brief) zeigt keine.
+ * Beispiele je Fassung: das Standard-Markup einmal (lange Wiederholungen gekürzt), jede Variante nur
+ * mit Werten und dem, was sie gegenüber dem Standard ändert; nur die Kurzfassung (brief) zeigt keine.
+ * Das ganze Markup einer Variante liefert `zds render` (Gutachten Bausteine, R6: ganze Beispiele je
+ * Variante machten teaser full 88 KB groß, 65 KB davon Beispiele).
  * @param {import('./types.js').ComponentDef} def @param {Detail} detail
+ * @returns {{ title: string, values: Record<string, unknown>, html?: string, changes?: string }[]}
  */
 export function examplesFor(def, detail) {
-	return detail === 'brief' ? [] : examples(def);
+	if (detail === 'brief') return [];
+	const [base, ...rest] = examples(def);
+	return [
+		{ ...base, html: shortenRepeats(base.html) },
+		...rest.map((ex) => ({
+			title: ex.title,
+			values: ex.values,
+			changes: changedLines(base.html, ex.html)
+		}))
+	];
+}
+
+/** Gestalt einer Zeile ohne Texte, Attributwerte und Ziffern: gleich bei Einträgen derselben Liste. */
+const lineShape = (/** @type {string} */ line) =>
+	line
+		.replace(/"[^"]*"/g, '""')
+		.replace(/>[^<]*</g, '><')
+		.replace(/\d+/g, '0');
+
+/**
+ * Lange Wiederholungen in einem Beispiel kürzen (date-picker: alle Jahre 1927–2026 als Knöpfe):
+ * Folgen gleich gebauter Zeilen oder Zeilengruppen behalten die ersten zwei und den letzten
+ * Eintrag, dazwischen ein Kommentar „… gekürzt“. Nur für die Doku; `zds render` gibt alles aus.
+ * @param {string} html
+ */
+export function shortenRepeats(html) {
+	const lines = html.split('\n');
+	const shapes = lines.map(lineShape);
+	/** @type {string[]} */
+	const out = [];
+	let i = 0;
+	while (i < lines.length) {
+		// Größte Folge ab i: Gruppe von p Zeilen, k-mal wiederholt (einzelne Zeilen ab 6, Gruppen ab 4).
+		let best = { p: 0, k: 0 };
+		for (let p = 1; p <= 12 && i + p <= lines.length; p++) {
+			let k = 1;
+			while (
+				i + (k + 1) * p <= lines.length &&
+				shapes.slice(i + k * p, i + (k + 1) * p).every((s, j) => s === shapes[i + j])
+			)
+				k++;
+			if (k >= (p === 1 ? 6 : 4) && p * k > best.p * best.k) best = { p, k };
+		}
+		if (!best.p) {
+			out.push(lines[i++]);
+			continue;
+		}
+		const { p, k } = best;
+		const indent = /^\s*/.exec(lines[i])?.[0] ?? '';
+		out.push(
+			...lines.slice(i, i + 2 * p),
+			`${indent}<!-- … gekürzt: ${k - 3} ${p === 1 ? 'gleich gebaute Zeilen' : `gleich gebaute Gruppen zu je ${p} Zeilen`} -->`,
+			...lines.slice(i + (k - 1) * p, i + k * p)
+		);
+		i += k * p;
+	}
+	return out.join('\n');
 }
 
 /**
@@ -250,28 +309,36 @@ export function componentMarkdown(entry, detail = /** @type {Detail} */ (DEFAULT
 	];
 	for (const s of decide) lines.push(agentLinks(s.text), '');
 
-	// Tokens und Layout-Grundwerte zuerst: Ohne sie hat keine var(--z-ds-…) einen Wert, und die
-	// Komponente steht ungestylt da (so in einem Agenten-Test passiert).
-	lines.push(
-		'## Einbinden',
-		'',
-		'Einfachste Wahl: `dist/tokens.css` und `dist/zds.css` (alle Komponenten und Layout-Grundwerte). Einzeln nur zusammen mit den Tokens, den Layout-Grundwerten und den Komponenten, die im Markup stecken. Pfade ohne Bundler relativ zur Seite (ein Browser kennt keine Paketnamen); mit Bundler `@zeitonline/zds/dist/…` importieren:',
-		'',
-		'```html',
-		'<link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/tokens.css">',
-		'<link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/layout.css">'
-	);
-	const needed = [def, ...requiredComponents(def)];
-	for (const d of needed)
+	// Einbinden ganz nur in full (R6): Die einzelnen Stylesheets und Skripte braucht nur, wer die
+	// Komponente einzeln einbindet. Tokens und zds.css nennt jede Stufe: Ohne sie hat keine
+	// var(--z-ds-…) einen Wert, und die Komponente steht ungestylt da (so in einem Agenten-Test passiert).
+	if (detail !== 'full')
 		lines.push(
-			`<link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/components/${d.slug}/${d.files.css}">`
+			`Einbinden: \`dist/tokens.css\` und \`dist/zds.css\` (alle Komponenten); einzeln und mit Skript: \`npx zds component ${slug} --detail full\`.`,
+			''
 		);
-	for (const d of needed)
-		if (d.files.js)
+	else {
+		lines.push(
+			'## Einbinden',
+			'',
+			'Einfachste Wahl: `dist/tokens.css` und `dist/zds.css` (alle Komponenten und Layout-Grundwerte). Einzeln nur zusammen mit den Tokens, den Layout-Grundwerten und den Komponenten, die im Markup stecken. Pfade ohne Bundler relativ zur Seite (ein Browser kennt keine Paketnamen); mit Bundler `@zeitonline/zds/dist/…` importieren:',
+			'',
+			'```html',
+			'<link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/tokens.css">',
+			'<link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/layout.css">'
+		);
+		const needed = [def, ...requiredComponents(def)];
+		for (const d of needed)
 			lines.push(
-				`<script type="module" src="node_modules/@zeitonline/zds/dist/components/${d.slug}/${d.files.js}"></script>`
+				`<link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/components/${d.slug}/${d.files.css}">`
 			);
-	lines.push('```', '', `Oder ins Projekt kopieren: \`npx zds add ${slug}\``, '');
+		for (const d of needed)
+			if (d.files.js)
+				lines.push(
+					`<script type="module" src="node_modules/@zeitonline/zds/dist/components/${d.slug}/${d.files.js}"></script>`
+				);
+		lines.push('```', '', `Oder ins Projekt kopieren: \`npx zds add ${slug}\``, '');
+	}
 
 	lines.push(
 		'## Eigenschaften',
@@ -311,21 +378,22 @@ export function componentMarkdown(entry, detail = /** @type {Detail} */ (DEFAULT
 		return lines.join('\n');
 	}
 
-	const all = examples(def);
-	const shown = examplesFor(def, detail);
-	lines.push('## Beispiele', '');
-	if (detail === 'full')
-		for (const ex of shown)
-			lines.push(`### ${exampleTitle(ex)}`, '', '```html', ex.html, '```', '');
-	else {
-		// Kompakt: einmal das ganze Markup, für jede Variante nur der Befehl und was sich ändert.
-		// Sechs fast gleiche Blöcke kosten Platz und sagen nichts Neues; render liefert sie.
-		const [base, ...rest] = shown;
-		lines.push(`### ${exampleTitle(base)}`, '', '```html', base.html, '```', '');
-		if (rest.length) lines.push('Varianten (Markup mit `zds render`):', '');
-		for (const ex of rest) lines.push(`- ${exampleTitle(ex)}: ${changedLines(base.html, ex.html)}`);
-		if (rest.length) lines.push('');
-	}
+	// Einmal das Standard-Markup, für jede Variante nur der Befehl und was sich ändert (auch in full):
+	// Fast gleiche Blöcke kosten Platz und sagen nichts Neues; render liefert sie.
+	const [base, ...rest] = examplesFor(def, detail);
+	lines.push(
+		'## Beispiele',
+		'',
+		`### ${exampleTitle(base)}`,
+		'',
+		'```html',
+		base.html ?? '',
+		'```',
+		''
+	);
+	if (rest.length) lines.push('Varianten (Markup mit `zds render`):', '');
+	for (const ex of rest) lines.push(`- ${exampleTitle(ex)}: ${ex.changes}`);
+	if (rest.length) lines.push('');
 
 	lines.push('## Regeln', '', 'Prüfbar mit `npx zds check <datei.html>`.', '');
 	for (const r of def.rules)
@@ -347,13 +415,9 @@ export function componentMarkdown(entry, detail = /** @type {Detail} */ (DEFAULT
 	const tokens = componentTokens(entry.css);
 	const anatomyInfo = anatomy(def, entry.css);
 	if (detail === 'compact') {
-		const missing = [
-			all.length > shown.length &&
-				`${all.length - shown.length} ${all.length - shown.length === 1 ? 'weiteres Beispiel' : 'weitere Beispiele'}`,
-			tokens.length && 'Tokens',
-			anatomyInfo && 'Anatomie',
-			'Herkunft'
-		].filter(Boolean);
+		const missing = [tokens.length && 'Tokens', anatomyInfo && 'Anatomie', 'Herkunft'].filter(
+			Boolean
+		);
 		lines.push(
 			`Nicht in dieser Fassung: ${missing.join(', ')}. Alles: \`npx zds component ${slug} --detail full\`.`,
 			''

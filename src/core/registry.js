@@ -157,11 +157,17 @@ function loadTokens() {
 		);
 		const root = css.match(/:root\s*\{([^}]*)\}/);
 		const layoutRoot = layout.match(/:root\s*\{([^}]*)\}/);
-		return `${root?.[1] ?? ''};${layoutRoot?.[1] ?? ''}`
-			.split(';')
-			.map((d) => d.split(':').map((x) => x.trim()))
-			.filter(([name, value]) => name?.startsWith('--') && value)
-			.map(([name, light]) => ({ name, light }));
+		const pairs = (/** @type {string} */ body) =>
+			body
+				.split(';')
+				.map((d) => d.split(':').map((x) => x.trim()))
+				.filter(([name, value]) => name?.startsWith('--') && value);
+		// Dunkelwerte aus dem Block für html.color-scheme-dark, damit tokens() hell und dunkel kennt
+		const darkBody = css.match(/[^{}]*html\.color-scheme-dark[^{}]*\{([^}]*)\}/)?.[1] ?? '';
+		const dark = new Map(pairs(darkBody));
+		return pairs(`${root?.[1] ?? ''};${layoutRoot?.[1] ?? ''}`).map(([name, light]) =>
+			dark.has(name) ? { name, light, dark: dark.get(name) } : { name, light }
+		);
 	} catch {
 		return [];
 	}

@@ -163,13 +163,15 @@ export default {
 			type: 'text',
 			example: true,
 			default: '51/2026',
-			description: 'Aktuelle Ausgabe, Nummer und Jahr.'
+			description:
+				'Aktuelle Ausgabe im Format „51/2026“ (Nummer/Jahr); der Baustein setzt „DIE ZEIT“ davor.'
 		},
 		currentHref: {
 			type: 'text',
 			example: true,
 			default: 'https://www.zeit.de/2026/51/index',
-			description: 'Seite der aktuellen Ausgabe.'
+			description:
+				'Adresse der Seite der aktuellen Ausgabe (https://… oder Pfad), etwa https://www.zeit.de/2026/51/index.'
 		},
 		id: {
 			type: 'text',

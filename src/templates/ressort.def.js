@@ -10,7 +10,6 @@ export default {
 		'ressort',
 		'ressortseite',
 		'übersichtsseite',
-		'startseite',
 		'rubrik',
 		'centerpage',
 		'teaser',

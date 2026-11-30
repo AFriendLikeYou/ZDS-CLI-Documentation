@@ -46,7 +46,7 @@
 	},
 	{
 		"idea": "Startseite mit Aufmacher, Schlagzeilen, Meistgelesen, Podcasts-Karussell",
-		"start": "ressort",
+		"start": "homepage",
 		"parts": [
 			{
 				"part": "Aufmacher",
@@ -769,6 +769,33 @@
 	{
 		"idea": "Schwerpunkt „Wohnen in der Krise“ mit Einleitung, Beiträgen und Blättern",
 		"start": "topic",
+		"heldOut": true
+	},
+	{
+		"idea": "Merkliste mit Filter nach Artikel, Audio und Podcast und Blättern",
+		"start": "bookmarks"
+	},
+	{
+		"idea": "Leseliste: alles, was ich gemerkt habe, zum Wiederfinden",
+		"start": "bookmarks",
+		"heldOut": true
+	},
+	{
+		"idea": "Mein Feed: neue Artikel von Autorinnen und Autoren, denen ich folge, und neue Folgen meiner Podcasts",
+		"start": "feed"
+	},
+	{
+		"idea": "Feed mit dem Neuesten aus den Serien, denen ich folge",
+		"start": "feed",
+		"heldOut": true
+	},
+	{
+		"idea": "Homepage von zeit.de mit Aufmacher, Ressort-Bereichen, Ranglisten und Kiosk",
+		"start": "homepage"
+	},
+	{
+		"idea": "Hauptseite der ZEIT mit allen Bereichsarten vom Aufmacher bis zum Kiosk",
+		"start": "homepage",
 		"heldOut": true
 	}
 ]

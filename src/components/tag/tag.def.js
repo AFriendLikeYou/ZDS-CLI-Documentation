@@ -26,7 +26,8 @@ export default {
 			type: 'enum',
 			default: 'label',
 			figma: 'Type',
-			description: 'Mit Wort oder nur mit Icon.',
+			description:
+				'label: Tag mit Wort. icon: runder Tag nur mit Icon; das Wort aus label bleibt für Screenreader im Markup.',
 			options: {
 				label: { label: 'Label', figma: 'Label', vars: { symbol: '' } },
 				icon: { label: 'Icon', figma: 'Icon', class: 'z-tag--icon', vars: { symbol: ICON } }
@@ -37,7 +38,7 @@ export default {
 			default: 'default',
 			figma: 'Style',
 			description:
-				'Hellgrau für Flächen ohne Bild; durchscheinend (dunkel mit Weiß) für Tags auf Bildern.',
+				'default: hellgrau für Flächen ohne Bild; translucent: durchscheinend (dunkel mit Weiß) für Tags auf Bildern.',
 			options: {
 				default: { label: 'Standard', figma: 'Default' },
 				translucent: { label: 'Durchscheinend', figma: 'Translucent', class: 'z-tag--translucent' }

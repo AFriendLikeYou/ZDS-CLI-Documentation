@@ -2,6 +2,7 @@
 // Markup nach der gespeicherten Artikelseite von zeit.de (28.11.2026). Abweichungen des Pakets:
 // Pfeil aus dem Sprite, ohne Z+-Logo im Kicker.
 import { listEntries } from '../../core/instantiate.js';
+import { headingLevel, nextLevel } from '../heading-level.js';
 
 const ITEMS = [
 	[
@@ -39,12 +40,12 @@ const items = (/** @type {unknown} */ list) =>
 			[
 				'\t<article class="z-topicbox__item">',
 				`\t\t<a href="${text(href)}">`,
-				'\t\t\t<h3 class="z-topicbox__item-heading">',
+				'\t\t\t<{itemHeadingLevel} class="z-topicbox__item-heading">',
 				kicker
 					? `\t\t\t\t<span class="z-topicbox__item-kicker">${text(kicker)}</span><span class="visually-hidden">: </span>`
 					: null,
 				`\t\t\t\t<span class="z-topicbox__item-title">${text(title)}</span>`,
-				'\t\t\t</h3>',
+				'\t\t\t</{itemHeadingLevel}>',
 				'\t\t</a>',
 				'\t</article>'
 			]
@@ -77,9 +78,9 @@ export default {
 	template: [
 		'<aside class="z-topicbox{classes}" aria-label="Mehr zum Thema: {topic}">',
 		'\t<div class="z-topicbox__byline">Mehr zum Thema</div>',
-		'\t<h2 class="z-topicbox__heading">',
+		'\t<{headingLevel} class="z-topicbox__heading">',
 		'\t\t<a class="z-topicbox__title" href="{href}">{topic}<svg class="svg-symbol z-icon z-topicbox__arrow" aria-hidden="true"><use href="#svg-chevron-right"></use></svg></a>',
-		'\t</h2>',
+		'\t</{headingLevel}>',
 		'{itemsBlock}',
 		'</aside>'
 	].join('\n'),
@@ -99,11 +100,16 @@ export default {
 			description:
 				'Das Thema selbst, etwa „Pendeln“; zugleich Titel und Link auf die Themenseite. „Mehr zum Thema“ setzt der Baustein davor, nicht hier eintragen.'
 		},
+		headingLevel: headingLevel(
+			'h2',
+			'Ebene der Themenüberschrift: h2 wie auf zeit.de, wenn die Box neben dem Artikeltext steht; h3 in einem Abschnitt mit eigener h2. Die Titel der Artikel darin stehen eine Ebene tiefer (h3 bzw. h4).',
+			(level) => ({ itemHeadingLevel: nextLevel(level) })
+		),
 		href: {
 			type: 'text',
 			example: true,
 			default: 'https://www.zeit.de/thema/gucci',
-			description: 'Adresse der Themenseite.'
+			description: 'Adresse der Themenseite (https://… oder Pfad), Ziel des Thema-Titels mit Pfeil.'
 		}
 	},
 	states: {

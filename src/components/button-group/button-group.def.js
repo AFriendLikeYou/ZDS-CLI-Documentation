@@ -88,7 +88,7 @@ export default {
 			type: 'enum',
 			default: 'button',
 			description:
-				'Buttons: Umschalter auf derselben Seite (aria-pressed), etwa das Erscheinungsbild. Links: Navigation zwischen Seiten (aria-current="page" am aktiven Teil), etwa „Alle Schlagzeilen / Die wichtigsten Nachrichten“; dann in einem <nav>.',
+				'Buttons (button): Umschalter auf derselben Seite (aria-pressed), etwa das Erscheinungsbild. Links (link): Navigation zwischen Seiten (aria-current="page" am aktiven Teil), etwa „Alle Schlagzeilen / Die wichtigsten Nachrichten“; dann in einem <nav>.',
 			options: {
 				button: {
 					label: 'Buttons',

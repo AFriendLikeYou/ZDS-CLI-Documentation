@@ -42,7 +42,8 @@ export default {
 		checked: {
 			type: 'boolean',
 			default: false,
-			description: 'Gewählt.',
+			description:
+				'Diese Option ist gewählt (Attribut checked). In einer Gruppe mit gleichem name höchstens eine.',
 			attr: 'checked'
 		},
 		disabled: {

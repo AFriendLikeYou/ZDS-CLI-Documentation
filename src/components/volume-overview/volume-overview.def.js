@@ -4,6 +4,7 @@
 // es per Skript nach und hat im Markup nur ein <noscript>).
 import { listItems } from '../../core/instantiate.js';
 import { imageSrc } from '../image-src.js';
+import { headingLevel } from '../heading-level.js';
 
 const DATES = [
 	'25. November 2026',
@@ -34,7 +35,7 @@ const teasers = (product, sources = /** @type {string[]} */ ([])) =>
 		const name = product === 'magazine' ? 'ZEITmagazin' : 'Ausgabe';
 		return [
 			'\t<article class="z-volume-overview__teaser">',
-			`\t\t<h3 class="visually-hidden">${name} ${issue}</h3>`,
+			`\t\t<{headingLevel} class="visually-hidden">${name} ${issue}</{headingLevel}>`,
 			`\t\t<a class="z-text-button z-text-button--unpadded z-volume-overview__link" href="https://www.zeit.de/2026/${51 - i}/index">`,
 			'\t\t\t<figure class="z-volume-overview__media">',
 			`\t\t\t\t<img class="z-volume-overview__media-item" src="${imageSrc(sources[i], cover(w, h, issue), '')}" width="${w}" height="${h}" alt="">`,
@@ -82,11 +83,15 @@ export default {
 			description:
 				'Titelbilder der acht Ausgaben, neueste zuerst, als Liste von Adressen (["https://…", …] oder mit Semikolon getrennt; https://…, Pfad oder data:image/…). Fehlende oder unsichere Adressen bleiben graue Platzhalter.'
 		},
+		headingLevel: headingLevel(
+			'h3',
+			'Ebene der versteckten Überschrift je Ausgabe („Ausgabe 51/2026“): h3 unter dem Bereichstitel des Jahrgangs (h2), h2 direkt unter der Seitenüberschrift.'
+		),
 		product: {
 			type: 'enum',
 			default: 'zeit',
 			description:
-				'DIE ZEIT: Titelseiten quer (3 : 2). ZEITmagazin: Titel hoch (240 : 324), kleinere Ausgabennummer, kein Hover-Hintergrund.',
+				'DIE ZEIT (zeit): Titelseiten quer (3 : 2). ZEITmagazin (magazine): Titel hoch (240 : 324), kleinere Ausgabennummer, kein Hover-Hintergrund.',
 			options: {
 				zeit: { label: 'DIE ZEIT', vars: { teasers: teasers('zeit') } },
 				magazine: {

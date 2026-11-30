@@ -6,6 +6,7 @@ import { instantiate } from '../../core/instantiate.js';
 import audioPlayer from '../audio-player/audio-player.def.js';
 import followButton from '../follow-button/follow-button.def.js';
 import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
+import { headingLevel } from '../heading-level.js';
 
 /** Platzhalterbild als SVG — das Paket bringt keine Fotos mit. */
 const placeholder = (
@@ -47,9 +48,9 @@ const FOLLOW_IMAGE = `\t<figure class="z-teaser__media">\n\t\t<img src="{followS
 /** Folgen-Zeile: nur der Name, auf zeit.de immer in der Titelgröße extraSmall. */
 const FOLLOW_TITLE = [
 	'\t\t<a class="z-teaser__link" href="{href}">',
-	'\t\t\t<h3 class="z-teaser__heading">',
+	'\t\t\t<{headingLevel} class="z-teaser__heading">',
 	'\t\t\t\t<span class="z-teaser__title z-teaser__title--extrasmall">{title}</span>',
-	'\t\t\t</h3>',
+	'\t\t\t</{headingLevel}>',
 	'\t\t</a>',
 	''
 ].join('\n');
@@ -82,10 +83,10 @@ const AUDIO = `${instantiate(audioPlayer, {
 	.join('\n')}\n`;
 
 const HEADING = [
-	'\t\t\t<h3 class="z-teaser__heading">',
+	'\t\t\t<{headingLevel} class="z-teaser__heading">',
 	'\t\t\t\t<span class="z-teaser__kicker{kickerTone}">{kicker}</span><span class="visually-hidden">: </span>',
 	'\t\t\t\t<span class="z-teaser__title{titleClass}{titleTone}">{title}</span>',
-	'\t\t\t</h3>'
+	'\t\t\t</{headingLevel}>'
 ];
 const LINKED_HEADING = [
 	'\t\t<a class="z-teaser__link" href="{href}">',
@@ -96,9 +97,9 @@ const LINKED_HEADING = [
 /** Ohne Kicker (Autor in einer Cell): nur der Name als Titel. */
 const LINKED_TITLE = [
 	'\t\t<a class="z-teaser__link" href="{href}">',
-	'\t\t\t<h3 class="z-teaser__heading">',
+	'\t\t\t<{headingLevel} class="z-teaser__heading">',
 	'\t\t\t\t<span class="z-teaser__title{titleClass}">{title}</span>',
-	'\t\t\t</h3>',
+	'\t\t\t</{headingLevel}>',
 	'\t\t</a>',
 	''
 ].join('\n');
@@ -226,7 +227,7 @@ export default {
 			type: 'enum',
 			default: 'default',
 			description:
-				'Standard: großes Bild (3:2) neben dem Text, auf schmalen Bildschirmen darüber. Liste: Text mit kleinem Bild rechts, für Reihen untereinander. Wide: Bild über die volle Inhaltsbreite (16:9, auf dem Handy quadratisch), darunter der Text; der Aufmacher, auf zeit.de immer mit titleSize=large. Rang: Platz in einer Rangliste („Meistgelesen“) mit großer Zahl aus rank vor dem Text. Poster: Bild über die ganze Fläche, Kicker und Titel weiß darauf über einem dunklen Verlauf; hochkant, ab 520 px Breite quadratisch, ab 768 px 16:9. Poster klein: kleines Poster im Karussell der Podcast-Übersicht, mit Audio Player (audio). Cell: kleines Bild links, Text daneben, ohne Aktionen; für Podcast-Serien und Autoren (subject). Cell Folgen: eine Zeile mit kleinem Bild (48 px, ab 48em 64 px), dem Namen als Link und dem Follow Button rechts (Text aus followLabel), Linie zwischen mehreren; für Listen wie „Ihre Lieblingsautoren“ auf „Folgen verwalten“. Bild rund mit subject=author, mit kleinem Radius bei subject=podcastSeries, sonst eckig (Serien und Kolumnen). Tile: Listen-Teaser als Kachel mit Innenabstand für Raster. Schlagzeile: nur Kicker, Titel, Zeit und Quelle, ohne Bild, für die Schlagzeilen-Seite; mit titleSize=small. Printbox: „Diese Woche in der ZEIT“ auf getönter Fläche, mit Button statt Titellink.',
+				'Standard (default): großes Bild (3:2) neben dem Text, auf schmalen Bildschirmen darüber. Liste (list): Text mit kleinem Bild rechts, für Reihen untereinander. Wide (wide): Bild über die volle Inhaltsbreite (16:9, auf dem Handy quadratisch), darunter der Text; der Aufmacher, auf zeit.de immer mit titleSize=large. Rang (ranked): Platz in einer Rangliste („Meistgelesen“) mit großer Zahl aus rank vor dem Text. Poster (poster): Bild über die ganze Fläche, Kicker und Titel weiß darauf über einem dunklen Verlauf; hochkant, ab 520 px Breite quadratisch, ab 768 px 16:9. Poster klein (posterTiny): kleines Poster im Karussell der Podcast-Übersicht, mit Audio Player (audio). Cell (cell): kleines Bild links, Text daneben, ohne Aktionen; für Podcast-Serien und Autoren (subject). Cell Folgen (cellFollow): eine Zeile mit kleinem Bild (48 px, ab 48em 64 px), dem Namen als Link und dem Follow Button rechts (Text aus followLabel), Linie zwischen mehreren; für Listen wie „Ihre Lieblingsautoren“ auf „Folgen verwalten“. Bild rund mit subject=author, mit kleinem Radius bei subject=podcastSeries, sonst eckig (Serien und Kolumnen). Tile (tile): Listen-Teaser als Kachel mit Innenabstand für Raster. Schlagzeile (news): nur Kicker, Titel, Zeit und Quelle, ohne Bild, für die Schlagzeilen-Seite; mit titleSize=small. Printbox (printbox): „Diese Woche in der ZEIT“ auf getönter Fläche, mit Button statt Titellink.',
 			options: {
 				default: {
 					label: 'Standard',
@@ -400,7 +401,7 @@ export default {
 			type: 'enum',
 			default: 'article',
 			description:
-				'Wofür der Teaser steht. Artikel: wie gewohnt. Podcast-Serie (zeit.de --is-podcast-series): in der Cell mit Cover und Erscheinungsrhythmus (frequency) statt Anriss. Autor (--is-author): nur der Name als Titel, ohne Kicker, in jedem Layout; in der Cell mit rundem Bild und der Funktion als Anriss. In Cell Folgen bestimmt subject nur die Form des Bildes; Serien und Kolumnen bleiben dort Artikel (eckig).',
+				'Wofür der Teaser steht. Artikel (article): wie gewohnt. Podcast-Serie (podcastSeries, zeit.de --is-podcast-series): in der Cell mit Cover und Erscheinungsrhythmus (frequency) statt Anriss. Autor (author, --is-author): nur der Name als Titel, ohne Kicker, in jedem Layout; in der Cell mit rundem Bild und der Funktion als Anriss. In Cell Folgen bestimmt subject nur die Form des Bildes; Serien und Kolumnen bleiben dort Artikel (eckig).',
 			options: {
 				article: {
 					label: 'Artikel',
@@ -534,7 +535,7 @@ export default {
 			type: 'enum',
 			default: 'default',
 			description:
-				'Normal: 20 px, ab 768 px Breite 22 px. Klein: immer 20 px (Schlagzeilen). Kleiner (18/20 px) für Listen in schmalen Spalten. Groß (24/26 px) für den Aufmacher. Sehr groß (26/34 px) für den Aufmacher der Video-Seite.',
+				'Normal (default): 20 px, ab 768 px Breite 22 px. Klein (small): immer 20 px (Schlagzeilen). Kleiner (smaller, 18/20 px) für Listen in schmalen Spalten. Groß (large, 24/26 px) für den Aufmacher. Sehr groß (extraLarge, 26/34 px) für den Aufmacher der Video-Seite. Sehr klein (extraSmall, 16/18 px), etwa für kleine Poster und Folgen-Zeilen.',
 			options: {
 				default: { label: 'Normal', vars: { titleClass: '' } },
 				small: { label: 'Klein', vars: { titleClass: ' z-teaser__title--small' } },
@@ -568,6 +569,10 @@ export default {
 			description:
 				'Überschrift. Bei Standard und Liste ist sie der Link auf den Artikel. Im Layout news bis 82 Zeichen.'
 		},
+		headingLevel: headingLevel(
+			'h3',
+			'Ebene der Überschrift aus Spitzmarke und Titel: h3 unter einem Bereichstitel (h2), h2 direkt unter der Seitenüberschrift, h4 unter einer h3.'
+		),
 		summary: {
 			type: 'text',
 			example: true,
@@ -757,7 +762,7 @@ export default {
 		},
 		{
 			id: 'teaser/heading',
-			fix: 'Eine Überschrift passender Ebene verwenden, meist <h3> unter dem Bereichstitel.',
+			fix: 'Eine Überschrift passender Ebene verwenden: Eigenschaft headingLevel (h2, h3, h4), meist h3 unter dem Bereichstitel.',
 			level: 'warn',
 			text: 'Kicker und Titel stehen zusammen in einer Überschrift (h2–h4), getrennt durch einen versteckten Doppelpunkt — so liest ein Screenreader „Kicker: Titel“.',
 			check: ({ byClass, line }) =>
@@ -769,7 +774,7 @@ export default {
 						line: line(el),
 						message: `.z-teaser__heading auf <${el.tagName.toLowerCase()}>.`,
 						suggestion:
-							'Eine Überschrift passender Ebene verwenden, meist <h3> unter dem Bereichstitel.'
+							'Eine Überschrift passender Ebene verwenden: Eigenschaft headingLevel (h2, h3, h4), meist h3 unter dem Bereichstitel.'
 					}))
 		},
 		{

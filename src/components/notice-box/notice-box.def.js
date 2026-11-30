@@ -17,7 +17,8 @@ export default {
 		variant: {
 			type: 'enum',
 			default: 'default',
-			description: 'Wie auffällig die Komponente ist.',
+			description:
+				'Wie auffällig der Hinweis ist: default hellgraue Fläche, emphasized betont mit Fläche in Textfarbe und Schrift in Hintergrundfarbe.',
 			options: {
 				default: { label: 'Standard' },
 				emphasized: { label: 'Betont', class: 'z-notice-box--emphasized' }
@@ -27,7 +28,8 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'Beispieltext',
-			description: 'Der sichtbare Text.'
+			description:
+				'Der sichtbare Hinweis als reiner Text, ein oder zwei Sätze; der Baustein setzt ihn in einen Absatz (p).'
 		}
 	},
 	states: {

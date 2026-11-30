@@ -63,7 +63,7 @@ test('Gerüst: Varianten kommen aus den Klassen der Definitionen, Wiederholungen
 test('Entscheidungen für Seiten ohne Vorlage stammen aus den Seiten-Vorlagen', () => {
 	const facts = api.layoutDecisions();
 	assert.deepEqual(facts.frame.Kopf, ['skip-link', 'header']);
-	assert.deepEqual(facts.frame.Fuß, ['breadcrumbs', 'footer']);
+	assert.deepEqual(facts.frame.Fuß, ['footer']);
 	assert.equal(facts.title?.slug, 'page-header');
 	assert.equal(facts.lead?.template, 'ressort');
 	assert.ok(facts.lead?.vars.includes('layout=wide'));
@@ -105,7 +105,9 @@ for (const idea of [
 		const text = lines.join('\n');
 		assert.equal(lines[0], 'page');
 		assert.match(text, /Kopf: skip-link, header/);
-		assert.match(text, /Fuß: breadcrumbs, footer/);
+		// Seit 30.11. haben 9 von 21 Seiten-Vorlagen Brotkrumen (Merkliste, Feed, Startseite live ohne):
+		// Der Rahmen ohne Vorlage folgt der Mehrheit der Live-Seiten und lässt sie weg.
+		assert.match(text, /Fuß: footer/);
 		assert.match(text, /page-header „\[[^\]]+\]“ \(h1\)/, 'Seitentitel im Page Header');
 		assert.ok(lines.length <= 40);
 		assert.ok(

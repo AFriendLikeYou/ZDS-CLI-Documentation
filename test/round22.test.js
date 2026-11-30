@@ -74,7 +74,9 @@ test('Bauplan über MCP: holen, ändern, als ganze Seite bauen', () => {
 	const plan = JSON.parse(
 		call('zds_template', { name: 'ressort', plan: true }, '').content[0].text
 	);
-	plan[0].children.Inhalt[0].children.Inhalt[0].values.title = 'Koalition einigt sich';
+	// Seit 30.11.: { allowed, nodes }; die Antwort geht so, wie sie ist, an zds_render.
+	assert.ok(plan.allowed.teaser);
+	plan.nodes[0].children.Inhalt[0].children.Inhalt[0].values.title = 'Koalition einigt sich';
 	const html = call('zds_render', { plan, document: true, title: 'Politik' }, '').content[0].text;
 	assert.match(html, /^<!doctype html>/);
 	assert.match(html, /Koalition einigt sich/);
