@@ -19,57 +19,155 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as api from '../core/api.js';
+import { similar } from '../core/errors.js';
 import { FONTS_DIR, houseFontFaces } from '../core/fonts.js';
-import { layoutLines } from '../core/inspect.js';
+import { MCP_CONFIGS, mergeMcpConfig, SELF_TEST } from '../core/guide.js';
+import { darkLines, layoutLines } from '../core/inspect.js';
+import { writeTopImage } from '../core/png-crop.js';
 import { COMPONENTS_DIR } from '../core/registry.js';
 import { parseItemSpec, previewPage, SNAPSHOT_SCRIPT } from '../core/preview.js';
 import { COMMANDS, DEFAULT_DETAIL, DETAILS } from './commands.js';
 
-const { values: opts, positionals } = parseArgs({
-	allowPositionals: true,
-	options: {
-		json: { type: 'boolean', default: false },
-		detail: { type: 'string', default: DEFAULT_DETAIL },
-		limit: { type: 'string' },
-		set: { type: 'string', multiple: true },
-		and: { type: 'string', multiple: true },
-		html: { type: 'string' },
-		theme: { type: 'string' },
-		out: { type: 'string' },
-		'no-open': { type: 'boolean', default: false },
-		'no-shot': { type: 'boolean', default: false },
-		state: { type: 'string' },
-		list: { type: 'boolean', default: false },
-		dir: { type: 'string', default: 'zds' },
-		force: { type: 'boolean', default: false },
-		group: { type: 'string' },
-		label: { type: 'string' },
-		name: { type: 'string' },
-		category: { type: 'string' },
-		svg: { type: 'boolean', default: false },
-		to: { type: 'string' },
-		http: { type: 'boolean', default: false },
-		hook: { type: 'boolean', default: false },
-		port: { type: 'string' },
-		host: { type: 'string' },
-		purpose: { type: 'string' },
-		context: { type: 'string' },
-		widths: { type: 'string' },
-		sprite: { type: 'string' },
-		type: { type: 'string' },
-		document: { type: 'boolean', default: false },
-		skeleton: { type: 'boolean', default: false },
-		inner: { type: 'string' },
-		slot: { type: 'string' },
-		help: { type: 'boolean', short: 'h', default: false }
-	}
+const OPTIONS = /** @type {const} */ ({
+	json: { type: 'boolean', default: false },
+	detail: { type: 'string', default: DEFAULT_DETAIL },
+	limit: { type: 'string' },
+	set: { type: 'string', multiple: true },
+	and: { type: 'string', multiple: true },
+	html: { type: 'string' },
+	theme: { type: 'string' },
+	out: { type: 'string' },
+	'no-open': { type: 'boolean', default: false },
+	'no-shot': { type: 'boolean', default: false },
+	state: { type: 'string' },
+	list: { type: 'boolean', default: false },
+	dir: { type: 'string', default: 'zds' },
+	force: { type: 'boolean', default: false },
+	group: { type: 'string' },
+	label: { type: 'string' },
+	name: { type: 'string' },
+	category: { type: 'string' },
+	svg: { type: 'boolean', default: false },
+	to: { type: 'string' },
+	http: { type: 'boolean', default: false },
+	hook: { type: 'boolean', default: false },
+	port: { type: 'string' },
+	host: { type: 'string' },
+	purpose: { type: 'string' },
+	context: { type: 'string' },
+	widths: { type: 'string' },
+	dark: { type: 'string' },
+	sprite: { type: 'string' },
+	type: { type: 'string' },
+	document: { type: 'boolean', default: false },
+	skeleton: { type: 'boolean', default: false },
+	plan: { type: 'boolean', default: false },
+	summary: { type: 'boolean', default: false },
+	'docs-only': { type: 'boolean', default: false },
+	reporter: { type: 'string' },
+	page: { type: 'string' },
+	'from-plan': { type: 'string' },
+	props: { type: 'boolean', default: false },
+	title: { type: 'string' },
+	inner: { type: 'string' },
+	slot: { type: 'string' },
+	'dry-run': { type: 'boolean', default: false },
+	skip: { type: 'string' },
+	help: { type: 'boolean', short: 'h', default: false }
 });
 
+/**
+ * Unbekannte Schalter (`--query`) brachen bisher mit einem Stapel von Node ab. Jetzt eine Meldung mit
+ * den ähnlichen Schaltern, wie Astryx' Antwort auf eine „stray option“; mit --json als Fehler-JSON.
+ */
+function parseCommandLine() {
+	try {
+		return parseArgs({ allowPositionals: true, options: OPTIONS });
+	} catch (err) {
+		const flag = /'(-[^']+)'/.exec(String(/** @type {Error} */ (err).message))?.[1] ?? '';
+		const e = new api.ZdsError(
+			'ERR_UNKNOWN_ARGUMENT',
+			`Unbekannte oder unvollständige Angabe ${flag}. Werte ohne Schalter stehen als Wort dahinter, z. B. zds tokens 24px; alle Schalter: zds manifest.`,
+			similar(flag.replace(/^-+/, ''), Object.keys(OPTIONS)).map((s) => ({
+				...s,
+				name: `--${s.name}`
+			}))
+		);
+		if (process.argv.includes('--json'))
+			process.stdout.write(
+				`${JSON.stringify({ error: e.message, code: e.code, suggestions: e.suggestions }, null, 2)}\n`
+			);
+		else {
+			process.stderr.write(`${e.code}: ${e.message}\n`);
+			for (const s of e.suggestions) process.stderr.write(`  Meinten Sie: ${s.name}?\n`);
+		}
+		process.exit(1);
+	}
+}
+
+const { values: opts, positionals } = parseCommandLine();
+
 const [command, ...args] = positionals;
+
+/** Wörter aus anderen Kommandozeilen: Wort → [unser Befehl, woher man es kennt]. */
+const OTHER_CLI_WORDS = /** @type {Record<string, [string, string]>} */ ({
+	ls: ['list', 'der Shell'],
+	show: ['component', 'git und npm'],
+	info: ['component', 'npm'],
+	view: ['preview', 'npm'],
+	lint: ['check', 'ESLint'],
+	validate: ['check', 'Validatoren'],
+	test: ['check', 'npm'],
+	audit: ['check', 'npm'],
+	find: ['search', 'der Shell'],
+	grep: ['search', 'der Shell'],
+	generate: ['render', 'Generatoren'],
+	create: ['new', 'vielen Werkzeugen'],
+	help: ['manifest', 'vielen Werkzeugen'],
+	layout: ['build', 'Seitenbaukästen'],
+	page: ['build', 'Seitenbaukästen'],
+	report: ['gap', 'Astryx (gap-report)']
+});
 
 /** @param {string} type @param {unknown} data @param {string} text */
 function out(type, data, text) {
 	process.stdout.write(opts.json ? `${JSON.stringify({ type, data }, null, 2)}\n` : `${text}\n`);
+}
+
+/** Pfad kurz: relativ zum Arbeitsordner, wenn er darin liegt, sonst mit ~ für den Home-Ordner. @param {string} file */
+const shortPath = (file) => {
+	const rel = relative(process.cwd(), file);
+	if (rel && !rel.startsWith('..')) return rel;
+	return file.startsWith(homedir()) ? `~${file.slice(homedir().length)}` : file;
+};
+
+/**
+ * Wie out, aber mit --out in eine Datei: Markup und Bauplan landen dann ohne Umleiten im Projekt,
+ * stdout bleibt leer (mit --json kommt der Umschlag mit dem Pfad), die Meldung geht auf stderr.
+ * @param {string} type @param {Record<string, unknown>} data @param {string} text
+ */
+/**
+ * Pfad zu dist/ für eine ganze Seite, vom Ordner der Ausgabedatei aus: Liegt die Seite in einem
+ * Unterordner (--out seiten/start.html), zeigen die Stylesheets sonst ins Leere (zds/asset-missing).
+ * Ohne --out oder ohne installiertes Paket im Arbeitsordner bleibt die Vorgabe.
+ */
+function assetBase() {
+	const dist = resolve('node_modules/@zeitonline/zds/dist');
+	if (!opts.out || !existsSync(dist)) return undefined;
+	return (
+		relative(dirname(resolve(opts.out)), dist)
+			.split(sep)
+			.join('/') || '.'
+	);
+}
+
+function emit(type, data, text) {
+	if (!opts.out) return out(type, data, text);
+	const file = resolve(opts.out);
+	mkdirSync(dirname(file), { recursive: true });
+	writeFileSync(file, `${text}\n`);
+	if (opts.json) out(type, { ...data, file }, '');
+	else process.stderr.write(`Geschrieben: ${shortPath(file)}\n`);
 }
 
 /** @param {unknown} err */
@@ -84,6 +182,30 @@ function fail(err) {
 		for (const s of e.suggestions) process.stderr.write(`  Meinten Sie: ${s.name}?\n`);
 	}
 	process.exit(1);
+}
+
+/** Hilfe zu einem Befehl: Zweck, Angaben, Schalter, Beispiele (aus commands.js). @param {string} name */
+function commandHelp(name) {
+	const c = COMMANDS.find((x) => x.name === name);
+	if (!c) return help();
+	const args = (c.args ?? []).map((a) => (a.required ? `<${a.name}>` : `[${a.name}]`)).join(' ');
+	return [
+		`zds ${c.name}${args ? ` ${args}` : ''}`,
+		'',
+		c.summary,
+		...((c.options ?? []).length
+			? [
+					'',
+					'Schalter:',
+					...(c.options ?? []).map((o) => `  ${o.flag}${o.description ? `  ${o.description}` : ''}`)
+				]
+			: []),
+		...((c.examples ?? []).length
+			? ['', 'Beispiele:', ...(c.examples ?? []).map((e) => `  ${e}`)]
+			: []),
+		'',
+		`Global: --json, --detail ${DETAILS.join('|')}`
+	].join('\n');
 }
 
 function help() {
@@ -168,6 +290,127 @@ function hookCheck() {
 	process.exit(2);
 }
 
+/**
+ * Was die Install-Befehle schreiben und init/doctor zusammenfassen, je Ziel: Datei, bisheriger Inhalt
+ * (null: fehlt) und neuer Inhalt. index, skill, hook und agents install nutzen dieselben Funktionen.
+ * @typedef {{ part: string, file: string, before: string | null, after: string, error?: string, differs?: boolean, command?: string }} Target
+ */
+
+/** @param {string} file */
+const readOrNull = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : null);
+
+/** @param {string} file @returns {Target} */
+function indexTarget(file) {
+	const before = readOrNull(file);
+	return {
+		part: 'index',
+		file,
+		before,
+		after: api.index({ run: cliCall(), existing: before ?? '' })
+	};
+}
+
+/** @param {string} root  Ordner der Skills, darin zds/SKILL.md @returns {Target} */
+function skillTarget(root) {
+	const file = join(root, 'zds', 'SKILL.md');
+	return { part: 'skill', file, before: readOrNull(file), after: api.skill({ run: cliCall() }) };
+}
+
+/** @param {string} file @param {string | null} text */
+function parseJsonFile(file, text) {
+	try {
+		return text?.trim() ? JSON.parse(text) : {};
+	} catch {
+		throw new api.ZdsError(
+			'ERR_INVALID_SETTINGS',
+			`${file} ist kein gültiges JSON. Erst reparieren, dann noch einmal.`
+		);
+	}
+}
+
+/** @param {string} file @returns {Target} */
+function hookTarget(file) {
+	const before = readOrNull(file);
+	const result = api.hook({ run: cliCall(), settings: parseJsonFile(file, before) });
+	const after = result.changed ? `${JSON.stringify(result.settings, null, 2)}\n` : (before ?? '');
+	return { part: 'hook', file, before, after, command: result.command };
+}
+
+/** @param {string} dir @returns {Target[]} */
+const agentTargets = (dir) =>
+	api.agents({ run: cliCall() }).map((a) => {
+		const file = join(dir, a.file);
+		return { part: 'agents', file, before: readOrNull(file), after: a.content };
+	});
+
+/** MCP-Konfigurationen für Claude Code, Cursor und VS Code; nur der zds-Eintrag kommt dazu. @returns {Target[]} */
+const mcpTargets = () =>
+	MCP_CONFIGS.map((c) => {
+		const file = resolve(c.file);
+		const before = readOrNull(file);
+		try {
+			const merged = mergeMcpConfig(parseJsonFile(file, before), c, { force: opts.force });
+			const after = merged.changed ? `${JSON.stringify(merged.config, null, 2)}\n` : (before ?? '');
+			return { part: `mcp (${c.client})`, file, before, after, differs: merged.differs };
+		} catch (err) {
+			return {
+				part: `mcp (${c.client})`,
+				file,
+				before,
+				after: before ?? '',
+				error: String(/** @type {Error} */ (err).message)
+			};
+		}
+	});
+
+/** Alle Ziele von init und doctor; --skip index,skill,hook,agents,mcp lässt Teile weg. */
+function setupTargets() {
+	const skip = new Set((opts.skip ?? '').split(',').map((x) => x.trim()));
+	const safe = (
+		/** @type {() => Target[]} */ make,
+		/** @type {string} */ part,
+		/** @type {string} */ file
+	) => {
+		try {
+			return make();
+		} catch (err) {
+			return [
+				{ part, file, before: null, after: '', error: String(/** @type {Error} */ (err).message) }
+			];
+		}
+	};
+	const settings = resolve('.claude', 'settings.json');
+	return [
+		...(skip.has('index') ? [] : [indexTarget(resolve('AGENTS.md'))]),
+		...(skip.has('skill') ? [] : [skillTarget(join(homedir(), '.claude', 'skills'))]),
+		...(skip.has('hook') ? [] : safe(() => [hookTarget(settings)], 'hook', settings)),
+		...(skip.has('agents') ? [] : agentTargets(resolve('.claude', 'agents'))),
+		...(skip.has('mcp') ? [] : mcpTargets())
+	];
+}
+
+/**
+ * Stand eines Ziels: fehlt, veraltet (würde sich ändern), aktuell, abweichend (eigener zds-Eintrag
+ * bleibt stehen) oder ungültig (kein JSON).
+ * @param {Target} t
+ */
+const targetStatus = (t) =>
+	t.error
+		? 'ungültig'
+		: t.before === null
+			? 'fehlt'
+			: t.before !== t.after
+				? 'veraltet'
+				: t.differs
+					? 'abweichend'
+					: 'aktuell';
+
+/** @param {Target} t */
+function writeTarget(t) {
+	mkdirSync(dirname(t.file), { recursive: true });
+	writeFileSync(t.file, t.after);
+}
+
 const commands = {
 	list() {
 		const list = api.listComponents();
@@ -193,27 +436,47 @@ const commands = {
 		if (!args[0])
 			throw new api.ZdsError('ERR_NO_INPUT', 'HTML-Datei angeben: zds inspect seite.html');
 		filesIn(args[0]);
-		const widths = (opts.widths ?? '320,1280')
+		const widths = (opts.widths ?? '320,768,1280')
 			.split(',')
 			.map(Number)
 			.filter((n) => n > 0);
-		const r = api.inspect(readFileSync(args[0], 'utf8'), {
+		// Bilder im Projekt (.zds/inspect/<datei>/), nicht im Temp-Ordner: Agenten arbeiten nur im Projekt.
+		const name = args[0]
+			.replace(/^.*[\\/]/, '')
+			.replace(/\.[^.]*$/, '')
+			.replace(/[^\w-]+/g, '-');
+		const r = api.inspectInto(readFileSync(args[0], 'utf8'), {
 			baseDir: dirname(resolve(args[0])),
-			widths
+			widths,
+			dark: /** @type {any} */ (opts.dark),
+			outDir: resolve(opts.out ?? join('.zds', 'inspect', name || 'seite'))
 		});
+		// Lange Seiten: das obere Stück zusätzlich als eigenes Bild, verkleinert ist das ganze unlesbar.
+		for (const v of [...r.views, ...r.dark])
+			Object.assign(v, {
+				pngTop: writeTopImage(v.png, { read: (f) => readFileSync(f), write: writeFileSync })
+			});
 		out(
 			'inspect-result',
 			r,
 			[
 				...r.views.flatMap((v) => [
-					`${v.width} px: ${v.overflow ? `läuft über (${v.pageWidth} px)` : 'passt'}${v.png ? `  Bild: ${v.png}` : ''}`,
+					v.measured === false
+						? `${v.width} px: nicht gemessen, Chrome hat nichts geliefert (als root ZDS_CHROME_FLAGS=--no-sandbox oder ohne root starten)`
+						: `${v.width} px: ${v.overflow ? `läuft über (${v.pageWidth} px)` : 'passt'}${v.png ? `  Bild: ${shortPath(v.png)}` : ''}${v.pngTop ? `, oben: ${shortPath(v.pngTop)}` : ''}`,
 					...layoutLines(v)
+				]),
+				...r.dark.flatMap((v) => [
+					v.measured
+						? `${v.width} px dunkel:${v.png ? ` Bild: ${shortPath(v.png)}` : ''}${v.pngTop ? `, oben: ${shortPath(v.pngTop)}` : ''}`
+						: `${v.width} px dunkel: nicht gemessen, Chrome hat nicht dunkel gerendert${v.png ? `  Bild: ${shortPath(v.png)}` : ''}`,
+					...(v.measured ? darkLines(v) : [])
 				]),
 				...r.findings.map((f) => `Fehler  ${f.rule}  ${f.message}\n    → ${f.suggestion}`),
 				r.houseFonts
 					? ''
 					: 'Hinweis: Hausschriften nicht geladen, die Bilder zeigen Systemschrift.',
-				'Die Bilder ansehen: Passt die Reihenfolge, ist die Hauptaktion sofort erkennbar, ist nichts abgeschnitten?'
+				`Die Bilder ansehen${r.dark.length ? ', auch das dunkle' : ''}: Passt die Reihenfolge, ist die Hauptaktion sofort erkennbar, ist nichts abgeschnitten${r.dark.length ? ', bleibt im Dunkelmodus alles lesbar' : ''}?`
 			]
 				.filter(Boolean)
 				.join('\n')
@@ -253,13 +516,9 @@ const commands = {
 				list.map((a) => `${a.name}  ${a.title}\n  ${a.description}`).join('\n\n') +
 					'\n\nMit „zds agents install“ nach .claude/agents/ schreiben (Claude Code). Andere Assistenten: als MCP-Prompts im Server.'
 			);
-		const dir = resolve(opts.to ?? join('.claude', 'agents'));
-		mkdirSync(dir, { recursive: true });
-		const written = list.map((a) => {
-			const file = join(dir, a.file);
-			const before = existsSync(file) ? readFileSync(file, 'utf8') : null;
-			if (before !== a.content) writeFileSync(file, a.content);
-			return { file, changed: before !== a.content };
+		const written = agentTargets(resolve(opts.to ?? join('.claude', 'agents'))).map((t) => {
+			if (t.before !== t.after) writeTarget(t);
+			return { file: t.file, changed: t.before !== t.after };
 		});
 		out(
 			'agents',
@@ -307,15 +566,69 @@ const commands = {
 		);
 	},
 	gap() {
-		const entry = api.gapEntry(args.join(' '), { context: opts.context ?? '' });
 		const file = resolve(opts.to ?? 'zds-luecken.md');
-		const before = existsSync(file)
-			? readFileSync(file, 'utf8')
-			: '# Lücken im Designsystem\n\nElemente ohne passenden Baustein. Gesammelt mit zds gap, entschieden von Menschen.\n';
-		writeFileSync(file, `${before.trimEnd()}\n\n${entry.markdown}`);
-		out('gap', { file, ...entry }, `+ ${file}\n\n${entry.markdown}`);
+		const before = existsSync(file) ? readFileSync(file, 'utf8') : '';
+		if (opts.summary) {
+			const list = api.gapSummary(before);
+			return out(
+				'gap-summary',
+				list,
+				list.length
+					? list
+							.map(
+								(g) =>
+									`${String(g.count).padStart(3)} × ${g.element} (${g.category}, zuletzt ${g.last})`
+							)
+							.join('\n')
+					: `Keine Lücken in ${file}.`
+			);
+		}
+		const element = args.join(' ');
+		const previous =
+			api.gapSummary(before).find((g) => g.element.toLowerCase() === element.trim().toLowerCase())
+				?.count ?? 0;
+		const entry = api.gapEntry(element, {
+			context: opts.context ?? '',
+			category: opts.category,
+			page: opts.page ?? '',
+			reporter: opts.reporter === 'person' ? 'person' : 'agent',
+			previous
+		});
+		const head =
+			before ||
+			'# Lücken im Designsystem\n\nElemente ohne passenden Baustein. Gesammelt mit zds gap, entschieden von Menschen.\n';
+		writeFileSync(file, `${head.trimEnd()}\n\n${entry.markdown}`);
+		out(
+			'gap',
+			{ file, ...entry },
+			`+ ${file}\n\n${entry.markdown}\nNachricht für ${entry.channel} (erst nach Bestätigung senden):\n${entry.slack}`
+		);
 	},
 	component() {
+		// --props: nur die Werte für einen Bauplan, je Eigenschaft eine Zeile.
+		if (opts.props) {
+			const data = api.component(args[0], { detail: 'brief' });
+			const short = (/** @type {unknown} */ v) => {
+				const t = String(v ?? '');
+				return t.length > 48 ? `${t.slice(0, 45)} …` : t;
+			};
+			const lines = Object.entries(/** @type {Record<string, any>} */ (data.props))
+				.filter(([, p]) => !p.internal)
+				.map(([key, p]) =>
+					p.type === 'enum'
+						? `${key}: ${Object.keys(p.options)
+								.map((o) => (o === p.default ? `${o}*` : o))
+								.join(' | ')}`
+						: p.type === 'boolean'
+							? `${key}: true | false (Vorgabe ${p.default})`
+							: `${key}: Text${p.length ? `, bis ${p.length.max} Zeichen` : ''}${p.default ? `, z. B. „${short(p.default)}“` : ''}${p.example ? ' (Beispiel, ersetzen)' : ''}`
+				);
+			return out(
+				'component-props',
+				{ slug: data.slug, props: data.props },
+				[`${data.slug} — Werte für values (* = Vorgabe):`, ...lines].join('\n')
+			);
+		}
 		out(
 			'component',
 			api.component(args[0], { detail: opts.detail }),
@@ -323,17 +636,30 @@ const commands = {
 		);
 	},
 	render() {
+		// --from-plan: einen Bauplan (zds template --plan) bauen statt einer einzelnen Komponente.
+		if (opts['from-plan']) {
+			const source = opts['from-plan'];
+			const plan = JSON.parse(readFileSync(source === '-' ? 0 : resolve(source), 'utf8'));
+			const part = api.renderPlan(plan);
+			const title = opts.title ?? opts.name ?? api.planTitle(plan);
+			const html = opts.document ? api.pageDocument(part, { title, base: assetBase() }) : part;
+			return emit('markup', { html }, html);
+		}
 		const values = parseSet(opts.set ?? []);
 		// --inner: Markup aus einer Datei oder von stdin (-) in die Stelle des Behälters setzen.
 		const inner = opts.inner
 			? readFileSync(opts.inner === '-' ? 0 : resolve(opts.inner), 'utf8').trimEnd()
 			: '';
-		const html = api.render(args[0], values, {
+		const part = api.render(args[0], values, {
 			state: opts.state,
 			children: inner ? { [opts.slot ?? 'Inhalt']: [inner] } : undefined
 		});
+		// --document: ganze Seite mit <head> und Icon-Sprite, wie zds_render mit document im MCP.
+		const html = opts.document
+			? api.pageDocument(part, { title: opts.title ?? opts.name, base: assetBase() })
+			: part;
 		const kept = api.keptDefaults(args[0], values);
-		out('markup', { slug: args[0], html, keptDefaults: kept }, html);
+		emit('markup', { slug: args[0], html, keptDefaults: kept }, html);
 		// Hinweis auf stderr: Das Markup auf stdout bleibt sauber zum Weiterleiten.
 		if (kept.length && !opts.json)
 			process.stderr.write(
@@ -522,10 +848,10 @@ const commands = {
 			);
 		}
 		const i = api.icon(args[0], { group: opts.group, label: opts.label });
-		const note = i.alternatives.length
-			? `\n(auch in: ${i.alternatives.join(', ')} — mit --group wählen)`
-			: '';
-		out('icon', i, (opts.svg || !i.spriteId ? i.svg : i.markup) + note);
+		out('icon', i, opts.svg || !i.spriteId ? i.svg : i.markup);
+		// Hinweis auf stderr: Das Markup auf stdout bleibt sauber zum Weiterleiten.
+		if (i.alternatives.length && !opts.json)
+			process.stderr.write(`auch in: ${i.alternatives.join(', ')} — mit --group wählen\n`);
 	},
 	build() {
 		const kit = api.build(args.join(' '));
@@ -566,13 +892,17 @@ const commands = {
 				...(kit.skeleton?.lines ?? []),
 				'\nJe Teil:',
 				...kit.parts.map((p) => {
-					const result =
-						p.result === 'vorlage'
-							? 'steckt schon in der Vorlage'
-							: p.result === 'keine'
-								? 'Lücke'
-								: p.result;
 					const note = notes.get(p.part);
+					const result =
+						p.result === 'rahmen'
+							? 'Seitenrahmen'
+							: p.result === 'vorlage'
+								? note?.startsWith('steckt in der Vorlage')
+									? note
+									: 'steckt schon in der Vorlage'
+								: p.result === 'keine'
+									? 'Lücke'
+									: p.result;
 					const gap = known.get(p.part);
 					return `- ${p.part}: ${result}${p.top ? ` → ${p.top}` : ''}${note && !result.startsWith(note) ? `; ${note}` : ''}${gap ? ` (${gap})` : ''}`;
 				}),
@@ -602,12 +932,25 @@ const commands = {
 					.join('\n')
 			);
 		}
+		if (opts.plan) {
+			const plan = api.templatePlan(args[0]);
+			return emit('template-plan', { name: args[0], plan }, JSON.stringify(plan, null, 1));
+		}
 		const t = api.template(args[0], {
 			document: Boolean(opts.document),
 			skeleton: Boolean(opts.skeleton)
 		});
-		out('template', t, opts.skeleton ? (t.skeleton ?? []).join('\n') : (t.document ?? t.html));
-		if (t.notes.length && !opts.json) process.stderr.write(`${t.notes.join('\n')}\n`);
+		// Ganze Seite hier bauen, damit die Pfade zum Paket zum Ordner der Ausgabedatei passen.
+		const page = opts.document
+			? api.pageDocument(t.html, { title: opts.title ?? t.title, base: assetBase() })
+			: t.html;
+		emit('template', t, opts.skeleton ? (t.skeleton ?? []).join('\n') : page);
+		// Hinweise nur auf stderr und ohne Tags: Landen beide Ströme in einer Datei (2>&1), entsteht kein
+		// halbes Element, das check als zds/unclosed meldet.
+		if (t.notes.length && !opts.json)
+			process.stderr.write(
+				`${t.notes.map((n) => n.replace(/<(\/?)(\w+)[^>]*>/g, '$1$2')).join('\n')}\n`
+			);
 	},
 	check() {
 		if (opts.hook) return hookCheck();
@@ -617,11 +960,23 @@ const commands = {
 			.flatMap((arg) => (arg === '-' ? ['-'] : filesIn(arg)))
 			.map((file) => {
 				const html = file === '-' ? readFileSync(0, 'utf8') : readFileSync(file, 'utf8');
-				return { file, ...api.check(html, { type: file === '-' ? undefined : api.typeOf(file) }) };
+				return {
+					file,
+					...api.check(html, {
+						type: file === '-' ? undefined : api.typeOf(file),
+						file: file === '-' ? undefined : file
+					})
+				};
 			});
 		const ok = files.every((f) => f.ok);
 		out('check-result', { ok, files }, findingsText(files));
 		if (!ok) process.exitCode = 1;
+	},
+	usage() {
+		if (!args[0]) throw new api.ZdsError('ERR_NO_INPUT', 'Datei angeben (oder - für stdin).');
+		const html = args[0] === '-' ? readFileSync(0, 'utf8') : readFileSync(resolve(args[0]), 'utf8');
+		const u = api.usage(html);
+		out('usage', u, u.text);
 	},
 	index() {
 		const target = resolve(opts.to ?? 'AGENTS.md');
@@ -629,8 +984,9 @@ const commands = {
 			const text = api.index({ run: cliCall() });
 			return out('index', { markdown: text }, text);
 		}
-		const before = existsSync(target) ? readFileSync(target, 'utf8') : '';
-		const after = api.index({ run: cliCall(), existing: before });
+		const t = indexTarget(target);
+		const before = t.before ?? '';
+		const after = t.after;
 		writeFileSync(target, after);
 		// Claude Code liest CLAUDE.md, nicht AGENTS.md: Fehlt der Verweis, sagen, was zu tun ist.
 		const claude = join(dirname(target), 'CLAUDE.md');
@@ -654,18 +1010,8 @@ const commands = {
 	},
 	hook() {
 		const file = resolve(opts.to ?? join('.claude', 'settings.json'));
-		const before = existsSync(file) ? readFileSync(file, 'utf8') : '';
-		/** @type {Record<string, any>} */
-		let settings = {};
-		try {
-			settings = before.trim() ? JSON.parse(before) : {};
-		} catch {
-			throw new api.ZdsError(
-				'ERR_INVALID_SETTINGS',
-				`${file} ist kein gültiges JSON. Erst reparieren, dann noch einmal.`
-			);
-		}
-		const result = api.hook({ run: cliCall(), settings });
+		const t = hookTarget(file);
+		const result = { command: t.command ?? '', changed: t.before !== t.after };
 		if (args[0] !== 'install')
 			return out(
 				'hook',
@@ -685,10 +1031,7 @@ const commands = {
 					2
 				)
 			);
-		if (result.changed) {
-			mkdirSync(dirname(file), { recursive: true });
-			writeFileSync(file, `${JSON.stringify(result.settings, null, 2)}\n`);
-		}
+		if (result.changed) writeTarget(t);
 		out(
 			'hook',
 			{ file, command: result.command, changed: result.changed },
@@ -813,21 +1156,22 @@ const commands = {
 		out('figma-report', info, lines.join('\n'));
 	},
 	guide() {
-		const text = api.guide({ run: cliCall() });
+		// --detail brief: nur Ablauf, Regeln und Befehle; das Verzeichnis gibt zds list aus.
+		const text =
+			opts.detail === 'brief' ? api.guideBrief({ run: cliCall() }) : api.guide({ run: cliCall() });
 		out('guide', { markdown: text }, text);
 	},
 	skill() {
 		const text = api.skill({ run: cliCall() });
 		if (args[0] !== 'install') return out('skill', { markdown: text }, text);
-		const dir = join(resolve(opts.to ?? join(homedir(), '.claude', 'skills')), 'zds');
-		const file = join(dir, 'SKILL.md');
-		if (existsSync(file) && !opts.force && readFileSync(file, 'utf8') !== text)
+		const t = skillTarget(resolve(opts.to ?? join(homedir(), '.claude', 'skills')));
+		const file = t.file;
+		if (t.before !== null && !opts.force && t.before !== text)
 			throw new api.ZdsError(
 				'ERR_FILE_EXISTS',
 				`${file} gibt es schon mit anderem Inhalt. Mit --force überschreiben.`
 			);
-		mkdirSync(dir, { recursive: true });
-		writeFileSync(file, text);
+		writeTarget(t);
 		out(
 			'skill',
 			{ file, markdown: text },
@@ -839,16 +1183,93 @@ const commands = {
 			].join('\n')
 		);
 	},
+	init() {
+		const dry = opts['dry-run'];
+		const rows = setupTargets().map((t) => {
+			const status = targetStatus(t);
+			// Wie zds skill install: eine andere Fassung des Skills nur mit --force überschreiben.
+			const blocked =
+				t.error ??
+				(t.part === 'skill' && status === 'veraltet' && !opts.force
+					? 'andere Fassung, mit --force überschreiben'
+					: t.differs && !opts.force
+						? 'eigener zds-Eintrag bleibt, mit --force ersetzen'
+						: '');
+			const action = blocked
+				? 'übersprungen'
+				: status === 'fehlt'
+					? 'neu'
+					: status === 'veraltet'
+						? 'geändert'
+						: 'unverändert';
+			if (!dry && (action === 'neu' || action === 'geändert')) writeTarget(t);
+			return {
+				part: t.part,
+				file: t.file,
+				status,
+				action,
+				...(blocked ? { reason: blocked } : {})
+			};
+		});
+		const mark = { neu: '+', geändert: '~', unverändert: '=', übersprungen: '!' };
+		const claude = resolve('CLAUDE.md');
+		const hint =
+			rows.some((r) => r.part === 'index') &&
+			existsSync(claude) &&
+			!readFileSync(claude, 'utf8').includes('AGENTS.md')
+				? ['', 'Claude Code liest CLAUDE.md: dort die Zeile @AGENTS.md ergänzen.']
+				: [];
+		out(
+			'init',
+			{ dryRun: dry, targets: rows, selfTest: SELF_TEST },
+			[
+				dry ? 'Probelauf, nichts geschrieben. Ohne --dry-run würde init:' : 'Eingerichtet:',
+				...rows.map(
+					(r) =>
+						`${mark[r.action]} ${shortPath(r.file)}  ${r.part}${r.action === 'unverändert' ? ' (aktuell)' : ''}${r.reason ? `: ${r.reason}` : ''}`
+				),
+				...hint,
+				'',
+				'Wirkt ab der nächsten Sitzung. Zum Selbsttest den Assistenten fragen:',
+				...SELF_TEST.map((q) => `- „${q}“`),
+				'',
+				'Stand später prüfen: zds doctor'
+			].join('\n')
+		);
+	},
+	doctor() {
+		const rows = setupTargets().map((t) => ({
+			part: t.part,
+			file: t.file,
+			status: targetStatus(t),
+			...(t.error ? { reason: t.error } : {})
+		}));
+		const open = rows.filter((r) => r.status === 'fehlt' || r.status === 'veraltet');
+		out(
+			'doctor',
+			{ ok: open.length === 0 && !rows.some((r) => r.reason), targets: rows },
+			[
+				...rows.map(
+					(r) =>
+						`${r.status.padEnd(10)} ${r.part.padEnd(20)} ${shortPath(r.file)}${r.reason ? `  ${r.reason}` : ''}`
+				),
+				'',
+				open.length ? `${open.length} offen: zds init richtet sie ein.` : 'Alles eingerichtet.'
+			].join('\n')
+		);
+		if (open.length) process.exitCode = 1;
+	},
 	manifest() {
 		const m = api.manifest();
 		out('manifest', m, JSON.stringify(m, null, 2));
 	},
 	async mcp() {
-		const { start, startHttp } = await import('../mcp/server.js');
+		const { start, startHttp, setDocsOnly } = await import('../mcp/server.js');
+		setDocsOnly(opts['docs-only']);
 		if (!opts.http) return start();
 		const port = Number(opts.port ?? 5340);
 		const host = opts.host ?? '127.0.0.1';
-		startHttp({ port, host });
+		startHttp({ port, host, docsOnly: opts['docs-only'] });
 		// Auf stderr: stdout bleibt frei für Werkzeuge, die die Ausgabe weiterverarbeiten.
 		process.stderr.write(`ZDS-MCP über HTTP: http://${host}:${port}/mcp (Strg+C beendet)\n`);
 	}
@@ -857,17 +1278,28 @@ const commands = {
 try {
 	if (!command || opts.help) {
 		if (opts.json) out('manifest', api.manifest(), '');
-		else process.stdout.write(`${help()}\n`);
+		else process.stdout.write(`${command && opts.help ? commandHelp(command) : help()}\n`);
 	} else if (command in commands) {
 		await commands[/** @type {keyof typeof commands} */ (command)]();
 	} else {
+		// Wörter aus anderen Kommandozeilen führen zum passenden Befehl (nach Astryx, other-cli-words.mjs):
+		// Agenten tippen, was sie von anderswo kennen.
+		const meant = OTHER_CLI_WORDS[command];
 		throw new api.ZdsError(
 			'ERR_UNKNOWN_COMMAND',
-			`Unbekanntes Kommando „${command}“.`,
-			COMMANDS.filter((c) => c.name.startsWith(command[0])).map((c) => ({
-				name: c.name,
-				reason: 'Kommando'
-			}))
+			`Unbekanntes Kommando „${command}“.${meant ? ` Gemeint ist wohl zds ${meant[0]} (${command} kennt man aus ${meant[1]}).` : ''}`,
+			meant
+				? [{ name: `zds ${meant[0]}`, reason: `${command} aus ${meant[1]}` }]
+				: [
+						...similar(
+							command,
+							COMMANDS.map((c) => c.name)
+						).map((s) => ({ ...s, name: `zds ${s.name}` })),
+						...COMMANDS.filter((c) => c.name.startsWith(command[0])).map((c) => ({
+							name: `zds ${c.name}`,
+							reason: 'Kommando'
+						}))
+					].filter((s, i, all) => all.findIndex((o) => o.name === s.name) === i)
 		);
 	}
 } catch (err) {

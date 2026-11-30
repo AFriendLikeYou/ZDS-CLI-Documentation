@@ -5,8 +5,10 @@
  *
  *   import { component, render, check } from '@zeitonline/zds/api';
  */
+import { RECIPES, recipeForTemplate } from '../templates/recipes.js';
 import { COMMANDS, DEFAULT_DETAIL, DETAILS, ERROR_CODES, GLOBAL_OPTIONS } from '../cli/commands.js';
 import { anatomy, componentTokens } from './anatomy.js';
+import { missingAssets } from './assets-check.js';
 import { allowedClasses, checkMarkup, MARKUP_RULES, pathKey } from './check.js';
 import { figmaDiff, normalizeSnapshot } from './figma.js';
 import {
@@ -22,7 +24,7 @@ import {
 import { STYLE_RULES } from './style-check.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { FIT_MIN, rankPages, suggestFor } from './suggest.js';
+import { FIT_MIN, queryTerms, rankPages, suggestFor } from './suggest.js';
 import {
 	componentIndex,
 	layoutFacts,
@@ -30,7 +32,7 @@ import {
 	proposeSkeleton,
 	skeletonLines
 } from './skeleton.js';
-import { findChrome, inspectPage } from './inspect.js';
+import { DEFAULT_WIDTHS, findChrome, inspectPage, inspectPageAsync } from './inspect.js';
 import { agentFile, agentSpecs } from './agents.js';
 import { ZdsError, similar } from './errors.js';
 import { examples, instantiate, instantiateState, matrix, nest } from './instantiate.js';
@@ -41,7 +43,7 @@ import {
 	examplesFor,
 	factsOf
 } from './markdown.js';
-import { buildSprite, ICON_GROUPS, iconMarkup } from './icons.js';
+import { shortenPath, buildSprite, ICON_GROUPS, iconMarkup } from './icons.js';
 import {
 	COMPONENTS,
 	DOCS,
@@ -56,6 +58,7 @@ import {
 import { motionDeclarations } from './motion.js';
 import { scaffold } from './scaffold.js';
 import { tasteLines } from './taste.js';
+import { usageOf, usageText } from './usage.js';
 import { blockOf, classesInCss, compareCss } from './zeitde.js';
 import { durationToken, EASINGS, easingToken, PROPOSAL } from '../foundations/motion.js';
 
@@ -97,6 +100,7 @@ export function listComponents() {
 		slug: def.slug,
 		name: def.name,
 		category: def.category,
+		level: def.level,
 		status: def.status,
 		summary: def.summary,
 		aliases: aliasesOf(md),
@@ -123,7 +127,12 @@ export function component(slug, { detail = DEFAULT_DETAIL } = {}) {
 		slug: def.slug,
 		name: def.name,
 		category: def.category,
+		level: def.level,
 		status: def.status,
+		// Doc Spec: Veraltetes nennt seinen Nachfolger.
+		...(def.replacedBy ? { replacedBy: def.replacedBy } : {}),
+		// Entwürfe ohne Figma-Vorlage (29.11.): sichtbar markiert, mit Erinnerung.
+		...(def.proposal ? { proposal: def.proposal } : {}),
 		summary: def.summary,
 		props: def.props,
 		files: {
@@ -140,7 +149,13 @@ export function component(slug, { detail = DEFAULT_DETAIL } = {}) {
 	}));
 	if (level === 'brief') return data;
 	data.examples = examplesFor(def, level);
-	data.rules = def.rules.map(({ id, level: l, text }) => ({ id, level: l, text }));
+	// Doc Spec: je Regel, ob zds check sie prüft oder ob der Agent selbst darauf achten muss.
+	data.rules = def.rules.map(({ id, level: l, text, check }) => ({
+		id,
+		level: l,
+		text,
+		checkedBy: check ? 'zds check' : 'selbst beachten'
+	}));
 	data.a11y = def.a11y;
 	data.states = def.states;
 	if (level === 'compact') return data;
@@ -367,6 +382,9 @@ export function render(slug, values = {}, { state, children } = {}) {
 		? instantiateState(def, state, values).replace(/ zds-force-\w+/g, '')
 		: instantiate(def, values);
 	const slots = Array.isArray(children) ? { Inhalt: children } : (children ?? {});
+	// ids, die schon vergeben sind: Zwei Abschnitte oder Aufklapper derselben Art bekamen sonst dieselbe id
+	// (Runde 22: abschnitt-1 zweimal), und Verweise wie aria-labelledby zeigten auf den falschen.
+	const used = new Set(idsOf(html));
 	for (const [slot, list] of Object.entries(slots)) {
 		if (!Array.isArray(list) || !list.length) continue;
 		if (!slotNames(html).includes(slot))
@@ -380,12 +398,51 @@ export function render(slug, values = {}, { state, children } = {}) {
 		html = nest(
 			html,
 			list.map((c) =>
-				typeof c === 'string' ? c : render(c.slug, c.values ?? {}, { children: c.children })
+				uniqueIds(
+					typeof c === 'string' ? c : render(c.slug, c.values ?? {}, { children: c.children }),
+					used
+				)
 			),
 			slot
 		);
 	}
 	return html;
+}
+
+/** Alle ids in einem Stück Markup. @param {string} html */
+const idsOf = (html) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+
+/** Attribute, die auf ids zeigen (eine oder mehrere, mit Leerzeichen getrennt). */
+const ID_REFS =
+	/(\s(?:id|for|aria-controls|aria-labelledby|aria-describedby|aria-owns|headers|list|form|popovertarget)=")([^"]*)(")/g;
+
+/**
+ * Doppelte ids in einem eingesetzten Stück umbenennen (abschnitt-1 → abschnitt-1-2) und alle Verweise
+ * darauf im selben Stück mitziehen. Die neuen ids kommen in used.
+ * @param {string} html @param {Set<string>} used
+ */
+function uniqueIds(html, used) {
+	/** @type {Map<string, string>} */
+	const renamed = new Map();
+	for (const id of new Set(idsOf(html))) {
+		if (!used.has(id)) {
+			used.add(id);
+			continue;
+		}
+		let n = 2;
+		while (used.has(`${id}-${n}`)) n++;
+		renamed.set(id, `${id}-${n}`);
+		used.add(`${id}-${n}`);
+	}
+	if (!renamed.size) return html;
+	return html
+		.replace(ID_REFS, (_, head, list, tail) => {
+			const ids = list.split(/\s+/).map((/** @type {string} */ t) => renamed.get(t) ?? t);
+			return head + ids.join(' ') + tail;
+		})
+		.replace(/(\shref="#)([^"]+)(")/g, (m, head, id, tail) =>
+			renamed.has(id) ? head + renamed.get(id) + tail : m
+		);
 }
 
 /** Stellen für Inhalt, die im Markup noch leer sind (`<!-- Inhalt: … -->`). @param {string} html */
@@ -404,9 +461,9 @@ export function keptDefaults(slug, values = {}) {
 		.map(([key, p]) => ({ key, value: String(p.default) }));
 }
 
-/** @param {string} slug */
-export function variantMatrix(slug) {
-	return matrix(entry(slug).def);
+/** @param {string} slug @param {object} [values] Werte für alle Zellen, etwa die Beschriftung */
+export function variantMatrix(slug, values = {}) {
+	return matrix(entry(slug).def, values);
 }
 
 /**
@@ -530,11 +587,30 @@ export function tokens({ purpose, query } = {}) {
 			usedCount: uses.length
 		};
 	});
-	const q = String(query ?? '').toLowerCase();
+	const q = String(query ?? '')
+		.toLowerCase()
+		.trim();
+	// Auch nach dem Wert suchen: Ein Agent hat oft „24px“ oder „#e3e3e3“ aus einem Entwurf und sucht
+	// den Token dazu. In Runde 21 fand „24“ nichts. Zahlen in px oder rem gelten als gleich (1rem = 16px).
+	const px = (/** @type {string} */ v) => {
+		const m = /^(-?[\d.]+)(px|rem)?$/.exec(String(v ?? '').trim());
+		return m ? Number(m[1]) * (m[2] === 'rem' ? 16 : 1) : null;
+	};
+	const wanted = px(q);
+	const byValue = (/** @type {any} */ t) =>
+		wanted !== null
+			? px(t.light) === wanted
+			: q.startsWith('#') && String(t.light).toLowerCase() === q;
 	return list.filter(
 		(t) =>
 			(!purpose || t.purpose.toLowerCase() === String(purpose).toLowerCase()) &&
-			(!q || t.name.includes(q) || t.purpose.toLowerCase().includes(q))
+			(!q ||
+				t.name.includes(q) ||
+				t.purpose.toLowerCase().includes(q) ||
+				String(t.use ?? '')
+					.toLowerCase()
+					.includes(q) ||
+				byValue(t))
 	);
 }
 
@@ -556,7 +632,16 @@ const TOKEN_USE = {
 	'--z-ds-color-border-70': 'Trennlinie: zwischen Abschnitten, unter Kopf und Listeneinträgen.',
 	'--z-ds-color-border-100':
 		'Rand von Eingaben: Feld, Häkchen, Auswahl; deutlich genug für Bedienelemente.',
-	'--z-ds-color-accent-100': 'Markenrot: Kicker, Hervorhebung, Hover von Links im Text; sparsam.'
+	'--z-ds-color-accent-100': 'Markenrot: Kicker, Hervorhebung, Hover von Links im Text; sparsam.',
+	'--z-ds-color-data-ground':
+		'ENTWURF, in Figma anlegen: Grund einer Grafik (warmes Weiß). Aus den ZDS-Tokens v3 (viz/ground).',
+	'--z-ds-color-data-track':
+		'ENTWURF, in Figma anlegen: Spur hinter einem Balken, inaktiver Balken (viz/bar-idle).',
+	'--z-ds-color-data-bar': 'ENTWURF, in Figma anlegen: Balken, Linie oder Wert, der zählt.',
+	'--z-ds-color-data-label':
+		'ENTWURF, in Figma anlegen: Beschriftung und Achsen in Grafiken (viz/label, 4,6:1 auf ground).',
+	'--z-ds-color-data-marker':
+		'ENTWURF, in Figma anlegen: eine Hervorhebung je Grafik (aktueller Wert, Markierung). Parteifarben fehlen: als Lücke nennen.'
 };
 
 /** @type {Map<string, { component: string, selector: string, property: string }[]> | undefined} */
@@ -595,6 +680,7 @@ function tokenRole(name) {
 		[/^color-border-/, 'Linie', 'rolle'],
 		[/^color-focus-/, 'Fokus', 'rolle'],
 		[/^color-(error|success|warning)/, 'Status', 'rolle'],
+		[/^color-data-/, 'Grafik', 'rolle'],
 		[/^color-/, 'Farbe', 'rolle'],
 		[/^space-/, 'Abstand', 'rolle'],
 		[/^fontsize-/, 'Schriftgröße', 'rolle'],
@@ -699,7 +785,9 @@ function withLogo(sprite, ids = Object.keys(LOGOS)) {
 				.replace(/^[\s\S]*?<svg[^>]*>/, '')
 				.replace(/<\/svg>\s*$/, '')
 				.trim();
-			return `<symbol id="${id}" viewBox="${viewBox}">${inner}</symbol>`;
+			// Pfade auf zwei Nachkommastellen (shortenPath): Das Logo allein hatte rund 40.000 Zeichen.
+			const short = inner.replace(/\sd="([^"]+)"/g, (_, d) => ` d="${shortenPath(d)}"`);
+			return `<symbol id="${id}" viewBox="${viewBox}">${short}</symbol>`;
 		})
 		.join('');
 	return sprite.replace(/<\/svg>$/, `${symbols}</svg>`);
@@ -743,7 +831,7 @@ const PLAYBOOK = {
 		{
 			title: 'Prüfen und ansehen',
 			command: 'zds check <datei>, zds inspect <datei>',
-			text: 'Befunde beheben, die Bilder bei 320 und 1280 px wirklich ansehen.'
+			text: 'Befunde beheben, die Bilder bei 320, 768 und 1280 px wirklich ansehen.'
 		}
 	],
 	rules: [
@@ -769,6 +857,8 @@ function fallbackReason(plan) {
 		return 'Ein Teil, keine ganze Seite: im Seitenrahmen bauen oder in die Seite setzen, auf der er stehen soll.';
 	if (plan.intent === 'edit')
 		return 'Eine Änderung ohne genannte Seite: die bestehende Seite behalten und nur den Teil ergänzen.';
+	if (plan.unknown.length)
+		return `Keine Seiten-Vorlage kennt eine Seite „${plan.unknown.join(' ')}“ (Passung ${plan.fit}): Start ist der leere Seitenrahmen, die Abschnitte kommen aus Blocks und Komponenten.`;
 	return best
 		? `Keine Vorlage passt klar (Passung ${plan.fit} unter ${FIT_MIN}); am nächsten ${best.title} wegen ${best.evidence
 				.slice(0, 2)
@@ -780,9 +870,16 @@ function fallbackReason(plan) {
 /** Ab dieser Punktzahl trifft ein Kandidat mit Sicherheit „mittel“ oder „hoch“ (suggest.js). */
 const GOOD_SCORE = 30;
 
+/** Anteil der gefundenen Teile, den eine Vorlage enthalten muss, um nach den Teilen Start zu sein. */
+const PART_SHARE = 0.6;
+
 /**
- * @typedef {{ part: string, query: string, result: string, candidates: any[], knownGaps: { source: string, text: string }[], viaPage?: boolean }} PartResult
+ * @typedef {{ part: string, query: string, result: string, candidates: any[], knownGaps: { source: string, text: string }[], viaPage?: boolean, frame?: string[] | null, field?: boolean, host?: string }} PartResult
  */
+
+/** Mengen sagen nichts über den Baustein. */
+const QUANTITY_WORD =
+	/^(?:\d+|zwei|drei|vier|funf|sechs|sieben|acht|neun|zehn|mehrere|viele|einige)$/;
 
 /**
  * Teilt einen Teil an „und“, wenn beide Seiten je eine andere Komponente sicher treffen und der
@@ -801,8 +898,19 @@ function splitAnd(part, ask) {
 		const left = ask(pieces.slice(0, i).join(' und '));
 		const right = ask(pieces.slice(i).join(' und '));
 		const [a, b] = [left.candidates[0], right.candidates[0]];
-		if (!a || !b || a.slug === b.slug || a.score < GOOD_SCORE || b.score < GOOD_SCORE) continue;
 		const top = whole.candidates[0];
+		// Findet die rechte Seite nichts und erklärt der Kandidat des Ganzen keins ihrer Wörter
+		// („Newsletter-Anmeldung und drei weiterführende Artikel“), ist sie ein eigener Teil: sonst
+		// verschwände sie hinter der linken.
+		const orphan =
+			a &&
+			!b &&
+			a.score >= GOOD_SCORE &&
+			a.slug === top?.slug &&
+			!right.knownGaps.length &&
+			queryTerms(right.part).some((t) => !QUANTITY_WORD.test(t) && !top.matched.includes(t));
+		if (orphan) return [...splitAnd(left.part, ask), right];
+		if (!a || !b || a.slug === b.slug || a.score < GOOD_SCORE || b.score < GOOD_SCORE) continue;
 		if (top && top.score >= GOOD_SCORE && covers(top, left) && covers(top, right)) return [whole];
 		return [...splitAnd(left.part, ask), ...splitAnd(right.part, ask)];
 	}
@@ -814,12 +922,12 @@ function splitAnd(part, ask) {
  * gibt es noch keine Komponente“ des Audio Players, aber es gibt die Vorlage video (und ihre
  * Teaser). Dann ist der Teil ein Hinweis auf diese Seite, keine Lücke.
  * Nennt der Teil die Start-Vorlage selbst („Titelgeschichte“ auf der Ausgabe), steckt er schon darin.
- * @param {PartResult} p @param {any[]} pages @param {string} start
+ * @param {PartResult} p @param {any[]} pages @param {string} start @param {string[]} [topic]
  * @returns {PartResult}
  */
-function withoutFalseGap(p, pages, start) {
+function withoutFalseGap(p, pages, start, topic = []) {
 	if (p.result !== 'keine') return p;
-	const page = suggestFor(p.query, [], pages, { limit: 1 }).candidates[0];
+	const page = suggestFor(p.query, [], pages, { limit: 1, focus: { topic } }).candidates[0];
 	if (!page || page.score < GOOD_SCORE) return p;
 	if (page.slug === start) return { ...p, result: 'vorlage', candidates: [], knownGaps: [] };
 	return { ...p, result: 'unsicher', candidates: [page], knownGaps: [], viaPage: true };
@@ -860,10 +968,10 @@ const regionName = (n, i = 0) =>
  * Gerüst im Bausatz. Mit klarer Vorlage ihr Gerüst und je Teil, wo er hingehört; ohne Vorlage oder
  * bei schwacher Passung (`closest`) ein Vorschlag aus den Teilen nach den Entscheidungen der
  * Vorlagen. Ein einzelner Teil (intent part) ist keine Seite und bekommt keins.
- * @param {{ intent: string, head: string, start: { name: string, basis: string }, perPart: PartResult[] }} input
+ * @param {{ intent: string, head: string, query?: string, start: { name: string, basis: string }, perPart: PartResult[] }} input
  * @returns {{ basis: 'template' | 'proposal', name: string, lines: string[], notes: { part: string, note: string }[] } | null}
  */
-function kitSkeleton({ intent, head, start, perPart }) {
+function kitSkeleton({ intent, head, query = '', start, perPart }) {
 	if (intent === 'part') return null;
 	const { outlines, facts } = skeletons();
 	const top = (/** @type {PartResult} */ p) => p.candidates[0];
@@ -890,24 +998,35 @@ function kitSkeleton({ intent, head, start, perPart }) {
 		const before = [...main]
 			.reverse()
 			.find((n) => ![...slugsIn(n)].some((s) => facts.last.includes(s)));
+		const uses = new Set(listTemplates({ kind: 'page' }).find((t) => t.name === start.name)?.uses);
+		const has = (/** @type {string} */ s) => all.has(s) || uses.has(s);
 		const notes = perPart.map((p) => {
 			const c = top(p);
+			if (p.result === 'rahmen') return { part: p.part, note: frameNote(p) };
 			if (p.result === 'keine') return { part: p.part, note: 'Lücke' };
-			if (p.result === 'vorlage' || !c) return { part: p.part, note: 'steckt in der Vorlage' };
+			if (p.result === 'vorlage' || !c)
+				return {
+					part: p.part,
+					note: `steckt in der Vorlage ${start.name}${p.host ? ` (in ${p.host})` : ''}`
+				};
 			const inside =
 				c.kind === 'template'
 					? c.slug === start.name
 					: c.kind === 'block'
-						? [...slugsIn({ children: outlines.get(c.slug) ?? [] })].every((s) => all.has(s))
-						: all.has(c.slug);
+						? [...slugsIn({ children: outlines.get(c.slug) ?? [] })].every((s) => has(s))
+						: has(c.slug);
 			if (inside) {
 				const at = region(
 					c.kind === 'block'
 						? [...slugsIn({ children: outlines.get(c.slug) ?? [] })].filter((x) => x !== 'section')
 						: [c.slug]
 				);
-				return { part: p.part, note: `steckt in der Vorlage${at ? ` (${at})` : ''}` };
+				return { part: p.part, note: `steckt in der Vorlage ${start.name}${at ? ` (${at})` : ''}` };
 			}
+			// Ein Baustein der Vorlage kann den Teil selbst tragen: „großes Bild mit Bildunterschrift“
+			// ist im Artikel das Bild im Artikelkopf (Eigenschaften image und caption).
+			const host = [...all].find((slug) => coversPart(slug, p.part));
+			if (host) return { part: p.part, note: `steckt in der Vorlage ${start.name} (in ${host})` };
 			// Der Baustein steht schon im Ergebnis des Teils; nur eine Seite als Teil braucht ein Wort dazu.
 			const what = c.kind === 'template' ? `, als Teaser wie Vorlage ${c.slug}` : '';
 			return {
@@ -918,20 +1037,405 @@ function kitSkeleton({ intent, head, start, perPart }) {
 		return { basis: 'template', name: start.name, lines: skeletonLines(nodes), notes };
 	}
 	const lead = leadWord();
+	// Überschriften aus Bruchstücken der Idee („Seite Abo verwalten“, „Hinweis Abo endet“) landeten
+	// wörtlich auf den Seiten. Neutral „[Titel]“; nur ein Name in Anführungszeichen gilt als Titel.
+	const quoted = /[„“"»«‚](.{2,60}?)[“”"«»‘]/.exec(query)?.[1]?.trim();
 	const { nodes, notes } = proposeSkeleton({
-		title: head.replace(/\s+mit$/i, '').trim() || 'Seitentitel',
-		parts: perPart.map((p) => ({
-			part: p.part,
-			slug: top(p)?.slug,
-			kind: top(p)?.kind,
-			gap: p.result === 'keine',
-			lead: Boolean(lead) && p.part.toLowerCase().includes(lead)
-		})),
+		title: quoted ?? 'Titel',
+		parts: perPart
+			.filter((p) => p.result !== 'rahmen' && !headerPart(p))
+			.map((p) => ({
+				part: p.part,
+				slug: top(p)?.slug,
+				kind: top(p)?.kind,
+				gap: p.result === 'keine',
+				lead: Boolean(lead) && p.part.toLowerCase().includes(lead)
+			})),
 		facts,
 		defs: new Map([...COMPONENTS].map(([slug, e]) => [slug, e.def])),
 		outlineOf: (name) => outlines.get(name) ?? []
 	});
-	return { basis: 'proposal', name: start.name, lines: skeletonLines(nodes), notes };
+	neutralHeadings(nodes, perPart, quoted);
+	// Der Vorschlag setzt den Page Header schon oben aus dem Kopf der Idee; ein Teil, der ihn nennt
+	// („Seitenkopf mit Titel und kurzem Text“), ist dieser und kein zweiter.
+	const frameNotes = perPart
+		.filter((p) => p.result === 'rahmen' || headerPart(p))
+		.map((p) => ({
+			part: p.part,
+			note: p.result === 'rahmen' ? frameNote(p) : 'steckt im page-header oben (Titel und Text)'
+		}));
+	return {
+		basis: 'proposal',
+		name: start.name,
+		lines: skeletonLines(nodes),
+		notes: [...notes, ...frameNotes]
+	};
+}
+
+/**
+ * Gerüst-Vorschlag ohne Wörter der Idee als Überschrift: Abschnitte heißen „[Titel]“ und nennen
+ * ihren Teil dahinter; ein Abschnitt nur um eine Lücke fällt weg (die Lücke bleibt an ihrer Stelle).
+ * @param {import('./skeleton.js').SkeletonNode[]} nodes @param {PartResult[]} perPart
+ * @param {string | undefined} quoted  Seitentitel aus der Idee, ohne Klammern
+ */
+function neutralHeadings(nodes, perPart, quoted) {
+	const fromPart = new Map(
+		perPart.map((p) => [p.part.charAt(0).toUpperCase() + p.part.slice(1), p.part])
+	);
+	const visit = (/** @type {import('./skeleton.js').SkeletonNode[]} */ list) =>
+		list.forEach((n, i) => {
+			if (n.h1 && quoted) n.heading = quoted;
+			const part = n.slug === 'section' && n.heading ? fromPart.get(n.heading) : undefined;
+			if (part && n.children?.length === 1 && n.children[0].gap)
+				list[i] = { ...n.children[0], slot: n.slot };
+			else if (part) Object.assign(n, { heading: '[Titel]', note: `für „${part}“` });
+			if (list[i].children) visit(/** @type {any} */ (list[i].children));
+		});
+	visit(nodes);
+}
+
+/** @param {PartResult} p */
+const headerPart = (p) => p.candidates[0]?.slug === 'page-header';
+
+/** @param {PartResult} p */
+const frameNote = (p) =>
+	`steckt im Seitenrahmen (${(p.frame ?? []).join(', ')}), in jeder Vorlage und in zds render page schon enthalten`;
+
+/**
+ * Trägt die Komponente `slug` den Teil mit ihren Eigenschaften? Mindestens zwei Wörter und zwei
+ * Drittel der Wörter des Teils stehen in ihrem Namen, Zweck oder ihren Eigenschaften.
+ * @param {string} slug @param {string} part
+ */
+function coversPart(slug, part) {
+	const e = COMPONENTS.get(slug);
+	if (!e || FOUNDATION.includes(slug)) return false;
+	const own = candidateWords({ kind: 'component', slug }, []);
+	const terms = queryTerms(part).filter((t) => t.length >= 4 && !QUANTITY_WORD.test(t));
+	const covered = terms.filter((t) =>
+		own.some((w) => w === t || (t.length >= 5 && w.startsWith(t.slice(0, 5))))
+	);
+	return covered.length >= 2 && covered.length * 3 >= terms.length * 2;
+}
+
+/** Wörter aus Ideen für Stücke eines Kopfs, die in keiner Definition stehen. */
+const PART_SYNONYMS = /** @type {Record<string, string>} */ ({
+	vorspann: 'anriss',
+	teaser: 'anriss',
+	unterzeile: 'anriss',
+	autor: 'autorin',
+	autorinnen: 'autorin',
+	autoren: 'autorin',
+	autorenzeile: 'autorin',
+	uberschrift: 'titel',
+	headline: 'titel',
+	dachzeile: 'kicker',
+	spitzmarke: 'kicker',
+	erscheinungsdatum: 'datum',
+	// Autoren- und Serienkopf (Runde 4, 30.11.2026): build meldete Lücken für Angaben, die der Kopf hat.
+	biografie: 'bio',
+	vita: 'bio',
+	kurzvita: 'bio',
+	schwerpunkte: 'topics',
+	funktion: 'role',
+	position: 'role',
+	folgen: 'follow',
+	bluesky: 'contacts',
+	instagram: 'contacts',
+	facebook: 'contacts',
+	plattformen: 'contacts',
+	kontakt: 'contacts',
+	kontakte: 'contacts',
+	wochentlich: 'frequency',
+	erscheint: 'frequency',
+	erscheinungsweise: 'frequency',
+	montags: 'frequency',
+	dienstags: 'frequency',
+	mittwochs: 'frequency',
+	donnerstags: 'frequency',
+	freitags: 'frequency'
+});
+
+/**
+ * Nennt der Teil nur Stücke eines Kopfs (Komponente `slug` mit h1, etwa article-header)? Jedes Wort
+ * des Teils ist der Name einer Eigenschaft (englisch oder als Platzhalter-Wort), eines Teils der
+ * Anatomie oder ein anderer Name der Komponente. Anders als coversPart reicht ein Wort: „Titel“.
+ * @param {string} slug @param {string} part
+ */
+function namesPart(slug, part) {
+	const e = COMPONENTS.get(slug);
+	if (!e || !/-header$/.test(slug) || !(e.def.props.title || e.def.props.name)) return false;
+	const names = new Set(
+		queryTerms(
+			[
+				...Object.keys(e.def.props).flatMap((k) => [
+					k,
+					PLACEHOLDER_WORDS[/** @type {keyof typeof PLACEHOLDER_WORDS} */ (k)] ?? ''
+				]),
+				...(e.def.anatomy?.parts ?? []).map((/** @type {any} */ a) => a.label ?? ''),
+				...aliasesOf(e.md)
+			].join(' ')
+		)
+	);
+	const terms = queryTerms(part).filter((t) => !QUANTITY_WORD.test(t));
+	return (
+		terms.length > 0 &&
+		terms.length <= 3 &&
+		terms.every((t) => names.has(t) || names.has(PART_SYNONYMS[t] ?? ''))
+	);
+}
+
+/** Bausteine, die fast jede Seiten-Vorlage hat (Seitenkopf, Fuß, Sprunglink …). @param {any[]} pages */
+const commonSlugs = (pages) =>
+	[...COMPONENTS.keys()].filter(
+		(slug) => pages.filter((p) => p.uses.includes(slug)).length >= pages.length * 0.75
+	);
+
+/**
+ * Wörter, mit denen ein Baustein sich beschreibt: Namen, Zweck, Eigenschaften (Komponente) oder
+ * Titel, Schlüsselwörter und Beschreibung (Block). Für die Frage, ob ein Teil nur ein Stück davon
+ * nennt („Kopf mit Spitzmarke, Titel, Autorin“: Titel und Autorin gehören zum Artikelkopf).
+ * @param {any} c  Kandidat
+ * @param {any[]} blocks
+ */
+function candidateWords(c, blocks) {
+	const e = c.kind === 'component' ? COMPONENTS.get(c.slug) : null;
+	if (e)
+		return queryTerms(
+			[
+				e.def.slug,
+				e.def.name,
+				e.def.summary,
+				...aliasesOf(e.md),
+				...Object.entries(e.def.props).flatMap(([k, p]) => [k, p.description ?? ''])
+			].join(' ')
+		);
+	const b = blocks.find((t) => t.name === c.slug);
+	return b ? queryTerms(`${b.title} ${b.description} ${(b.keywords ?? []).join(' ')}`) : [];
+}
+
+/**
+ * Bausteine eines Kandidaten ohne Gerüst (section, stack, grid) und ohne, was jede Seite hat.
+ * @param {any} c @param {any[]} blocks @param {Set<string>} common
+ */
+function slugsOf(c, blocks, common) {
+	const own = c.kind === 'block' ? (blocks.find((t) => t.name === c.slug)?.uses ?? []) : [c.slug];
+	return own.filter((s) => !['section', 'stack', 'grid'].includes(s) && !common.has(s));
+}
+
+/**
+ * Teile einer Idee in der Reihenfolge der Idee, je mit dem Ergebnis der Vorauswahl im Zusammenhang
+ * der Vorlage `startTemplate` (ohne: ohne Vorlage).
+ * - Teile, die nur den Seitenrahmen nennen, sind `rahmen`: Kopf, Fuß und Sprunglink stecken in
+ *   jeder Vorlage und in zds render page.
+ * - Zählt ein Teil nach „mit“ auf („Kopf mit Spitzmarke, Titel, Autorin und Datum“), gehören die
+ *   folgenden Teile desselben Abschnitts (bis zum Semikolon) dazu, solange sie nur Stücke des
+ *   gefundenen Bausteins nennen oder allein nichts finden.
+ * - Ein Formular mit Feldern in Klammern („Anrede als Auswahl, Anmerkung mehrzeilig“) bekommt die
+ *   Felder, die einen anderen Formular-Baustein brauchen, als eigene Teile dahinter.
+ * @param {import('./suggest.js').PagePlan} plan
+ * @param {any} startTemplate
+ * @param {{ pages: any[], blocks: any[], entries: any[] }} catalog
+ * @returns {PartResult[]}
+ */
+function resolveParts(plan, startTemplate, { pages, blocks, entries }) {
+	const text = plan.idea.parts.join(', ');
+	const startName = startTemplate?.name ?? 'page';
+	const context = {
+		uses: startTemplate?.uses ?? [],
+		common: commonSlugs(pages),
+		describes: startTemplate
+			? `${startTemplate.description} ${startTemplate.keywords.join(' ')}`
+			: '',
+		form:
+			FORM_TEXT.test(text) ||
+			Boolean(
+				startTemplate?.uses.some(
+					(/** @type {string} */ slug) => COMPONENTS.get(slug)?.def.category === 'Formular'
+				)
+			),
+		terms: plan.intent === 'page' ? plan.idea.headTerms : [],
+		topic:
+			plan.intent === 'page'
+				? plan.idea.terms.filter((wt) => wt.position === 'core').map((wt) => wt.term)
+				: []
+	};
+	const pageWords = new Set(plan.intent === 'page' ? [] : (plan.namedWords[startName] ?? []));
+	/** @type {Map<string, PartResult>} */
+	const asked = new Map();
+	/** @param {string} part @returns {PartResult} */
+	const ask = (part) => {
+		const known = asked.get(part);
+		if (known) return known;
+		const query = part
+			.split(/([^A-Za-zÄÖÜäöüß0-9]+)/)
+			.filter((w) => !pageWords.has(w.toLowerCase()))
+			.join('');
+		// Das Thema zählt schwach nur in den übrigen Teilen, nicht im Kopf der Idee selbst.
+		const own =
+			plan.idea.head && part.includes(plan.idea.head) ? { ...context, topic: [] } : context;
+		const s = suggestFor(query, entries, blocks, { limit: 3, context: own });
+		// Plan und Vorauswahl sollen dasselbe sagen (Runde 21/22: „Themen-Links in einer Reihe“ ergab in
+		// suggest topic-row, im Plan carousel, weil die Start-Vorlage carousel nutzt). Ist die Vorauswahl
+		// ohne Seitenbezug eindeutig oder sicherer, gewinnt sie; der Kandidat der Vorlage bleibt dahinter.
+		const plain = suggestFor(query, entries, blocks, {
+			limit: 3,
+			focus: { topic: own.topic, common: context.common, uses: context.uses }
+		});
+		const rank = (/** @type {any} */ c) => ({ hoch: 3, mittel: 2, niedrig: 1 })[c?.confidence] ?? 0;
+		const top = plain.candidates[0];
+		// Ausnahme: Formular-Bausteine auf Seiten ohne Formular („Name“ der Autorin ist Inhalt, kein Feld).
+		const formOnly =
+			top?.kind === 'component' && COMPONENTS.get(top.slug)?.def.category === 'Formular';
+		/** @type {PartResult} */
+		const result =
+			top &&
+			!(formOnly && !context.form) &&
+			top.slug !== s.candidates[0]?.slug &&
+			(plain.result === 'eindeutig' || rank(top) > rank(s.candidates[0]))
+				? {
+						part,
+						query,
+						result: plain.result,
+						candidates: [top, ...s.candidates.filter((c) => c.slug !== top.slug)].slice(0, 3),
+						knownGaps: s.knownGaps
+					}
+				: { part, query, result: s.result, candidates: s.candidates, knownGaps: s.knownGaps };
+		asked.set(part, result);
+		return result;
+	};
+	const sources = plan.parts.length ? plan.parts : [plan.idea.parts.length ? text : ''];
+	/** @type {PartResult[]} */
+	const out = [];
+	for (let i = 0; i < sources.length; i++) {
+		const part = sources[i];
+		const frame = plan.frame[i];
+		if (frame) {
+			out.push({ part, query: part, result: 'rahmen', candidates: [], knownGaps: [], frame });
+			continue;
+		}
+		const head = ask(part);
+		const c = head.candidates[0];
+		// Aufzählung nach „mit“: Folgeteile desselben Abschnitts gehören dazu, solange sie nur Stücke
+		// des Bausteins nennen.
+		// „jede mit Bild, Name …“ beschreibt die Stücke des Teils davor, bis zum Ende des Abschnitts.
+		let joined = part;
+		let each = false;
+		const same = () =>
+			i + 1 < sources.length && plan.groups[i + 1] === plan.groups[i] && !plan.frame[i + 1];
+		if (
+			(c && c.score >= GOOD_SCORE && /\smit\s/i.test(part)) ||
+			(same() && EACH.test(sources[i + 1]))
+		) {
+			const own = new Set(c ? candidateWords(c, blocks) : []);
+			while (same()) {
+				const next = sources[i + 1];
+				each ||= EACH.test(next);
+				const r = ask(next);
+				const terms = queryTerms(next);
+				const covered = terms.filter((t) =>
+					[...own].some((w) => w === t || (t.length >= 5 && w.startsWith(t.slice(0, 5))))
+				);
+				const belongs =
+					each ||
+					(!r.candidates.length && terms.length <= 2) ||
+					(Boolean(c) && r.candidates[0]?.slug === c?.slug) ||
+					(terms.length > 0 && covered.length * 2 >= terms.length);
+				if (!belongs) break;
+				joined += `, ${next}`;
+				i++;
+			}
+		}
+		const pieces =
+			joined === part ? splitAnd(part, ask) : [{ ...head, part: joined, query: joined }];
+		for (const p of pieces) {
+			out.push(p);
+			out.push(...formFields(p, ask));
+		}
+	}
+	return out
+		.map((p) => withoutFalseGap(p, pages, startName, context.topic))
+		.map((p) => (startTemplate ? p : withOverviewBlock(p, blocks, entries, pages)));
+}
+
+/** Ein Teil, der die Stücke des vorigen beschreibt: „jede mit Bild“, „je mit Datum“. */
+const EACH = /^(?:je|jede|jeder|jedes|jeweils)\s/i;
+
+/**
+ * Felder in Klammern hinter einem Formular („Formular (Anrede als Auswahl, Vorname, Anmerkung
+ * mehrzeilig)“), die einen anderen Formular-Baustein brauchen als das Formular selbst: als eigene
+ * Teile direkt dahinter.
+ * @param {PartResult} p @param {(part: string) => PartResult} ask
+ * @returns {PartResult[]}
+ */
+function formFields(p, ask) {
+	const top = p.candidates[0];
+	const isForm = (/** @type {any} */ c) =>
+		c?.kind === 'component' && COMPONENTS.get(c.slug)?.def.category === 'Formular';
+	const inner = p.part.match(/\(([^)]*)\)/)?.[1];
+	if (!inner || !isForm(top)) return [];
+	/** @type {Set<string>} */
+	const seen = new Set([top.slug]);
+	return inner
+		.split(',')
+		.map((f) => f.trim())
+		.filter((f) => f.length > 2)
+		.map((f) => ask(f))
+		.filter((r) => {
+			const c = r.candidates[0];
+			// Im Formular reicht ein schwächerer Treffer: Das Feld steht schon im Zusammenhang.
+			if (!isForm(c) || seen.has(c.slug) || c.score < GOOD_SCORE / 2) return false;
+			seen.add(c.slug);
+			return true;
+		})
+		.map((r) => ({ ...r, field: true }));
+}
+
+/**
+ * Startpunkt nach den Teilen: die Seiten-Vorlage, die die meisten gefundenen Bausteine enthält.
+ * Nur bei mindestens vier gefundenen Teilen, wenn sie mehr davon enthält als der Start nach den
+ * Wörtern, mindestens PART_SHARE aller, und mindestens zwei, die nur sie enthält, mehr als
+ * umgekehrt (sonst entscheidet ein einzelnes Karussell gegen die Wörter).
+ * @param {import('./suggest.js').PagePlan} plan @param {PartResult[]} parts @param {any[]} pages
+ * @returns {import('./suggest.js').PagePlan['start']}
+ */
+function startByParts(plan, parts, pages) {
+	const common = new Set(commonSlugs(pages));
+	const blocks = listTemplates({ kind: 'block' });
+	const found = parts
+		// Felder eines Formulars zählen mit dem Formular, nicht einzeln.
+		.filter(
+			(p) => !['keine', 'rahmen', 'vorlage'].includes(p.result) && p.candidates[0] && !p.field
+		)
+		.map((p) => ({ part: p.part, slugs: slugsOf(p.candidates[0], blocks, common) }))
+		.filter((p) => p.slugs.length);
+	if (!found.length || !plan.start) return null;
+	const score = (/** @type {any} */ t) =>
+		found.filter((p) => p.slugs.every((s) => t.uses.includes(s)));
+	const current = pages.find((t) => t.name === plan.start?.name);
+	const mineParts = current ? score(current) : [];
+	const mine = mineParts.length;
+	const [best] = pages
+		.filter((t) => plan.ranked.some((h) => h.name === t.name))
+		.map((t) => ({ t, inside: score(t) }))
+		.sort((x, y) => y.inside.length - x.inside.length);
+	if (!best || best.t.name === current?.name) return null;
+	const onlyBest = best.inside.filter((p) => !mineParts.includes(p)).length;
+	const onlyMine = mineParts.filter((p) => !best.inside.includes(p)).length;
+	if (
+		found.length < 4 ||
+		best.inside.length <= mine ||
+		best.inside.length < found.length * PART_SHARE ||
+		onlyBest < 2 ||
+		onlyBest <= onlyMine
+	)
+		return null;
+	const fit = Math.round((best.inside.length / found.length) * 100) / 100;
+	return {
+		name: best.t.name,
+		basis: 'closest',
+		fit,
+		reason: `${best.t.title} passt wegen der Teile: ${best.inside.length} von ${found.length} stecken in der Vorlage (${[...new Set(best.inside.flatMap((p) => p.slugs))].join(', ')}); nach den Wörtern allein wäre es ${current?.title ?? plan.start.name} (${mine} von ${found.length}).`
+	};
 }
 
 /**
@@ -958,7 +1462,14 @@ export function build(idea) {
 
 	// Seite: die ganze Idee gegen die Seiten-Vorlagen.
 	const plan = rankPages(text, pages, { blocks, entries });
-	const chosen = plan.start;
+	// Passt eine Vorlage nach den Wörtern nur ungefähr, entscheiden die Teile: Die Vorlage, die die
+	// gefundenen Bausteine enthält, schlägt die, die nur ein Wort teilt („Abo verwalten“ mit Hinweis,
+	// Schaltern und Kündigen ist ein Konto, keine Bestellung).
+	const byParts =
+		plan.intent === 'page' && plan.start?.basis === 'closest'
+			? startByParts(plan, resolveParts(plan, undefined, { pages, blocks, entries }), pages)
+			: null;
+	const chosen = byParts ?? plan.start;
 	const startTemplate = chosen ? pages.find((p) => p.name === chosen.name) : undefined;
 	const start = chosen
 		? {
@@ -981,43 +1492,23 @@ export function build(idea) {
 				description:
 					'Keine Seiten-Vorlage passt. Mit dem Rahmen beginnen und die Abschnitte aus Blocks füllen.'
 			};
-	const alternatives = plan.ranked
+	// Kennt keine Vorlage die Art der Seite, sind Treffer über einzelne Wörter keine Alternative.
+	const alternatives = (plan.unknown.length && !chosen ? [] : plan.ranked)
 		.filter((h) => h.name !== start.name)
 		.slice(0, 2)
 		.map((h) => ({ name: h.name, title: h.title, command: command(h.name) }));
 
-	// Teile: je Zeile, Komma oder Semikolon eine eigene Vorauswahl über Komponenten und Blocks, im
-	// Zusammenhang der Start-Vorlage. Wörter, die nur die Seite nennen, zählen dabei nicht.
-	const context = {
-		uses: startTemplate?.uses ?? [],
-		// Was fast jede Seite hat (Seitenkopf, Fuß, Sprunglink …), sagt nichts über die Vorlage.
-		common: [...COMPONENTS.keys()].filter(
-			(slug) => pages.filter((p) => p.uses.includes(slug)).length >= pages.length * 0.75
-		),
-		describes: startTemplate
-			? `${startTemplate.description} ${startTemplate.keywords.join(' ')}`
-			: '',
-		form:
-			FORM_TEXT.test(text) ||
-			Boolean(
-				startTemplate?.uses.some((slug) => COMPONENTS.get(slug)?.def.category === 'Formular')
-			),
-		terms: plan.intent === 'page' ? plan.idea.headTerms : []
-	};
-	const pageWords = new Set(plan.intent === 'page' ? [] : (plan.namedWords[start.name] ?? []));
-	/** @param {string} part */
-	const ask = (part) => {
-		const query = part
-			.split(/([^A-Za-zÄÖÜäöüß0-9]+)/)
-			.filter((w) => !pageWords.has(w.toLowerCase()))
-			.join('');
-		const s = suggestFor(query, entries, blocks, { limit: 3, context });
-		return { part, query, result: s.result, candidates: s.candidates, knownGaps: s.knownGaps };
-	};
-	const perPart = (plan.parts.length ? plan.parts : [text])
-		.flatMap((part) => splitAnd(part, ask))
-		.map((p) => withoutFalseGap(p, pages, start.name))
-		.map((p) => (startTemplate ? p : withOverviewBlock(p, blocks, entries, pages)));
+	const perPart = resolveParts(plan, startTemplate, { pages, blocks, entries });
+	// Teile, die nur ein Stück des Kopfs der Vorlage nennen („Titel“, „Autorin“, „Vorspann“), trägt
+	// dieser Kopf: keine anderen Kandidaten (page-header, author-header, centerpage-header), keine Lücke. Lücken der
+	// Redaktion treffen hier nur über ein Wort („Autor:innen“ beim Search Counter).
+	for (const p of perPart) {
+		if (p.result === 'rahmen' || !(start.basis === 'direct' || plan.intent === 'edit')) continue;
+		const host = (startTemplate?.uses ?? []).find((/** @type {string} */ s) =>
+			namesPart(s, p.part)
+		);
+		if (host) Object.assign(p, { result: 'vorlage', candidates: [], knownGaps: [], host });
+	}
 	/** @param {(c: any) => boolean} pick @param {number} max */
 	const collect = (pick, max) => {
 		/** @type {Map<string, any>} */
@@ -1094,8 +1585,24 @@ export function build(idea) {
 		hint: thin
 			? 'Wenig gefunden. Das ist eine Wortsuche, keine Deutung: andere Wörter versuchen (zds list, zds template --list) oder die Teile einzeln beschreiben.'
 			: null,
-		skeleton: kitSkeleton({ intent: plan.intent, head: plan.idea.head, start, perPart }),
-		next: 'Mit dem Startpunkt beginnen, Blocks in Abschnitte setzen, Lücken nennen statt nachbauen; dann zds check und zds inspect.'
+		skeleton: kitSkeleton({
+			intent: plan.intent,
+			head: plan.idea.head,
+			query: text,
+			start,
+			perPart
+		}),
+		...(recipesOn() && (recipeForTemplate(start.name) ?? recipeForIdea(text))
+			? {
+					recipe: recipeBrief(
+						/** @type {any} */ (recipeForTemplate(start.name) ?? recipeForIdea(text))
+					)
+				}
+			: {}),
+		next:
+			recipesOn() && (recipeForTemplate(start.name) ?? recipeForIdea(text))
+				? 'Mit dem Startpunkt beginnen und das Rezept einhalten (Stellen in dieser Reihenfolge, never meiden), Blocks in Abschnitte setzen, Lücken nennen statt nachbauen; dann zds check und zds inspect.'
+				: 'Mit dem Startpunkt beginnen, Blocks in Abschnitte setzen, Lücken nennen statt nachbauen; dann zds check und zds inspect.'
 	};
 }
 
@@ -1112,6 +1619,64 @@ const templateInfo = (t) => ({
 	keywords: t.keywords ?? [],
 	description: t.description,
 	uses: t.uses
+});
+
+/** Rezepte an (Vorgabe) oder aus: ZDS_RECIPES=off für Vergleichsläufe ohne Rezepte. */
+export const recipesOn = () => process.env.ZDS_RECIPES !== 'off';
+
+/** Alle Rezepte (Layout-Muster je Aufgabe), siehe src/templates/recipes.js. */
+export const listRecipes = () => RECIPES;
+
+/**
+ * Rezept nach Namen oder nach Vorlage.
+ * @param {string} name  Name des Rezepts oder einer Vorlage
+ */
+export function recipe(name) {
+	const r = RECIPES.find((x) => x.name === name) ?? recipeForTemplate(name);
+	if (!r)
+		throw new ZdsError(
+			'ERR_UNKNOWN_RECIPE',
+			`Kein Rezept „${name}“.`,
+			similar(
+				String(name ?? ''),
+				RECIPES.map((x) => x.name)
+			)
+		);
+	return r;
+}
+
+/**
+ * Rezept zu einer Idee, wenn keine Vorlage passt: das mit den meisten Schlüsselwörtern; Entwürfe nur,
+ * wenn ihr Schlüsselwort ausdrücklich fällt.
+ * @param {string} text
+ */
+function recipeForIdea(text) {
+	const words = text.toLowerCase();
+	const ranked = RECIPES.map((r) => ({
+		r,
+		hits: r.keywords.filter((k) => words.includes(k)).length
+	}))
+		.filter((x) => x.hits > 0)
+		.sort((a, b) => b.hits - a.hits);
+	return ranked[0]?.r;
+}
+
+/**
+ * Rezept knapp für Agenten: ohne Verwaltungsfelder.
+ * @param {import('../templates/recipes.js').Recipe} r
+ */
+export const recipeBrief = (r) => ({
+	recipe: r.name,
+	title: r.title,
+	...(r.status === 'draft' ? { status: 'Entwurf: erst nachfragen' } : {}),
+	...(r.source ? { source: r.source } : {}),
+	when: r.when,
+	...(r.notWhen ? { notWhen: r.notWhen } : {}),
+	slots: r.slots,
+	...(r.states ? { states: r.states } : {}),
+	...(r.never ? { never: r.never } : {}),
+	checks: r.checks,
+	why: r.why
 });
 
 /** @param {{ kind?: 'page' | 'block' }} [opts] */
@@ -1160,8 +1725,10 @@ export function template(name, { document: asDocument = false, skeleton = false 
 		nest,
 		block: (/** @type {string} */ other) => template(other).html
 	});
+	const rec = recipesOn() ? recipeForTemplate(t.name) : undefined;
 	return {
 		...templateInfo(t),
+		...(rec ? { recipe: recipeBrief(rec) } : {}),
 		html,
 		// Die häufigste Stolperfalle beim Umbauen einer Vorlage steht gleich dabei.
 		notes: html.includes('<h1 class="z-header__area')
@@ -1174,8 +1741,111 @@ export function template(name, { document: asDocument = false, skeleton = false 
 	};
 }
 
+/**
+ * @typedef {{ slug: string, values: Record<string, unknown>, children?: Record<string, PlanItem[]> }} PlanNode
+ * @typedef {PlanNode | string} PlanItem  Baustein oder rohes Markup der Vorlage (Hülle, Skript)
+ */
+
+/**
+ * Bauplan einer Vorlage: dieselbe Vorlage als Baum aus Bausteinen mit Werten, statt als HTML. Ein Agent
+ * ändert darin Texte und Werte und baut die Seite mit render (bei Seiten mit document: true). Messung
+ * 29.11.: Ressortseite 277 statt 8.103 Tokens (HTML) oder 18.520 (Dokument), gleiches Ergebnis.
+ *
+ * Der Plan entsteht aus build() der Vorlage selbst: render, nest und block zeichnen auf, statt Markup zu
+ * erzeugen. So kann er nicht von der Vorlage abweichen. Rohes Markup zwischen den Bausteinen bleibt als
+ * Text im Plan stehen.
+ * @param {string} name
+ * @returns {PlanItem[]}
+ */
+export function templatePlan(name) {
+	const t = TEMPLATES.get(String(name ?? ''));
+	if (!t)
+		throw new ZdsError(
+			'ERR_UNKNOWN_TEMPLATE',
+			`Kein Template „${name}“.`,
+			similar(String(name ?? ''), [...TEMPLATES.keys()])
+		);
+	/** @type {PlanNode[]} */
+	const nodes = [];
+	const mark = (/** @type {number} */ i) => `\u0000${i}\u0000`;
+	/** Text mit Marken in Teile zerlegen: Marken werden Knoten, der Rest bleibt rohes Markup. */
+	const items = (/** @type {string} */ text) =>
+		String(text)
+			.split(/(\u0000\d+\u0000)/)
+			.map((part) => {
+				const m = /^\u0000(\d+)\u0000$/.exec(part);
+				return m ? nodes[Number(m[1])] : part.trim();
+			})
+			.filter((part) => part !== '');
+	const recorder = {
+		render: (/** @type {string} */ slug, /** @type {Record<string, unknown>} */ values) => {
+			nodes.push({ slug, values: withPlaceholders(slug, values ?? {}) });
+			return mark(nodes.length - 1);
+		},
+		nest: (
+			/** @type {string} */ outer,
+			/** @type {string | string[]} */ inner,
+			/** @type {string} */ slot = 'Inhalt'
+		) => {
+			const m = /^\u0000(\d+)\u0000$/.exec(String(outer).trim());
+			if (!m) throw new ZdsError('ERR_INTERNAL', `Bauplan „${name}“: Behälter ist kein Baustein.`);
+			const node = nodes[Number(m[1])];
+			node.children ??= {};
+			for (const part of Array.isArray(inner) ? inner : [inner])
+				(node.children[slot] ??= []).push(...items(part));
+			return outer;
+		},
+		block: (/** @type {string} */ other) => {
+			const b = TEMPLATES.get(other);
+			if (!b) throw new ZdsError('ERR_UNKNOWN_TEMPLATE', `Kein Template „${other}“.`);
+			return b.build(recorder);
+		}
+	};
+	return items(t.build(recorder));
+}
+
+/**
+ * Einen Bauplan (oder einen Teil davon) zu Markup machen; das Gegenstück zu templatePlan. Neben der
+ * Liste gilt auch `{ "title": "…", "nodes": [ … ] }`: So behält ein neu gebauter Plan seinen
+ * Seitentitel (render --document liest ihn mit planTitle).
+ * @param {PlanItem[] | PlanItem | { title?: string, nodes: PlanItem[] }} plan
+ */
+export const renderPlan = (plan) =>
+	planNodes(plan)
+		.map((item) =>
+			typeof item === 'string'
+				? item
+				: render(item.slug, item.values ?? {}, { children: item.children })
+		)
+		.join('\n');
+
+/**
+ * Bausteine eines Bauplans in jeder angenommenen Form: Liste, einzelner Baustein oder Objekt mit
+ * `nodes` (und `title`).
+ * @param {unknown} plan @returns {PlanItem[]}
+ */
+function planNodes(plan) {
+	if (Array.isArray(plan)) return plan;
+	const p = /** @type {any} */ (plan);
+	if (p && typeof p === 'object' && Array.isArray(p.nodes)) return p.nodes;
+	if (typeof p === 'string' || typeof p?.slug === 'string') return [p];
+	throw new ZdsError(
+		'ERR_NO_INPUT',
+		'Der Bauplan ist weder eine Liste von Bausteinen noch {"title": "…", "nodes": [ … ]}.',
+		[{ name: 'zds template <name> --plan', reason: 'gültigen Plan holen' }]
+	);
+}
+
+/** Seitentitel aus einem Bauplan der Form `{ "title": "…", "nodes": [ … ] }`. @param {unknown} plan */
+export function planTitle(plan) {
+	const title = Array.isArray(plan) ? undefined : /** @type {any} */ (plan)?.title;
+	return typeof title === 'string' && title.trim() ? title : undefined;
+}
+
 /** Deutsche Wörter für die Platzhalter der häufigsten Beispiel-Eigenschaften; sonst der Name der Eigenschaft. */
 const PLACEHOLDER_WORDS = {
+	topicLinks: 'Thema',
+	liveblog: 'Liveblog',
 	kicker: 'Kicker',
 	title: 'Titel',
 	summary: 'Anriss',
@@ -1209,9 +1879,19 @@ function withPlaceholders(slug, values = {}) {
 	if (!def) return values;
 	const out = { ...values };
 	for (const [key, p] of Object.entries(def.props))
-		if (p.type === 'text' && p.example && !(key in out) && !String(p.default).includes('|'))
-			out[key] =
-				`[${PLACEHOLDER_WORDS[/** @type {keyof typeof PLACEHOLDER_WORDS} */ (key)] ?? key}]`;
+		if (p.type === 'text' && p.example && !(key in out)) {
+			const word = PLACEHOLDER_WORDS[/** @type {keyof typeof PLACEHOLDER_WORDS} */ (key)] ?? key;
+			// Listen „Name|Adresse; …“ (Themenleiste im Seitenkopf): je Eintrag ein Platzhalter mit Anker.
+			// Sonst blieben echte Themen von zeit.de (Liveblog, Personen) auf jeder Seite aus einer Vorlage
+			// stehen (A/B-Test 30.11.2026: als Fremdkörper bewertet).
+			const pairs = String(p.default).includes('|') ? String(p.default).split(';').length : 0;
+			out[key] = pairs
+				? Array.from(
+						{ length: pairs },
+						(_, i) => `[${word}${pairs > 1 ? ` ${i + 1}` : ''}]|/${word.toLowerCase()}-${i + 1}`
+					).join('; ')
+				: `[${word}]`;
+		}
 	return out;
 }
 
@@ -1275,15 +1955,16 @@ export function newComponent(slug, { name, category } = {}) {
 
 /**
  * @param {string} html  HTML; reines CSS geht auch (wird wie ein <style>-Block geprüft)
- * @param {{ type?: 'html' | 'css' }} [opts]  Dateiart; ohne Angabe geraten
+ * @param {{ type?: 'html' | 'css', file?: string }} [opts]  Dateiart (ohne Angabe geraten); file: Pfad der
+ *   geprüften Datei, dann meldet zds/asset-missing eingebundene Dateien, die neben ihr fehlen
  */
-export function check(html, { type } = {}) {
+export function check(html, { type, file } = {}) {
 	const text = String(html ?? '');
 	// CSS ohne Zeilenumbruch einwickeln, damit Zeilen stimmen. Ohne Angabe gilt als CSS, was
 	// Regeln, aber kein Tag enthält.
 	const css = type ? type === 'css' : !text.includes('<') && text.includes('{');
 	const input = css ? `<style>${text}</style>` : text;
-	return checkMarkup(
+	const result = checkMarkup(
 		input,
 		[...COMPONENTS.values()].map((e) => e.def),
 		TOKENS,
@@ -1291,6 +1972,24 @@ export function check(html, { type } = {}) {
 		new Map(listIcons().map((i) => [i.name, i.kind])),
 		iconPaths()
 	);
+	if (!file || css) return result;
+	const ignored = new Set([...text.matchAll(/<!--\s*zds-ignore\s+([\w/-]+)/g)].map((m) => m[1]));
+	const missing = ignored.has('zds/asset-missing') ? [] : missingAssets(text, file);
+	return missing.length ? { ...result, findings: [...result.findings, ...missing] } : result;
+}
+
+/**
+ * Was eine Seite benutzt und was sie erfindet, aus dem Code gezählt: Bausteine mit Teilen und
+ * Varianten, einfaches HTML ohne Baustein, Entwürfe, eigene Klassen, Lücken.
+ * @param {string} html
+ */
+export function usage(html) {
+	const data = usageOf(
+		html,
+		[...COMPONENTS.values()].map((e) => e.def),
+		listTemplates({ kind: 'block' }).map((t) => t.name)
+	);
+	return { ...data, text: usageText(data) };
 }
 
 /** @type {Set<string> | undefined} */
@@ -1386,12 +2085,46 @@ export function hook({ run = 'npx zds', settings = {} } = {}) {
 }
 
 /**
- * Seite ansehen: in Chrome bei 320 und 1280 px öffnen, seitlichen Überlauf messen, fotografieren.
+ * Seite ansehen: in Chrome bei 320, 768 und 1280 px öffnen, die breiteste zusätzlich dunkel,
+ * seitlichen Überlauf und im Dunkelmodus schwachen Textkontrast messen, fotografieren.
  * Ergänzt check um das, was nur im Browser sichtbar wird. Paketpfade zeigen auf dieses dist/.
  * @param {string} html  ganze Seite oder Ausschnitt
- * @param {{ baseDir?: string, widths?: number[] }} [opts]  baseDir: Ordner für relative Pfade
+ * @param {{ baseDir?: string, widths?: number[], dark?: 'wide' | 'all' | 'off' }} [opts]
+ *   baseDir: Ordner für relative Pfade; dark: welche Breiten auch dunkel (wide: die breiteste)
  */
-export function inspect(html, { baseDir = process.cwd(), widths = [320, 1280] } = {}) {
+export function inspect(html, { baseDir = process.cwd(), widths = DEFAULT_WIDTHS, dark } = {}) {
+	const { chrome, dist } = inspectSetup(dark);
+	return inspectResult(
+		inspectPage({ html: String(html ?? ''), baseDir, dist, widths, dark, chrome })
+	);
+}
+
+/**
+ * Wie inspect, aber ohne zu blockieren und abbrechbar; für den MCP-Server.
+ * @param {string} html
+ * @param {{ baseDir?: string, widths?: number[], dark?: 'wide' | 'all' | 'off', signal?: AbortSignal }} [opts]
+ */
+export async function inspectAsync(
+	html,
+	{ baseDir = process.cwd(), widths = DEFAULT_WIDTHS, dark, signal } = {}
+) {
+	const { chrome, dist } = inspectSetup(dark);
+	return inspectResult(
+		await inspectPageAsync(
+			{ html: String(html ?? ''), baseDir, dist, widths, dark, chrome },
+			signal
+		)
+	);
+}
+
+/** Chrome und dist/ für inspect; sonst ein verständlicher Fehler. @param {unknown} [dark] */
+function inspectSetup(dark) {
+	if (dark !== undefined && !['wide', 'all', 'off'].includes(/** @type {string} */ (dark)))
+		throw new ZdsError('ERR_INVALID_VALUE', `dark erwartet wide, all oder off, bekam „${dark}“.`, [
+			{ name: 'wide', reason: 'nur die breiteste Ansicht auch dunkel (Vorgabe)' },
+			{ name: 'all', reason: 'jede Breite auch dunkel' },
+			{ name: 'off', reason: 'nicht dunkel ansehen' }
+		]);
 	const chrome = findChrome();
 	if (!chrome)
 		throw new ZdsError(
@@ -1401,13 +2134,15 @@ export function inspect(html, { baseDir = process.cwd(), widths = [320, 1280] } 
 	const dist = join(ROOT, 'dist');
 	if (!existsSync(join(dist, 'zds.css')))
 		throw new ZdsError('ERR_NOT_BUILT', 'dist/ fehlt: erst npm run build.');
-	const { outDir, views } = inspectPage({
-		html: String(html ?? ''),
-		baseDir,
-		dist,
-		widths,
-		chrome
-	});
+	return { chrome, dist };
+}
+
+/**
+ * Befunde und Zusammenfassung aus den Ansichten. Kontrast im Dunkelmodus steht als Warnung bei der
+ * dunklen Ansicht (dark[].contrast) und macht ok nicht falsch.
+ * @param {{ outDir: string, views: any[], dark: import('./inspect.js').DarkView[] }} r
+ */
+function inspectResult({ outDir, views, dark }) {
 	/** @type {import('./types.js').Finding[]} */
 	const findings = views
 		.filter((v) => v.overflow)
@@ -1420,7 +2155,14 @@ export function inspect(html, { baseDir = process.cwd(), widths = [320, 1280] } 
 				: 'Feste Breiten suchen; Bilder mit max-width: 100%, Grid- und Flex-Kinder mit min-width: 0.'
 		}));
 	const fonts = [...new Set(views.flatMap((v) => v.fonts))];
-	return { ok: findings.length === 0, findings, views, outDir, houseFonts: fonts.length > 0 };
+	return {
+		ok: findings.length === 0,
+		findings,
+		views,
+		dark,
+		outDir,
+		houseFonts: fonts.length > 0
+	};
 }
 
 /** Inhalt in das Gerüst eines Layout-Bausteins setzen; Markup entsteht in instantiate.js. */
@@ -1462,27 +2204,63 @@ export function agents({ run = 'npx zds' } = {}) {
 	}));
 }
 
+/** Arten von Lücken (nach Astryx gap-report): Schlüssel englisch, Bezeichnung deutsch. */
+export const GAP_CATEGORIES = /** @type {const} */ ({
+	component: 'Komponente fehlt',
+	variant: 'Variante fehlt',
+	layout: 'Layout oder Anordnung',
+	tokens: 'Gestaltung (Tokens, Farben)',
+	accessibility: 'Barrierefreiheit',
+	documentation: 'Doku unklar'
+});
+
+/** Slack-Kanal für Lücken (Entscheidung Sören 29.11.2026). */
+export const GAP_CHANNEL = '#designsystem';
+
 /**
- * Eintrag für die Liste der Lücken (Elemente ohne passenden Baustein), mit den nächstliegenden
- * Kandidaten aus der Vorauswahl. Schreibt nichts, das tut `zds gap` auf Wunsch der Person.
+ * Eintrag für die Liste der Lücken, mit Art, Absender und einer fertigen Nachricht für Slack.
+ * Gesendet wird nichts: Der Assistent zeigt die Nachricht und sendet sie erst nach Bestätigung der
+ * Person mit seinem eigenen Slack-Werkzeug (nach Astryx: öffentlich nur mit Bestätigung).
  * @param {string} element
- * @param {{ context?: string, date?: string }} [opts]
+ * @param {{ context?: string, date?: string, category?: string, reporter?: 'agent' | 'person', page?: string, previous?: number }} [opts]
+ *   previous: wie oft dieselbe Lücke schon in der Liste steht
  */
 export function gapEntry(
 	element,
-	{ context = '', date = new Date().toISOString().slice(0, 10) } = {}
+	{
+		context = '',
+		date = new Date().toISOString().slice(0, 10),
+		category,
+		reporter = 'agent',
+		page = '',
+		previous = 0
+	} = {}
 ) {
 	const text = String(element ?? '').trim();
 	if (!text)
 		throw new ZdsError('ERR_NO_INPUT', 'Element fehlt, z. B. zds gap "Karussell mit Bildern".');
+	if (category && !(category in GAP_CATEGORIES))
+		throw new ZdsError(
+			'ERR_INVALID_VALUE',
+			`Art „${category}“ gibt es nicht.`,
+			Object.entries(GAP_CATEGORIES).map(([name, reason]) => ({ name, reason }))
+		);
 	const s = suggest(`${text} ${context}`);
+	// Ohne Angabe: Gibt es einen Kandidaten mit mittlerer oder hoher Sicherheit, fehlt eher eine Variante.
+	const kind = /** @type {keyof typeof GAP_CATEGORIES} */ (
+		category ?? (s.candidates.some((c) => c.confidence !== 'niedrig') ? 'variant' : 'component')
+	);
 	const nearest = s.candidates.length
 		? s.candidates.map((c) => `\`${c.slug}\` (${c.confidence})`).join(', ')
 		: 'keiner';
+	const who = reporter === 'person' ? 'Person' : 'Agent, mit Bestätigung der Person';
 	const markdown = [
 		`## ${text}`,
 		'',
 		`- Datum: ${date}`,
+		`- Art: ${GAP_CATEGORIES[kind]}`,
+		`- Gemeldet von: ${who}`,
+		page ? `- Seite: ${page}` : null,
 		context ? `- Wo und wofür: ${context}` : null,
 		`- Nächste Kandidaten: ${nearest}`,
 		...s.knownGaps.map((g) => `- Schon bekannt (aus \`${g.source}\`): ${g.text}`),
@@ -1491,7 +2269,51 @@ export function gapEntry(
 	]
 		.filter((l) => l !== null)
 		.join('\n');
-	return { element: text, context, nearest: s.candidates.map((c) => c.slug), markdown };
+	const slack = [
+		`*Lücke im Designsystem: ${text}*`,
+		context ? context : null,
+		`Art: ${GAP_CATEGORIES[kind]} / Gemeldet von: ${who}${page ? ` / Seite: ${page}` : ''}`,
+		`Nächste Bausteine: ${s.candidates.map((c) => c.slug).join(', ') || 'keine'}`,
+		previous ? `Bisher ${previous + 1} Meldungen.` : null
+	]
+		.filter(Boolean)
+		.join('\n');
+	return {
+		element: text,
+		context,
+		category: kind,
+		categoryLabel: GAP_CATEGORIES[kind],
+		reporter,
+		page,
+		nearest: s.candidates.map((c) => c.slug),
+		count: previous + 1,
+		channel: GAP_CHANNEL,
+		slack,
+		markdown
+	};
+}
+
+/**
+ * Die Lückenliste (zds-luecken.md) gezählt: je Lücke Anzahl, Art und letztes Datum, häufigste zuerst.
+ * @param {string} markdown  Inhalt der Datei
+ */
+export function gapSummary(markdown) {
+	/** @type {Map<string, { element: string, count: number, category: string, last: string }>} */
+	const byName = new Map();
+	for (const part of String(markdown ?? '')
+		.split(/^## /m)
+		.slice(1)) {
+		const element = part.split('\n')[0].trim();
+		const key = element.toLowerCase();
+		const category = /- Art: (.+)/.exec(part)?.[1]?.trim() ?? '–';
+		const date = /- Datum: (.+)/.exec(part)?.[1]?.trim() ?? '';
+		const e = byName.get(key) ?? { element, count: 0, category, last: '' };
+		e.count++;
+		if (date > e.last) e.last = date;
+		if (category !== '–') e.category = category;
+		byName.set(key, e);
+	}
+	return [...byName.values()].sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
 }
 
 /** Regeln, die jeder Entwurf aus imagine einhält; check prüft die mit Klammer-Kürzel. */
@@ -1560,7 +2382,7 @@ export function imagine(idea) {
 		},
 		rules: DRAFT_RULES,
 		// Wie es aussehen soll: der Geschmack von zeit.de (taste.js), mit den Prüfungen dazu.
-		taste: tasteLines(),
+		taste: tasteLines(text),
 		markup:
 			'<div class="z-<name>" data-zds-draft="<name>" role="…" aria-label="…">…</div> (Teile aus render einsetzen, eigenes CSS in <style> nur mit Tokens)',
 		next: 'Entwurf bauen, dann zds check (meldet den Entwurf, prüft Tokens und Barrierefreiheit) und zds inspect; im Bericht als Entwurf mit Vorschlag nennen. Auf Wunsch der Person mit zds gap festhalten.'
@@ -1590,3 +2412,39 @@ export function manifest() {
 
 /** Komponenten, deren Klassen im Standard-Markup einer Komponente stecken (für Einbinden und add). */
 export { requiredComponents } from './markdown.js';
+
+/**
+ * Kurzfassung der Anleitung (`zds guide --detail brief`): Ablauf, Regeln, Bericht und Befehle,
+ * ohne Verzeichnis der Bausteine.
+ * @param {{ run?: string }} [opts]
+ */
+export function guideBrief({ run = 'npx zds' } = {}) {
+	return guideText({
+		run,
+		name: PACKAGE.name,
+		version: PACKAGE.version,
+		components: usableComponents(),
+		templates: listTemplates(),
+		docs: listDocs(),
+		rules: [],
+		styleRules: [],
+		tokenCount: TOKENS.length,
+		brief: true
+	});
+}
+
+/**
+ * Wie inspect, aber die Bilder landen in outDir (die CLI nimmt einen Ordner im Projekt statt des
+ * Temp-Ordners, damit Agenten im Projekt bleiben).
+ * @param {string} html
+ * @param {{ baseDir?: string, widths?: number[], dark?: 'wide' | 'all' | 'off', outDir: string }} opts
+ */
+export function inspectInto(
+	html,
+	{ baseDir = process.cwd(), widths = DEFAULT_WIDTHS, dark, outDir }
+) {
+	const { chrome, dist } = inspectSetup(dark);
+	return inspectResult(
+		inspectPage({ html: String(html ?? ''), baseDir, dist, widths, dark, chrome, outDir })
+	);
+}

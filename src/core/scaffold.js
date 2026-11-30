@@ -14,10 +14,16 @@ export const titleFromSlug = (/** @type {string} */ slug) =>
 		.join(' ');
 
 /**
- * @param {{ slug: string, name?: string, category?: string, date?: string }} input
+ * @param {{ slug: string, name?: string, category?: string, level?: string, date?: string }} input
  * @returns {Record<string, string>}  Dateiname → Inhalt
  */
-export function scaffold({ slug, name = titleFromSlug(slug), category = 'Inhalt', date = '' }) {
+export function scaffold({
+	slug,
+	name = titleFromSlug(slug),
+	category = 'Inhalt',
+	level = 'molecule',
+	date = ''
+}) {
 	const root = `z-${slug}`;
 	const q = (/** @type {string} */ s) => s.replaceAll("'", "\\'");
 	const def = `// @ts-check
@@ -29,6 +35,9 @@ export default {
 	slug: '${slug}',
 	name: '${q(name)}',
 	category: '${q(category)}',
+	// Ebene nach Atomic Design: atom (enthält keine andere Komponente außer icon), molecule
+	// (nur aus Atomen, eine Aufgabe) oder organism (enthält Moleküle oder ist ein Seitenbereich).
+	level: '${q(level)}',
 	root: '${root}',
 	extraClasses: ['${root}__text'],
 	files: { css: '${slug}.css' },

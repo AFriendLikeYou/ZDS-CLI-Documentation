@@ -8,6 +8,10 @@ import { parse } from 'node-html-parser';
 import { similar } from './errors.js';
 import { instantiate } from './instantiate.js';
 import { checkStyles, colorTokenFor } from './style-check.js';
+import { FORMATS } from '../foundations/layout.js';
+
+/** Klassen der Grundlagen (src/foundations), die zu keiner Komponente gehören: die Bildformate. */
+const FOUNDATION_CLASSES = FORMATS.flatMap((f) => [f.mobile, f.desktop]);
 
 /** Regeln, die für alle Komponenten gelten — dieselben Sätze stehen in dist/AGENTS.md. */
 export const MARKUP_RULES = [
@@ -47,6 +51,16 @@ export const MARKUP_RULES = [
 		text: 'Ein Entwurf aus zds imagine (data-zds-draft="<name>", class="z-<name>") ist nicht im System: Er wird immer gemeldet, gehört als Entwurf in den Bericht und erst nach Freigabe durch das Team in Produktion. Name englisch mit Bindestrich.'
 	},
 	{
+		id: 'zds/proposal',
+		level: /** @type {const} */ ('warn'),
+		text: 'Bausteine, die als Entwurf ohne Figma-Vorlage ins Paket kamen (Auswahlfeld, mehrzeiliges Feld, Datenfarben), stehen immer im Ergebnis: vor dem Livegang in Figma bauen und vom Team freigeben lassen.'
+	},
+	{
+		id: 'zds/replaced',
+		level: /** @type {const} */ ('warn'),
+		text: 'Veraltete Bausteine (status deprecated) nicht neu einsetzen; der Befund nennt den Nachfolger (replacedBy).'
+	},
+	{
 		id: 'zds/draft-exists',
 		level: /** @type {const} */ ('error'),
 		text: 'Kein Entwurf für etwas, das es schon gibt: Hat der Name eine Komponente, deren Markup aus zds render nehmen.'
@@ -60,6 +74,11 @@ export const MARKUP_RULES = [
 		id: 'zds/tokens-missing',
 		level: /** @type {const} */ ('error'),
 		text: 'Eine ganze Seite mit ZDS-Stylesheets bindet zuerst dist/tokens.css ein; ohne sie hat kein Token einen Wert.'
+	},
+	{
+		id: 'zds/asset-missing',
+		level: /** @type {const} */ ('warn'),
+		text: 'Stylesheets, Skripte und das Icon-Sprite, die eine Seite mit relativem Pfad einbindet, liegen neben ihr. Geprüft nur an Dateien (zds check <datei>), nicht an Markup aus der Zwischenablage; Adressen mit https: oder / bleiben unberührt.'
 	},
 	{
 		id: 'zds/placeholder-text',
@@ -121,9 +140,23 @@ export const MARKUP_RULES = [
 		text: 'Kein !important: Es erzwingt einen Stil gegen das System. Für Komponenten eine Variante wählen.'
 	},
 	{
+		id: 'zds/link-purpose',
+		level: /** @type {const} */ ('warn'),
+		text: 'Links und Knöpfe sagen, wohin sie führen oder was sie tun: „Alle Artikel zum Klima“ statt „Mehr“, „hier“ oder „Weiterlesen“. Screenreader lesen Links oft als Liste ohne Umgebung.',
+		exceptions: [
+			'Mit aria-label oder sichtbarem Zusatz, der das Ziel nennt.',
+			'Bausteine, die den Text selbst setzen (Pager, „Nach oben“).'
+		]
+	},
+	{
 		id: 'zds/tabindex-positive',
 		level: /** @type {const} */ ('error'),
 		text: 'Kein tabindex über 0: Er reißt das Element aus der Tab-Reihenfolge der Seite. tabindex="0" macht fokussierbar, tabindex="-1" nur per Skript; die Reihenfolge kommt aus dem Markup.'
+	},
+	{
+		id: 'zds/legend-hint',
+		level: /** @type {const} */ ('warn'),
+		text: 'Die Überschrift einer Gruppe (<legend>) ist kurz: „Zeitraum“, nicht „Zeitraum (Jahre 1946 bis 2024)“. Erklärungen in Klammern gehören in den Hinweis des Felds (hintText) oder in den Platzhalter; sonst bricht die Überschrift um und steht wie eine zweite Beschriftung über dem Feld.'
 	},
 	{
 		id: 'zds/aria-hidden-focusable',
@@ -153,6 +186,18 @@ export const MARKUP_RULES = [
 		id: 'zds/foreign-asset',
 		level: /** @type {const} */ ('error'),
 		text: 'Keine Schriften oder Icons von fremden Diensten laden (Google Fonts, Typekit, Font Awesome, Icon-Pakete über CDN).'
+	},
+	{
+		id: 'zds/autoplay',
+		level: /** @type {const} */ ('warn'),
+		text: 'Nichts startet von selbst ohne Halt: kein <audio autoplay>, kein <video autoplay> ohne Bedienelemente (controls), kein <marquee>. Wer liest, muss Ton und Bewegung anhalten können (WCAG 1.4.2, 2.2.2).',
+		exceptions: ['<video autoplay controls>: Dort lässt es sich anhalten.']
+	},
+	{
+		id: 'page/lang',
+		level: /** @type {const} */ ('warn'),
+		text: 'Eine ganze Seite trägt <html lang="de">: Sonst lesen Screenreader mit falscher Aussprache vor und die Silbentrennung greift nicht.',
+		exceptions: ['Seiten in anderer Sprache: mit zds-ignore und Grund.']
 	},
 	{
 		id: 'page/house-fonts',
@@ -352,11 +397,12 @@ export function checkMarkup(
 		findings.push(...variantConflicts(def, root, line));
 	}
 
-	const known = new Set(defs.flatMap((d) => [...allowedClasses(d)]));
+	const known = new Set([...defs.flatMap((d) => [...allowedClasses(d)]), ...FOUNDATION_CLASSES]);
 	const roots = defs.map((d) => d.root);
 	// Entwürfe aus zds imagine (data-zds-draft): ihre z-Klassen sind gewollt neu, aber nie still.
 	// Sie zählen nicht als Komponenten: Ihr CSS darf gestalten, nicht nur platzieren.
 	findings.push(...drafts(root, line, roots));
+	findings.push(...marked(root, line, defs));
 	const draftRoots = root
 		.querySelectorAll('[data-zds-draft]')
 		.map((el) => `z-${el.getAttribute('data-zds-draft')}`);
@@ -408,12 +454,50 @@ export function checkMarkup(
 	findings.push(...importantRules(root, line));
 	findings.push(...duplicateIds(root, line));
 	findings.push(...positiveTabindex(root, line));
+	findings.push(...vagueLinks(root, line));
+	findings.push(...legendHints(root, line));
 	findings.push(...hiddenFocusable(root, line));
 	findings.push(...fieldNames(root, line));
 	findings.push(...iconColors(root, line, tokens));
+	findings.push(...autoplay(root, line));
+	findings.push(...pageLang(root, line));
 	findings.push(...checkStyles(root, line, tokens, known, privateVars));
 	findings.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
 	return applyIgnores(html, findings);
+}
+
+/**
+ * Bausteine mit Vermerk: Entwürfe ohne Figma-Vorlage (proposal) und veraltete (replacedBy). Je Baustein
+ * ein Befund an der ersten Stelle, damit viele Felder einer Art die Liste nicht fluten.
+ * @param {El} root @param {(el: El) => number | undefined} line @param {import('./types.js').ComponentDef[]} defs
+ * @returns {import('./types.js').Finding[]}
+ */
+function marked(root, line, defs) {
+	return defs
+		.filter((d) => d.proposal || d.replacedBy)
+		.flatMap((d) => {
+			const el = root.querySelector(`.${d.root}`);
+			if (!el) return [];
+			return d.proposal
+				? [
+						{
+							rule: 'zds/proposal',
+							level: /** @type {const} */ ('warn'),
+							line: line(el),
+							message: `${d.name} ist ein Entwurf ohne Figma-Vorlage: ${d.proposal.reason}`,
+							suggestion: `Vor dem Livegang in Figma bauen (${d.proposal.figma}) und vom Team freigeben lassen; im Bericht als Entwurf nennen.`
+						}
+					]
+				: [
+						{
+							rule: 'zds/replaced',
+							level: /** @type {const} */ ('warn'),
+							line: line(el),
+							message: `${d.name} ist veraltet.`,
+							suggestion: `Stattdessen ${d.replacedBy} nehmen (zds component ${d.replacedBy}).`
+						}
+					];
+		});
 }
 
 /**
@@ -669,6 +753,27 @@ function placeholders(root, line) {
 				suggestion: 'Durch echten Text ersetzen; fehlt er noch, im Bericht als offen nennen.'
 			});
 	}
+	// Auch dort, wo man sie auf der Seite nicht sieht: Seitentitel und Texte in Attributen
+	// (Screenreader lesen aria-label und alt vor, der Titel steht im Tab und in Suchtreffern).
+	const hidden = (
+		/** @type {any} */ el,
+		/** @type {string} */ text,
+		/** @type {string} */ where
+	) => {
+		const m = /\[[^\[\]<>\n]{3,60}\]/.exec(text);
+		if (m && !out.some((f) => f.line === line(el) && f.message.includes(m[0])))
+			out.push({
+				rule: 'zds/placeholder-text',
+				level: 'warn',
+				line: line(el),
+				message: `Platzhalter aus der Vorlage steht noch in ${where}: ${m[0]}`,
+				suggestion: 'Durch echten Text ersetzen; fehlt er noch, im Bericht als offen nennen.'
+			});
+	};
+	for (const el of root.querySelectorAll('title')) hidden(el, el.text ?? '', '<title>');
+	for (const attr of ['aria-label', 'alt', 'title', 'placeholder'])
+		for (const el of root.querySelectorAll(`[${attr}]`))
+			hidden(el, el.getAttribute(attr) ?? '', attr);
 	return out;
 }
 
@@ -792,6 +897,9 @@ export function exampleTexts(defs) {
 							!NOT_EXAMPLE.has(value))));
 			if (example) texts.set(value, [...(texts.get(value) ?? []), { def, prop }]);
 		}
+		// Beispieltexte, die fest im Markup stehen (etwa die drei Artikel der Topicbox).
+		for (const value of def.exampleTexts ?? [])
+			texts.set(value, [...(texts.get(value) ?? []), { def, prop: 'Inhalt' }]);
 	}
 	exampleCache.set(defs, texts);
 	return texts;
@@ -807,8 +915,19 @@ export function exampleTexts(defs) {
  * @returns {import('./types.js').Finding[]}
  */
 function defaultTexts(root, line, defs) {
-	if (!pageMain(root) || placeholders(root, line).length) return [];
-	const texts = exampleTexts(defs);
+	if (!pageMain(root)) return [];
+	// Stehen noch Platzhalter, meldet zds/placeholder-text sie. Die Beispielthemen des Seitenkopfs
+	// (Liveblog, Personen) gelten trotzdem: Wer den Kopf mit zds render header holt statt aus einer
+	// Vorlage, hat dort keine Platzhalter, und echte Themen von zeit.de blieben sonst stehen (A/B-Test
+	// 30.11.2026).
+	const pending = placeholders(root, line).length > 0;
+	const texts = pending
+		? new Map(
+				[...exampleTexts(defs)]
+					.map(([v, owners]) => [v, owners.filter((o) => o.def.slug === 'header')])
+					.filter(([, owners]) => owners.length)
+			)
+		: exampleTexts(defs);
 	const own = (/** @type {any} */ el) =>
 		el.childNodes
 			.filter((/** @type {any} */ n) => n.nodeType === 3)
@@ -818,8 +937,8 @@ function defaultTexts(root, line, defs) {
 			.trim();
 	const hasClass = (/** @type {any} */ el, /** @type {string} */ cls) =>
 		(el.getAttribute?.('class') ?? '').split(/\s+/).includes(cls);
-	/** @type {Map<string, any[]>} */
-	const found = new Map();
+	/** @type {{ el: any, value: string, owner: { def: any, prop: string }, instance: any }[]} */
+	const hits = [];
 	for (const el of root.querySelectorAll('*')) {
 		if (/^(?:script|style|template)$/i.test(el.tagName)) continue;
 		const text = own(el);
@@ -828,26 +947,49 @@ function defaultTexts(root, line, defs) {
 		const value = [...texts.keys()]
 			.filter((v) => text === v || (v.includes(' ') && text.includes(v)))
 			.sort((a, b) => b.length - a.length)[0];
-		if (value) found.set(value, [...(found.get(value) ?? []), el]);
+		if (!value) continue;
+		// Nur innerhalb der Komponente, der die Vorgabe gehört: „Wissen“ im Breadcrumb ist kein
+		// stehen gebliebener Titel des Page Headers.
+		for (const owner of texts.get(value) ?? []) {
+			const instance = hasClass(el, owner.def.root)
+				? el
+				: ancestor(el, (n) => hasClass(n, owner.def.root));
+			if (instance) {
+				hits.push({ el, value, owner, instance });
+				break;
+			}
+		}
+	}
+	// Kurze, allgemeine Vorgaben (ein Wort, Zahl, „Vor 2 Stunden“) kann auch ein eigener Text treffen:
+	// Sie zählen erst, wenn in derselben Instanz noch eine zweite Vorgabe steht.
+	const generic = (/** @type {string} */ v) => !v.includes(' ') || RELATIVE_TIME.test(v);
+	/** @type {Map<any, number>} */
+	const perInstance = new Map();
+	for (const h of hits) perInstance.set(h.instance, (perInstance.get(h.instance) ?? 0) + 1);
+	/** @type {Map<string, { els: any[], owner: { def: any, prop: string } }>} */
+	const found = new Map();
+	for (const h of hits) {
+		if (generic(h.value) && (perInstance.get(h.instance) ?? 0) < 2) continue;
+		const entry = found.get(h.value) ?? { els: [], owner: h.owner };
+		entry.els.push(h.el);
+		found.set(h.value, entry);
 	}
 	/** @type {import('./types.js').Finding[]} */
 	const out = [];
-	for (const [value, els] of found) {
-		const owners = texts.get(value) ?? [];
-		const owner = owners.find((o) => ancestor(els[0], (n) => hasClass(n, o.def.root))) ?? owners[0];
+	for (const [value, { els, owner }] of found) {
 		const short = value.length > 60 ? `${value.slice(0, 57)} …` : value;
 		out.push({
 			rule: 'zds/default-text',
 			level: 'warn',
 			line: line(els[0]),
 			message: `Beispieltext aus ${owner.def.name} (${owner.prop}) steht noch da${els.length > 1 ? `, ${els.length}-mal` : ''}: „${short}“.`,
-			suggestion: `Eigenen Text setzen (zds render ${owner.def.slug} --set ${owner.prop}="…" oder in der Datei ersetzen) oder den Teil abschalten. Gehört genau dieser Text auf die Seite: <!-- zds-ignore zds/default-text – Grund -->.`
+			suggestion: `${owner.prop === 'Inhalt' ? `Der Text ist Beispielinhalt von ${owner.def.slug}: über dessen Eigenschaften eigenen Inhalt setzen (zds component ${owner.def.slug}), den Teil abschalten oder in der Datei ersetzen.` : `Eigenen Text setzen (zds render ${owner.def.slug} --set ${owner.prop}="…" oder in der Datei ersetzen) oder den Teil abschalten.`} Gehört genau dieser Text auf die Seite: <!-- zds-ignore zds/default-text – Grund -->.`
 		});
 	}
 	// Dieselbe Kommentarzahl an drei oder mehr Teasern ist fast immer die Vorgabe.
 	/** @type {Map<string, any[]>} */
 	const counts = new Map();
-	for (const el of root.querySelectorAll('.z-teaser__commentcount')) {
+	for (const el of pending ? [] : root.querySelectorAll('.z-teaser__commentcount')) {
 		const text = el.text.replace(/\s+/g, ' ').trim();
 		if (text) counts.set(text, [...(counts.get(text) ?? []), el]);
 	}
@@ -1132,6 +1274,62 @@ function iconOnlyButtons(root, line, defs) {
 }
 
 /**
+ * Was von selbst losgeht und sich nicht anhalten lässt: Ton, Video ohne Bedienung, Laufband.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @returns {import('./types.js').Finding[]}
+ */
+function autoplay(root, line) {
+	return root
+		.querySelectorAll('audio[autoplay], video[autoplay], marquee')
+		.filter(
+			(/** @type {any} */ el) =>
+				!(el.tagName.toLowerCase() === 'video' && el.hasAttribute('controls'))
+		)
+		.map((/** @type {any} */ el) => {
+			const tag = el.tagName.toLowerCase();
+			return {
+				rule: 'zds/autoplay',
+				level: /** @type {const} */ ('warn'),
+				line: line(el),
+				message:
+					tag === 'marquee'
+						? '<marquee> läuft ohne Halt durch.'
+						: `<${tag} autoplay> startet von selbst${tag === 'video' ? ' und hat keine Bedienelemente' : ''}.`,
+				suggestion:
+					tag === 'audio'
+						? 'autoplay entfernen; Ton startet erst auf Klick, etwa mit zds render audio-player.'
+						: tag === 'video'
+							? 'autoplay entfernen oder controls setzen, damit man das Video anhalten kann.'
+							: 'Den Text fest hinsetzen; laufende Bänder lassen sich nicht anhalten und nicht lesen.'
+			};
+		});
+}
+
+/**
+ * Sprache der Seite: Ohne lang am <html> lesen Screenreader mit der Systemsprache vor.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @returns {import('./types.js').Finding[]}
+ */
+function pageLang(root, line) {
+	const html = root.querySelector('html');
+	if (!html) return [];
+	const lang = (html.getAttribute('lang') ?? '').trim();
+	if (/^de(?:-|$)/i.test(lang)) return [];
+	return [
+		{
+			rule: 'page/lang',
+			level: /** @type {const} */ ('warn'),
+			line: line(html),
+			message: lang
+				? `Die Seite ist als „${lang}“ ausgezeichnet.`
+				: 'Die Seite hat kein lang am <html>.',
+			suggestion:
+				'<html lang="de"> setzen (zds template --document macht das). Ist die Seite wirklich in anderer Sprache: <!-- zds-ignore page/lang – Grund -->.'
+		}
+	];
+}
+
+/**
  * !important erzwingt einen Stil gegen das System.
  * @param {any} root @param {(el: any) => number | undefined} line
  */
@@ -1151,6 +1349,53 @@ function importantRules(root, line) {
 			});
 	}
 	return out;
+}
+
+/**
+ * Erklärung in Klammern in einer Gruppenüberschrift (Archivsuche, Runde 14: „Zeitraum (Jahre 1946 bis
+ * 2024)“ über „von“). Versteckte Überschriften (visually-hidden) liest nur der Screenreader: still.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @returns {import('./types.js').Finding[]}
+ */
+function legendHints(root, line) {
+	return root
+		.querySelectorAll('legend')
+		.filter((/** @type {any} */ el) => !/\bvisually-hidden\b/.test(el.getAttribute('class') ?? ''))
+		.filter((/** @type {any} */ el) => /\([^)]{4,}\)/.test(el.textContent))
+		.map((/** @type {any} */ el) => ({
+			rule: 'zds/legend-hint',
+			level: /** @type {const} */ ('warn'),
+			line: line(el),
+			message: `Erklärung in der Gruppenüberschrift: „${el.textContent.trim()}“.`,
+			suggestion:
+				'Überschrift kurz halten („Zeitraum“) und die Erklärung als Hinweis ans Feld setzen (zds render input --set hintText="…") oder als Platzhalter („z. B. 1958“).'
+		}));
+}
+
+/** Linktexte ohne Ziel (Leitfaden Texte und Schrift: Links geben Ziel oder Aktion an). */
+const VAGUE =
+	/^(?:mehr|mehr erfahren|mehr lesen|hier|hier klicken|klicken sie hier|weiter|weiterlesen|link|details|zum artikel|read more|more)[\s.!…»›→]*$/i;
+/**
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @returns {import('./types.js').Finding[]}
+ */
+function vagueLinks(root, line) {
+	return root
+		.querySelectorAll('a[href], button')
+		.filter(
+			(/** @type {any} */ el) =>
+				!el.getAttribute('aria-label') && !el.closest?.('.z-pager, .z-footer, .z-header, .z-teaser')
+		)
+		.filter((/** @type {any} */ el) => VAGUE.test(el.text.replace(/\s+/g, ' ').trim()))
+		.slice(0, 3)
+		.map((/** @type {any} */ el) => ({
+			rule: 'zds/link-purpose',
+			level: /** @type {const} */ ('warn'),
+			line: line(el),
+			message: `„${el.text.replace(/\s+/g, ' ').trim()}“ sagt nicht, wohin der Link führt.`,
+			suggestion:
+				'Ziel oder Aktion nennen, etwa „Alle Artikel zum Klima“ oder „Leserbrief absenden“.'
+		}));
 }
 
 /**

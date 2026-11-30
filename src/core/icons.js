@@ -87,6 +87,32 @@ export function buildIcons(files) {
 }
 
 /**
+ * Kürzt Zahlen in Pfaddaten auf zwei Nachkommastellen. Liest die Zahlen der Reihe nach wie ein
+ * SVG-Parser („1.5.999“ sind 1.5 und .999; „5-.004“ sind 5 und -.004) und setzt nur dort ein
+ * Leerzeichen, wo die gekürzte Zahl sonst an der davor kleben würde. Zahlen mit weniger Stellen und
+ * solche mit führender Null vor einer Ziffer (verdichtete Bogen-Schalter) bleiben, wie sie sind.
+ * @param {string} d
+ */
+export function shortenPath(d) {
+	let previous = '';
+	let end = -1;
+	return d.replace(/[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:e[-+]?\d+)?/gi, (token, offset) => {
+		const touching = offset === end;
+		end = offset + token.length;
+		let out = token;
+		if (/\.\d{3,}$/.test(token) && !/^[-+]?0\d/.test(token)) {
+			const rounded = Math.round(Number(token) * 100) / 100;
+			out = String(rounded).replace(/^(-?)0\./, '$1.');
+			if (Object.is(rounded, -0) || rounded === 0) out = '0';
+		}
+		// Ohne Trenner davor: Eine Ziffer klebt immer, ein Punkt nur an einer Zahl ohne eigenen Punkt.
+		const glued = touching && (/^\d/.test(out) || (out.startsWith('.') && !/[.e]/i.test(previous)));
+		previous = out;
+		return glued ? ` ${out}` : out;
+	});
+}
+
+/**
  * Verwendung wie auf zeit.de: Symbol aus dem Sprite, Linien-Icons mit z-icon-stroke.
  * @param {Icon} icon
  * @param {{ label?: string }} [opts]  mit label: bedeutungstragend (role="img"), sonst schmückend
@@ -117,6 +143,9 @@ export function buildSprite(icons, { only } = {}) {
 				.replace(/<\/svg>\s*$/, '')
 				.trim();
 			if (i.kind === 'linie') inner = inner.replace(/\s(stroke|stroke-width)="[^"]*"/g, '');
+			// Pfade auf zwei Nachkommastellen: Das ZEIT-Logo hat rund 8.000 Zahlen mit drei Stellen; bei
+			// 224 Einheiten Breite ist ein Hundertstel unsichtbar, das Sprite wird aber spürbar kleiner.
+			inner = inner.replace(/\sd="([^"]+)"/g, (_, d) => ` d="${shortenPath(d)}"`);
 			// ids innerhalb der Icons (Verläufe, Masken wie „Fill“) kommen in mehreren Icons vor. Im
 			// Sprite stehen alle in einem Dokument: je Icon mit dessen Namen davor, samt Verweisen.
 			for (const [, id] of inner.matchAll(/\sid="([^"]+)"/g)) {

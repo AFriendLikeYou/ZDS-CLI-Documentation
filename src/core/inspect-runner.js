@@ -8,14 +8,16 @@
  * Iframe genau dieser Breite.
  */
 import { spawn } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { FONTS_DIR, houseFontFaces } from './fonts.js';
+import { cropWidth } from './png-crop.js';
 import { extname, join, normalize } from 'node:path';
 
 const input = JSON.parse(readFileSync(0, 'utf8'));
-/** @type {{ html: string, baseDir: string, dist: string, widths: number[], outDir: string, chrome: string }} */
-const { html, baseDir, dist, widths, outDir, chrome } = input;
+/** @type {{ html: string, baseDir: string, dist: string, widths: number[], darkWidths?: number[], outDir: string, chrome: string }} */
+const { html, baseDir, dist, widths, darkWidths, outDir, chrome } = input;
 
 const TYPES = {
 	'.html': 'text/html; charset=utf-8',
@@ -503,6 +505,38 @@ function layoutProbe() {
 			}
 		}
 
+	// 14. Entwurf mit schmaler Liste: drei und mehr Einträge untereinander, zusammen schmaler als 60 %
+	// des Entwurfs, und rechts daneben ist nichts (Runde 20: Ergebnisbalken einer Umfrage in 180 von
+	// 660 px). Meist fehlt stretch am Stack oder eine Breite am eigenen Grid.
+	for (const draft of document.querySelectorAll('main [data-zds-draft]')) {
+		const box = R(draft);
+		const lists = [...draft.querySelectorAll('*')].filter((e) => {
+			const kids = kidsOf(e);
+			if (kids.length < 3 || rowsOf(kids).length < kids.length) return false;
+			const r = R(e);
+			return visible(e) && r.width > 0 && r.width < box.width * 0.6;
+		});
+		// Nur die äußerste schmale Liste melden.
+		const outer = lists.filter((e) => !lists.some((o) => o !== e && o.contains(e)));
+		for (const list of outer.slice(0, 1)) {
+			const r = R(list);
+			const beside = [...draft.querySelectorAll('*')].some((e) => {
+				const b = R(e);
+				return (
+					visible(e) && b.left > r.right + 4 && b.top < r.bottom && b.bottom > r.top && b.width > 0
+				);
+			});
+			if (beside) continue;
+			report(
+				'draft-narrow',
+				`Entwurf „${draft.getAttribute('data-zds-draft')}“: ${kidsOf(list).length} Einträge als schmale Spalte (${round(r.width)} von ${round(box.width)} px), daneben bleibt es leer.`,
+				'Die Liste über die volle Breite ziehen: Stack mit stretch (zds render stack --set stretch=true), eigenes Grid mit width: 100 %.',
+				list,
+				{ width: round(r.width), draft: round(box.width) }
+			);
+		}
+	}
+
 	// 12. Rahmen: Skip Link, Seitenkopf vor main, Footer.
 	const missing = [
 		!document.querySelector('.z-skip-link') && 'Skip Link',
@@ -522,6 +556,177 @@ function layoutProbe() {
 	return { layout, outline };
 }
 
+/**
+ * Läuft in der Seite (wie layoutProbe), nur im Dunkelmodus: Textfarbe gegen die Fläche dahinter für
+ * sichtbaren Text. Gemeldet wird nur, was sich sicher messen lässt und klar unter 3:1 liegt. Aus
+ * gelassen (gezählt in skipped): Text auf Bildern und Verläufen (background-image), auf Flächen ohne
+ * deckende Farbe bis zur Wurzel, Text unter oder über fremden Elementen (absolut gesetzt, überdeckt),
+ * Text mit Effekten (Deckkraft, Filter, Mischmodus, Schatten, Kontur), versteckter, deaktivierter
+ * und nur für Screenreader gedachter Text.
+ */
+function contrastProbe() {
+	const canvas = document.createElement('canvas');
+	canvas.width = canvas.height = 1;
+	const ctx = /** @type {CanvasRenderingContext2D} */ (
+		canvas.getContext('2d', { willReadFrequently: true })
+	);
+	/** Jede CSS-Farbe (auch oklch, color-mix) als sRGB 0–255 mit Alpha 0–1, über die Leinwand. */
+	const rgba = (/** @type {string} */ c) => {
+		ctx.clearRect(0, 0, 1, 1);
+		ctx.fillStyle = '#000';
+		ctx.fillStyle = c;
+		ctx.fillRect(0, 0, 1, 1);
+		const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+		return { r, g, b, a: a / 255 };
+	};
+	const over = (
+		/** @type {{ r: number, g: number, b: number, a: number }} */ top,
+		/** @type {{ r: number, g: number, b: number }} */ bottom
+	) => ({
+		r: top.r * top.a + bottom.r * (1 - top.a),
+		g: top.g * top.a + bottom.g * (1 - top.a),
+		b: top.b * top.a + bottom.b * (1 - top.a),
+		a: 1
+	});
+	const lum = (/** @type {{ r: number, g: number, b: number }} */ c) => {
+		const ch = (/** @type {number} */ v) => {
+			const s = v / 255;
+			return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+		};
+		return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
+	};
+	const hex = (/** @type {{ r: number, g: number, b: number }} */ c) =>
+		'#' + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+	const name = (/** @type {Element} */ e) =>
+		e.tagName.toLowerCase() +
+		(e.classList.length ? '.' + [...e.classList].join('.') : '') +
+		(e.id ? '#' + e.id : '');
+
+	/** Malt selbst etwas (Fläche, Bild, Medium), auch über ::before und ::after. */
+	const paints = (/** @type {Element} */ e) =>
+		e.matches('img, picture, video, canvas, iframe, svg, input, textarea, select') ||
+		[getComputedStyle(e), getComputedStyle(e, '::before'), getComputedStyle(e, '::after')].some(
+			(cs) => cs.backgroundImage !== 'none' || rgba(cs.backgroundColor).a > 0
+		);
+
+	/** @type {Record<string, number>} */
+	const skipped = { image: 0, transparent: 0, covered: 0, effect: 0 };
+	/** @type {any[]} */
+	const low = [];
+	let checked = 0;
+	const seen = new Set();
+	const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+	const startY = scrollY;
+	for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+		const el = n.parentElement;
+		if (!el || seen.has(el) || !/\S/.test(n.textContent ?? '')) continue;
+		seen.add(el);
+		// Versteckt, deaktiviert, nicht als Text gerendert: gar nicht zählen.
+		if (
+			el.closest(
+				'script, style, noscript, template, svg, select, option, [hidden], [inert], [aria-hidden="true"], :disabled, [aria-disabled="true"], dialog:not([open]), .visually-hidden'
+			)
+		)
+			continue;
+		const s = getComputedStyle(el);
+		if (s.visibility !== 'visible') continue;
+		const range = document.createRange();
+		range.selectNodeContents(n);
+		let rect = range.getClientRects()[0];
+		if (!rect || rect.width <= 1 || rect.height <= 1) continue;
+		const color = rgba(s.color);
+		if (color.a === 0) continue;
+		if (
+			s.textShadow !== 'none' ||
+			parseFloat(s.webkitTextStrokeWidth || '0') > 0 ||
+			rgba(s.webkitTextFillColor).a !== color.a ||
+			hex(rgba(s.webkitTextFillColor)) !== hex(color) ||
+			/text/.test(s.backgroundClip)
+		) {
+			skipped.effect++;
+			continue;
+		}
+		// Fläche: vom Element nach oben bis zur ersten deckenden Hintergrundfarbe.
+		/** @type {{ r: number, g: number, b: number, a: number }[]} */
+		const layers = [];
+		/** @type {Element | null} */
+		let bgEl = null;
+		/** @type {string | null} */
+		let reason = null;
+		for (let e = /** @type {Element | null} */ (el); e; e = e.parentElement) {
+			const cs = getComputedStyle(e);
+			if (
+				parseFloat(cs.opacity) < 1 ||
+				cs.filter !== 'none' ||
+				cs.mixBlendMode !== 'normal' ||
+				(cs.backdropFilter && cs.backdropFilter !== 'none') ||
+				cs.clipPath !== 'none' ||
+				(cs.clip && cs.clip !== 'auto')
+			) {
+				reason = 'effect';
+				break;
+			}
+			if (cs.backgroundImage !== 'none') {
+				reason = 'image';
+				break;
+			}
+			const bg = rgba(cs.backgroundColor);
+			if (bg.a > 0) layers.push(bg);
+			if (bg.a >= 0.999) {
+				bgEl = e;
+				break;
+			}
+			// Absolut gesetzt über einer Fläche, die nicht zu den Vorfahren gehört.
+			if (cs.position === 'absolute' || cs.position === 'fixed') {
+				reason = 'covered';
+				break;
+			}
+		}
+		if (!reason && !bgEl) reason = 'transparent';
+		if (reason) {
+			skipped[reason]++;
+			continue;
+		}
+		// Was am Mittelpunkt des Texts liegt: darüber nichts Fremdes, darunter bis zur Fläche nur Vorfahren.
+		if (rect.top < 0 || rect.bottom > innerHeight) {
+			scrollBy(0, rect.top - innerHeight / 2);
+			rect = range.getClientRects()[0];
+		}
+		const x = rect.left + rect.width / 2;
+		const y = rect.top + rect.height / 2;
+		const stack =
+			x >= 0 && x < innerWidth && y >= 0 && y < innerHeight ? document.elementsFromPoint(x, y) : [];
+		const at = stack.indexOf(el);
+		const below = at < 0 ? -1 : stack.indexOf(/** @type {Element} */ (bgEl), at);
+		if (
+			at < 0 ||
+			below < 0 ||
+			stack.slice(0, at).some((e) => !el.contains(e) && paints(e)) ||
+			stack.slice(at + 1, below).some((e) => !e.contains(el) && paints(e))
+		) {
+			skipped.covered++;
+			continue;
+		}
+		checked++;
+		let back = /** @type {{ r: number, g: number, b: number, a: number }} */ (layers.pop());
+		while (layers.length) back = over(/** @type {any} */ (layers.pop()), back);
+		const fore = color.a < 1 ? over(color, back) : color;
+		const [hi, lo] = [lum(fore), lum(back)].sort((a, b) => b - a);
+		const ratio = (hi + 0.05) / (lo + 0.05);
+		if (ratio >= 3) continue;
+		low.push({
+			element: name(el),
+			text: (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40),
+			color: hex(fore),
+			background: hex(back),
+			backgroundElement: name(/** @type {Element} */ (bgEl)),
+			ratio: Math.round(ratio * 100) / 100
+		});
+	}
+	scrollTo(0, startY);
+	return { checked, skipped, low };
+}
+
 // Messung nach dem Laden: Breite, Überlauf und die Elemente, die ihn verursachen (die innersten).
 const PROBE = `<script>addEventListener('load',()=>setTimeout(()=>{
 const d=document.documentElement,W=d.clientWidth;
@@ -533,6 +738,7 @@ overflow:leaves.slice(0,6).map(e=>({element:name(e),width:Math.round(e.getBoundi
 start:wide.filter(e=>!wide.includes(e.parentElement)).slice(0,3).map(e=>({element:name(e),width:Math.round(e.getBoundingClientRect().width),parent:name(e.parentElement),display:getComputedStyle(e.parentElement).display})),
 fontsLoaded:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family).filter((v,i,a)=>a.indexOf(v)===i)};
 try{Object.assign(res,(${layoutProbe})())}catch(err){res.layoutError=String(err)}
+if(matchMedia('(prefers-color-scheme: dark)').matches){res.dark=true;try{res.contrast=(${contrastProbe})()}catch(err){res.contrastError=String(err)}}
 const host=window.parent!==window?window.parent.document.body:document.body;host.setAttribute('data-probe',JSON.stringify(res));
 },400))</script>`;
 
@@ -540,7 +746,13 @@ const host=window.parent!==window?window.parent.document.body:document.body;host
 // zeigen, wie es dort aussieht, kommen sie vorn dazu, wenn sie im Repo liegen. Eigene @font-face der
 // Seite stehen danach und gehen vor.
 const FONTS = houseFontFaces((file) => `/zds-fonts/${file}`);
-const fontStyle = FONTS.length ? `<style data-zds-fonts>\n${FONTS.join('\n')}\n</style>` : '';
+// Ohne Übergänge und Animationen messen: Sonst misst die Prüfung manchmal mitten in einem Übergang (der
+// Seitenkopf verschiebt den Knopf „Anmelden“ per transform), und dieselbe Seite lief einmal 4 px über,
+// einmal nicht (29.11.). Die Bilder zeigen so den Endzustand.
+const STILL =
+	'<style data-zds-still>*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important}</style>';
+const fontStyle =
+	STILL + (FONTS.length ? `<style data-zds-fonts>\n${FONTS.join('\n')}\n</style>` : '');
 
 // Paketpfade (node_modules/@zeitonline/zds/dist/…, @zeitonline/zds/dist/…) zeigen auf dieses dist/.
 const page = html
@@ -575,8 +787,12 @@ await new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(undefined)));
 const address = server.address();
 const base = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`;
 
-/** @param {string[]} flags @returns {Promise<string>} */
-const runChrome = (flags) =>
+/**
+ * Chrome einmal starten. Jede Spur hat ihr eigenes Profil (zwei Chrome gleichzeitig dürfen keins
+ * teilen); dunkel heißt prefers-color-scheme: dark, wie es das Paket in tokens.css abfragt.
+ * @param {string[]} flags @param {{ lane: number, dark: boolean }} how @returns {Promise<string>}
+ */
+const runChrome = (flags, { lane, dark }) =>
 	new Promise((ok) => {
 		let out = '';
 		const child = spawn(
@@ -586,9 +802,14 @@ const runChrome = (flags) =>
 				'--disable-gpu',
 				'--hide-scrollbars',
 				'--no-first-run',
-				`--user-data-dir=${join(outDir, '.chrome')}`,
-				'--blink-settings=preferredColorScheme=1',
+				`--user-data-dir=${join(outDir, '.chrome', String(lane))}`,
+				// Blink zählt 0 = dunkel, 1 = hell.
+				`--blink-settings=preferredColorScheme=${dark ? 0 : 1}`,
 				'--virtual-time-budget=3000',
+				// Als root (Container, CI) startet Chrome ohne Sandbox gar nicht und schreibt still kein Bild
+				// (Runde 23: alle Agenten bekamen „passt“ ohne Bilder). Weitere Schalter über ZDS_CHROME_FLAGS.
+				...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
+				...(process.env.ZDS_CHROME_FLAGS ?? '').split(/\s+/).filter(Boolean),
 				...flags
 			],
 			{ stdio: ['ignore', 'pipe', 'ignore'] }
@@ -601,34 +822,65 @@ const runChrome = (flags) =>
 		});
 	});
 
+/**
+ * Eine Ansicht: messen (DOM mit Messwerten), dann in der gemessenen Höhe fotografieren.
+ * @param {{ width: number, dark: boolean }} job @param {number} lane
+ */
+async function view({ width, dark }, lane) {
+	const narrow = width < 500;
+	const url = narrow ? `${base}/frame/${width}` : `${base}/`;
+	const windowWidth = narrow ? 500 : width;
+	const how = { lane, dark };
+	const dom = await runChrome([`--window-size=${windowWidth},1200`, '--dump-dom', url], how);
+	const raw = /data-probe="([^"]*)"/.exec(dom)?.[1];
+	const probe = raw
+		? JSON.parse(
+				raw
+					.replace(/&quot;/g, '"')
+					.replace(/&lt;/g, '<')
+					.replace(/&gt;/g, '>')
+					.replace(/&nbsp;/g, ' ')
+					.replace(/&amp;/g, '&')
+			)
+		: null;
+	const height = probe?.height ?? 2000;
+	const png = join(outDir, `ansicht-${width}${dark ? '-dunkel' : ''}.png`);
+	// Schmale Ansicht: Iframe genau so hoch wie die Seite, sonst wird das Bild 8000 px hoch.
+	const shotUrl = narrow ? `${base}/frame/${width}/${height}` : url;
+	await runChrome([`--window-size=${windowWidth},${height}`, `--screenshot=${png}`, shotUrl], how);
+	// Den grauen Rand neben dem Iframe abschneiden: Ein Agent hielt ihn für Überlauf.
+	if (narrow && existsSync(png)) writeFileSync(png, cropWidth(readFileSync(png), width));
+	return {
+		width,
+		...(dark ? { theme: 'dark' } : {}),
+		probe,
+		png: existsSync(png) ? png : null,
+		narrow
+	};
+}
+
 mkdirSync(outDir, { recursive: true });
-const views = [];
+const jobs = [
+	...widths.map((width) => ({ width, dark: false })),
+	...(darkWidths ?? []).map((width) => ({ width, dark: true }))
+];
+/** @type {any[]} */
+const views = new Array(jobs.length);
+// Mehrere Chrome nebeneinander, höchstens vier und höchstens einer je zwei Kerne: Nacheinander dauerten
+// drei Breiten und dunkel unter Last rund 17 s, mit vier Spuren rund 9 s (30.11.).
+const LANES = Math.max(1, Math.min(jobs.length, 4, Math.floor(availableParallelism() / 2)));
+let next = 0;
 // Das Chrome-Profil ist nur Arbeitsmaterial (rund 10 MB je Aufruf): immer löschen, auch nach einem
 // Fehler. Die Bilder und ergebnis.json bleiben.
 try {
-	for (const width of widths) {
-		const narrow = width < 500;
-		const url = narrow ? `${base}/frame/${width}` : `${base}/`;
-		const windowWidth = narrow ? 500 : width;
-		const dom = await runChrome([`--window-size=${windowWidth},1200`, '--dump-dom', url]);
-		const raw = /data-probe="([^"]*)"/.exec(dom)?.[1];
-		const probe = raw
-			? JSON.parse(
-					raw
-						.replace(/&quot;/g, '"')
-						.replace(/&lt;/g, '<')
-						.replace(/&gt;/g, '>')
-						.replace(/&nbsp;/g, '\u00a0')
-						.replace(/&amp;/g, '&')
-				)
-			: null;
-		const height = probe?.height ?? 2000;
-		const png = join(outDir, `ansicht-${width}.png`);
-		// Schmale Ansicht: Iframe genau so hoch wie die Seite, sonst wird das Bild 8000 px hoch.
-		const shotUrl = narrow ? `${base}/frame/${width}/${height}` : url;
-		await runChrome([`--window-size=${windowWidth},${height}`, `--screenshot=${png}`, shotUrl]);
-		views.push({ width, probe, png: existsSync(png) ? png : null, narrow });
-	}
+	await Promise.all(
+		Array.from({ length: LANES }, async (_, lane) => {
+			while (next < jobs.length) {
+				const i = next++;
+				views[i] = await view(jobs[i], lane);
+			}
+		})
+	);
 } finally {
 	server.close();
 	rmSync(join(outDir, '.chrome'), { recursive: true, force: true, maxRetries: 3 });

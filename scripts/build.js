@@ -15,6 +15,8 @@ import { MARKUP_RULES } from '../src/core/check.js';
 import { forcedStatesCss, topLevelRules } from '../src/core/forced-states.js';
 import { referenceText } from '../src/core/guide.js';
 import { COMPONENTS, PACKAGE, ROOT, LOGOS } from '../src/core/registry.js';
+import { EMBEDDED_ATOMS, LEVELS } from '../src/core/levels.js';
+import { BREAKPOINTS, FORMATS, GAP, WIDTHS } from '../src/foundations/layout.js';
 import { STYLE_RULES } from '../src/core/style-check.js';
 
 // Gebaut wird in einen Nachbarordner und erst am Ende getauscht: Ein laufender Entwicklungsserver
@@ -96,7 +98,16 @@ for (const { def, css, js } of COMPONENTS.values()) {
 // Layout-Grundwerte (Seitenrand, Inhaltsbreite) vorn in zds.css, damit ein Link genügt.
 const layoutCss = readFileSync(join(ROOT, 'src', 'foundations', 'layout.css'), 'utf8');
 write(join(out, 'layout.css'), layoutCss);
-const zdsCss = BANNER + [`/* ── Layout-Grundwerte ── */\n${layoutCss}`, ...parts].join('\n');
+// Bildformate (z-variant--mobile-… / --desktop-…) aus base.css von zeit.de, ebenfalls vorn.
+const variantsCss = readFileSync(join(ROOT, 'src', 'foundations', 'variants.css'), 'utf8');
+write(join(out, 'variants.css'), variantsCss);
+const zdsCss =
+	BANNER +
+	[
+		`/* ── Layout-Grundwerte ── */\n${layoutCss}`,
+		`/* ── Bildformate ── */\n${variantsCss}`,
+		...parts
+	].join('\n');
 const forcedCss = `${BANNER}/* Nur für Vorschauen: erzwingt Zustände über .zds-force-<zustand>. */\n${forced.join('\n')}\n`;
 write(join(out, 'zds.css'), zdsCss);
 write(join(out, 'zds-forced-states.css'), forcedCss);
@@ -146,6 +157,10 @@ manifest.icons = {
 };
 // Auftrag zum Kopieren für die Startseite der Doku — als Daten, damit die Site nur dist/ liest.
 manifest.setupPrompt = api.setupPrompt();
+// Ebenen (Atome, Moleküle, Organismen …) mit Regel, eingebettete Atome und Layout-Grundwerte.
+manifest.levels = LEVELS;
+manifest.embeddedAtoms = EMBEDDED_ATOMS;
+manifest.layout = { breakpoints: BREAKPOINTS, widths: WIDTHS, gap: GAP, formats: FORMATS };
 manifest.tokens = {
 	count: lightMap.size,
 	source: '@zeitonline/design-system',
@@ -188,6 +203,25 @@ write(
 		.filter((e) => e.def.files.js)
 		.map((e) => `import './components/${e.def.slug}/${e.def.files.js}';`)
 		.join('\n')}\n`
+);
+// Echte Definitionen mit derive für den Browser (@zeitonline/zds/defs): Das Manifest ist JSON und
+// kann keine Funktion tragen. Je Komponente ein eigener Lader, damit eine Seite nur ihre lädt.
+write(
+	join(out, 'defs.js'),
+	`${BANNER.replace('/*', '//').replace(' */', '')}export const loaders = {
+${[...COMPONENTS.values()]
+	.map(
+		(e) => `\t'${e.def.slug}': () => import('../src/components/${e.def.slug}/${e.def.slug}.def.js')`
+	)
+	.join(',\n')}
+};
+
+/** Echte Definition einer Komponente (mit derive) oder undefined. @param {string} slug */
+export async function loadDef(slug) {
+	const load = loaders[/** @type {keyof typeof loaders} */ (slug)];
+	return load ? (await load()).default : undefined;
+}
+`
 );
 
 const old = `${target}-alt`;

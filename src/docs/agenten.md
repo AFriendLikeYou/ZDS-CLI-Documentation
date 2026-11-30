@@ -60,7 +60,7 @@ Regeln sind so genau wie möglich formuliert. „Keine festen Abstände, nur `va
 
 ## Erst bauen, dann ansehen
 
-Die Prüfung sieht das Markup, nicht die Seite. Eine Seite kann ohne Befund sein und trotzdem auf dem Handy seitlich überlaufen. Deshalb gehört zu jeder ganzen Seite `zds inspect`: Die Seite wird bei 320 und 1280 px geöffnet, Überlauf wird gemeldet, und der Agent bekommt Bilder, die er sich ansieht.
+Die Prüfung sieht das Markup, nicht die Seite. Eine Seite kann ohne Befund sein und trotzdem auf dem Handy seitlich überlaufen. Deshalb gehört zu jeder ganzen Seite `zds inspect`: Die Seite wird bei 320, 768 und 1280 px geöffnet und bei 1280 px zusätzlich im Dunkelmodus (`--dark all` für jede Breite, `--dark off` für keine). Überlauf wird gemeldet, im Dunkelmodus auch Text, der sich kaum vom Hintergrund abhebt (Kontrast unter 3:1; Text auf Bildern, Verläufen und durchsichtigen Flächen wird nicht gemessen, sondern gezählt). Der Agent bekommt Bilder, die er sich ansieht, auch das dunkle.
 
 Was nicht angesehen wurde, heißt im Bericht „ungeprüft“. Geprüft und ungeprüft stehen getrennt.
 

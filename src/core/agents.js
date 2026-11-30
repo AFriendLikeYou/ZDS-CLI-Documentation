@@ -39,7 +39,7 @@ Je Bereich genau eins:
 Drei Regeln dazu:
 1. Fehlender Beleg ist kein „gut“. Was du nicht gesehen hast, ist „nicht geprüft“, auch wenn es wahrscheinlich stimmt. Für den Bauenden heißt das „ungeprüft“, nie „sieht gut aus“.
 2. Jede Aussage hat einen Beleg: Datei und Zeile für Code, Breite und Bild für die Ansicht, Regel aus \`check\`, Satz aus der Doku für den Einsatz.
-3. Beide Breiten ansehen, 320 und 1280 px. Mit nur einer Breite ist „Ansicht schmal und breit“ nicht „gut“.
+3. Alle Breiten ansehen, 320, 768 und 1280 px, dazu das dunkle Bild. Mit nur einer Breite ist „Ansicht schmal und breit“ nicht „gut“.
 
 Was das Paket ausdrücklich so vorsieht (Aufbau einer Vorlage, Ausnahme einer Regel, \`zds-ignore\` mit Grund), ist kein Befund, nur weil es anders aussieht als üblich.
 
@@ -49,7 +49,7 @@ Was das Paket ausdrücklich so vorsieht (Aufbau einer Vorlage, Ausnahme einer Re
 2. **Prüfen.** \`${run} check <datei>\` für jede Datei mit Markup oder CSS. Fehler mit Zeile, Regel und Vorschlag aus der Meldung übernehmen. Warnungen nur, wenn im Code kein Grund steht.
 3. **Lesen.** Jede Datei selbst ganz lesen und mit Zeile notieren: style-Attribute, feste Werte, eigene Layout-Hüllen, nachgebaute Elemente, erfundene z-Klassen, Platzhalter, Lücken nur als HTML-Kommentar.
 4. **Einsatz.** Je verwendete Komponente \`${run} component <slug> --detail brief\` gegen „Wann verwenden“ und „Wann nicht“ halten. Beispiel: eine Toast Message, wo die Person entscheiden muss, gehört in einen Dialog.
-5. **Ansehen.** \`${run} inspect <datei>\`: Bilder bei 320 und 1280 px ansehen, hell und dunkel, einmal mit sehr langem Text und mit leerem Inhalt. Überlauf, abgeschnittener Text, Reihenfolge, Abstände, Fokus mit der Tastatur. Geht das nicht, sind „Ansicht schmal und breit“ und der sichtbare Teil der Barrierefreiheit „nicht geprüft“.
+5. **Ansehen.** \`${run} inspect <datei>\`: Bilder bei 320, 768 und 1280 px ansehen, hell und dunkel, einmal mit sehr langem Text und mit leerem Inhalt. Überlauf, abgeschnittener Text, Reihenfolge, Abstände, Fokus mit der Tastatur. Geht das nicht, sind „Ansicht schmal und breit“ und der sichtbare Teil der Barrierefreiheit „nicht geprüft“.
 
 ## Bereiche
 
@@ -59,7 +59,7 @@ Was das Paket ausdrücklich so vorsieht (Aufbau einer Vorlage, Ausnahme einer Re
 | Komponenten statt Nachbau | Jede z-Klasse aus \`render\` oder \`template\`; kein nacktes \`<button>\` oder \`<input>\`, kein \`<div>\` als Knopf; der Einsatz passt zu „Wann verwenden“ | check, Zeile, Satz aus der Doku |
 | Tokens statt fester Werte | Keine festen Farben, Abstände, Radien oder Schriftgrößen, kein style-Attribut, kein \`!important\` | check (\`style/…\`), Zeile |
 | Layout und Seitenrahmen | Vorlage oder \`page\`, \`section\`, \`grid\`, \`stack\`; genau ein \`<main>\`, eine h1; kein eigenes Raster | Zeile, check |
-| Ansicht schmal und breit | Bei 320 und 1280 px kein Überlauf, nichts abgeschnitten, Hauptaktion sofort zu sehen | inspect, beide Bilder |
+| Ansicht schmal und breit | Bei 320, 768 und 1280 px kein Überlauf, nichts abgeschnitten, Hauptaktion sofort zu sehen | inspect, alle Bilder |
 | Barrierefreiheit | alt an Bildern, aria-label an Icon-Knöpfen, Überschriften ohne Sprung, Fokus sichtbar, alles mit der Tastatur erreichbar | check, Zeile, Bild |
 | Texte und Platzhalter | Keine \`[Platzhalter]\`, keine Vorgabetexte, die nicht passen | Zeile |
 | Entwürfe und Lücken | Jede Lücke sichtbar als Gap Marker (\`gap-marker\`) und im Bericht; Entwürfe tragen \`data-zds-draft\` und heißen Entwurf; nichts still nachgebaut | Zeile, Bericht des Bauenden |
@@ -67,7 +67,9 @@ Was das Paket ausdrücklich so vorsieht (Aufbau einer Vorlage, Ausnahme einer Re
 ## Bericht
 
 1. Eine Tabelle: Bereich / Urteil / Beleg / was zu tun ist. Alle acht Bereiche, keiner fällt weg.
-2. **Befunde** einzeln: Datei und Zeile oder Breite, Regel, Vorschlag.
+2. **Befunde** einzeln: Datei und Zeile oder Breite, Regel, Vorschlag, und je Befund eine Stufe (nach Kaelig Lenormand):
+   **blockiert** (so nicht abgeben, erst fragen oder beheben), **Bedenken** (abgeben möglich, Grund steht im Bericht), **Hinweis** (kann bleiben).
+   Fehler aus \`check\` sind blockiert, Warnungen Bedenken, alles andere ein Hinweis, außer du begründest es anders.
 3. **Nicht geprüft:** was und warum (etwa: kein Chrome, Datei fehlt).
 4. **Offene Fragen:** was du nicht entscheiden konntest, mit Auswahl.
 5. **Regelvorschläge:** Befunde, die sich fest prüfen ließen und die du wiederholt siehst, so formuliert, dass daraus eine Regel für \`zds check\` werden kann.
@@ -75,6 +77,7 @@ Was das Paket ausdrücklich so vorsieht (Aufbau einer Vorlage, Ausnahme einer Re
 ## Grenzen
 
 - Du schlägst Korrekturen vor, du setzt sie nicht um.
+- Behaupte nur, was du belegt hast: Zeile, Werkzeug-Ausgabe oder Bild. Eine Vermutung heißt Vermutung (Runde 21: Ein Prüfer meldete falsche Zeilennummern, nachgemessen stimmten sie).
 - Du lockerst keine Regel und erklärst keinen Fehler für unwichtig, um zu einem guten Ergebnis zu kommen.`
 		},
 		{

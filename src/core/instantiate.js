@@ -163,8 +163,9 @@ export function examples(def) {
 /**
  * Raster „Alle Varianten“: erste Enum-Achse × umgesetzte Zustände.
  * @param {import('./types.js').ComponentDef} def
+ * @param {Values} [base] Werte für alle Zellen (etwa die Beschriftung); die Achse gewinnt
  */
-export function matrix(def) {
+export function matrix(def, base = {}) {
 	// Achse ist die erste Auswahl, die das Aussehen ändert (Klassen), nicht etwa die Überschriftenebene.
 	const axis = Object.entries(def.props).find(
 		([, p]) => p.type === 'enum' && Object.values(p.options).some((o) => o.class)
@@ -182,7 +183,7 @@ export function matrix(def) {
 		columns: states.map(([key, s]) => ({ key, label: s.label })),
 		rows: rows.map((row) => ({
 			label: row.label,
-			cells: states.map(([key]) => instantiateState(def, key, row.values))
+			cells: states.map(([key]) => instantiateState(def, key, { ...base, ...row.values }))
 		})),
 		missing: Object.entries(def.states)
 			.filter(([, s]) => !s.implemented)

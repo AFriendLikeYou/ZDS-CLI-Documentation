@@ -78,7 +78,7 @@ const componentShort = (c) =>
  */
 const templateIndex = (templates) =>
 	[
-		['Seiten-Vorlagen (Startpunkt einer ganzen Seite):', 'page'],
+		['Seiten-Vorlagen (Start einer ganzen Seite):', 'page'],
 		['Blocks (Aufbau übernehmen):', 'block']
 	].flatMap(([label, kind]) => {
 		const list = templates.filter((t) => (t.kind ?? 'page') === kind);
@@ -98,16 +98,16 @@ const templateIndex = (templates) =>
  * Prüfregel, deren Meldung bei einem Verstoß kommt.
  */
 const CORE_RULES = [
-	'1. Nichts erfinden: nur Komponenten, Eigenschaften, Werte und Tokens aus dem Paket, keine eigenen z-Klassen (`zds/unknown-class`). Varianten über `--set variant=…`, nie als neue Klasse.',
+	'1. Nichts erfinden: nur Komponenten, Eigenschaften, Werte und Tokens aus dem Paket, keine eigenen z-Klassen (`zds/unknown-class`).',
 	'2. Nichts nachbauen: kein nacktes `<button>` oder `<input>` (`zds/rebuilt-element`), kein `<div>` als Knopf, kein `href="#"` (`zds/fake-control`), kein eigenes Overlay (`style/overlay-rebuilt`).',
 	'3. Platzieren, nicht umgestalten: Eigenes CSS ändert an z-Klassen nur margin, Breite, Position und den Platz in Flex und Grid (`style/restyle-component`). Kein `!important` (`style/important`), keine internen Variablen (`style/private-property`).',
-	`4. Werte nur aus Tokens: Farben, Abstände, Radien, Schriftgrößen (\`style/fixed-color\`, \`style/fixed-spacing\` …), keine eigenen Dunkelmodus-Farben (\`style/theme-override\`). Schrift und Icons nur aus dem Paket (\`style/foreign-font\`, \`zds/foreign-icon\`). Ebene „rolle“ vor „palette“. Abstände: \`tokens --purpose Abstand\`.`,
-	'5. Seitenrahmen aus `page`, `section`, `grid`, `stack`: kein eigenes Raster, kein eigener Container (`style/own-layout`); Behälter füllt `render` (`children`). Genau ein `<main>` (`page/one-main`), genau eine h1. Vor `<main>` Skip Link und Seitenkopf, danach der Fuß mit Footer (`page/site-header`, `page/site-footer`).',
+	`4. Werte nur aus Tokens: Farben, Abstände, Radien, Schriftgrößen (\`style/fixed-color\`, \`style/fixed-spacing\` …), keine eigenen Dunkelmodus-Farben (\`style/theme-override\`). Schrift und Icons nur aus dem Paket (\`style/foreign-font\`, \`zds/foreign-icon\`). Ebene „rolle“ vor „palette“.`,
+	'5. Seitenrahmen aus `page`, `section`, `grid`, `stack`: kein eigenes Raster, kein eigener Container (`style/own-layout`); Behälter füllt `render` (`children`). Genau ein `<main>` (`page/one-main`), genau eine h1. Skip Link und Seitenkopf vor `<main>`, Footer danach (`page/site-header`, `page/site-footer`).',
 	'6. Markup vollständig: alle Pflichtteile (`<slug>/missing-part`), je Auswahl ein Wert (`zds/variant-conflict`), jede id einmal (`zds/duplicate-id`).',
-	'7. Barrierefrei: alt an jedem Bild (`zds/img-alt`), aria-label an Knöpfen nur mit Icon (`zds/icon-button-label`); Section-Titel h2, Teaser h3 wie in den Vorlagen.',
-	'8. Keine Platzhalter wie `[TITEL]` (`zds/placeholder-text`), kein Beispieltext aus `render` wie „Vor 2 Stunden“ (`zds/default-text`).',
+	'7. Barrierefrei: alt an jedem Bild (`zds/img-alt`), aria-label an Knöpfen nur mit Icon (`zds/icon-button-label`); Section-Titel h2, Teaser h3.',
+	'8. Keine Platzhalter wie `[TITEL]` (`zds/placeholder-text`), kein Beispieltext aus `render` (`zds/default-text`).',
 	`9. Fehlt eine Komponente, Variante oder ein Token: nicht nachbauen, an die Stelle \`render gap-marker\` und in den Bericht. \`gap\` und \`imagine\` (Entwurf mit \`data-zds-draft\`) nur auf Wunsch der Person.`,
-	'10. Bei 320 px läuft nichts seitlich über. Je Abschnitt höchstens ein Primary-Knopf (Pager zählt nicht); die Hauptaktion ist auf beiden Breiten sofort zu sehen.'
+	'10. Bei 320 px läuft nichts seitlich über. Je Abschnitt höchstens ein Primary-Knopf; die Hauptaktion ist auf beiden Breiten sofort zu sehen.'
 ];
 
 /** Der zweite Blick vor der Abgabe (Astryx: senkt Nachbauten etwa auf ein Viertel). */
@@ -115,34 +115,38 @@ const SELF_CHECK = `Lies die Datei noch einmal ganz. Ersetze style-Attribute, fe
 
 /**
  * Kern der Anleitung (`zds guide`, dist/AGENTS.md). Budget: 12 KB, ein Test hält es fest.
- * @param {GuideInput} input
+ * brief (`zds guide --detail brief`): nur Ablauf, Regeln, Bericht und Befehle, ohne Verzeichnis.
+ * @param {GuideInput & { brief?: boolean }} input
  */
-export function guideText({ run, name, version, components, templates, docs, tokenCount }) {
+export function guideText({ run, name, version, components, templates, docs, tokenCount, brief }) {
 	/** @type {Record<string, string[]>} */
 	const docsByCategory = {};
 	for (const d of docs) (docsByCategory[d.category] ??= []).push(`\`${d.slug}\``);
 	const pages = templates.filter((t) => (t.kind ?? 'page') === 'page').length;
+	const only = (/** @type {string[]} */ lines) => (brief ? [] : lines);
 	return [
 		'# ZEIT-Designsystem — Anleitung für KI-Assistenten',
 		'',
-		`${name} ${version}: ${components.length} Komponenten, ${pages} Seiten-Vorlagen und ${templates.length - pages} Blocks aus HTML und CSS (\`.z-…\`), ${tokenCount} Tokens (\`var(--z-ds-…)\`). Das Paket gilt, Figma und alte Seiten können älter sein: nachschlagen statt erinnern. Befehle beginnen mit \`${run}\`, \`--json\` gibt Daten aus. Als MCP-Werkzeuge (\`zds_build\` …): \`claude mcp add zds -- ${run} mcp\`.`,
+		`${name} ${version}: ${components.length} Komponenten, ${pages} Seiten-Vorlagen und ${templates.length - pages} Blocks aus HTML und CSS (\`.z-…\`), ${tokenCount} Tokens (\`var(--z-ds-…)\`). Das Paket gilt vor Figma und alten Seiten: nachschlagen statt erinnern. Befehle beginnen mit \`${run}\` (zsh: ausschreiben oder \`zds() { npx --no-install zds "$@"; }\` voranstellen), \`--json\` gibt Daten aus. Als MCP-Werkzeuge (\`zds_build\` …): \`claude mcp add zds -- ${run} mcp\`.`,
 		'',
-		'## Einbinden',
-		'',
-		'- `<head>`: erst `dist/fonts.css` (Hausschriften), dann `dist/tokens.css` und `dist/zds.css`, dazu `<script type="module" src=".../dist/behaviors.js">` (Accordion, Toast Message, Link kopieren). Ohne Bundler relativ zur Seite, etwa `node_modules/@zeitonline/zds/dist/zds.css`; `inspect` löst `@zeitonline/zds/dist/…` selbst auf.',
-		`- Das Icon-Sprite mit genau den Icons der Seite gehört in \`<body>\`, nach dem Skip Link oder ans Ende: \`${run} icon --sprite bookmark,comment\`. Sonst bleiben Icons leer. Am einfachsten: \`${run} template <name> --document\` liefert die ganze Seite mit \`<head>\`, Skript und Sprite.`,
-		'- Toast Message: in einem `<template>`, zeigen mit `showToastMessage` (`dist/components/toast-message/toast-message.js`).',
-		'',
+		...only([
+			'## Einbinden',
+			'',
+			'- `<head>`: erst `dist/fonts.css`, dann `dist/tokens.css` und `dist/zds.css`, dazu `<script type="module" src=".../dist/behaviors.js">` (Verhalten). Ohne Bundler relativ zur Seite, etwa `node_modules/@zeitonline/zds/dist/zds.css`; `inspect` löst `@zeitonline/zds/dist/…` selbst auf.',
+			`- Das Icon-Sprite mit genau den Icons der Seite gehört in \`<body>\`, nach dem Skip Link oder ans Ende: \`${run} icon --sprite bookmark,comment\`. Sonst bleiben Icons leer. \`--document\` (Ablauf 2) liefert die ganze Seite mit \`<head>\`, Skript und Sprite.`,
+			'- Toast Message: in einem `<template>`, zeigen mit `showToastMessage` (`dist/components/toast-message/toast-message.js`).',
+			''
+		]),
 		'## Ablauf',
 		'',
-		'Jede Seite beginnt mit einer Vorlage, nie mit einem leeren Blatt.',
+		'Jede Seite beginnt mit einer Vorlage.',
 		'',
-		`1. **Plan:** ganze Seite → zuerst \`${run} build "<was, Teile mit Komma>"\` (Startpunkt, Blocks, Lücken). Plan kurz nennen, bevor du baust; bei Lücken oder mehreren Kandidaten fragen. „Vorschläge“ nur als Frage.`,
-		`2. **Vorlage:** \`${run} template <name>\`. Rahmen, Reihenfolge und Abstände der Abschnitte behalten; Inhalte und ganze Abschnitte ersetzen (aus Blocks) oder weglassen. Passt keine: \`${run} render page\`, je Abschnitt \`render section\`.`,
-		`3. **Einzelteile:** Zweck in einem Satz → \`${run} suggest "<Zweck>"\`, nur unter diesen Kandidaten wählen („mehrere“: Person wählen lassen, „unsicher“: fragen, „keine“: Lücke). Dann \`${run} component <slug> --detail brief\`: „Wann verwenden“ und „Wann nicht“ prüfen, Einschränkungen im Status nennen.`,
-		`4. **Markup:** nur aus \`${run} render <slug> --set key=value\` oder der Vorlage; danach nur Texte und Eigenschaften ändern, keine Teile weglassen.`,
-		`5. **Prüfen:** \`${run} check <datei>\`. Fehler beheben; Warnungen nur mit Grund: \`<!-- zds-ignore <regel> – Grund -->\` (in CSS \`/* … */\`). check sieht das Markup, nicht ob die Komponente passt.`,
-		`6. **Ansehen:** \`${run} inspect <datei>\`: 320 und 1280 px, Überlauf mit Ursache, Bilder. Die Bilder wirklich ansehen: Ist etwas abgeschnitten?`,
+		`1. **Plan:** ganze Seite → zuerst \`${run} build "<was, Teile mit Komma>"\` (Startpunkt, Blocks, Lücken). Plan kurz nennen; bei Lücken oder mehreren Kandidaten fragen. Kannst du nicht fragen, hör nicht auf: entscheide selbst, setz Lücken als \`gap-marker\` und bau die Seite fertig; Annahmen und Alternativen in den Bericht. „Vorschläge“ nur als Frage.`,
+		`2. **Bauplan statt HTML:** \`${run} template <name> --plan --out plan.json\` (Seiten und Blocks). Darin Texte und \`values\` ändern, Bausteine in \`children\` einfügen oder löschen: \`{"slug":"section","values":{"title":"…"},"children":{"Inhalt":[{"slug":"teaser","values":{…}}]}}\`; \`page\` hat \`Kopf\`, \`Inhalt\`, \`Fuß\`; ohne Komponente rohes HTML als Text. Erlaubte Werte: \`component <slug> --props\`. Rahmen, Reihenfolge und Abstände behalten. Bauen: \`${run} render --from-plan plan.json --document --out seite.html --title "…"\`. Passt keine Vorlage: \`render page\`, je Abschnitt \`render section\`.`,
+		`3. **Einzelteile:** Zweck in einem Satz → \`${run} suggest "<Zweck>"\`, nur daraus wählen („mehrere“: Person wählen lassen, „unsicher“: fragen, „keine“: Lücke). Dann \`component <slug> --detail brief\`: „Wann verwenden“ und „Wann nicht“ prüfen.`,
+		`4. **Markup:** nur aus Plan, Vorlage oder \`${run} render <slug> --set key=value\`. Ändern im Plan und neu bauen, nicht im HTML; keine Teile weglassen.`,
+		`5. **Prüfen:** \`${run} check <datei>\`. Fehler beheben; Warnungen nur mit Grund: \`<!-- zds-ignore <regel> – Grund -->\` (Stelle egal, im Plan als Text; in CSS \`/* … */\`). check sieht das Markup, nicht ob die Komponente passt.`,
+		`6. **Ansehen:** \`${run} inspect <datei>\`: 320, 768, 1280 px und dunkel, Überlauf mit Ursache, Bilder in \`.zds/inspect/\`. Die Bilder ansehen: Ist etwas abgeschnitten?`,
 		'7. **Selbstkontrolle, dann Bericht.** Höchstens drei Runden aus 5 und 6, dann berichten, was offen ist.',
 		'',
 		`**Bestehende Seite ändern?** Aufbau, Vorlage, Komponenten und Texte behalten, die der Auftrag nicht nennt; nicht neu bauen. Vorher \`check\` auf die alte Fassung, um neue Befunde von alten zu trennen.`,
@@ -159,38 +163,51 @@ export function guideText({ run, name, version, components, templates, docs, tok
 		'',
 		'- **Geprüft:** was du ausgeführt und angesehen hast, mit Befehl und Breite.',
 		'- **Ungeprüft:** was nicht. Das Wort ist „ungeprüft“, nicht „sieht gut aus“.',
-		'- **Lücken:** was fehlt und was an seiner Stelle steht, auch Layout oder Schrift nicht aus dem Paket.',
-		'- **Entwürfe:** Elemente mit `data-zds-draft`, nicht im System.',
+		`- **Benutzt und erfunden:** die Liste aus \`${run} usage <datei>\` unverändert anhängen: Bausteine, einfaches HTML, Entwürfe, Lücken.`,
 		'',
-		'Musstest du etwas mehrmals korrigieren oder hat die Person dich korrigiert, schlag eine prüfbare Regel vor („keine festen Farben“, nicht „sauber gestalten“) und wohin sie gehört. Das Paket änderst du nicht.',
+		'Musstest du etwas mehrmals korrigieren, schlag eine prüfbare Regel vor („keine festen Farben“) und wohin sie gehört. Das Paket änderst du nicht.',
 		'',
-		'## Fragen und Vorschau',
-		'',
-		'- Antworte nur, was im Paket steht, mit Quelle (Komponente, Leitfaden); steht es nirgends, nenne die Lücke. Antworte in der Sprache der Frage, erkläre Fachwörter.',
-		`- Fragt jemand ausdrücklich nach einem Element, zeig es: \`${run} preview <slug> --set key=value\` (hell/dunkel, Handybreite; \`--and\`, \`--state\`, \`--theme dark\`, eigenes Markup mit \`--html <datei>\`). Keine eigenen Vorschauseiten; in einer eigenen Vorschaufläche (Artifact) die geschriebene Datei zeigen. Sag, was zu sehen ist und mit welchem Befehl.`,
-		'',
+		...only([
+			'## Fragen und Vorschau',
+			'',
+			'- Antworte nur, was im Paket steht, mit Quelle (Komponente, Leitfaden); steht es nirgends, nenne die Lücke. Antworte in der Sprache der Frage, erkläre Fachwörter.',
+			`- Fragt jemand ausdrücklich nach einem Element, zeig es: \`${run} preview <slug> --set key=value\` (\`--and\`, \`--state\`, \`--theme dark\`, \`--html <datei>\`), keine eigenen Vorschauseiten.`,
+			''
+		]),
 		'## Befehle',
 		'',
 		`- \`build\` Seite planen (zuerst); \`template <name>\` / \`--list\`; \`suggest "<Zweck>"\`; \`search <wort>\` (auch andere Namen); \`list\``,
 		`- \`component <slug>\`: \`--detail brief\` zum Vergleichen, \`--detail full\` ergänzt Tokens, Anatomie und Herkunft`,
 		`- \`render <slug> --set key=value --state <name>\`; \`check <datei>\` und \`inspect <datei>\` (Pflicht vor der Abgabe)`,
-		`- \`tokens --purpose Abstand\`; \`icon <name>\` / \`--sprite a,b\`; \`docs <slug>\`; \`preview <slug>\`; \`gap\` und \`imagine\` (nur auf Wunsch); \`manifest\``,
-		`- \`agents install\`: \`zds-co-designer\` (Entwurf → Vorschläge, fragt nach) und \`zds-pruefer\` (Urteil gut / nacharbeiten / nicht geprüft je Bereich), beide nur lesend; im MCP-Server die Prompts zds-vorschlagen und zds-pruefen.`,
+		`- \`tokens --purpose Abstand\`; \`icon <name>\` / \`--sprite a,b\`; \`docs <slug>\`; \`preview <slug>\`; \`gap\` und \`imagine\` (nur auf Wunsch); \`manifest\`; \`init\` richtet Assistenten im Projekt ein`,
+		`- \`agents install\`: \`zds-co-designer\` (Vorschläge) und \`zds-pruefer\` (Urteil je Bereich), nur lesend.`,
 		'',
-		'## Komponenten',
-		'',
-		...components.map(componentShort),
-		'',
-		...templateIndex(templates),
-		'## Nachschlagen',
-		'',
-		`- \`${run} component <slug>\`: Regeln, Barrierefreiheit, „Nicht verwechseln mit“.`,
-		`- \`${run} tokens\`: Zweck, Ebene, hell und dunkel, wo genutzt. Der Name sagt die Aufgabe (\`text-…\`, \`background-…\`, \`border-…\` …), die Zahl die Abstufung; nach Aufgabe wählen, nicht nach Farbwert.`,
-		`- \`${run} docs <slug>\`: ${Object.entries(docsByCategory)
-			.map(([category, list]) => `${category} ${list.join(', ')}`)
-			.join('; ')}.`,
-		`- Meldungen von \`check\` nennen Regel und Ersatz. Alle Regeln mit Ausnahmen, Verwechslungen und Verzeichnisse ausführlich: \`${REFERENCE_FILE}\`.`,
-		''
+		...(brief
+			? [
+					`Verzeichnis aller Bausteine: \`${run} list\` und \`${run} template --list\`; ganze Anleitung: \`${run} guide\`.`,
+					''
+				]
+			: []),
+		...only([
+			'## Komponenten',
+			'',
+			...components.map(componentShort),
+			'',
+			...templateIndex(templates),
+			'## Nachschlagen',
+			'',
+			`- \`tokens\`: Zweck, Ebene, hell und dunkel, wo genutzt. Der Name sagt die Aufgabe (\`text-…\`, \`background-…\`, \`border-…\` …), die Zahl die Abstufung; nach Aufgabe wählen, nicht nach Farbwert.`,
+			`- \`docs <slug>\`: ${Object.entries(docsByCategory)
+				// Lange Reihen (Accessibility) nur anreißen: Die ganze Liste zeigt docs --list.
+				.map(([category, list]) =>
+					list.length > 6
+						? `${category} ${list[0]} und ${list.length - 1} weitere (\`docs --list\`)`
+						: `${category} ${list.join(', ')}`
+				)
+				.join('; ')}.`,
+			`- Meldungen von \`check\` nennen Regel und Ersatz. Alle Regeln und Verzeichnisse: \`${REFERENCE_FILE}\`.`,
+			''
+		])
 	].join('\n');
 }
 
@@ -386,9 +403,9 @@ export function indexText({ run, components, templates }) {
 		...templateIndex(templates),
 		'Ablauf:',
 		'',
-		`1. Ganze Seite: zuerst \`${run} build "<was, Teile mit Komma>"\`. Er nennt Startpunkt, Blocks, Lücken und Vorschläge (Ergänzungen, die die Idee nicht nennt: der Person als Frage nennen, nicht einbauen). Einzelnes Element: \`${run} suggest "<Zweck>"\`, dann \`${run} component <slug> --detail brief\`. „keine“ heißt: nicht nachbauen, Lücke nennen. Den Plan vor dem Bauen in wenigen Zeilen nennen; bei Lücken oder mehreren Kandidaten fragen statt raten.`,
-		`2. Markup nur aus \`${run} template <name>\` (Seite, Block) oder \`${run} render <slug>\`, dann nur Texte und Eigenschaften ändern. Bestehende Seite: Aufbau und Komponenten behalten, nur das Verlangte ändern.`,
-		`3. Pflicht vor der Abgabe: \`${run} check <datei>\`, dann \`${run} inspect <datei>\` und die Bilder bei 320 und 1280 px wirklich ansehen.`,
+		`1. Ganze Seite: zuerst \`${run} build "<was, Teile mit Komma>"\`. Er nennt Startpunkt, Blocks, Lücken und Vorschläge (Ergänzungen, die die Idee nicht nennt: der Person als Frage nennen, nicht einbauen). Einzelnes Element: \`${run} suggest "<Zweck>"\`, dann \`${run} component <slug> --detail brief\`. „keine“ heißt: nicht nachbauen, Lücke nennen. Den Plan vor dem Bauen in wenigen Zeilen nennen; bei Lücken oder mehreren Kandidaten fragen statt raten; geht das nicht, selbst entscheiden und Entscheidung samt Alternativen im Bericht nennen.`,
+		`2. Markup nur aus \`${run} template <name>\` (Seite, Block; am besten als Bauplan mit \`--plan\`, dann \`render --from-plan\`) oder \`${run} render <slug>\`, dann nur Texte und Eigenschaften ändern. Bestehende Seite: Aufbau und Komponenten behalten, nur das Verlangte ändern.`,
+		`3. Pflicht vor der Abgabe: \`${run} check <datei>\`, dann \`${run} inspect <datei>\` und die Bilder bei 320, 768 und 1280 px wirklich ansehen.`,
 		'',
 		'Regeln:',
 		'',
@@ -449,3 +466,45 @@ export function mergeHook(settings, command) {
 		});
 	return { settings: next, changed: !present };
 }
+
+/** Eintrag für den MCP-Server in den Konfigurationen der Assistenten: immer über npx im Projekt. */
+const MCP_ENTRY = { command: 'npx', args: ['--no-install', 'zds', 'mcp'] };
+
+/**
+ * MCP-Konfigurationen, die `zds init` im Projekt anlegt oder ergänzt: Datei, Schlüssel der Server und
+ * der Eintrag für zds. VS Code nennt die Liste `servers` und will den Typ dazu.
+ */
+export const MCP_CONFIGS = [
+	{ file: '.mcp.json', client: 'Claude Code', key: 'mcpServers', entry: MCP_ENTRY },
+	{ file: '.cursor/mcp.json', client: 'Cursor', key: 'mcpServers', entry: MCP_ENTRY },
+	{
+		file: '.vscode/mcp.json',
+		client: 'VS Code',
+		key: 'servers',
+		entry: { type: 'stdio', ...MCP_ENTRY }
+	}
+];
+
+/**
+ * Den zds-Eintrag in eine vorhandene MCP-Konfiguration setzen, ohne anderes zu verändern. Ein
+ * eigener, abweichender zds-Eintrag bleibt stehen (differs), außer mit force.
+ * @param {Record<string, any>} config
+ * @param {{ key: string, entry: Record<string, unknown> }} target
+ * @param {{ force?: boolean }} [opts]
+ */
+export function mergeMcpConfig(config, { key, entry }, { force = false } = {}) {
+	const next = structuredClone(config);
+	const servers = (next[key] ??= {});
+	const present = servers.zds;
+	const same = present !== undefined && JSON.stringify(present) === JSON.stringify(entry);
+	const differs = present !== undefined && !same;
+	if (!same && (!differs || force)) servers.zds = entry;
+	return { config: next, changed: !same && (!differs || force), differs };
+}
+
+/** Fragen, mit denen die Person nach `zds init` prüft, ob ihr Assistent das Designsystem kennt. */
+export const SELF_TEST = [
+	'Welcher Baustein für eine Meldung nach dem Speichern?',
+	'Wie heißt die Klasse für den Primary-Button?',
+	'Womit prüfst du eine Seite vor der Abgabe?'
+];

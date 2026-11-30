@@ -82,7 +82,7 @@ Gilt gleichlautend in der Doku-Version — beide Abschnitte gleich halten.
 ## Gate vor „fertig“
 
 ```bash
-npm test            # node:test, 131 Tests
+npm test            # node:test, 144 Tests
 npm run site:build  # baut dist/ und prerendert die Site
 npm run format:check
 ```

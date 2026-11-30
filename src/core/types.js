@@ -41,6 +41,7 @@
  * @property {string} description
  * @property {boolean} [internal]  Technischer Wert (z. B. id), kein Regler
  * @property {'number'} [format]   Nur Zahlen erlaubt (wird beim Erzeugen geprüft)
+ * @property {{ typical: number, max: number }} [length]  Zeichen auf zeit.de: üblich (Median) und Obergrenze, gezählt mit evals/content-measures.mjs
  * @property {boolean} [example]  Vorgabe ist Beispielinhalt (Name, Zeit, Zahl), kein Bedientext; check meldet ihn, wenn er auf einer ganzen Seite stehen bleibt
  * @property {string} [figma]
  */
@@ -82,6 +83,9 @@
  * @property {string} slug
  * @property {string} name
  * @property {string} category
+ * @property {'atom'|'molecule'|'organism'|'layout'|'tool'} level  Ebene nach Atomic Design; ordnet die Doku. layout: Seitengerüst (Grundlagen › Layout), tool: Hilfsmittel wie gap-marker
+ * @property {string} [replacedBy]  bei status deprecated: der Baustein, der ihn ersetzt (Doc Spec)
+ * @property {{ figma: string, reason: string }} [proposal]  Entwurf ohne Figma-Vorlage: was in Figma zu bauen ist und warum es ihn gibt
  * @property {'draft'|'ready'|'deprecated'|'test'} status  test: zeigt nur den Aufbau im Paket, nicht in Produkten verwenden
  * @property {string} summary         Zweck in einem Satz
  * @property {string} root            Wurzel-Klasse, z. B. 'z-button'
@@ -98,6 +102,7 @@
  * @property {{ url: string, stateProp?: string }} [figma]  Ob die Verknüpfung stimmt, berechnet src/core/figma.js
  * @property {{ values?: Record<string, string|number|boolean>, parts: AnatomyPart[] }} [anatomy]
  * @property {{ source: string, measured?: string }} provenance
+ * @property {string[]} [exampleTexts]  Beispieltexte, die fest im Markup stehen; check meldet sie auf fertigen Seiten
  */
 
 /**

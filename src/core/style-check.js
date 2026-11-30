@@ -56,6 +56,11 @@ export const STYLE_RULES = [
 		exceptions: ['inherit und Variablen; Code in monospace.']
 	},
 	{
+		id: 'style/token-fallback',
+		level: /** @type {const} */ ('warn'),
+		text: 'Tokens ohne Ersatzwert: var(--z-ds-…) statt var(--z-ds-…, #252525). Ein Ersatzwert verdeckt, wenn es den Token nicht gibt oder er umbenannt wurde.'
+	},
+	{
 		id: 'style/tabular-nums',
 		level: /** @type {const} */ ('warn'),
 		text: 'Kein font-variant-numeric: tabular-nums (oder tnum) mit Tablet Gothic: Die Webschrift setzt dann ein falsches Prozentzeichen. Zahlen rechtsbündig ausrichten.'
@@ -79,6 +84,44 @@ export const STYLE_RULES = [
 		]
 	},
 	{
+		id: 'style/breakpoint',
+		level: /** @type {const} */ ('warn'),
+		text: 'Eigene Medienbedingungen nur an den Stufen von zeit.de: 32,5em (phablet), 48em (tablet) und 61,25em (desktop), für max-width die Werte knapp darunter (47.999em). Sonst springt eigenes CSS an anderer Stelle um als die Bausteine daneben.',
+		exceptions: [
+			'Bedingungen ohne Breite (hover, prefers-reduced-motion, prefers-color-scheme, print).'
+		]
+	},
+	{
+		id: 'style/hidden-mobile',
+		level: /** @type {const} */ ('warn'),
+		text: 'Nichts, was man zum Verstehen braucht, auf dem Handy ausblenden (display: none unter max-width): Wer dort liest, bekommt es nie.',
+		exceptions: [
+			'Doppelte Teile, die es für schmale Bildschirme in anderer Form gibt: mit zds-ignore und Grund.'
+		]
+	},
+	{
+		id: 'style/shadow',
+		level: /** @type {const} */ ('warn'),
+		text: 'Keine Schatten in der Seite: zeit.de trennt mit Linie und Abstand. Schatten gehören zu Ebenen über der Seite (Menü, Dialog, Popover), und die bringen sie mit.',
+		exceptions: [
+			'Fokusrahmen als box-shadow unter :focus oder :focus-visible.',
+			'inset-Schatten als Linie.'
+		]
+	},
+	{
+		id: 'style/caps',
+		level: /** @type {const} */ ('warn'),
+		text: 'Keine Versalien und kein Sperrsatz (text-transform: uppercase, letter-spacing): zeit.de setzt normale Schreibung, auch für Etiketten und Kicker.'
+	},
+	{
+		id: 'style/reorder',
+		level: /** @type {const} */ ('warn'),
+		text: 'Nicht per CSS umsortieren (order, row-reverse, column-reverse): Die Reihenfolge im Markup ist die auf dem Handy und die für Tastatur und Screenreader. Wichtiges steht im Markup zuerst.',
+		exceptions: [
+			'order: 0 und Umkehrungen, die eine zweite Regel für schmale Bildschirme wieder aufhebt, bleiben still.'
+		]
+	},
+	{
 		id: 'style/private-property',
 		level: /** @type {const} */ ('warn'),
 		text: 'Interne Werte einer Komponente (eigene Variablen ohne --z- vorn, etwa --teaser-padding) nicht von außen setzen: Sie können sich ohne Ankündigung ändern. Stellschrauben nach außen heißen --z-….',
@@ -89,6 +132,11 @@ export const STYLE_RULES = [
 		level: /** @type {const} */ ('warn'),
 		text: 'var(--z-ds-…) nennt nur Tokens, die es gibt. Ein vertippter Name fällt still auf den Ersatzwert oder auf nichts zurück.',
 		exceptions: ['Variablen, die in derselben Datei selbst festgelegt werden (--z-ds-name: …).']
+	},
+	{
+		id: 'style/proposal-token',
+		level: /** @type {const} */ ('warn'),
+		text: 'Die Datenfarben (--z-ds-color-data-…) sind ein Entwurf ohne Figma-Vorlage: einsetzbar, aber im Bericht nennen und vor dem Livegang in Figma anlegen lassen.'
 	},
 	{
 		id: 'style/transition-all',
@@ -134,6 +182,43 @@ export const STYLE_RULES = [
 		level: /** @type {const} */ ('warn'),
 		text: 'Rückmeldung auf Bedienung (:hover, :active, :focus, aria-expanded) dauert höchstens 300 ms, mit starkem ease-out; länger wirkt träge.',
 		exceptions: ['Dauern aus var(…) und endlose Animationen bleiben unbewertet.']
+	},
+	{
+		id: 'style/accent-surface',
+		level: /** @type {const} */ ('warn'),
+		text: 'Keine Flächen in Akzent- oder Markenfarbe und keine dunklen Flächen als Gestaltungsmittel: zeit.de bleibt hell und ruhig, Rot steht nur an Links, Kennzeichnungen und Knöpfen.',
+		exceptions: [
+			'Gemeldet wird nur eine Fläche mit Inhalt (Abschnitt, Karte, Kasten mit Überschrift, Absatz oder längerem Text); kleine Marken, Balken und Pseudo-Elemente bleiben still.',
+			'Farbmischungen (color-mix) bleiben unbewertet.'
+		]
+	},
+	{
+		id: 'style/side-edge',
+		level: /** @type {const} */ ('warn'),
+		text: 'Nicht mit einer dicken farbigen Kante an nur einer Seite hervorheben (border-left: 4px solid …): Das ist ein Muster aus Werkzeug-Oberflächen, zeit.de hebt über Überschrift, Box oder Notice Box hervor.',
+		exceptions: ['Kanten bis 2px (Linien) und Kanten, die rundum gleich dick sind.']
+	},
+	{
+		id: 'style/pill',
+		level: /** @type {const} */ ('warn'),
+		text: 'Keine eigenen Pillen (ganz runde Ecken an Elementen mit Text): Runde Formen bringt das Paket als tag und filter-chips mit, Knöpfe und Themen sind eckig.',
+		exceptions: [
+			'Bilder, Kreise ohne Wort (Zahl, Icon) und Elemente mit einer Klasse aus dem Paket.'
+		]
+	},
+	{
+		id: 'style/gradient',
+		level: /** @type {const} */ ('warn'),
+		text: 'Keine Farbverläufe als Schmuck (linear-, radial-, conic-gradient): zeit.de setzt ruhige, einfarbige Flächen.',
+		exceptions: [
+			'Masken (mask-image) und Abdunklungen über Bildern aus Schwarz oder Weiß mit Transparenz.',
+			'Harte Übergänge (zwei Farben an derselben Stelle), etwa für Balken.'
+		]
+	},
+	{
+		id: 'style/hyphens',
+		level: /** @type {const} */ ('warn'),
+		text: 'Überschriften nicht trennen lassen: kein word-break: break-all (zerreißt Wörter ohne Strich) und kein hyphens: auto an h1 und h2. Das Paket trennt selbst nur, wo es passt (lange Wörter in schmalen Karten).'
 	}
 ];
 
@@ -174,6 +259,32 @@ function colorKey(/** @type {string} */ value) {
 /** Eigenschaften, die eine Farbe setzen. */
 const COLOR_PROP =
 	/^(?:color|background(?:-color)?|border(?:-\w+)*-color|border|outline(?:-color)?|fill|stroke|box-shadow)$/i;
+
+/** Stufen von zeit.de in em (und px bei 16 px Grundgröße), min und max. */
+const BREAKPOINTS_EM = [32.5, 48, 61.25];
+/** @param {number} n @param {string} unit */
+function breakpointOk(n, unit) {
+	const em = unit === 'px' ? n / 16 : n;
+	return BREAKPOINTS_EM.some(
+		(b) =>
+			Math.abs(em - b) < 0.002 ||
+			Math.abs(em - (b - 0.001)) < 0.0015 ||
+			(unit === 'px' && Math.abs(n - b * 16) <= 1)
+	);
+}
+
+/** Steht die Deklaration unter einer max-width-Bedingung (nur für schmale Bildschirme)? @param {any} decl */
+function inNarrowMedia(decl) {
+	for (let node = decl.parent; node; node = node.parent)
+		if (
+			node.type === 'atrule' &&
+			node.name === 'media' &&
+			/max-width/.test(node.params) &&
+			!/min-width/.test(node.params)
+		)
+			return true;
+	return false;
+}
 
 /**
  * Steht die Deklaration in einem Block nur für den Dunkelmodus (Media Query oder Theme-Selektor)?
@@ -413,10 +524,39 @@ export function checkStyles(
 	 * @param {any} ast @param {number | undefined} firstLine
 	 * @param {string[]} [owner]  Komponenten-Klassen des Elements (bei style-Attributen)
 	 */
+	let proposalSeen = false;
 	const scan = (ast, firstLine, owner) => {
+		// Medienbedingungen nur an den Stufen von zeit.de (Seiten bauen, Abschnitt 4).
+		ast.walkAtRules?.('media', (/** @type {any} */ media) => {
+			const off = [
+				...String(media.params).matchAll(/(min|max)-width\s*:\s*([\d.]+)(em|px|rem)/g)
+			].filter(([, , n, unit]) => !breakpointOk(Number(n), unit));
+			if (!off.length) return;
+			findings.push({
+				rule: 'style/breakpoint',
+				level: 'warn',
+				line:
+					firstLine === undefined ? undefined : firstLine + (media.source?.start?.line ?? 1) - 1,
+				message: `Medienbedingung an eigener Stufe: ${off.map((m) => m[0]).join(', ')}.`,
+				suggestion:
+					'Die Stufen von zeit.de nehmen: min-width 32.5em, 48em oder 61.25em (max-width 32.499em, 47.999em, 61.249em). Oft reicht ein Baustein, der selbst umbricht (grid, stack).'
+			});
+		});
 		ast.walkDecls((decl) => {
 			const at =
 				firstLine === undefined ? undefined : firstLine + (decl.source?.start?.line ?? 1) - 1;
+			// Entwurfs-Tokens (Datenfarben, 29.11.2026): je Datei einmal melden.
+			if (!proposalSeen && /var\(\s*--z-ds-color-data-/.test(decl.value)) {
+				proposalSeen = true;
+				findings.push({
+					rule: 'style/proposal-token',
+					level: 'warn',
+					line: at,
+					message: 'Datenfarben (--z-ds-color-data-…) sind ein Entwurf ohne Figma-Vorlage.',
+					suggestion:
+						'Im Bericht als Entwurf nennen; vor dem Livegang in Figma anlegen lassen (ZDS-Tokens, viz-Rollen).'
+				});
+			}
 			if (tokens.length)
 				for (const [, name] of decl.value.matchAll(/var\(\s*(--z-ds-[\w-]+)/g))
 					if (!tokenNames.has(name) && !ownVars.has(name)) {
@@ -455,6 +595,15 @@ export function checkStyles(
 					message: `${decl.prop}: ${decl.value}: Tablet Gothic setzt damit ein falsches Prozentzeichen.`,
 					suggestion:
 						'Bei Werten mit Prozent entfernen und die Zahlen rechtsbündig setzen (text-align: end). Für Zeiten und Zähler ohne Prozent (12:34, 1/5) ist es in Ordnung: <!-- zds-ignore style/tabular-nums – Grund -->.'
+				});
+			const fallback = /var\(\s*(--z-ds-[\w-]+)\s*,\s*([^)]+)\)/.exec(decl.value);
+			if (fallback)
+				findings.push({
+					rule: 'style/token-fallback',
+					level: 'warn',
+					line: at,
+					message: `Ersatzwert am Token: var(${fallback[1]}, ${fallback[2].trim()}).`,
+					suggestion: `Den Ersatzwert entfernen: var(${fallback[1]}). Fehlt der Token, meldet check das (style/unknown-token), statt dass still ein fester Wert greift.`
 				});
 			const family = firstFamily(decl.prop, decl.value);
 			if (family && !HOUSE.has(family.toLowerCase())) {
@@ -508,6 +657,61 @@ export function checkStyles(
 					message: 'Eigener Container mit fester Breite und margin: auto.',
 					suggestion:
 						'Für Seite und Abschnitte zds render page und zds render section; die Breiten kommen von dort.'
+				});
+			// Auf dem Handy ausgeblendet: unter einer max-width-Bedingung display: none.
+			if (decl.prop === 'display' && decl.value.trim() === 'none' && inNarrowMedia(decl))
+				findings.push({
+					rule: 'style/hidden-mobile',
+					level: 'warn',
+					line: at,
+					message: 'Auf schmalen Bildschirmen ausgeblendet (display: none unter max-width).',
+					suggestion:
+						'Den Inhalt auf dem Handy zeigen (stapeln, wischen oder kürzer) statt ihn wegzulassen; Bausteine wie header und carousel klappen selbst ein. Doppelte Teile: <!-- zds-ignore style/hidden-mobile – Grund -->.'
+				});
+			// Schatten in der Seite: außer Fokusrahmen und inset.
+			if (
+				/^(?:box-shadow|filter)$/.test(decl.prop) &&
+				(decl.prop === 'box-shadow'
+					? !/^(?:none|0|inherit|initial|unset)$/.test(decl.value.trim()) &&
+						!/^\s*inset\b/.test(decl.value)
+					: /drop-shadow/.test(decl.value)) &&
+				!/:focus/.test(String(decl.parent?.selector ?? ''))
+			)
+				findings.push({
+					rule: 'style/shadow',
+					level: 'warn',
+					line: at,
+					message: `Schatten in der Seite (${decl.prop}: ${decl.value.trim()}).`,
+					suggestion:
+						'Mit Linie (Border-Tokens) und Abstand trennen; Ebenen über der Seite gibt es als modal, popover und filter-menu mit eigenem Schatten.'
+				});
+			// Versalien und Sperrsatz.
+			if (
+				(decl.prop === 'text-transform' && /uppercase/.test(decl.value)) ||
+				(decl.prop === 'letter-spacing' &&
+					!/^(?:normal|0|0em|0px|inherit|initial|unset)$/.test(decl.value.trim()) &&
+					!/^-/.test(decl.value.trim()))
+			)
+				findings.push({
+					rule: 'style/caps',
+					level: 'warn',
+					line: at,
+					message: `${decl.prop}: ${decl.value.trim()}: Versalien oder Sperrsatz.`,
+					suggestion:
+						'Normale Schreibung ohne Sperrung; Hierarchie über Größe und Stärke aus den Tokens.'
+				});
+			// Umsortieren per CSS: Sicht- und Lesereihenfolge laufen auseinander (WCAG 1.3.2, 2.4.3).
+			if (
+				(decl.prop === 'order' && !/^\s*0\s*$/.test(decl.value) && !decl.value.includes('var(')) ||
+				(/^flex-(?:direction|flow)$/.test(decl.prop) && /-reverse\b/.test(decl.value))
+			)
+				findings.push({
+					rule: 'style/reorder',
+					level: 'warn',
+					line: at,
+					message: `Umsortiert per CSS (${decl.prop}: ${decl.value.trim()}).`,
+					suggestion:
+						'Reihenfolge im Markup ändern: Was zuerst gelesen werden soll, steht zuerst. Spalten mit zds render grid (narrow-wide oder wide-narrow) statt order.'
 				});
 			// Ein Overlay über der ganzen Seite ist ein Dialog: dafür gibt es das Modal.
 			if (decl.prop === 'position' && decl.value.trim() === 'fixed' && coversViewport(decl))
@@ -596,12 +800,12 @@ export function checkStyles(
 		sheets.push({ ast, firstLine: line(el) });
 		scan(ast, line(el));
 	}
-	/** @type {{ ast: any, firstLine: number | undefined }[]} */
+	/** @type {{ ast: any, firstLine: number | undefined, el?: any }[]} */
 	const inline = [];
 	for (const el of root.querySelectorAll('[style]')) {
 		const ast = parseCss(el.getAttribute('style') ?? '');
 		if (!ast) continue;
-		inline.push({ ast, firstLine: line(el) });
+		inline.push({ ast, firstLine: line(el), el });
 		scan(
 			ast,
 			line(el),
@@ -620,7 +824,321 @@ export function checkStyles(
 		.filter((l) => !/zds|tokens\.css|fonts\.googleapis/i.test(l.getAttribute('href') ?? ''));
 	const wholePage = Boolean(root.querySelector('html, body')) && !ownSheets.length;
 	findings.push(...motionAndFocus(sheets, inline, scripts, wholePage));
+	findings.push(...aiHabits(root, sheets, inline, tokens, componentClasses));
 	return findings;
+}
+
+/** Inline-Elemente und Medien: keine Fläche, auch wenn sie Farbe tragen. */
+const NOT_SURFACE =
+	/^(?:a|abbr|b|button|code|em|i|img|input|kbd|label|mark|picture|select|small|span|strong|sub|sup|svg|textarea|time|video|canvas|iframe|option)$/;
+const BLOCK_CONTENT = 'h1, h2, h3, h4, h5, h6, p, ul, ol, dl, table, figure, form, blockquote';
+const MEDIA = /^(?:img|picture|video|svg|canvas|iframe|audio)$/;
+const STATE_PSEUDO =
+	/:(?:hover|focus-visible|focus-within|focus|active|visited|link|checked|target)\b/g;
+
+/** Eine Fläche mit Inhalt: Block mit Überschrift, Absatz, Liste … oder längerem Text. */
+const isSurface = (/** @type {any} */ el) =>
+	!NOT_SURFACE.test(el.tagName?.toLowerCase() ?? '') &&
+	(Boolean(el.querySelector(BLOCK_CONTENT)) || el.textContent.trim().length >= 80);
+
+/** Relative Helligkeit (0–1) und Sättigung (HSL) einer festen Farbe; null, wenn nicht lesbar. */
+function colorFacts(/** @type {string} */ color) {
+	const rgb = hexRgb(colorKey(color));
+	if (!rgb) return null;
+	const [r, g, b] = rgb.map((c) => c / 255);
+	const lin = (/** @type {number} */ c) =>
+		c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+	const max = Math.max(r, g, b);
+	const min = Math.min(r, g, b);
+	const l = (max + min) / 2;
+	const s = max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
+	return { luminance: 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b), s, l };
+}
+
+/** Akzent, Marke und die dunklen Grundwerte, als Token. */
+const ACCENT_TOKEN = /--z-ds-color-(?:accent-|hey-studium-)[\w-]*/;
+const DARK_TOKEN = /--z-ds-color-(?:text-100|general-black-(?:100|80))\b(?!-)/;
+
+/**
+ * Typische Griffe von KI-Assistenten im eigenen CSS: farbige und dunkle Flächen, Kanten an einer
+ * Seite, eigene Pillen, Verläufe, getrennte Überschriften. Wo es auf das Element ankommt (Fläche
+ * oder Marke, Text oder Icon), wird der Selektor im Dokument gesucht; findet er nichts, bleibt die
+ * Regel still.
+ * @param {any} root
+ * @param {{ ast: any, firstLine: number | undefined }[]} sheets
+ * @param {{ ast: any, firstLine: number | undefined, el?: any }[]} inline
+ * @param {{ name: string, light: string }[]} tokens
+ * @param {Set<string>} componentClasses
+ * @returns {import('./types.js').Finding[]}
+ */
+function aiHabits(root, sheets, inline, tokens, componentClasses) {
+	const accentValues = new Set(
+		tokens.filter((t) => ACCENT_TOKEN.test(t.name)).map((t) => colorKey(t.light))
+	);
+	/** @type {Map<string, any[]>} */
+	const cache = new Map();
+	/** Elemente zu einem Selektor; Pseudo-Elemente und Unlesbares → leer. @param {string} selector */
+	const elementsOf = (selector) => {
+		if (cache.has(selector)) return cache.get(selector) ?? [];
+		let found = [];
+		if (!/::|:(?:before|after|marker|placeholder|selection)\b/i.test(selector))
+			try {
+				found = root.querySelectorAll(selector.replace(STATE_PSEUDO, '').trim() || '*');
+			} catch {
+				found = [];
+			}
+		cache.set(selector, found);
+		return found;
+	};
+	const ownElement = (/** @type {any} */ el) =>
+		!(el.getAttribute('class') ?? '').split(/\s+/).some((c) => componentClasses.has(c));
+	const hasComponent = (/** @type {string} */ selector) =>
+		[...selector.matchAll(/\.(z-[\w-]+)/g)].some((m) => componentClasses.has(m[1]));
+
+	/** @type {import('./types.js').Finding[]} */
+	const findings = [];
+	/**
+	 * Jede Regel (oder jedes style-Attribut) mit ihren Deklarationen und den getroffenen Elementen.
+	 * @type {{ decls: any[], selector: string, els: () => any[], at: (d: any) => number | undefined }[]}
+	 */
+	const blocks = [];
+	for (const { ast, firstLine } of sheets)
+		ast.walkRules((/** @type {any} */ rule) => {
+			for (let n = rule.parent; n && n.type !== 'root'; n = n.parent)
+				if (n.type === 'atrule' && (/keyframes$/i.test(n.name) || /\bprint\b/.test(n.params)))
+					return;
+			const selector = String(rule.selector);
+			if (hasComponent(selector)) return; // das meldet restyle-component
+			blocks.push({
+				decls: rule.nodes.filter((/** @type {any} */ n) => n.type === 'decl'),
+				selector,
+				els: () =>
+					rule.selectors.flatMap((/** @type {string} */ s) => elementsOf(s)).filter(ownElement),
+				at: (d) =>
+					firstLine === undefined ? undefined : firstLine + (d.source?.start?.line ?? 1) - 1
+			});
+		});
+	for (const { ast, firstLine, el } of inline)
+		if (el && ownElement(el))
+			blocks.push({
+				decls: ast.nodes.filter((/** @type {any} */ n) => n.type === 'decl'),
+				selector: 'style-Attribut',
+				els: () => [el],
+				at: () => firstLine
+			});
+
+	for (const block of blocks) {
+		const props = new Map(block.decls.map((d) => [d.prop.toLowerCase(), d.value.trim()]));
+		for (const decl of block.decls) {
+			const prop = decl.prop.toLowerCase();
+			const value = decl.value.trim();
+			if (prop.startsWith('--')) continue;
+
+			// Farbige und dunkle Flächen.
+			if (/^background(?:-color)?$/.test(prop) && !/color-mix\(|gradient\(/i.test(value)) {
+				const own = value.replace(/var\([^()]*\)/g, '');
+				const fixed = [...own.matchAll(COLOR)].map((m) => m[0]);
+				const accent = ACCENT_TOKEN.test(value) || fixed.some((c) => accentValues.has(colorKey(c)));
+				const dark =
+					!accent &&
+					(DARK_TOKEN.test(value) ||
+						fixed.some((c) => {
+							const f = colorFacts(c);
+							return f && f.luminance < 0.03;
+						}));
+				const colored =
+					!accent &&
+					!dark &&
+					fixed.some((c) => {
+						const f = colorFacts(c);
+						return f && f.s >= 0.5 && f.l >= 0.25 && f.l <= 0.75;
+					});
+				if ((accent || dark || colored) && block.els().some(isSurface))
+					findings.push({
+						rule: 'style/accent-surface',
+						level: 'warn',
+						line: block.at(decl),
+						message: `${accent ? 'Fläche in Akzentfarbe' : dark ? 'Dunkle Fläche' : 'Farbige Fläche'} an ${block.selector} (${prop}: ${value}).`,
+						suggestion:
+							'Hell lassen: var(--z-ds-color-background-0) oder für einen hinterlegten Kasten zds render box bzw. notice-box (var(--z-ds-color-background-10)). Hervorheben über Überschrift und Reihenfolge; Rot nur an Link, Kennzeichnung oder Knopf.'
+					});
+			}
+
+			// Dicke Kante an nur einer Seite.
+			const side = /^border-(left|right|inline-start|inline-end)(?:-width)?$/.exec(prop);
+			if (side && !/\bnone\b|\bhidden\b/.test(value)) {
+				const width = edgeWidth(value);
+				const others = [
+					'border',
+					'border-width',
+					'border-top',
+					'border-bottom',
+					'border-block',
+					'border-block-start',
+					'border-block-end',
+					'border-top-width',
+					'border-bottom-width',
+					...['left', 'right', 'inline-start', 'inline-end']
+						.filter((s) => s !== side[1])
+						.flatMap((s) => [`border-${s}`, `border-${s}-width`])
+				]
+					.map((p) => props.get(p))
+					.filter((v) => v !== undefined && !/\bnone\b/.test(v ?? ''))
+					.map((v) => edgeWidth(v ?? '') ?? 0);
+				const colored = prop.endsWith('-width') ? props.has(`border-${side[1]}-color`) : true;
+				if (width !== null && width >= 3 && colored && others.every((w) => w < width))
+					findings.push({
+						rule: 'style/side-edge',
+						level: 'warn',
+						line: block.at(decl),
+						message: `Kante nur an einer Seite an ${block.selector} (${prop}: ${value}).`,
+						suggestion:
+							'Kante entfernen. Hervorheben über eine Überschrift oder als Kasten: zds render box bzw. notice-box; ein Zitat mit zds render quote, falls vorhanden (zds search zitat).'
+					});
+			}
+
+			// Eigene Pillen.
+			if (/^border(?:-[\w-]+)?-radius$/.test(prop)) {
+				const round =
+					/(?:^|\s)(?:50|100)%/.test(value) ||
+					[...value.matchAll(LENGTH)].some(([, n, unit]) => toRem(n, unit) >= PILL_REM);
+				const texty = (/** @type {any} */ el) =>
+					!MEDIA.test(el.tagName?.toLowerCase() ?? '') &&
+					!el.querySelector('img, picture, video') &&
+					/\p{L}{3,}/u.test(el.textContent);
+				if (round && block.els().some(texty))
+					findings.push({
+						rule: 'style/pill',
+						level: 'warn',
+						line: block.at(decl),
+						message: `Eigene Pille an ${block.selector} (${prop}: ${value}).`,
+						suggestion:
+							'Für Schlagworte zds render tag, für Filter zds render filter-chips, für Knöpfe zds render button (eckig). Sonst den Radius aus den Tokens: var(--z-ds-border-radius-4).'
+					});
+			}
+
+			// Verläufe.
+			if (!/^(?:-webkit-)?mask/.test(prop) && /gradient\(/i.test(value)) {
+				const decorative = gradients(value).filter((g) => !isScrim(g) && !hasHardStop(g));
+				if (decorative.length)
+					findings.push({
+						rule: 'style/gradient',
+						level: 'warn',
+						line: block.at(decl),
+						message: `Farbverlauf an ${block.selector} (${prop}).`,
+						suggestion:
+							'Eine Farbe aus den Tokens nehmen (var(--z-ds-color-background-0) oder -10); trennen mit Linie und Abstand.'
+					});
+			}
+
+			// Getrennte Überschriften.
+			const breakAll = prop === 'word-break' && value === 'break-all';
+			const hyphenate = /^(?:-webkit-)?hyphens$/.test(prop) && value === 'auto';
+			if (breakAll || hyphenate) {
+				const heading = (/** @type {RegExp} */ tags) =>
+					tags.test(lastTag(block.selector)) ||
+					block.els().some((el) => tags.test(el.tagName?.toLowerCase() ?? ''));
+				const hit = breakAll
+					? heading(/^h[1-6]$/) || /(?:title|headline|heading)\b/i.test(lastPart(block.selector))
+					: heading(/^h[12]$/);
+				if (hit)
+					findings.push({
+						rule: 'style/hyphens',
+						level: 'warn',
+						line: block.at(decl),
+						message: `${prop}: ${value} an der Überschrift ${block.selector}.`,
+						suggestion: breakAll
+							? 'Entfernen. Gegen Überlauf reicht overflow-wrap: break-word; lange Wörter lieber kürzen.'
+							: 'Entfernen: Große Überschriften trennt zeit.de nicht. Bricht ein Wort nicht um, die Überschrift kürzen.'
+					});
+			}
+		}
+	}
+	return findings;
+}
+
+/** Breite einer Kante in px aus „4px solid red“ oder „0.25rem“; null, wenn keine Länge da ist. */
+function edgeWidth(/** @type {string} */ value) {
+	const m = /(?:^|\s)(\d*\.?\d+)(px|rem|em)\b/.exec(value);
+	if (m) return Number(m[1]) * (m[2] === 'px' ? 1 : 16);
+	if (/\bthick\b/.test(value)) return 5;
+	if (/\bmedium\b/.test(value)) return 3;
+	if (/\bthin\b/.test(value)) return 1;
+	return /\b(?:solid|dashed|dotted|double)\b/.test(value) ? 3 : null;
+}
+
+const lastPart = (/** @type {string} */ selector) =>
+	(selector.split(',').at(-1) ?? '')
+		.trim()
+		.split(/\s*[\s>+~]\s*/)
+		.at(-1) ?? '';
+const lastTag = (/** @type {string} */ selector) =>
+	lastPart(selector)
+		.match(/^[a-z][\w-]*/i)?.[0]
+		?.toLowerCase() ?? '';
+
+/** Die einzelnen Verläufe eines Werts, je als Liste ihrer Teile (Richtung, Farbstopps). */
+function gradients(/** @type {string} */ value) {
+	/** @type {string[][]} */
+	const out = [];
+	for (const m of value.matchAll(/(?:repeating-)?(?:linear|radial|conic)-gradient\(/gi)) {
+		let depth = 1;
+		let i = (m.index ?? 0) + m[0].length;
+		const start = i;
+		for (; i < value.length && depth; i++) {
+			if (value[i] === '(') depth++;
+			if (value[i] === ')') depth--;
+		}
+		out.push(splitTop(value.slice(start, i - 1), ','));
+	}
+	return out;
+}
+
+/** Abdunklung oder Aufhellung: nur Schwarz, Weiß oder Grund, mindestens ein Stopp durchsichtig. */
+function isScrim(/** @type {string[]} */ parts) {
+	const stops = parts.filter(
+		(p) =>
+			!/^(?:to\s|\d*\.?\d+(?:deg|turn|rad)|from\s|at\s|circle|ellipse|closest|farthest)/i.test(p)
+	);
+	let transparent = false;
+	for (const stop of stops) {
+		const color = splitTop(stop, ' ')
+			.filter((w) => !/^-?\d*\.?\d+(?:%|px|rem|em)?$/.test(w))
+			.join(' ');
+		if (/^transparent$/i.test(color) || /^#(?:[0-9a-f]{3}0|[0-9a-f]{6}00)$/i.test(color)) {
+			transparent = true;
+			continue;
+		}
+		const alpha = /^rgba?\(([^)]*)\)$/i.exec(color);
+		if (alpha) {
+			const nums = alpha[1].split(/[\s,/]+/).filter(Boolean);
+			const a = nums.length === 4 ? parseFloat(nums[3]) : 1;
+			if (a < 1) transparent = true;
+			const rgb = nums.slice(0, 3);
+			if (rgb.some((n) => n.startsWith('var('))) continue; // rgba(var(--…--rgb), a)
+			if (!(rgb.every((n) => n === '0') || rgb.every((n) => n === '255'))) return false;
+			continue;
+		}
+		if (/^(?:black|white|#000(?:000)?|#fff(?:fff)?)$/i.test(color)) continue;
+		// Eigene Variablen sind nicht zu bewerten; von den Tokens nur Grund, Schwarz und Weiß.
+		if (
+			/^var\(--z-ds-color-(?:background-0|general-(?:black|white)-[\w-]+)\)$/.test(color) ||
+			/^var\(--(?!z-ds-)[\w-]+\)$/.test(color)
+		) {
+			if (/general-(?:black|white)-(?:40|60|80)/.test(color)) transparent = true;
+			continue;
+		}
+		return false;
+	}
+	return transparent;
+}
+
+/** Zwei Farben an derselben Stelle: ein harter Übergang (Balken, Streifen), kein Verlauf. */
+function hasHardStop(/** @type {string[]} */ parts) {
+	const positions = parts
+		.map((p) => /\s(-?\d*\.?\d+(?:%|px|rem|em))\s*$/.exec(p)?.[1])
+		.filter(Boolean);
+	return positions.some((p, i) => i > 0 && p === positions[i - 1]);
 }
 
 const HOUSE = new Set(HOUSE_FAMILIES.map((f) => f.toLowerCase()));

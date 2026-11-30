@@ -8,7 +8,7 @@ updated: November 2026
 
 Die CLI-Version ist ein **Baukasten**: Jede Komponente ist einmal beschrieben, und daraus entstehen diese Website, die Hilfen für Entwicklung und KI-Assistenten und die Verbindung zu Figma. Du musst nicht alles kennen — such dir deine Rolle aus.
 
-> **Stand heute:** Pilot mit 17 Komponenten, allen Icons und den Leitfäden zur Barrierefreiheit. Die Website läuft lokal und als passwortgeschützte Vorschau im Netz. Das Paket ist noch nicht veröffentlicht; wo sich das ändert, steht es unten dabei.
+> **Stand heute:** Pilot mit über 60 Komponenten in drei Ebenen (Atome, Moleküle, Organismen), Vorlagen für ganze Seiten, allen Icons und den Leitfäden zur Barrierefreiheit. Die Website läuft lokal und als passwortgeschützte Vorschau im Netz. Das Paket ist noch nicht veröffentlicht; wo sich das ändert, steht es unten dabei.
 
 ## Für alle: nachschlagen
 
@@ -62,9 +62,10 @@ npm install ~/zds                      # heute
 npm install @zeitonline/zds            # sobald veröffentlicht
 ```
 
-Einbinden — Tokens, Komponenten-Styles und das Verhalten (z. B. Aufklappen beim Accordion):
+Einbinden — Schriften, Tokens, Komponenten-Styles und das Verhalten (z. B. Aufklappen beim Accordion):
 
 ```html
+<link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/fonts.css" />
 <link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/tokens.css" />
 <link rel="stylesheet" href="node_modules/@zeitonline/zds/dist/zds.css" />
 <script type="module" src="node_modules/@zeitonline/zds/dist/behaviors.js"></script>
@@ -88,7 +89,7 @@ npx --no-install zds component button      # Doku einer Komponente im Terminal
 npx --no-install zds render button --set variant=primary --set label="Abo abschließen"
 npx --no-install zds preview button        # Vorschau im Browser, hell und dunkel
 npx --no-install zds check src/seite.html  # Markup gegen die Regeln prüfen
-npx --no-install zds template --list       # Seitenbausteine aus mehreren Komponenten
+npx --no-install zds template --list       # Vorlagen: ganze Seiten und Blocks
 npx --no-install zds docs loslegen         # diese Seite
 npx --no-install zds figma                 # Abgleich mit Figma, alle Komponenten
 npx --no-install zds icon bookmark --label Merken  # Icon-Markup; --list zeigt alle
@@ -98,23 +99,41 @@ npx --no-install zds icon bookmark --label Merken  # Icon-Markup; --list zeigt a
 
 ### Mit KI-Assistenten
 
-Am einfachsten über den Skill von der Startseite. Wer es lieber selbst einrichtet:
+Ein Befehl richtet das Projekt ein:
 
 ```bash
-npx --no-install zds skill install                    # Skill nach ~/.claude/skills/zds
-claude mcp add zds -- npx --no-install zds mcp        # oder als MCP-Server
+npx --no-install zds init             # --dry-run zeigt vorher, was geschrieben würde
+npx --no-install zds doctor           # später prüfen, ob alles noch aktuell ist
 ```
 
-Damit kennt der Assistent die Komponenten, schreibt Markup nach den Regeln und prüft es selbst — immer passend zur installierten Fassung.
+`init` schreibt fünf Dinge und überschreibt dabei nichts Fremdes:
 
-Zwei Ergänzungen im eigenen Projekt machen das verlässlicher:
+| Was | Wohin | Wozu |
+|---|---|---|
+| Kurzverzeichnis | `AGENTS.md` | Alle Bausteine in je einer Zeile und die wichtigsten Regeln; der Assistent liest es bei jedem Lauf |
+| Skill | `~/.claude/skills/zds` | Anleitung für Claude Code |
+| Hook | `.claude/settings.json` | Nach jedem Bearbeiten läuft `zds check`, die Meldungen gehen direkt an den Assistenten |
+| Agenten | `.claude/agents/` | Kontroll-Agent und Vorschlags-Agent |
+| MCP-Server | `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` | Dieselben Funktionen als Werkzeuge für Claude Code, Cursor und VS Code |
+
+Danach drei Fragen an den Assistenten als Probe: „Welcher Baustein für eine Meldung nach dem Speichern?“, „Wie heißt die Klasse für den Primary-Button?“, „Womit prüfst du eine Seite vor der Abgabe?“ Kann er sie nicht beantworten, fehlt die Einrichtung.
+
+Der MCP-Server von Hand, für andere Werkzeuge: Befehl `npx`, Argumente `--no-install zds mcp`.
+
+### Eine Seite bauen lassen
+
+So geht der Assistent vor, und so geht es auch von Hand:
 
 ```bash
-npx --no-install zds index install   # Kurzverzeichnis aller Bausteine und Regeln in die AGENTS.md
-npx --no-install zds hook install    # Claude Code prüft jede bearbeitete Datei automatisch
+npx --no-install zds build "Ressortseite Politik mit Aufmacher und Meistgelesen"   # Startpunkt, Bausteine, Lücken
+npx --no-install zds template ressort --plan --out plan.json                        # Bauplan: Bausteine mit Werten als JSON
+# plan.json anpassen: Texte in values, Bausteine in children
+npx --no-install zds render --from-plan plan.json --document --out seite.html
+npx --no-install zds check seite.html      # Regeln
+npx --no-install zds inspect seite.html    # in Chrome bei 320, 768 und 1280 px, dazu 1280 px dunkel; Bilder unter .zds/inspect/
 ```
 
-Das Kurzverzeichnis liest der Assistent bei jedem Lauf, auch wenn er den Skill nicht lädt. Der Hook führt nach jedem Bearbeiten `zds check` aus und gibt die Meldungen direkt an den Assistenten. Er muss also nicht daran denken.
+Der Bauplan ist rund ein Zehntel so lang wie das HTML. Geändert wird der Plan, nicht das HTML. Gibt es für etwas keinen Baustein, setzt der Assistent einen sichtbaren Lücken-Marker, statt etwas nachzubauen.
 
 ### Gut fragen
 

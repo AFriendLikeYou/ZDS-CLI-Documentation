@@ -77,6 +77,10 @@ export const TASTE = {
 			title: 'Anordnung',
 			rules: [
 				{
+					text: 'Volle Breite: Listen, Balken, Tabellen und Reihen laufen über die ganze Breite des Elements, wie Teaser und Trennlinien. Nichts schrumpft auf die Breite seines Textes; bei Stacks stretch an jeder Ebene.',
+					check: 'layout/draft-narrow'
+				},
+				{
 					text: 'Linksbündig in der Inhaltsbreite, wie die Teaser. Zentriert nur Seitentitel und kurze Einleitungen.'
 				},
 				{
@@ -97,6 +101,28 @@ export const TASTE = {
 			]
 		},
 		{
+			// Aus Runde 21 (Wahlergebnis): Balken, Halbkreis und Tabelle waren Entwürfe, und der Agent wusste
+			// nicht, wie er Datenwerte ohne style-Attribut setzt und welche Farben erlaubt sind.
+			title: 'Datengrafik',
+			rules: [
+				{
+					text: 'Den Wert eines Balkens als Custom Property im style-Attribut setzen (style="--share: 34.2%"), sonst nichts im style-Attribut. Länge, Farbe und Abstände stehen im CSS mit Tokens.',
+					check: 'style/fixed-color'
+				},
+				{
+					text: 'Jeder Wert steht auch als Zahl da, rechtsbündig neben dem Balken oder in der Zeile; die Länge allein trägt keine Bedeutung.'
+				},
+				{
+					text: 'Farben nur aus den Datenfarben (Entwurf): Grund data-ground, Spur data-track, Balken data-bar, Beschriftung data-label, eine Hervorhebung data-marker. Für Parteien und weitere Datenreihen gibt es keine Farben: unterscheiden über Beschriftung und Reihenfolge, die Lücke im Bericht nennen.',
+					check: 'style/proposal-token'
+				},
+				{
+					text: 'Tabellen ohne Rahmen um jede Zelle: Kopfzeile fett, Zeilen mit Border/70 getrennt, Zahlenspalten rechtsbündig; auf 320 px wischt die Tabelle in einer Hülle mit overflow-x: auto.',
+					check: 'layout/clipped'
+				}
+			]
+		},
+		{
 			title: 'Bewegung',
 			rules: [
 				{
@@ -105,6 +131,14 @@ export const TASTE = {
 				}
 			]
 		}
+	],
+	/** Vorbilder: Bestehende Bausteine, an denen sich ein neues Element in Maß und Haltung orientiert. */
+	models: [
+		'Eingebettet in einen Artikel (Umfrage, Infokasten mit Aktion): wie newsletter-signup, mit Linie oben und unten in voller Textbreite.',
+		'Liste mit Zahl oder Rang (Ergebnis, Kurse, Rangliste): wie teaser layout=ranked („Meistgelesen“), Name links, Zahl rechts, Linien zwischen den Zeilen.',
+		'Getönter Hinweis neben dem Text: wie notice-box (Background/10, Radius 4, kein Rahmen).',
+		'Zahl mit Umschalter über einer Liste: wie search-counter; Auswahl mit Anzahl: wie filter-chips.',
+		'Verweise auf mehr zum Thema: wie topicbox.'
 	],
 	forbidden: [
 		'Pillen, Kreise und große Radien für Karten oder Knöpfe',
@@ -122,17 +156,41 @@ export const TASTE = {
 		'Weißer Grund, keine Schatten, keine Pillen, Radius 2 oder 4?',
 		'Rot nur am Kicker, Bedeutung nie nur über Farbe?',
 		'Getrennt mit Linien über die volle Breite, nicht mit Kästen?',
+		'Laufen Listen, Balken und Reihen über die volle Breite des Elements (bei 1280 und 320 px)?',
 		'Auf 320 px vollständig und bedienbar?'
 	]
 };
 
-/** Das Profil als Zeilen für Assistenten (imagine). */
-export function tasteLines() {
+/**
+ * Gruppen, die nur zu bestimmten Ideen gehören (nach jaytel/taste: medienspezifische Regeln nur, wo sie
+ * passen). Die übrigen gelten immer. Wer Balken baut, braucht keine Regeln für Bewegung und umgekehrt.
+ */
+const ONLY_FOR = /** @type {Record<string, RegExp>} */ ({
+	Datengrafik:
+		/balken|diagramm|grafik|chart|tabelle|wahl|ergebnis|kurs|börse|daten|prozent|umfrage|statistik|zahlen|anteil|verteilung|karte/i,
+	Bewegung:
+		/animation|bewegung|ticker|karussell|lauf|automatisch|slider|wechsel|übergang|countdown/i
+});
+
+/**
+ * Das Profil als Zeilen für Assistenten (imagine). Mit idea nur die Gruppen, die zur Idee passen.
+ * @param {string} [idea]
+ */
+export function tasteLines(idea) {
+	const fits = (/** @type {string} */ title) =>
+		idea === undefined || !ONLY_FOR[title] || ONLY_FOR[title].test(idea);
+	const left = TASTE.groups.filter((g) => !fits(g.title)).map((g) => g.title);
 	return [
 		`Kernsatz: ${TASTE.core}`,
-		...TASTE.groups.flatMap((g) =>
-			g.rules.map((r) => `${g.title}: ${r.text}${r.check ? ` (${r.check})` : ''}`)
-		),
+		...TASTE.groups
+			.filter((g) => fits(g.title))
+			.flatMap((g) => g.rules.map((r) => `${g.title}: ${r.text}${r.check ? ` (${r.check})` : ''}`)),
+		...(left.length
+			? [
+					`Weggelassen, weil die Idee nicht danach klingt: ${left.join(', ')}. Bei Bedarf zds_imagine mit genauerer Idee.`
+				]
+			: []),
+		...TASTE.models.map((m) => `Vorbild: ${m}`),
 		`Nie: ${TASTE.forbidden.join('; ')}.`,
 		...TASTE.checklist.map((c) => `Vor der Abgabe: ${c}`)
 	];

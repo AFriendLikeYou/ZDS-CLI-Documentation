@@ -33,6 +33,7 @@ export const GLOBAL_OPTIONS = [
 export const COMMANDS = [
 	{
 		name: 'list',
+		mcp: 'zds_list',
 		summary: 'Alle Komponenten auflisten.',
 		args: [],
 		options: [],
@@ -41,6 +42,7 @@ export const COMMANDS = [
 	},
 	{
 		name: 'search',
+		mcp: 'zds_search',
 		summary: 'Komponenten und Templates nach Stichwort durchsuchen, nach Relevanz sortiert.',
 		args: [{ name: 'query', required: true }],
 		options: [{ flag: '--limit', type: 'number', default: 10 }],
@@ -49,6 +51,7 @@ export const COMMANDS = [
 	},
 	{
 		name: 'suggest',
+		mcp: 'zds_suggest',
 		summary:
 			'Vorauswahl für ein beschriebenes Element: passende Komponenten und Vorlagen aus dem Katalog, mit Begründung und Sicherheit. Grundlage des Vorschlags-Agenten.',
 		args: [
@@ -67,22 +70,41 @@ export const COMMANDS = [
 	},
 	{
 		name: 'inspect',
+		mcp: 'zds_inspect',
+		mcpHint: 'Bilder kommen mit',
 		summary:
-			'Seite ansehen: öffnet eine HTML-Datei in Chrome bei 320 und 1280 px, meldet seitlichen Überlauf mit den Elementen, die ihn verursachen, und schreibt Bildschirmfotos. Ergänzt check um das, was nur im Browser sichtbar ist.',
+			'Seite ansehen: öffnet eine HTML-Datei in Chrome bei 320, 768 und 1280 px und die breiteste zusätzlich im Dunkelmodus, meldet seitlichen Überlauf mit den Elementen, die ihn verursachen, dunkel kaum lesbaren Text (Kontrast unter 3:1) und schreibt Bildschirmfotos. Ergänzt check um das, was nur im Browser sichtbar ist.',
 		args: [{ name: 'file', required: true, description: 'HTML-Datei der Seite' }],
 		options: [
 			{
 				flag: '--widths',
 				type: 'string',
-				default: '320,1280',
+				default: '320,768,1280',
 				description: 'Breiten in px, mit Komma'
+			},
+			{
+				flag: '--dark',
+				type: 'string',
+				default: 'wide',
+				description:
+					'Dunkelmodus (prefers-color-scheme: dark): wide nur die breiteste Ansicht, all jede Breite, off keine. Bild ansicht-<breite>-dunkel.png, dazu Kontrast von Text gegen seine Fläche'
+			},
+			{
+				flag: '--out',
+				type: 'string',
+				description: 'Ordner für die Bilder; Vorgabe .zds/inspect/<datei>/ im Arbeitsordner'
 			}
 		],
 		responseType: 'inspect-result',
-		examples: ['zds inspect seite.html', 'zds inspect seite.html --widths 320,768,1280 --json']
+		examples: [
+			'zds inspect seite.html',
+			'zds inspect seite.html --dark all',
+			'zds inspect seite.html --widths 375,1280 --json'
+		]
 	},
 	{
 		name: 'tokens',
+		mcp: 'zds_tokens',
 		summary:
 			'Design-Tokens mit Ebene (rolle oder palette) und Zweck (Text, Fläche, Linie, Abstand …), hell und dunkel. Rollen zuerst nehmen.',
 		args: [{ name: 'query', required: false }],
@@ -92,14 +114,25 @@ export const COMMANDS = [
 	},
 	{
 		name: 'component',
+		mcp: 'zds_component',
+		mcpHint: 'detail "brief" statt --detail brief',
 		summary: 'Doku einer Komponente: Einbinden, Eigenschaften, Beispiele, Regeln, Zustände, A11y.',
 		args: [{ name: 'slug', required: true }],
-		options: [],
+		options: [
+			{
+				flag: '--props',
+				type: 'boolean',
+				description:
+					'Nur die Eigenschaften mit erlaubten Werten, je eine Zeile: für values im Bauplan'
+			}
+		],
 		responseType: 'component',
 		examples: ['zds component button', 'zds component accordion --detail brief --json']
 	},
 	{
 		name: 'render',
+		mcp: 'zds_render',
+		mcpHint: 'Eigenschaften in values statt --set; children statt --inner; plan statt --from-plan',
 		summary: 'Fertiges Markup mit gesetzten Eigenschaften (und optional einem Zustand).',
 		args: [{ name: 'slug', required: true }],
 		options: [
@@ -120,16 +153,42 @@ export const COMMANDS = [
 				flag: '--slot',
 				type: 'string',
 				description: 'Stelle für --inner, Vorgabe Inhalt (page hat dazu Kopf und Fuß)'
+			},
+			{
+				flag: '--document',
+				type: 'boolean',
+				description:
+					'Als ganze Seite mit <head> und Icon-Sprite ausgeben (Seitentitel mit --title), z. B. für page mit --inner'
+			},
+			{
+				flag: '--title',
+				type: 'string',
+				description: 'Mit --document: Text für <title>, sonst bleibt der Platzhalter [Seitentitel]'
+			},
+			{
+				flag: '--from-plan',
+				type: 'string',
+				description:
+					'Statt einer Komponente einen Bauplan bauen (Datei aus zds template --plan, oder - für stdin)'
+			},
+			{
+				flag: '--out',
+				type: 'string',
+				description:
+					'In diese Datei schreiben statt auf stdout (meldet „Geschrieben: …“ auf stderr)'
 			}
 		],
 		responseType: 'markup',
 		examples: [
 			'zds render button --set variant=primary --set label="Abo abschließen"',
-			'zds render teaser --set layout=poster | zds render carousel --set label="Neue Videos" --inner -'
+			'zds render teaser --set layout=poster | zds render carousel --set label="Neue Videos" --inner -',
+			'zds render --from-plan plan.json --document --name Politik --out seite.html'
 		]
 	},
 	{
 		name: 'preview',
+		// Im Terminal öffnet sich der Browser, im Chat zeigt zds_preview die App (MCP Apps)
+		mcp: 'zds_preview',
 		summary:
 			'Vorschau im Browser: eine oder mehrere Komponenten auf einer Bühne zeigen, hell und dunkel, voll und in Handybreite.',
 		args: [{ name: 'slug', required: false }],
@@ -170,6 +229,7 @@ export const COMMANDS = [
 	},
 	{
 		name: 'docs',
+		mcp: 'zds_docs',
 		summary: 'Leitfäden der Redaktion lesen (z. B. Accessibility Basics). Ohne Thema: Liste.',
 		args: [{ name: 'slug', required: false }],
 		options: [{ flag: '--list', type: 'boolean' }],
@@ -178,6 +238,7 @@ export const COMMANDS = [
 	},
 	{
 		name: 'icon',
+		mcp: 'zds_icon',
 		summary: 'Icon-Markup wie auf zeit.de (Sprite) oder die SVG-Datei. Ohne Namen: Liste.',
 		args: [{ name: 'name', required: false }],
 		options: [
@@ -205,6 +266,7 @@ export const COMMANDS = [
 	},
 	{
 		name: 'build',
+		mcp: 'zds_build',
 		summary:
 			'Bausatz für eine Seite: ein Startpunkt (Seiten-Vorlage oder Seitenrahmen), bis zu zwei Alternativen, das Gerüst (der Vorlage oder, ohne passende Vorlage, ein Vorschlag aus den Teilen), passende Blocks und Komponenten, je Teil der Idee das Ergebnis, wo er hingehört, und die Lücken. Ohne Idee: Ablauf und Regeln.',
 		args: [
@@ -223,6 +285,7 @@ export const COMMANDS = [
 	},
 	{
 		name: 'template',
+		mcp: 'zds_template',
 		summary:
 			'Vorlage ausgeben: Seiten (ganzer Startpunkt) und Blocks (Kombination weniger Komponenten, z. B. Newsletter-Anmeldung). Aufbau und Abstände übernehmen, Inhalte tauschen.',
 		args: [{ name: 'name', required: false }],
@@ -239,6 +302,17 @@ export const COMMANDS = [
 				type: 'boolean',
 				description:
 					'nur das Gerüst: je Baustein eine Zeile mit Varianten, Stellen und Zählern (höchstens etwa 35 Zeilen)'
+			},
+			{
+				flag: '--plan',
+				type: 'boolean',
+				description:
+					'Bauplan als JSON statt HTML: Bausteine mit Werten, rund ein Zehntel so lang. Ändern und mit zds render --from-plan bauen.'
+			},
+			{
+				flag: '--out',
+				type: 'string',
+				description: 'In diese Datei schreiben statt auf stdout (Plan, HTML oder Dokument)'
 			}
 		],
 		responseType: 'template',
@@ -246,11 +320,14 @@ export const COMMANDS = [
 			'zds template --list',
 			'zds template --list --type block',
 			'zds template ressort --skeleton',
+			'zds template ressort --plan --out plan.json',
 			'zds template newsletter-signup'
 		]
 	},
 	{
 		name: 'check',
+		mcp: 'zds_check',
+		mcpHint: 'type "css" für Stylesheets',
 		summary: 'HTML gegen die ZDS-Regeln prüfen. Exit-Code 1 bei Fehlern.',
 		args: [
 			{ name: 'files', required: true, variadic: true, description: 'Dateien oder - für stdin' }
@@ -267,7 +344,18 @@ export const COMMANDS = [
 		examples: ['zds check src/page.html', 'cat teaser.html | zds check -']
 	},
 	{
+		name: 'usage',
+		mcp: 'zds_usage',
+		summary:
+			'Was eine Seite benutzt und was sie erfindet, aus dem Code gezählt: Bausteine mit Teilen, einfaches HTML, Entwürfe, eigene Klassen, Lücken. Für den Bericht.',
+		args: [{ name: 'file', required: true, description: 'HTML-Datei oder - für stdin' }],
+		options: [],
+		responseType: 'usage',
+		examples: ['zds usage seite.html']
+	},
+	{
 		name: 'add',
+		cliOnly: 'schreibt Dateien ins Projekt',
 		summary: 'CSS (und Verhalten) einer Komponente ins eigene Projekt kopieren.',
 		args: [{ name: 'slug', required: true }],
 		options: [
@@ -279,6 +367,7 @@ export const COMMANDS = [
 	},
 	{
 		name: 'new',
+		cliOnly: 'legt Dateien im Paket an',
 		summary:
 			'Neue Komponente mit Vorlage anlegen: Definition, CSS und Redaktion (nur im Paket-Repo).',
 		args: [{ name: 'slug', required: true }],
@@ -291,6 +380,7 @@ export const COMMANDS = [
 	},
 	{
 		name: 'figma',
+		cliOnly: 'liest Figma über die eigene Anmeldung',
 		summary:
 			'Abgleich Figma ↔ Code: Properties, Ausprägungen und Zustände gegen die Momentaufnahme. Ohne Slug: Übersicht aller Komponenten.',
 		args: [{ name: 'slug', required: false }],
@@ -300,15 +390,50 @@ export const COMMANDS = [
 	},
 	{
 		name: 'guide',
+		mcp: 'zds_guide',
 		summary:
-			'Anleitung für KI-Assistenten: Fragen beantworten, bauen, prüfen — mit allen Komponenten und Leitfäden.',
+			'Anleitung für KI-Assistenten: Fragen beantworten, bauen, prüfen — mit allen Komponenten und Leitfäden. --detail brief: nur Ablauf, Regeln und Befehle, ohne Verzeichnis.',
 		args: [],
 		options: [],
 		responseType: 'guide',
-		examples: ['zds guide']
+		examples: ['zds guide', 'zds guide --detail brief']
+	},
+	{
+		name: 'init',
+		cliOnly: 'richtet das Projekt ein (Dateien im Projekt und im Home-Ordner)',
+		summary:
+			'Projekt für KI-Assistenten einrichten, in einem Schritt: Kurzverzeichnis in AGENTS.md, Skill, Hook, Agenten und MCP-Konfigurationen für Claude Code (.mcp.json), Cursor (.cursor/mcp.json) und VS Code (.vscode/mcp.json). Ergänzt vorhandene Dateien, überschreibt nichts anderes.',
+		args: [],
+		options: [
+			{ flag: '--dry-run', type: 'boolean', description: 'nur zeigen, was geschrieben würde' },
+			{
+				flag: '--skip',
+				type: 'string',
+				description: 'Teile weglassen, mit Komma: index, skill, hook, agents, mcp'
+			},
+			{
+				flag: '--force',
+				type: 'boolean',
+				description:
+					'andere Fassung des Skills und eigenen zds-Eintrag in MCP-Konfigurationen ersetzen'
+			}
+		],
+		responseType: 'init',
+		examples: ['zds init', 'zds init --dry-run', 'zds init --skip skill,hook']
+	},
+	{
+		name: 'doctor',
+		cliOnly: 'prüft Dateien im Projekt und im Home-Ordner',
+		summary:
+			'Zeigt für jede Stelle, die init einrichtet, ob sie aktuell ist, veraltet oder fehlt. Exit-Code 1, wenn etwas fehlt oder veraltet ist.',
+		args: [],
+		options: [{ flag: '--skip', type: 'string', description: 'Teile weglassen, wie bei init' }],
+		responseType: 'doctor',
+		examples: ['zds doctor', 'zds doctor --json']
 	},
 	{
 		name: 'skill',
+		cliOnly: 'schreibt eine Skill-Datei; die Anleitung gibt es als zds_guide',
 		summary:
 			'Skill-Datei für KI-Assistenten ausgeben; mit „install“ nach ~/.claude/skills/zds schreiben.',
 		args: [
@@ -326,6 +451,7 @@ export const COMMANDS = [
 	},
 	{
 		name: 'index',
+		cliOnly: 'schreibt in die AGENTS.md; hier als Resource zds://index',
 		summary:
 			'Kurzverzeichnis für die AGENTS.md eines Projekts: alle Bausteine in je einer Zeile und die wichtigsten Regeln; mit „install“ in die Datei schreiben.',
 		args: [
@@ -341,6 +467,7 @@ export const COMMANDS = [
 	},
 	{
 		name: 'hook',
+		cliOnly: 'richtet Claude Code ein',
 		summary:
 			'Prüfung nach jedem Bearbeiten für Claude Code: zeigt den Hook; mit „install“ in .claude/settings.json eintragen.',
 		args: [
@@ -362,6 +489,7 @@ export const COMMANDS = [
 	},
 	{
 		name: 'agents',
+		cliOnly: 'hier als Prompts zds-vorschlagen und zds-pruefen',
 		summary:
 			'Mitgelieferte Agenten zeigen: Kontroll-Agent (zds-pruefer) und Vorschlags-Agent (zds-co-designer); mit „install“ nach .claude/agents/ schreiben.',
 		args: [
@@ -373,6 +501,7 @@ export const COMMANDS = [
 	},
 	{
 		name: 'imagine',
+		mcp: 'zds_imagine',
 		summary:
 			'Bauauftrag für ein Element, das es nicht gibt: vorhandene Kandidaten, Bausteine zum Zusammensetzen, passende Tokens und Regeln. Der Assistent baut daraus einen gekennzeichneten Entwurf (data-zds-draft), den check immer meldet. Nur auf Wunsch der Person.',
 		args: [{ name: 'idee', required: true }],
@@ -382,18 +511,37 @@ export const COMMANDS = [
 	},
 	{
 		name: 'gap',
+		mcp: 'zds_gap',
 		summary:
-			'Lücke festhalten: ein Element ohne passenden Baustein, mit den nächsten Kandidaten. Hängt an zds-luecken.md an (nur auf Wunsch der Person).',
-		args: [{ name: 'element', required: true }],
+			'Lücke festhalten: ein Element ohne passenden Baustein, mit Art, nächsten Kandidaten und einer Nachricht für #designsystem. Hängt an zds-luecken.md an (nur auf Wunsch der Person). --summary zählt die Liste.',
+		args: [{ name: 'element', required: false }],
 		options: [
 			{ flag: '--context', type: 'string', description: 'wo und wofür' },
+			{
+				flag: '--category',
+				type: 'string',
+				description:
+					'Art: component, variant, layout, tokens, accessibility oder documentation (ohne Angabe geschätzt)'
+			},
+			{ flag: '--page', type: 'string', description: 'Seite, auf der die Lücke auffiel' },
+			{ flag: '--reporter', type: 'string', description: 'agent (Vorgabe) oder person' },
+			{
+				flag: '--summary',
+				type: 'boolean',
+				description: 'die Liste zählen: häufigste Lücken zuerst'
+			},
 			{ flag: '--to', type: 'string', default: 'zds-luecken.md' }
 		],
 		responseType: 'gap',
-		examples: ['zds gap "Karussell mit Bildern" --context "Startseite, Bildstrecke"']
+		examples: [
+			'zds gap "Karussell mit Bildern" --context "Startseite, Bildstrecke"',
+			'zds gap "Auswahlfeld" --category component --page "Leserbrief"',
+			'zds gap --summary'
+		]
 	},
 	{
 		name: 'manifest',
+		mcp: 'zds_manifest',
 		summary: 'Diese Beschreibung der CLI als JSON.',
 		args: [],
 		options: [],
@@ -402,6 +550,7 @@ export const COMMANDS = [
 	},
 	{
 		name: 'mcp',
+		cliOnly: 'startet diesen Server',
 		summary:
 			'MCP-Server starten (dieselben Funktionen als Tools): über stdio, mit --http über das Netz.',
 		args: [],
@@ -418,10 +567,17 @@ export const COMMANDS = [
 				type: 'string',
 				default: '127.0.0.1',
 				description: 'Adresse für --http; Standard nur der eigene Rechner.'
+			},
+			{
+				flag: '--docs-only',
+				type: 'boolean',
+				default: false,
+				description:
+					'Nur lesen, für einen gemeinsamen Server: ohne zds_inspect (startet Chrome) und ohne Lesen der Lückenliste im Arbeitsordner.'
 			}
 		],
 		responseType: null,
-		examples: ['zds mcp', 'zds mcp --http --port 5340']
+		examples: ['zds mcp', 'zds mcp --http --port 5340', 'zds mcp --http --docs-only']
 	}
 ];
 
@@ -431,6 +587,7 @@ export const ERROR_CODES = {
 	ERR_UNKNOWN_DOC: 'Kein Leitfaden mit diesem Namen.',
 	ERR_UNKNOWN_ICON: 'Kein Icon mit diesem Namen.',
 	ERR_UNKNOWN_TEMPLATE: 'Kein Template mit diesem Namen.',
+	ERR_UNKNOWN_RECIPE: 'Kein Rezept mit diesem Namen.',
 	ERR_UNKNOWN_PROP: 'Die Komponente hat diese Eigenschaft nicht.',
 	ERR_INVALID_VALUE: 'Wert für eine Eigenschaft nicht erlaubt.',
 	ERR_UNKNOWN_STATE: 'Die Komponente hat diesen Zustand nicht.',

@@ -16,6 +16,7 @@
 		".": "./src/core/api.js",
 		"./api": "./src/core/api.js",
 		"./instantiate": "./src/core/instantiate.js",
+		"./defs": "./dist/defs.js",
 		"./frontmatter": "./src/core/frontmatter.js",
 		"./components/*": "./src/components/*",
 		"./dist/*": "./dist/*"
@@ -36,7 +37,12 @@
 		"figma:connect:check": "node scripts/code-connect.js && cd code-connect && node --env-file-if-exists=../.env ../node_modules/@figma/code-connect/bin/figma connect publish -c figma.config.json --dry-run",
 		"figma:connect": "node scripts/code-connect.js && cd code-connect && node --env-file-if-exists=../.env ../node_modules/@figma/code-connect/bin/figma connect publish -c figma.config.json",
 		"eval:score": "node evals/score.js",
-		"eval:zeitde": "node evals/zeitde-abgleich.mjs"
+		"eval:zeitde": "node evals/zeitde-abgleich.mjs",
+		"eval:size": "node evals/size.mjs",
+		"eval:bench": "node evals/bench.mjs",
+		"eval:learn": "node evals/learn.mjs",
+		"eval:content": "node evals/content-measures.mjs",
+		"eval:plugin": "claude plugin eval plugin --runs 1 --ablation none --model sonnet -j 3 --max-cost-usd 6 --allow-real-servers --allow-tools 'mcp__plugin_zds_designsystem__*' Write Read --trust-plugin --no-publish"
 	},
 	"engines": {
 		"node": ">=22"

@@ -91,7 +91,7 @@ Ressort-Bereich: verlinkte Überschrift mit Pfeil, zwei bis drei Themen-Links, e
 | Schalter, Formularzeilen, Knopfreihen | Stack |
 
 - **[Grid](grid):** dazu `narrow-wide` / `wide-narrow` (gut 40 / 60). Standard- und breite Teaser nie in Spalten, sie zerfallen dort; in die schmale Spalte gehören Listen-Teaser.
-- **[Stack](stack):** `gap` small, medium oder large, `stretch` für volle Breite, `direction: horizontal` für eine Reihe. Keine Teaser hinein.
+- **[Stack](stack):** `gap` small, medium oder large, `stretch` für volle Breite, `direction: horizontal` für eine Reihe. Keine Liste von Teasern hinein (zwei oder mehr gehören in Section oder Grid); ein einzelner Teaser mit Markierung oder Knopf als Kachel geht.
 - **[Carousel](carousel):** Überschrift und Linie bleiben in der Inhaltsbreite, die Reihe läuft bis an den Rand. In einer normalen Section wird es doppelt eingerückt.
 - Kein eigenes `display: grid` mit Spalten, kein `display: flex` für Spalten oder mit `flex-direction: column` und `gap`.
 
@@ -120,6 +120,10 @@ Formulare entstehen aus denselben Behältern wie Seiten. Ohne Anordnung stapeln 
 - **Reihenfolge wie gedacht:** zuerst das Wichtigste (der Suchbegriff), dann die Eingrenzungen. Filter stehen direkt unter dem Suchfeld, nicht in einer eigenen Spalte daneben.
 - **Beschriftung über dem Feld.** Input bringt sie mit; der Platzhalter ist nur ein Beispiel („z. B. 1946“), nie die einzige Beschriftung.
 - **Keine eigene Breite per CSS.** Wenn ein Feld schmaler sein soll, steht es in einem Grid mit schmalen Spalten.
+- **Felder füllen ihre Spalte.** Input ist so breit wie sein Behälter; im Stack laufen Felder, Raster, Formulare und Gap Marker auch ohne `stretch` über die volle Breite. In einer waagrechten Reihe (`stack direction=horizontal`) teilen sich Felder den Platz.
+- **Eine Beschriftung je Ebene.** Die Überschrift einer Gruppe (`legend`) ist kurz und fett („Zeitraum“), die Felder darin tragen ihre eigene Beschriftung („von“, „bis“). Erklärungen wie „(Jahre 1946 bis 2024)“ gehören in den Hinweis des Felds oder in den Platzhalter, nicht in die Überschrift (`zds/legend-hint`).
+- **Filterreihe:** Gruppen mit Feldern teilen sich die Breite, Gruppen mit Häkchen oder Radios bleiben so breit wie ihr Inhalt. Mehr als drei Gruppen: zwei Reihen statt schmaler Spalten.
+- **Abstand setzt der Behälter.** Das Suchformular bringt seinen Abstand nur direkt in der Seite mit; im Stack oder Grid gilt dessen Abstand.
 
 Prüfen: Auf 1280 px nimmt das Formular die Breite des Abschnitts ein, ohne dass eine Spalte aus Feldern mehr als die Hälfte leer lässt. Auf 320 px stehen alle Felder untereinander und in der Reihenfolge, in der man sie ausfüllt.
 
