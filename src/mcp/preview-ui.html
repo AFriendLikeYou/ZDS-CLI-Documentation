@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="de">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>ZDS-Vorschau</title>
+		<!--
+	Oberfläche der MCP App zds_preview (ui://zds/preview.html), Rahmen „Nur die Seite“: Die Seite füllt
+	die Karte, die Steuerung liegt als kleine Chips darüber. Spricht das postMessage-Protokoll der
+	Erweiterung io.modelcontextprotocol/ui (2026-01-26) ohne Bibliothek. preview.js setzt CSS,
+	Verhalten, Bühnen-Skript (preview-stage.js) und Version an den Platzhaltern ein.
+	Drei Modi, je nachdem, was das Werkzeug liefert: Seite (Bauplan), Komponente (Matrix aus
+	Varianten und Zuständen), Fassungen (zum Durchblättern, Wahl per ui/message).
+-->
+		<style>
+			:root {
+				color-scheme: light dark;
+				--ink: light-dark(#141414, #ededed);
+				--muted: light-dark(#66666b, #a3a3a8);
+				--hair: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.12));
+				--card: light-dark(#fff, #1f1f1f);
+				--stage: light-dark(#f2f2f0, #0e0e0f);
+				--pink: #e5007d;
+				--ok: light-dark(#2f7a4b, #5fcf8c);
+				--warn: light-dark(#9a5b00, #f0b35a);
+				--mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+				--chip-shadow: 0 0 0 1px var(--hair), 0 6px 18px -10px rgba(0, 0, 0, 0.35);
+			}
+			* {
+				box-sizing: border-box;
+				min-width: 0;
+			}
+			body {
+				margin: 0;
+				font:
+					12px/16px ui-sans-serif,
+					system-ui,
+					-apple-system,
+					sans-serif;
+				color: var(--ink);
+				background: var(--stage);
+				-webkit-font-smoothing: antialiased;
+			}
+			.shell {
+				position: relative;
+			}
+			.shell--working {
+				min-height: 320px;
+			}
+			.stage {
+				position: relative;
+				overflow: auto;
+				max-height: 720px;
+				scrollbar-width: thin;
+			}
+			/* Fertig: unten ein ruhiger Streifen für Status und Fassungen, damit sie nichts verdecken */
+			.shell--done .stage {
+				padding-bottom: 54px;
+			}
+			.frame {
+				position: relative;
+				transform-origin: 0 0;
+			}
+			.frame iframe {
+				display: block;
+				width: 100%;
+				height: 100%;
+				border: 0;
+				background: light-dark(#fff, #121212);
+			}
+			.frame--device iframe {
+				border-radius: 6px;
+				box-shadow:
+					0 0 0 1px var(--hair),
+					0 14px 34px -18px rgba(0, 0, 0, 0.4);
+			}
+			/* Chips über der Seite */
+			.chip {
+				position: absolute;
+				z-index: 3;
+				display: inline-flex;
+				align-items: center;
+				gap: 7px;
+				height: 30px;
+				padding: 0 11px;
+				border-radius: 99px;
+				background: var(--card);
+				box-shadow: var(--chip-shadow);
+				white-space: nowrap;
+				transition:
+					opacity 0.25s ease,
+					transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+			}
+			.chip[hidden] {
+				display: none;
+			}
+			button.chip {
+				font: inherit;
+				color: inherit;
+				border: 0;
+				cursor: pointer;
+			}
+			.chip button {
+				font: inherit;
+				color: inherit;
+				border: 0;
+				background: none;
+				cursor: pointer;
+			}
+			button.chip:focus-visible,
+			.chip button:focus-visible {
+				outline: 2px solid var(--pink);
+				outline-offset: 2px;
+			}
+			.status {
+				left: 12px;
+				bottom: 12px;
+				max-width: calc(100% - 24px);
+			}
+			.status code {
+				font: 11px/1 var(--mono);
+				color: var(--muted);
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			.status b {
+				font-weight: 600;
+			}
+			.status--ok {
+				color: var(--ok);
+			}
+			.status--warn {
+				color: var(--warn);
+			}
+			.spin {
+				width: 9px;
+				height: 9px;
+				flex: none;
+				border: 1.5px solid var(--pink);
+				border-right-color: transparent;
+				border-radius: 50%;
+				animation: spin 0.8s linear infinite;
+			}
+			@keyframes spin {
+				to {
+					transform: rotate(360deg);
+				}
+			}
+			.ico {
+				width: 13px;
+				height: 13px;
+				flex: none;
+			}
+			/* Steuerung oben rechts: erscheint beim Darüberfahren, auf Touch immer */
+			.ctl {
+				right: 12px;
+				top: 12px;
+				padding: 0 3px;
+				opacity: 0;
+				transform: translateY(-4px);
+				pointer-events: none;
+			}
+			.shell:hover .ctl,
+			.shell:focus-within .ctl,
+			.ctl--pinned {
+				opacity: 1;
+				transform: none;
+				pointer-events: auto;
+			}
+			@media (hover: none) {
+				.ctl {
+					opacity: 1;
+					transform: none;
+					pointer-events: auto;
+				}
+			}
+			.seg {
+				display: inline-flex;
+				gap: 2px;
+			}
+			.seg button {
+				display: grid;
+				place-items: center;
+				min-width: 28px;
+				height: 24px;
+				padding: 0 6px;
+				border-radius: 99px;
+				color: var(--muted);
+				font-size: 11px;
+				font-weight: 500;
+			}
+			.seg button[aria-pressed='true'] {
+				background: var(--ink);
+				color: var(--card);
+			}
+			/* Befunde: klappen über dem Status-Chip auf */
+			.pop {
+				position: absolute;
+				z-index: 4;
+				left: 12px;
+				bottom: 50px;
+				width: min(420px, calc(100% - 24px));
+				max-height: 60%;
+				overflow: auto;
+				padding: 12px 14px;
+				border-radius: 12px;
+				background: var(--card);
+				box-shadow:
+					0 0 0 1px var(--hair),
+					0 18px 40px -16px rgba(0, 0, 0, 0.45);
+			}
+			.pop[hidden] {
+				display: none;
+			}
+			.pop h2 {
+				margin: 0 0 2px;
+				font-size: 13px;
+				font-weight: 600;
+			}
+			.pop p {
+				margin: 0 0 8px;
+				color: var(--muted);
+			}
+			.pop ul {
+				margin: 0;
+				padding: 0;
+				list-style: none;
+			}
+			.pop li {
+				padding: 7px 0;
+				border-top: 1px solid var(--hair);
+			}
+			.pop li code {
+				display: block;
+				font: 11px/15px var(--mono);
+				color: var(--muted);
+			}
+			.pop li.error code {
+				color: light-dark(#b00020, #ff7b8f);
+			}
+			/* Fassungen */
+			.pager {
+				left: 50%;
+				bottom: 12px;
+				transform: translateX(-50%);
+				padding: 0 4px;
+				gap: 4px;
+			}
+			.pager button {
+				display: grid;
+				place-items: center;
+				width: 24px;
+				height: 24px;
+				border-radius: 99px;
+			}
+			.pager button:hover {
+				background: var(--hair);
+			}
+			.pager__count {
+				font: 11px/1 var(--mono);
+				color: var(--muted);
+				letter-spacing: 0.04em;
+			}
+			.pager__name {
+				font-weight: 600;
+				padding: 0 4px;
+				max-width: 180px;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			.pick {
+				right: 12px;
+				bottom: 12px;
+				background: var(--ink);
+				color: var(--card) !important;
+				font-weight: 600;
+			}
+			.pick[aria-pressed='true'] {
+				background: var(--card);
+				color: var(--ok) !important;
+			}
+			@media (max-width: 560px) {
+				.status {
+					max-width: 46%;
+				}
+				.pager__name {
+					display: none;
+				}
+			}
+			/* Benutzte Bausteine unter der Vorschau, aus dem Markup gezählt */
+			.uses {
+				position: relative;
+				z-index: 3;
+				padding: 8px 12px;
+				background: var(--card);
+				border-top: 1px solid var(--hair);
+			}
+			.uses[hidden] {
+				display: none;
+			}
+			.uses__head {
+				display: flex;
+				align-items: baseline;
+				gap: 8px;
+				width: 100%;
+				margin: 0;
+				padding: 2px 0;
+				font: inherit;
+				color: inherit;
+				text-align: left;
+				background: none;
+				border: 0;
+				cursor: pointer;
+			}
+			.uses__head b {
+				font-weight: 600;
+			}
+			.uses__head span {
+				color: var(--muted);
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+			.uses__head:hover span {
+				color: var(--ink);
+			}
+			.uses__head:focus-visible {
+				outline: 2px solid var(--pink);
+				outline-offset: 2px;
+				border-radius: 6px;
+			}
+			.uses__chev {
+				margin-left: auto;
+				align-self: center;
+				color: var(--muted);
+				transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+			}
+			.uses--open .uses__chev {
+				transform: rotate(180deg);
+			}
+			/* Auf- und Zuklappen über die Zeilenhöhe, damit es weich wächst */
+			.uses__body {
+				display: grid;
+				grid-template-rows: 0fr;
+				transition: grid-template-rows 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+			}
+			.uses__body > div {
+				overflow: hidden;
+				opacity: 0;
+				transition: opacity 0.25s ease;
+			}
+			.uses--open .uses__body {
+				grid-template-rows: 1fr;
+			}
+			.uses--open .uses__body > div {
+				opacity: 1;
+				padding-top: 8px;
+			}
+			.uses__chips {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 5px;
+				margin: 0;
+				padding: 0;
+				list-style: none;
+			}
+			.uses__chips li {
+				display: inline-flex;
+				align-items: baseline;
+				gap: 5px;
+				padding: 3px 8px;
+				border-radius: 6px;
+				background: light-dark(rgba(0, 0, 0, 0.045), rgba(255, 255, 255, 0.07));
+				white-space: nowrap;
+			}
+			.uses__chips li em {
+				font: 10.5px/1 var(--mono);
+				font-style: normal;
+				color: var(--muted);
+			}
+			.uses__chips li.is-frame {
+				background: none;
+				box-shadow: inset 0 0 0 1px var(--hair);
+				color: var(--muted);
+			}
+			.uses__chips li.is-block {
+				background: light-dark(rgba(80, 130, 240, 0.1), rgba(110, 150, 255, 0.16));
+			}
+			.uses__chips li.is-draft {
+				background: light-dark(rgba(229, 0, 125, 0.09), rgba(229, 0, 125, 0.2));
+				color: light-dark(#a3005a, #ff8cc6);
+			}
+			.uses__chips li.is-plain {
+				background: light-dark(rgba(190, 120, 0, 0.1), rgba(240, 179, 90, 0.16));
+				color: var(--warn);
+			}
+			.uses table {
+				width: 100%;
+				margin-top: 10px;
+				border-collapse: collapse;
+				font-size: 11.5px;
+			}
+			.uses th,
+			.uses td {
+				text-align: left;
+				padding: 5px 10px 5px 0;
+				border-top: 1px solid var(--hair);
+				vertical-align: top;
+			}
+			.uses th {
+				font: 500 10px/14px var(--mono);
+				letter-spacing: 0.05em;
+				text-transform: uppercase;
+				color: var(--muted);
+				border-top: 0;
+			}
+			.uses td code {
+				font: 11px/15px var(--mono);
+			}
+			.uses td.n {
+				font-family: var(--mono);
+				white-space: nowrap;
+			}
+			.uses td.parts {
+				color: var(--muted);
+			}
+			/* Arbeitszustand: das 4-px-Raster der Seite atmet, solange Claude schreibt */
+			.preview-work {
+				position: absolute;
+				inset: 0;
+				z-index: 2;
+				overflow: hidden;
+				background: var(--card);
+				transition: opacity 0.6s ease;
+			}
+			.preview-work canvas {
+				display: block;
+				width: 100%;
+				height: 100%;
+			}
+			.preview-work--out {
+				opacity: 0;
+				pointer-events: none;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.uses__body,
+				.uses__body > div,
+				.uses__chev,
+				.chip,
+				.spin {
+					transition: none;
+					animation: none;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="shell shell--working" id="shell">
+			<div class="stage" id="stage">
+				<div class="frame" id="frame"><iframe id="view" title="Vorschau"></iframe></div>
+			</div>
+			<div class="preview-work" id="work" aria-hidden="true"></div>
+
+			<div class="chip ctl" id="ctl" role="group" aria-label="Ansicht">
+				<div class="seg" id="seg"></div>
+			</div>
+
+			<button
+				type="button"
+				class="chip status"
+				id="status"
+				aria-expanded="false"
+				aria-controls="pop"
+			>
+				<span class="spin" id="statusSpin"></span
+				><span id="statusText">Wartet auf den Bauplan</span>
+			</button>
+			<div class="pop" id="pop" hidden></div>
+
+			<div class="chip pager" id="pager" role="group" aria-label="Fassungen" hidden>
+				<button type="button" id="vprev" aria-label="Vorige Fassung">
+					<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+						<path d="M10 3.5 5.5 8l4.5 4.5" />
+					</svg>
+				</button>
+				<span class="pager__count" id="vcount">01 / 01</span>
+				<span class="pager__name" id="vname"></span>
+				<button type="button" id="vnext" aria-label="Nächste Fassung">
+					<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+						<path d="M6 3.5 10.5 8 6 12.5" />
+					</svg>
+				</button>
+			</div>
+			<button type="button" class="chip pick" id="vpick" aria-pressed="false" hidden>
+				Diese nehmen
+			</button>
+		</div>
+		<section class="uses" id="uses" aria-label="Benutzte Bausteine" hidden></section>
+		<script>
+			{
+				const ZDS_CSS = /*ZDS_CSS*/ '';
+				const ZDS_BEHAVIORS = /*ZDS_BEHAVIORS*/ [];
+				const ZDS_STAGE = /*ZDS_STAGE*/ '';
+				const ZDS_VERSION = /*ZDS_VERSION*/ '';
+				const DONE = 4;
+				const $ = (id) => document.getElementById(id);
+				const view = $('view'),
+					frame = $('frame'),
+					stage = $('stage');
+				const ICON = {
+					320: '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="5" y="2" width="6" height="12" rx="1.5"/></svg>',
+					768: '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="2" width="10" height="12" rx="1.5"/></svg>',
+					1280: '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="3" width="13" height="8.5" rx="1"/><path d="M5.5 14h5"/></svg>',
+					check:
+						'<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5l3 3 7-7"/></svg>',
+					warn: '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2.5 14 13H2L8 2.5Z"/><path d="M8 6.5v3M8 11.2v.1"/></svg>'
+				};
+				let mode = 'page'; // page | component
+				let width = 1280,
+					theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+					docHeight = 0,
+					lastScale = 0,
+					sawPartial = false,
+					finalShown = false,
+					last = null,
+					findings = [],
+					resultTitle = '';
+
+				// ---- Seite in einem eigenen Dokument: echte Medienbedingungen je Breite, CSS getrennt von der App
+				const esc = (s) => s.replace(/<\/(script|style)/gi, '<\\/$1');
+				const SRC = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${esc(ZDS_CSS)}</style></head><body><div id="root"></div><div id="sprite" hidden></div><script>${esc(ZDS_STAGE)}<\/script>${ZDS_BEHAVIORS.map((src) => `<script type="module">${esc(src)}<\/script>`).join('')}</body></html>`;
+				view.srcdoc = SRC;
+
+				let childReady = false;
+				const backlog = [];
+				const toChild = (m) =>
+					childReady ? view.contentWindow.postMessage(m, '*') : backlog.push(m);
+
+				function layout() {
+					const avail = stage.clientWidth;
+					// Komponenten: so breit wie die Karte; Seiten: in der gewählten Breite, verkleinert
+					const w = mode === 'component' ? avail : width;
+					const scale = Math.min(1, avail / w);
+					const device = mode === 'page' && w * scale < avail - 24;
+					if (scale !== lastScale) toChild({ scale: (lastScale = scale) });
+					frame.classList.toggle('frame--device', device);
+					const shrink = docHeight * scale - docHeight;
+					Object.assign(frame.style, {
+						width: `${w}px`,
+						height: `${docHeight}px`,
+						transform: `scale(${scale})`,
+						left: `${Math.max(0, (avail - w * scale) / 2)}px`,
+						marginTop: device ? '16px' : '0',
+						marginBottom: `${shrink + (device ? 56 : 0)}px`
+					});
+					// Höhe der Karte, nicht des Dokuments: das ist nie kleiner als der Rahmen, den der Host
+					// gesetzt hat, und so würde die Karte nach dem Wachsen nie wieder schrumpfen
+					hostNotify('ui/notifications/size-changed', {
+						width: Math.ceil(document.body.getBoundingClientRect().width),
+						height: Math.ceil(
+							$('shell').getBoundingClientRect().height + $('uses').getBoundingClientRect().height
+						)
+					});
+				}
+				new ResizeObserver(layout).observe(stage);
+
+				// ---- Steuerung: Breiten bei Seiten, Hell/Dunkel bei Komponenten
+				function paintControls() {
+					const seg = $('seg');
+					if (mode === 'component')
+						seg.innerHTML = ['light', 'dark']
+							.map(
+								(t) =>
+									`<button type="button" data-theme="${t}" aria-pressed="${t === theme}">${t === 'light' ? 'Hell' : 'Dunkel'}</button>`
+							)
+							.join('');
+					else
+						seg.innerHTML = [320, 768, 1280]
+							.map(
+								(w) =>
+									`<button type="button" data-width="${w}" aria-pressed="${w === width}" aria-label="${w} px" title="${w} px">${ICON[w]}</button>`
+							)
+							.join('');
+				}
+				$('seg').addEventListener('click', (e) => {
+					const b = e.target.closest('button');
+					if (!b) return;
+					if (b.dataset.width) {
+						width = +b.dataset.width;
+						layout();
+						if (finalShown) setTimeout(() => toChild({ phase: DONE }), 50);
+					}
+					if (b.dataset.theme) {
+						theme = b.dataset.theme;
+						toChild({ theme });
+					}
+					paintControls();
+				});
+
+				// ---- Status unten links: Schritt beim Bauen, danach das Ergebnis der Prüfung
+				function setStatus(text, { busy = false, code = false, tone = '' } = {}) {
+					const s = $('status');
+					s.className = `chip status${tone ? ` status--${tone}` : ''}`;
+					$('statusSpin').hidden = !busy;
+					const t = $('statusText');
+					t.textContent = '';
+					if (code) {
+						const c = document.createElement('code');
+						c.textContent = text;
+						t.append(c);
+					} else t.textContent = text;
+					s.querySelector('.ico')?.remove();
+					if (tone) s.insertAdjacentHTML('afterbegin', tone === 'ok' ? ICON.check : ICON.warn);
+				}
+				function showCheck() {
+					const n = findings.length;
+					const errors = findings.filter((f) => f.level === 'error').length;
+					if (!n) setStatus('Geprüft', { tone: 'ok' });
+					else
+						setStatus(errors ? `${errors} Fehler` : `${n} ${n === 1 ? 'Hinweis' : 'Hinweise'}`, {
+							tone: 'warn'
+						});
+					const pop = $('pop');
+					pop.innerHTML = '';
+					const h = document.createElement('h2');
+					h.textContent = resultTitle || 'Vorschau';
+					const p = document.createElement('p');
+					p.textContent = `zds_check · ${n ? `${n} ${n === 1 ? 'Befund' : 'Befunde'}` : 'keine Befunde'}${ZDS_VERSION ? ` · @zeitonline/zds ${ZDS_VERSION}` : ''}`;
+					pop.append(h, p);
+					if (n) {
+						const ul = document.createElement('ul');
+						for (const f of findings.slice(0, 12)) {
+							const li = document.createElement('li');
+							li.className = f.level;
+							const c = document.createElement('code');
+							c.textContent = `${f.rule} · Zeile ${f.line}`;
+							li.append(c, f.message);
+							ul.append(li);
+						}
+						pop.append(ul);
+					}
+				}
+				$('status').addEventListener('click', () => {
+					if (!finalShown) return;
+					const pop = $('pop');
+					pop.hidden = !pop.hidden;
+					$('status').setAttribute('aria-expanded', String(!pop.hidden));
+				});
+				addEventListener('keydown', (e) => {
+					if (e.key === 'Escape') {
+						$('pop').hidden = true;
+						$('status').setAttribute('aria-expanded', 'false');
+					}
+				});
+
+				// ---- Protokoll mit dem Host (JSON-RPC über postMessage)
+				let nextId = 0,
+					hostReady = false;
+				const pending = new Map();
+				const hostRequest = (method, params) =>
+					new Promise((resolve, reject) => {
+						const id = ++nextId;
+						pending.set(id, { resolve, reject });
+						parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
+					});
+				function hostNotify(method, params) {
+					if (!hostReady && method !== 'ui/notifications/initialized') return;
+					parent.postMessage({ jsonrpc: '2.0', method, params }, '*');
+				}
+
+				// ---- Arbeitszustand: das 4-px-Raster, auf dem die Seite gleich entsteht, blinkt leise.
+				// Einzelne Zellen und kleine Felder leuchten auf und verlöschen, wie Gedanken, die Platz suchen.
+				let workRaf = 0;
+				function showWork() {
+					const work = $('work');
+					if (work.firstChild) return;
+					const cv = document.createElement('canvas');
+					work.append(cv);
+					const ctx = cv.getContext('2d');
+					// Nur das 8-px-Raster, auf dem gleich grid.build() die Seite zeichnet: gleicher Grund wie
+					// die Seite (hell oder dunkel), ein weiches Licht wandert langsam darüber
+					const U = 8;
+					let W = 0,
+						H = 0,
+						dpr = 1;
+					function size() {
+						dpr = Math.min(2, devicePixelRatio || 1);
+						W = work.clientWidth;
+						H = Math.max(work.clientHeight, 320);
+						cv.width = W * dpr;
+						cv.height = H * dpr;
+					}
+					size();
+					new ResizeObserver(size).observe(work);
+					const isDark = () => {
+						const cs = document.documentElement.style.colorScheme;
+						return cs ? cs === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+					};
+					const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+					function lines(style) {
+						ctx.strokeStyle = style;
+						ctx.beginPath();
+						for (let x = 0.5; x < W; x += U) {
+							ctx.moveTo(x, 0);
+							ctx.lineTo(x, H);
+						}
+						for (let y = 0.5; y < H; y += U) {
+							ctx.moveTo(0, y);
+							ctx.lineTo(W, y);
+						}
+						ctx.stroke();
+					}
+					function frame(t) {
+						const dark = isDark();
+						ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+						// Grund wie --z-ds-color-background-0 der Seite
+						ctx.fillStyle = dark ? '#121212' : '#ffffff';
+						ctx.fillRect(0, 0, W, H);
+						ctx.lineWidth = 1;
+						lines(dark ? 'rgba(150,165,240,.13)' : 'rgba(183,192,240,.45)');
+						if (!still) {
+							// Ein breites, weiches Licht zieht schräg über das Raster, dann eine Pause
+							const p = ((t % 3200) / 3200) * 1.6 - 0.3;
+							const g = ctx.createLinearGradient(0, 0, W, H * 0.6);
+							const c = dark ? '160,175,255' : '120,135,230';
+							const peak = dark ? 0.42 : 0.6;
+							for (const [o, a] of [
+								[p - 0.22, 0],
+								[p - 0.08, peak * 0.55],
+								[p, peak],
+								[p + 0.08, peak * 0.55],
+								[p + 0.22, 0]
+							])
+								if (o >= 0 && o <= 1) g.addColorStop(o, `rgba(${c},${a})`);
+							lines(g);
+						}
+						if (!work.classList.contains('preview-work--out'))
+							workRaf = requestAnimationFrame(frame);
+					}
+					workRaf = requestAnimationFrame(frame);
+				}
+				function hideWork() {
+					const work = $('work');
+					work.classList.add('preview-work--out');
+					setTimeout(() => {
+						cancelAnimationFrame(workRaf);
+						work.hidden = true;
+					}, 700);
+				}
+				const countNodes = (list) =>
+					(Array.isArray(list) ? list : []).reduce(
+						(n, node) =>
+							n +
+							(node && typeof node === 'object' && node.slug ? 1 : 0) +
+							Object.values(node?.children ?? {}).reduce((m, c) => m + countNodes(c), 0),
+						0
+					);
+
+				// ---- Benutzte Bausteine: aus dem Markup gezählt (wie zds_usage), nicht von Claude behauptet
+				const FRAME = new Set(['page', 'header', 'footer', 'skip-link']);
+				const escHtml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+				let usesOpen = false;
+				function showUses(u) {
+					const box = $('uses');
+					if (!u) return (box.hidden = true);
+					box.hidden = false;
+					const own = u.components.filter((c) => !FRAME.has(c.slug));
+					const frameParts = u.components.filter((c) => FRAME.has(c.slug));
+					const li = (cls, label, n) =>
+						`<li${cls ? ` class="${cls}"` : ''}>${escHtml(label)}${n ? `<em>${escHtml(n)}</em>` : ''}</li>`;
+					const chips = [
+						...own.map((c) =>
+							li(
+								'',
+								c.name,
+								// In der Matrix zählt jede Zelle: dort lieber die Varianten nennen
+								mode === 'component'
+									? ['default', ...c.variants].join(' · ')
+									: c.total > 1
+										? `×${c.total}`
+										: c.variants.join(' · ')
+							)
+						),
+						...u.blocks.map((b) => li('is-block', b, 'Block')),
+						...u.drafts.map((d) => li('is-draft', d.name, 'Entwurf')),
+						...u.plain.map((p) => li('is-plain', `<${p.tag}>`, p.count > 1 ? `×${p.count}` : '')),
+						...frameParts.map((c) => li('is-frame', c.name, ''))
+					].join('');
+					const sum = [`${own.length} ${own.length === 1 ? 'Baustein' : 'Bausteine'}`];
+					if (u.blocks.length)
+						sum.push(`${u.blocks.length} ${u.blocks.length === 1 ? 'Block' : 'Blocks'}`);
+					if (u.drafts.length)
+						sum.push(`${u.drafts.length} ${u.drafts.length === 1 ? 'Entwurf' : 'Entwürfe'}`);
+					sum.push(u.plain.length ? 'einfaches HTML' : 'kein eigenes HTML');
+					const rows = u.components
+						.map(
+							(c) =>
+								`<tr><td><code>${escHtml(c.slug)}</code></td><td class="n">${c.count}${c.total > c.count ? ` (${c.total})` : ''}</td><td class="parts">${c.parts.length ? escHtml(c.parts.slice(0, 6).join(', ')) + (c.parts.length > 6 ? ` … (${c.parts.length})` : '') : '–'}</td><td class="parts">${c.variants.length ? escHtml(c.variants.join(', ')) : '–'}</td></tr>`
+						)
+						.join('');
+					box.innerHTML = `<button type="button" class="uses__head" id="usesToggle" aria-expanded="${usesOpen}" aria-controls="usesBody"><b>Benutzt</b><span>${sum.join(' · ')}</span><svg class="ico uses__chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button><div class="uses__body" id="usesBody"><div><ul class="uses__chips">${chips}</ul><table><thead><tr><th>Baustein</th><th>Stellen</th><th>Teile</th><th>Varianten</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+					box.classList.toggle('uses--open', usesOpen);
+					$('usesToggle').addEventListener('click', () => {
+						usesOpen = !usesOpen;
+						box.classList.toggle('uses--open', usesOpen);
+						$('usesToggle').setAttribute('aria-expanded', String(usesOpen));
+						// Die Karte wächst mit: während der Animation die Höhe an den Host melden
+						const t0 = performance.now();
+						const tick = () => {
+							layout();
+							if (performance.now() - t0 < 420) requestAnimationFrame(tick);
+						};
+						requestAnimationFrame(tick);
+					});
+					layout();
+				}
+
+				// ---- Fassungen zum Durchklicken (zds_preview mit variants, etwa aus zds_imagine)
+				let variants = [],
+					current = 0,
+					chosen = -1;
+				const pad = (n) => String(n).padStart(2, '0');
+				function paintVariant() {
+					const v = variants[current];
+					$('vcount').textContent = `${pad(current + 1)} / ${pad(variants.length)}`;
+					$('vname').textContent = v.name;
+					$('pager').title = v.note;
+					const pick = $('vpick');
+					pick.setAttribute('aria-pressed', String(chosen === current));
+					pick.textContent = chosen === current ? 'Gewählt' : 'Diese nehmen';
+					findings = v.findings ?? [];
+					showCheck();
+					showUses(v.usage);
+				}
+				function setVariant(i) {
+					if (!variants.length) return;
+					current = (i + variants.length) % variants.length;
+					const v = variants[current];
+					last = { html: v.html, sprite: v.sprite ?? '' };
+					paintVariant();
+					toChild(last);
+					toChild({ morph: true });
+				}
+				$('vprev').addEventListener('click', () => setVariant(current - 1));
+				$('vnext').addEventListener('click', () => setVariant(current + 1));
+				addEventListener('keydown', (e) => {
+					if (!variants.length || e.target.closest?.('input,textarea')) return;
+					if (e.key === 'ArrowLeft') setVariant(current - 1);
+					if (e.key === 'ArrowRight') setVariant(current + 1);
+				});
+				$('vpick').addEventListener('click', async () => {
+					const v = variants[current];
+					const text = `Nimm Fassung ${current + 1} „${v.name}“${resultTitle ? ` für ${resultTitle}` : ''} und arbeite damit weiter.`;
+					try {
+						// MCP Apps: ui/message legt eine Nachricht der Person in den Chat
+						await hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text }] });
+						chosen = current;
+						paintVariant();
+					} catch {
+						setStatus('Wahl nicht gesendet, bitte im Chat schreiben', { tone: 'warn' });
+					}
+				});
+
+				function showResult(result) {
+					const data = result?.structuredContent;
+					if (!data?.html) {
+						setStatus(
+							(result?.content ?? []).map((c) => c.text ?? '').join(' ') || 'Kein Markup bekommen.',
+							{ tone: 'warn' }
+						);
+						return;
+					}
+					finalShown = true;
+					hideWork();
+					$('shell').classList.add('shell--done');
+					resultTitle = data.title ?? '';
+					mode = data.matrix ? 'component' : 'page';
+					variants = Array.isArray(data.variants) ? data.variants : [];
+					$('pager').hidden = $('vpick').hidden = variants.length < 2;
+					// Entwürfe sind einzelne Elemente: mittlere Breite zeigt sie größer als 1280
+					if (variants.length > 1 && width === 1280) width = 768;
+					paintControls();
+					layout();
+					current = 0;
+					last = { html: data.html, sprite: data.sprite ?? '' };
+					findings = data.findings ?? [];
+					showUses(data.usage);
+					toChild({ theme: mode === 'component' ? theme : '' });
+					toChild(last);
+					toChild({ play: true });
+					if (variants.length > 1) paintVariant();
+				}
+
+				addEventListener('message', (e) => {
+					if (e.source === view.contentWindow) {
+						const m = e.data || {};
+						if (m.zdsPreview === 'ready') {
+							childReady = true;
+							backlog.splice(0).forEach((x) => view.contentWindow.postMessage(x, '*'));
+						}
+						if (m.zdsPreview === 'size') {
+							docHeight = m.height || docHeight;
+							// Mindesthöhe des Arbeitszustands erst lösen, wenn die Seite ihre Höhe kennt
+							if (finalShown) $('shell').classList.remove('shell--working');
+							layout();
+						}
+						if (m.zdsPreview === 'step' && m.state === 'run')
+							setStatus(m.name, { busy: true, code: true });
+						if (m.zdsPreview === 'played') showCheck();
+						return;
+					}
+					const m = e.data;
+					if (!m || m.jsonrpc !== '2.0') return;
+					if (m.id !== undefined && !m.method) {
+						const p = pending.get(m.id);
+						if (!p) return;
+						pending.delete(m.id);
+						m.error ? p.reject(m.error) : p.resolve(m.result);
+						return;
+					}
+					switch (m.method) {
+						case 'ui/notifications/tool-input-partial':
+						case 'ui/notifications/tool-input': {
+							sawPartial = true;
+							const args = m.params?.arguments ?? {};
+							const nv = Array.isArray(args.variants) ? args.variants.length : 0;
+							const n = countNodes(args.plan);
+							setStatus(
+								nv
+									? `${nv} ${nv === 1 ? 'Fassung' : 'Fassungen'} geschrieben`
+									: n
+										? `${n} ${n === 1 ? 'Baustein' : 'Bausteine'} geschrieben`
+										: 'Claude schreibt',
+								{ busy: true }
+							);
+							break;
+						}
+						case 'ui/notifications/tool-result':
+							showResult(m.params);
+							break;
+						case 'ui/notifications/tool-cancelled':
+							setStatus(`Abgebrochen${m.params?.reason ? `: ${m.params.reason}` : ''}`, {
+								tone: 'warn'
+							});
+							break;
+						default:
+							// Anfragen des Hosts (etwa ui/resource-teardown) bekommen eine leere Antwort.
+							if (m.id !== undefined)
+								parent.postMessage({ jsonrpc: '2.0', id: m.id, result: {} }, '*');
+					}
+				});
+
+				paintControls();
+				layout();
+				showWork();
+				setStatus('Claude schreibt', { busy: true });
+				hostRequest('ui/initialize', {
+					protocolVersion: '2026-01-26',
+					appInfo: { name: 'zds-preview', version: ZDS_VERSION || '0.0.0' },
+					clientInfo: { name: 'zds-preview', version: ZDS_VERSION || '0.0.0' },
+					appCapabilities: {},
+					capabilities: {}
+				})
+					.then((res) => {
+						const ctx = res?.hostContext;
+						if (ctx?.theme) {
+							document.documentElement.style.colorScheme = ctx.theme;
+							theme = ctx.theme === 'dark' ? 'dark' : 'light';
+							paintControls();
+						}
+						hostNotify('ui/notifications/initialized', {});
+						hostReady = true;
+						// Erst jetzt darf die Größe raus; vorher verwirft hostNotify sie, und ohne Höhe bleibt die App unsichtbar
+						layout();
+					})
+					.catch(() =>
+						setStatus('Kein Host gefunden: läuft nur in einer MCP-App-Umgebung', { tone: 'warn' })
+					);
+			}
+		</script>
+	</body>
+</html>

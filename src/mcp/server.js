@@ -8,13 +8,17 @@
  *
  * Zusätzlich über HTTP (startHttp, `zds mcp --http`) für Assistenten ohne Zugriff auf den Rechner.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
 import { createServer } from 'node:http';
 import { createInterface } from 'node:readline';
-import { DEFAULT_DETAIL, DETAILS } from '../cli/commands.js';
+import { COMMANDS, DEFAULT_DETAIL, DETAILS } from '../cli/commands.js';
 import * as api from '../core/api.js';
 import { similar } from '../core/errors.js';
-import { layoutLines } from '../core/inspect.js';
+import { darkLines, layoutLines } from '../core/inspect.js';
+import { TOP_HEIGHT, writeTopImage } from '../core/png-crop.js';
+import { leanJson } from './lean.js';
+import { PREVIEW_RESOURCE, PREVIEW_TOOLS } from './preview.js';
 import { PACKAGE } from '../core/registry.js';
 
 /**
@@ -23,6 +27,7 @@ import { PACKAGE } from '../core/registry.js';
  * @property {string} description
  * @property {object} inputSchema
  * @property {(args: any) => { text: string, data: Record<string, unknown>, images?: string[], notes?: string[] }} run  images: PNG als base64; notes: Hinweise als eigener Textteil
+ * @property {(args: any, signal: AbortSignal) => Promise<ReturnType<Tool['run']>>} [runAsync]  für lange Aufrufe (inspect): nebenher und abbrechbar
  */
 
 /** @type {Tool[]} */
@@ -112,19 +117,23 @@ export const TOOLS = [
 	{
 		name: 'zds_component',
 		description:
-			'Vor dem Einsetzen einer Komponente lesen. detail: brief (passt sie? Wann verwenden/nicht, Eigenschaften), compact (Vorgabe: dazu Beispiele, Regeln, Barrierefreiheit, Hinweise zum Einbauen), full (dazu Tokens, Anatomie, Herkunft).',
+			'Vor dem Einsetzen einer Komponente lesen. detail: props (nur die erlaubten Werte für values im Bauplan, sehr kurz), brief (passt sie? Wann verwenden/nicht, Eigenschaften), compact (Vorgabe: dazu Beispiele, Regeln, Barrierefreiheit, Hinweise zum Einbauen), full (dazu Tokens, Anatomie, Herkunft).',
 		inputSchema: {
 			type: 'object',
 			properties: {
 				slug: { type: 'string' },
-				detail: { type: 'string', enum: [...DETAILS], default: DEFAULT_DETAIL }
+				detail: { type: 'string', enum: ['props', ...DETAILS], default: DEFAULT_DETAIL }
 			},
 			required: ['slug']
 		},
-		run: ({ slug, detail = DEFAULT_DETAIL }) => ({
-			text: api.componentDoc(slug, { detail }),
-			data: api.component(slug, { detail })
-		})
+		run: ({ slug, detail = DEFAULT_DETAIL }) => {
+			// props ist eine Kurzform der Stufe brief: dieselben Daten, lean.js gibt nur die Werte aus.
+			const level = detail === 'props' ? 'brief' : detail;
+			return {
+				text: api.componentDoc(slug, { detail: level }),
+				data: api.component(slug, { detail: level })
+			};
+		}
 	},
 	{
 		name: 'zds_render',
@@ -137,25 +146,54 @@ export const TOOLS = [
 				values: {
 					type: 'object',
 					description:
-						'Eigenschaften mit Wert, z. B. {"variant": "primary", "label": "Speichern"}. Namen und erlaubte Werte stehen in zds_component. Entspricht --set in der CLI.'
+						'Eigenschaften mit Wert, z. B. {"variant": "primary", "label": "Speichern"}. Namen und erlaubte Werte: zds_component mit detail "props". Entspricht --set in der CLI.'
 				},
 				state: { type: 'string', description: 'Zustand, z. B. disabled' },
 				children: {
 					description:
 						'Inhalt für Behälter. Liste für die Stelle „Inhalt“, z. B. [{"slug": "teaser", "values": {"layout": "poster"}}, "<p>fertiges Markup</p>"]; Einträge dürfen selbst children tragen. Oder je Stelle eine Liste: {"Kopf": [...], "Inhalt": [...], "Fuß": [...]}.',
 					anyOf: [{ type: 'array' }, { type: 'object' }]
+				},
+				plan: {
+					description:
+						'Statt slug: ein Bauplan aus zds_template (plan true), auch geändert. Wird in der Reihenfolge gebaut; mit document true als ganze Seite. Auch {"title": "…", "nodes": [...]} (title für <title>).',
+					anyOf: [{ type: 'array' }, { type: 'object' }]
+				},
+				document: {
+					type: 'boolean',
+					description:
+						'true: als ganze Seite mit <head> (Schriften, Tokens, Stylesheet, Skript) und dem Icon-Sprite, das die Seite braucht. Für slug "page" mit children: So entsteht eine neue Seite aus Teilen, ohne eine Vorlage zu zerschneiden.'
+				},
+				title: { type: 'string', description: 'Titel der Seite für <title>, nur mit document' },
+				file: {
+					type: 'string',
+					description:
+						'Statt das Markup zu schicken: in diese .html-Datei im Projektordner schreiben (für ganze Seiten; Antworten über rund 50.000 Zeichen kommen in manchen Assistenten nicht an).'
 				}
 			},
-			required: ['slug']
+			required: []
 		},
-		run: ({ slug, values = {}, state, children }) => {
-			const html = api.render(slug, values, { state, children });
-			const kept = api.keptDefaults(slug, values);
+		run: ({ slug, values = {}, state, children, document, title, plan, file }) => {
+			if (!slug && !plan)
+				throw new api.ZdsError(
+					'ERR_NO_INPUT',
+					'zds_render braucht slug (eine Komponente) oder plan (einen Bauplan aus zds_template mit plan true).'
+				);
+			const part = plan
+				? api.renderPlan(plan)
+				: api.render(String(slug), values, { state, children });
+			// Runde 21: Drei von fünf Agenten zerschnitten die 60 KB große Vorlage, um Kopf, Fuß und <head>
+			// um eigene Teile zu bekommen. Mit document setzt der Server das Dokument selbst zusammen.
+			const html =
+				document === true ? api.pageDocument(part, { title: title ?? api.planTitle(plan) }) : part;
+			const kept = slug && !plan ? api.keptDefaults(String(slug), values) : [];
 			const empty = api.slotNames(html);
+			const answer = markupAnswer(html, file);
 			return {
-				text: html,
+				text: answer.text,
 				// Hinweis getrennt und als HTML-Kommentar: Wer die Antwort komplett einfügt, zeigt ihn nicht an.
 				notes: [
+					...answer.notes,
 					...(kept.length
 						? [
 								`<!-- zds: Noch Vorgabetext, in values ersetzen, wenn er nicht passt: ${kept.map((k) => `${k.key}="${k.value}"`).join(', ')} -->`
@@ -262,11 +300,13 @@ export const TOOLS = [
 					...(kit.skeleton?.lines ?? []),
 					...kit.parts.map((p) => {
 						const result =
-							p.result === 'vorlage'
-								? 'steckt schon in der Vorlage'
-								: p.result === 'keine'
-									? 'Lücke'
-									: p.result;
+							p.result === 'rahmen'
+								? 'Seitenrahmen'
+								: p.result === 'vorlage'
+									? 'steckt schon in der Vorlage'
+									: p.result === 'keine'
+										? 'Lücke'
+										: p.result;
 						const note = notes.get(p.part);
 						const gap = known.get(p.part);
 						return `Teil „${p.part}“: ${result}${p.top ? ` → ${p.top}` : ''}${note && !result.startsWith(note) ? `; ${note}` : ''}${gap ? ` (${gap})` : ''}`;
@@ -278,6 +318,7 @@ export const TOOLS = [
 						? `Vorschläge (stehen auf der Vorlage wie auf zeit.de, nicht verlangt; erst fragen): ${kit.ideas.map((i) => i.slug).join(', ')}`
 						: '',
 					kit.hint ?? '',
+					kit.recipe ? `Rezept „${kit.recipe.title}“:\n${JSON.stringify(kit.recipe, null, 1)}` : '',
 					kit.next
 				]
 					.filter(Boolean)
@@ -304,10 +345,24 @@ export const TOOLS = [
 					type: 'boolean',
 					description:
 						'true: nur das Gerüst, eine Zeile je Baustein mit seinen Varianten (Stellen Kopf/Inhalt/Fuß, Zähler wie „3 × teaser“), höchstens etwa 35 Zeilen'
+				},
+				file: {
+					type: 'string',
+					description:
+						'Statt das Markup zu schicken: in diese .html-Datei im Projektordner schreiben (mit document true für eine ganze Seite).'
+				},
+				plan: {
+					type: 'boolean',
+					description:
+						'true: Bauplan als JSON statt HTML, ein Baum aus Bausteinen mit Werten (rund ein Zehntel der Tokens). Texte und Werte darin ändern, dann mit zds_render bauen: {"plan": [...], "document": true}. Rohes Markup der Vorlage steht als Text im Plan.'
 				}
 			}
 		},
-		run: ({ name, type, document, skeleton }) => {
+		run: ({ name, type, document, skeleton, plan, file }) => {
+			if (name && plan === true) {
+				const items = api.templatePlan(name);
+				return { text: JSON.stringify(items), data: { name, plan: items } };
+			}
 			if (!name) {
 				const templates = api.listTemplates({ kind: type });
 				return {
@@ -321,9 +376,21 @@ export const TOOLS = [
 				};
 			}
 			const t = api.template(name, { document: document === true, skeleton: skeleton === true });
+			const answer =
+				skeleton === true
+					? { text: (t.skeleton ?? []).join('\n'), notes: [] }
+					: markupAnswer(t.document ?? t.html, file);
 			return {
-				text: skeleton === true ? (t.skeleton ?? []).join('\n') : (t.document ?? t.html),
-				notes: t.notes.map((n) => `<!-- zds: ${n.replace(/<(\/?)(\w+)[^>]*>/g, '$1$2')} -->`),
+				text: answer.text,
+				notes: [
+					...answer.notes,
+					...t.notes.map((n) => `<!-- zds: ${n.replace(/<(\/?)(\w+)[^>]*>/g, '$1$2')} -->`),
+					...(t.recipe
+						? [
+								`Rezept „${t.recipe.title}“ (Stellen in dieser Reihenfolge, never meiden):\n${JSON.stringify(t.recipe, null, 1)}`
+							]
+						: [])
+				],
 				data: t
 			};
 		}
@@ -331,10 +398,20 @@ export const TOOLS = [
 	{
 		name: 'zds_guide',
 		description:
-			'Kern der Anleitung (wie die Resource zds://guide): Einbinden, Ablauf, wichtigste Regeln, Selbstkontrolle, Bericht, Verzeichnis aller Bausteine. Einmal am Anfang lesen.',
-		inputSchema: { type: 'object', properties: {} },
-		run: () => {
-			const text = `${VIA_MCP}\n\n${api.guide({ run: 'npx --no-install zds' })}`;
+			'Kern der Anleitung (wie die Resource zds://guide): Einbinden, Ablauf, wichtigste Regeln, Selbstkontrolle, Bericht, Verzeichnis aller Bausteine. Einmal am Anfang lesen. detail "brief": ohne Verzeichnis.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				detail: {
+					type: 'string',
+					enum: ['brief'],
+					description: 'brief: nur Ablauf, Regeln und Befehle, ohne Verzeichnis der Bausteine'
+				}
+			}
+		},
+		run: ({ detail } = {}) => {
+			const run = 'npx --no-install zds';
+			const text = `${VIA_MCP}\n\n${detail === 'brief' ? api.guideBrief({ run }) : api.guide({ run })}`;
 			return { text, data: { length: text.length } };
 		}
 	},
@@ -346,8 +423,7 @@ export const TOOLS = [
 		run: () => {
 			const m = api.manifest();
 			const tools = TOOLS.map((t) => t.name);
-			const viaTool = (/** @type {string} */ c) => tools.includes(`zds_${c}`);
-			const cliOnly = m.commands.map((/** @type {any} */ c) => c.name).filter((c) => !viaTool(c));
+			const cliOnly = COMMANDS.filter((/** @type {any} */ c) => c.cliOnly).map((c) => c.name);
 			return {
 				text: [
 					`Werkzeuge: ${tools.join(', ')}`,
@@ -366,70 +442,94 @@ export const TOOLS = [
 			type: 'object',
 			properties: {
 				html: { type: 'string', description: 'Der Inhalt der Datei: HTML oder CSS' },
+				file: {
+					type: 'string',
+					description:
+						'Statt html: eine .html-Datei im Projektordner prüfen (etwa aus zds_render mit file).'
+				},
 				type: {
 					type: 'string',
 					enum: ['html', 'css'],
 					description: 'Dateiart; ohne Angabe geraten (Regeln ohne Tag gelten als CSS)'
 				}
 			},
-			required: ['html']
+			required: []
 		},
-		run: ({ html, type }) => {
-			const result = api.check(html, { type });
+		run: ({ html: given, type, file }) => {
+			const html = file ? readFileSync(projectFile(file, 'lesen'), 'utf8') : given;
+			if (html === undefined)
+				throw new api.ZdsError('ERR_NO_INPUT', 'zds_check braucht html oder file.');
+			const result = api.check(html, { type, file: file ? projectFile(file, 'lesen') : undefined });
 			const text = result.findings.length
-				? result.findings
-						.map(
-							(f) =>
-								`Zeile ${f.line ?? '?'} ${f.level} ${f.rule}: ${f.message}${f.suggestion ? ` → ${f.suggestion}` : ''}`
-						)
-						.join('\n')
+				? findingLines(result.findings).join('\n')
 				: 'Keine Befunde.';
+			// Ganze Seiten und größere Stücke: die Liste „benutzt und erfunden“ für den Bericht.
+			const list =
+				type !== 'css' && /<main|<body|<section/i.test(String(html))
+					? `\n\n${api.usage(html).text}\n(Diese Liste unverändert an den Bericht hängen.)`
+					: '';
 			// Eine ganze Seite ist erst fertig, wenn jemand sie angesehen hat.
 			const next = /<html|<body/i.test(String(html))
-				? '\n\nNächster Schritt: zds_inspect mit derselben Seite (Ansicht bei 320 und 1280 px) und die Bilder ansehen.'
+				? '\n\nNächster Schritt: zds_inspect mit derselben Seite (Ansicht bei 320, 768 und 1280 px) und die Bilder ansehen.'
 				: '';
-			return { text: text + next, data: result };
+			return { text: text + list + next, data: result };
+		}
+	},
+	{
+		name: 'zds_usage',
+		description:
+			'Was eine Seite benutzt und was sie erfindet, aus dem Code gezählt: Bausteine mit Teilen und Varianten, einfaches HTML ohne Baustein, Entwürfe, eigene Klassen, Lücken. Steht auch unter zds_check; unverändert an den Bericht hängen.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				html: { type: 'string', description: 'Die Seite oder ein Ausschnitt als HTML' },
+				file: { type: 'string', description: 'Statt html: eine .html-Datei im Projektordner' }
+			},
+			required: []
+		},
+		run: ({ html, file }) => {
+			const u = api.usage(
+				file ? readFileSync(projectFile(file, 'lesen'), 'utf8') : String(html ?? '')
+			);
+			return { text: u.text, data: u };
 		}
 	},
 	{
 		name: 'zds_inspect',
 		description:
-			'Pflicht vor der Abgabe, nach zds_check: öffnet die Seite in Chrome bei 320 und 1280 px, meldet seitlichen Überlauf mit Ursache und liefert Bilder. Beide Bilder ansehen; was nicht angesehen wurde, ist ungeprüft.',
+			'Pflicht vor der Abgabe, nach zds_check: öffnet die Seite in Chrome bei 320, 768 und 1280 px und bei 1280 px zusätzlich dunkel, meldet seitlichen Überlauf mit Ursache und dunkel kaum lesbaren Text, liefert Bilder. Alle Bilder ansehen, auch das dunkle; was nicht angesehen wurde, ist ungeprüft.',
 		inputSchema: {
 			type: 'object',
 			properties: {
 				html: { type: 'string', description: 'Die ganze Seite als HTML' },
+				file: {
+					type: 'string',
+					description:
+						'Statt html: eine .html-Datei im Projektordner ansehen (etwa aus zds_render mit file).'
+				},
 				widths: {
 					type: 'array',
 					items: { type: 'number' },
-					description: 'Breiten in px, Vorgabe [320, 1280]'
+					description: 'Breiten in px, Vorgabe [320, 768, 1280]'
+				},
+				dark: {
+					type: 'string',
+					enum: ['wide', 'all', 'off'],
+					description:
+						'Dunkelmodus: wide (Vorgabe) nur die breiteste Ansicht, all jede Breite, off keine'
 				},
 				images: { type: 'boolean', description: 'Bildschirmfotos mitschicken (Vorgabe true)' }
 			},
-			required: ['html']
+			required: []
 		},
-		run: ({ html, widths, images = true }) => {
-			const r = api.inspect(html, { widths });
-			return {
-				text: [
-					...r.views.flatMap((v) => [
-						`${v.width} px: ${v.overflow ? `läuft über (${v.pageWidth} px)` : 'passt'}`,
-						...layoutLines(v)
-					]),
-					...r.findings.map((f) => `${f.message} → ${f.suggestion}`),
-					r.houseFonts ? '' : 'Hausschriften nicht geladen: Die Bilder zeigen Systemschrift.',
-					'Bilder ansehen: Reihenfolge, Hauptaktion, nichts abgeschnitten?'
-				]
-					.filter(Boolean)
-					.join('\n'),
-				data: { ok: r.ok, findings: r.findings, views: r.views },
-				images: images
-					? r.views
-							.filter((v) => v.png)
-							.map((v) => readFileSync(/** @type {string} */ (v.png)).toString('base64'))
-					: []
-			};
-		}
+		run: ({ html, file, widths, dark, images = true }) =>
+			inspectAnswer(api.inspect(inspectHtml(html, file), { widths, dark }), images),
+		// Über stdio und HTTP nebenher und abbrechbar (notifications/cancelled), siehe handleAsync.
+		runAsync: async ({ html, file, widths, dark, images = true }, signal) =>
+			inspectAnswer(
+				await api.inspectAsync(inspectHtml(html, file), { widths, dark, signal }),
+				images
+			)
 	},
 	{
 		name: 'zds_imagine',
@@ -474,25 +574,199 @@ export const TOOLS = [
 	{
 		name: 'zds_gap',
 		description:
-			'Nur auf Wunsch der Person: Eintrag für die Liste der Lücken (ein Element ohne Baustein), mit den nächsten Kandidaten und einer bekannten Lücke, falls die Redaktion sie benennt. Schreibt nichts; im Bericht steht die Lücke ohnehin.',
+			'Nur auf Wunsch der Person: Lücke melden (ein Element ohne Baustein), mit Art, nächsten Kandidaten und einer fertigen Nachricht für den Slack-Kanal #designsystem. Schreibt und sendet nichts: Die Nachricht der Person zeigen und erst nach ihrer Bestätigung mit dem eigenen Slack-Werkzeug senden. summary true zählt die Liste zds-luecken.md im Arbeitsordner.',
 		inputSchema: {
 			type: 'object',
-			properties: { element: { type: 'string' }, context: { type: 'string' } },
-			required: ['element']
+			properties: {
+				element: { type: 'string', description: 'was fehlt, z. B. „Auswahlfeld (Select)“' },
+				context: { type: 'string', description: 'wo und wofür' },
+				category: {
+					type: 'string',
+					enum: Object.keys(api.GAP_CATEGORIES),
+					description: Object.entries(api.GAP_CATEGORIES)
+						.map(([k, v]) => `${k}: ${v}`)
+						.join('; ')
+				},
+				page: { type: 'string', description: 'Seite, auf der die Lücke auffiel' },
+				reporter: { type: 'string', enum: ['agent', 'person'] },
+				summary: { type: 'boolean', description: 'true: die Lückenliste zählen, häufigste zuerst' }
+			}
 		},
-		run: ({ element, context }) => {
-			const g = api.gapEntry(element, { context });
-			return { text: g.markdown, data: g };
+		run: ({ element, context, category, page, reporter, summary }) => {
+			// Nur lesen: Die Liste im Arbeitsordner zählt mit, falls es sie gibt.
+			const list =
+				!docsOnly && existsSync('zds-luecken.md') ? readFileSync('zds-luecken.md', 'utf8') : '';
+			if (summary === true) {
+				const counted = api.gapSummary(list);
+				return {
+					text: JSON.stringify(counted),
+					data: { gaps: counted }
+				};
+			}
+			if (!element)
+				throw new api.ZdsError('ERR_NO_INPUT', 'zds_gap braucht element oder summary true.');
+			const previous =
+				api
+					.gapSummary(list)
+					.find((g) => g.element.toLowerCase() === String(element).trim().toLowerCase())?.count ??
+				0;
+			const g = api.gapEntry(element, { context, category, page, reporter, previous });
+			return {
+				text: `${g.markdown}\nNachricht für ${g.channel} (erst nach Bestätigung der Person senden):\n${g.slack}`,
+				data: g
+			};
 		}
-	}
+	},
+	// Vorschau im Chat als MCP App (preview.js): Oberfläche ui://zds/preview.html, Daten als structuredContent
+	...PREVIEW_TOOLS
 ];
+
+/**
+ * Eine Datei im Projekt (Arbeitsordner des Servers): nur .html, nur darin. Große Seiten gehen so nicht
+ * durch die Antwort: Claude Code nimmt Werkzeug-Antworten nur bis etwa 50.000 Zeichen an, eine ganze Seite
+ * mit Logo im Sprite hat über 54.000 (Plugin-Prüfung 29.11.: Der Agent baute das Logo von Hand nach).
+ * @param {unknown} file @param {'lesen' | 'schreiben'} mode
+ */
+function projectFile(file, mode) {
+	if (docsOnly)
+		throw new api.ZdsError(
+			'ERR_NO_INPUT',
+			'Dateien gibt es auf diesem gemeinsamen Server nicht (nur lesen). Das HTML als Angabe schicken.'
+		);
+	const name = String(file ?? '');
+	const path = resolve(process.cwd(), name);
+	const rel = relative(process.cwd(), path);
+	if (!/\.html?$/i.test(name) || rel.startsWith('..') || rel === '')
+		throw new api.ZdsError(
+			'ERR_NO_INPUT',
+			`Datei „${name}“: nur .html-Dateien im Projektordner (${process.cwd()}).`
+		);
+	if (mode === 'lesen' && !existsSync(path))
+		throw new api.ZdsError('ERR_FILE_NOT_FOUND', `Datei „${name}“ gibt es nicht.`);
+	return path;
+}
+
+/** HTML für inspect: aus der Datei oder der Angabe. @param {unknown} html @param {unknown} file */
+function inspectHtml(html, file) {
+	if (file) return readFileSync(projectFile(file, 'lesen'), 'utf8');
+	if (html === undefined)
+		throw new api.ZdsError('ERR_NO_INPUT', 'zds_inspect braucht html oder file.');
+	return String(html);
+}
+
+/** Ab dieser Länge passt eine Antwort in manchen Assistenten nicht mehr (Claude Code: rund 50.000). */
+const LONG = 40000;
+
+/** Markup schreiben oder zurückgeben; lange Antworten bekommen einen Hinweis auf file. */
+function markupAnswer(/** @type {string} */ html, /** @type {unknown} */ file) {
+	if (file) {
+		const path = projectFile(file, 'schreiben');
+		writeFileSync(path, `${html.trimEnd()}\n`);
+		return {
+			text: `Geschrieben: ${relative(process.cwd(), path)} (${html.length.toLocaleString('de-DE')} Zeichen). Prüfen ohne die Seite zu lesen: zds_check und zds_inspect mit file.`,
+			notes: []
+		};
+	}
+	return {
+		text: html,
+		notes:
+			html.length > LONG
+				? [
+						`<!-- zds: ${html.length.toLocaleString('de-DE')} Zeichen. Manche Assistenten nehmen nur rund 50.000 an; dann mit file: "page.html" rendern lassen und mit zds_check und zds_inspect (file) prüfen. -->`
+					]
+				: []
+	};
+}
+
+/**
+ * Antwort von zds_inspect aus dem Ergebnis von inspect oder inspectAsync.
+ * @param {ReturnType<typeof api.inspect>} r @param {boolean} images
+ */
+function inspectAnswer(r, images) {
+	// Lange Seiten: zuerst das obere Stück je Ansicht, lesbar auch verkleinert; dann das ganze Bild.
+	const tops = r.views.map((v) =>
+		writeTopImage(v.png, { read: (f) => readFileSync(f), write: writeFileSync })
+	);
+	const darkTops = r.dark.map((v) =>
+		writeTopImage(v.png, { read: (f) => readFileSync(f), write: writeFileSync })
+	);
+	const shots = [
+		...r.views.flatMap((v, i) => [tops[i], v.png]),
+		...r.dark.flatMap((v, i) => [darkTops[i], v.png])
+	].filter(Boolean);
+	return {
+		text: [
+			...r.views.flatMap((v, i) => [
+				v.measured === false
+					? `${v.width} px: nicht gemessen, Chrome hat nichts geliefert (als root ZDS_CHROME_FLAGS=--no-sandbox setzen oder ohne root starten). Ungeprüft melden.`
+					: `${v.width} px: ${v.overflow ? `läuft über (${v.pageWidth} px)` : 'passt'}${tops[i] ? ` (Bilder: oben ${TOP_HEIGHT} px, dann ganz)` : ''}`,
+				...layoutLines(v)
+			]),
+			...r.dark.flatMap((v, i) => [
+				v.measured
+					? `${v.width} px dunkel${darkTops[i] ? ` (Bilder: oben ${TOP_HEIGHT} px, dann ganz)` : ''}`
+					: `${v.width} px dunkel: nicht gemessen, Chrome hat nicht dunkel gerendert. Ungeprüft melden.`,
+				...(v.measured ? darkLines(v) : [])
+			]),
+			...r.findings.map((f) => `${f.message} → ${f.suggestion}`),
+			r.houseFonts ? '' : 'Hausschriften nicht geladen: Die Bilder zeigen Systemschrift.',
+			r.dark.length
+				? 'Bilder ansehen, auch das dunkle: Reihenfolge, Hauptaktion, nichts abgeschnitten, dunkel alles lesbar?'
+				: 'Bilder ansehen: Reihenfolge, Hauptaktion, nichts abgeschnitten?'
+		]
+			.filter(Boolean)
+			.join('\n'),
+		data: { ok: r.ok, findings: r.findings, views: r.views, dark: r.dark },
+		images: images
+			? shots.map((f) => readFileSync(/** @type {string} */ (f)).toString('base64'))
+			: []
+	};
+}
+
+/**
+ * Befunde als Zeilen. Eine Regel, die mehr als dreimal anschlägt, steht einmal mit allen Zeilen:
+ * In Runde 21 gingen zehn echte Fehler zwischen 90 Platzhalter-Warnungen fast unter. Fehler stehen
+ * vor Warnungen; die Daten (structuredContent) behalten jeden Befund einzeln.
+ * @param {{ line?: number, level: string, rule: string, message: string, suggestion?: string }[]} findings
+ */
+export function findingLines(findings) {
+	/** @type {Map<string, typeof findings>} */
+	const byRule = new Map();
+	for (const f of findings) byRule.set(f.rule, [...(byRule.get(f.rule) ?? []), f]);
+	const rank = (/** @type {string} */ level) => (level === 'error' ? 0 : 1);
+	return [...byRule.values()]
+		.sort((a, b) => rank(a[0].level) - rank(b[0].level))
+		.flatMap((group) => {
+			const tail = (/** @type {(typeof findings)[0]} */ f) =>
+				f.suggestion ? ` → ${f.suggestion}` : '';
+			if (group.length <= 3)
+				return group.map(
+					(f) => `Zeile ${f.line ?? '?'} ${f.level} ${f.rule}: ${f.message}${tail(f)}`
+				);
+			const f = group[0];
+			const lines = group.map((g) => g.line ?? '?');
+			const shown = lines.length > 12 ? `${lines.slice(0, 12).join(', ')} …` : lines.join(', ');
+			return [`${group.length} × ${f.level} ${f.rule} (Zeilen ${shown}): ${f.message}${tail(f)}`];
+		});
+}
 
 /**
  * Die Agenten-Aufträge nennen CLI-Befehle. Über MCP heißen sie wie die Werkzeuge; diese Zeile
  * steht vor jedem Auftrag, der über den Server kommt.
  */
-const VIA_MCP =
-	'Über diesen MCP-Server heißen die CLI-Befehle in diesen Texten so: `zds build` → zds_build, `zds template` → zds_template, `zds suggest` → zds_suggest, `zds search` → zds_search, `zds list` → zds_list, `zds component <slug> --detail brief` → zds_component (detail "brief"), `zds render` → zds_render (Eigenschaften in values), `zds check` → zds_check (type "css" für Stylesheets), `zds inspect` → zds_inspect (Ansicht bei 320 und 1280 px mit Bildern), `zds tokens` → zds_tokens, `zds icon` → zds_icon, `zds docs` → zds_docs, `zds guide` → zds_guide, `zds gap` → zds_gap, `zds imagine` → zds_imagine, `zds manifest` → zds_manifest. `zds preview` und `zds agents` gibt es hier nicht; die Agenten sind die Prompts zds-vorschlagen und zds-pruefen.';
+const VIA_MCP = [
+	// Aus der Befehlsliste (commands.js: mcp, mcpHint, cliOnly), nach Astryx: eine Stelle, keine Abweichung.
+	`Über diesen MCP-Server heißen die CLI-Befehle in diesen Texten so: ${COMMANDS.filter(
+		(/** @type {any} */ c) => c.mcp
+	)
+		.map(
+			(/** @type {any} */ c) => `\`zds ${c.name}\` → ${c.mcp}${c.mcpHint ? ` (${c.mcpHint})` : ''}`
+		)
+		.join(', ')}.`,
+	`Nur in der CLI: ${COMMANDS.filter((/** @type {any} */ c) => c.cliOnly)
+		.map((/** @type {any} */ c) => `zds ${c.name} (${c.cliOnly})`)
+		.join(', ')}.`
+].join(' ');
 
 /**
  * Angaben gegen das Schema prüfen: Unbekannte Namen (etwa `set` statt `values`) und fehlende
@@ -536,8 +810,35 @@ function checkArguments(tool, args) {
 			args[key] = args[key].split(/[\s,]+/).filter(Boolean);
 }
 
-/** Alle Werkzeuge lesen nur; keins schreibt Dateien oder ändert etwas. */
+/**
+ * Anzeigenamen (MCP title, nach Astryx): Clients zeigen sie bei Erlaubnis-Abfragen und im Verlauf statt
+ * des technischen Namens.
+ */
+export const TITLES = /** @type {Record<string, string>} */ ({
+	zds_list: 'ZDS: Alle Bausteine auflisten',
+	zds_suggest: 'ZDS: Passenden Baustein vorschlagen',
+	zds_tokens: 'ZDS: Design-Tokens nachschlagen',
+	zds_search: 'ZDS: Bausteine suchen',
+	zds_component: 'ZDS: Komponente nachschlagen',
+	zds_render: 'ZDS: Markup erzeugen',
+	zds_docs: 'ZDS: Leitfaden lesen',
+	zds_icon: 'ZDS: Icon nachschlagen',
+	zds_build: 'ZDS: Seite planen',
+	zds_template: 'ZDS: Vorlage holen',
+	zds_guide: 'ZDS: Anleitung lesen',
+	zds_manifest: 'ZDS: Befehle und Fehlercodes',
+	zds_check: 'ZDS: Seite prüfen',
+	zds_usage: 'ZDS: Benutzt und erfunden zählen',
+	zds_inspect: 'ZDS: Seite im Browser ansehen',
+	zds_imagine: 'ZDS: Entwurf für ein fehlendes Element',
+	zds_gap: 'ZDS: Lücke melden',
+	zds_preview: 'ZDS: Vorschau im Chat'
+});
+
+/** Fast alle Werkzeuge lesen nur. render und template schreiben mit file eine .html-Datei im Projekt. */
 const ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+const WRITES = new Set(['zds_render', 'zds_template']);
+const WRITE_ANNOTATIONS = { readOnlyHint: false, destructiveHint: true, openWorldHint: false };
 
 /**
  * Anleitung, die jeder Assistent beim Verbinden bekommt (Stufe 1): Ablauf in Werkzeugnamen, die
@@ -548,11 +849,17 @@ const ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, openWorldHint:
 function instructions() {
 	return [
 		`ZEIT-Designsystem (${PACKAGE.name} ${PACKAGE.version}). Nichts erfinden: nur Komponenten, Eigenschaften, Werte und Tokens aus diesem Server.`,
-		'Ablauf: 1. Ganze Seite: zuerst zds_build, Plan in wenigen Zeilen nennen, bei Lücken fragen. 2. zds_template übernehmen, nur Inhalte tauschen. 3. Weitere Elemente: zds_suggest (Zweck beschreiben), dann zds_component (detail "brief"). 4. Markup nur aus zds_render. 5. Pflicht vor der Abgabe: zds_check (Fehler beheben), dann zds_inspect (320 und 1280 px, beide Bilder ansehen). 6. Selbstkontrolle, dann Bericht.',
+		'Antworten: Datenwerkzeuge (component, tokens, suggest, build, check, usage, inspect, Listen) liefern knappes JSON; Markup (render, template) kommt als HTML, Leitfäden (guide, docs) als Markdown.',
+		'Ablauf: 1. Ganze Seite: zuerst zds_build, Plan in wenigen Zeilen nennen, bei Lücken fragen (geht das nicht: selbst entscheiden, Entscheidung und Alternativen im Bericht nennen). 2. Vorlage am günstigsten als Bauplan: zds_template mit plan true (JSON, ein Zehntel der Tokens), darin Texte und Werte ändern, dann zds_render mit plan, document true, title und file "page.html" (schreibt die Seite, statt sie zu schicken); nur Inhalte tauschen. 3. Weitere Elemente: zds_suggest (Zweck beschreiben), dann zds_component (detail "brief"). 4. Markup nur aus zds_render. 5. Pflicht vor der Abgabe: zds_check (Fehler beheben), dann zds_inspect (320, 768 und 1280 px, beide Bilder ansehen); bei Dateien beide mit file. 6. Selbstkontrolle, dann Bericht.',
 		'Bestehende Seite ändern: Aufbau und Komponenten behalten, nur das Verlangte ändern. Passt nichts: nicht nachbauen, Lücke nennen und fragen; zds_gap und zds_imagine nur auf Wunsch der Person. Komponenten nie per eigenem CSS umgestalten; eigenes CSS nur zum Platzieren und nur mit Tokens (zds_tokens).',
 		'Selbstkontrolle: die Datei noch einmal ganz lesen; style-Attribute, feste Werte, eigene Layout-Hüllen, nachgebaute Elemente und erfundene z-Klassen durch Komponenten und Tokens ersetzen; dann zds_check und zds_inspect noch einmal.',
 		'Bericht: geprüft, ungeprüft, Lücken, Entwürfe. Was nicht ausgeführt oder angesehen wurde, heißt „ungeprüft“. Kern der Anleitung mit allen Befehlen: zds_guide (Resource zds://guide). Arbeitsaufträge: Prompts zds-bauen, zds-vorschlagen, zds-pruefen.',
 		VIA_MCP,
+		...(docsOnly
+			? [
+					'Dieser Server ist gemeinsam und nur zum Lesen: zds_inspect fehlt. Die Seite selbst im Browser bei 320, 768 und 1280 px ansehen oder lokal mit npx zds mcp prüfen.'
+				]
+			: []),
 		'',
 		api.index({ run: 'npx --no-install zds' })
 	].join('\n');
@@ -585,6 +892,7 @@ function resources() {
 			mimeType: 'text/markdown',
 			text: () => api.index({ run: 'npx --no-install zds' })
 		},
+		PREVIEW_RESOURCE,
 		...api.agents({ run: 'zds' }).map((a) => ({
 			uri: `zds://agents/${a.name}`,
 			name: a.title,
@@ -605,7 +913,7 @@ function prompts() {
 			description: 'Layout oder Seite nach den Regeln des Designsystems bauen, nichts erfinden.',
 			arguments: [{ name: 'auftrag', description: 'Was gebaut werden soll', required: true }],
 			text: (/** @type {Record<string, string>} */ a) =>
-				`Auftrag: ${a.auftrag}\n\nBau nur mit Bausteinen aus diesem Server. Ablauf: bei einer ganzen Seite zuerst zds_build und zds_template, je Element zds_suggest, dann zds_component (detail "brief"), Markup nur aus zds_render, eigenes CSS nur zum Platzieren und nur mit Tokens aus zds_tokens. Passt nichts, nenn die Lücke (zds_gap) und frag nach, statt nachzubauen. Am Ende zds_check und zds_inspect (Bilder ansehen), dann ein ehrlicher Bericht: geprüft / ungeprüft. Vor der Abgabe die Datei noch einmal ganz lesen und nachbessern. Der Kern der Anleitung steht in der Resource zds://guide, alle Regeln in zds://reference.`
+				`Auftrag: ${a.auftrag}\n\nBau nur mit Bausteinen aus diesem Server. Ablauf: bei einer ganzen Seite zuerst zds_build und zds_template, je Element zds_suggest, dann zds_component (detail "brief"), Markup nur aus zds_render, eigenes CSS nur zum Platzieren und nur mit Tokens aus zds_tokens. Passt nichts, nenn die Lücke (zds_gap) und frag nach, statt nachzubauen. Am Ende zds_check und zds_inspect (Bilder ansehen), dann ein ehrlicher Bericht: geprüft / ungeprüft. Grenze: höchstens drei Runden Prüfen und Nachbessern; bleiben die Befunde gleich, aufhören und berichten, statt weiter zu raten. Vor der Abgabe die Datei noch einmal ganz lesen und nachbessern. Der Kern der Anleitung steht in der Resource zds://guide, alle Regeln in zds://reference.`
 		},
 		{
 			name: 'zds-vorschlagen',
@@ -635,7 +943,7 @@ function prompts() {
 }
 
 /** Protokollversionen, die dieser Server spricht; die neueste ist die Vorgabe. */
-const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
 /**
  * Eine JSON-RPC-Nachricht beantworten. Pur und ohne I/O, damit testbar.
@@ -658,7 +966,13 @@ export function handle(msg) {
 				protocolVersion: PROTOCOLS.includes(msg.params?.protocolVersion)
 					? msg.params.protocolVersion
 					: PROTOCOLS[0],
-				capabilities: { tools: {}, resources: {}, prompts: {} },
+				// io.modelcontextprotocol/ui: zds_preview bringt eine Oberfläche mit (MCP Apps)
+				capabilities: {
+					tools: {},
+					resources: {},
+					prompts: {},
+					extensions: { 'io.modelcontextprotocol/ui': {} }
+				},
 				serverInfo: { name: 'zds', version: PACKAGE.version },
 				instructions: instructions()
 			});
@@ -666,11 +980,16 @@ export function handle(msg) {
 			return reply({});
 		case 'tools/list':
 			return reply({
-				tools: TOOLS.map(({ name, description, inputSchema }) => ({
+				tools: offered().map(({ name, description, inputSchema, _meta }) => ({
 					name,
+					title: TITLES[name] ?? name,
 					description,
 					inputSchema: { ...inputSchema, additionalProperties: false },
-					annotations: ANNOTATIONS
+					annotations: WRITES.has(name) ? WRITE_ANNOTATIONS : ANNOTATIONS,
+					// Oberfläche: neuer Schlüssel ui.resourceUri und der ältere flache ui/resourceUri (wie das ext-apps-SDK)
+					...(_meta?.ui?.resourceUri
+						? { _meta: { ..._meta, 'ui/resourceUri': _meta.ui.resourceUri } }
+						: {})
 				}))
 			});
 		case 'resources/list':
@@ -682,7 +1001,16 @@ export function handle(msg) {
 		case 'resources/read': {
 			const res = resources().find((x) => x.uri === msg.params?.uri);
 			if (!res) return error(-32602, `Unbekannte Resource: ${msg.params?.uri}`);
-			return reply({ contents: [{ uri: res.uri, mimeType: res.mimeType, text: res.text() }] });
+			return reply({
+				contents: [
+					{
+						uri: res.uri,
+						mimeType: res.mimeType,
+						text: res.text(),
+						...(res._meta ? { _meta: res._meta } : {})
+					}
+				]
+			});
 		}
 		case 'prompts/list':
 			return reply({
@@ -707,37 +1035,123 @@ export function handle(msg) {
 			});
 		}
 		case 'tools/call': {
-			const tool = TOOLS.find((t) => t.name === msg.params?.name);
-			if (!tool) return error(-32602, `Unbekanntes Tool: ${msg.params?.name}`);
+			const tool = offered().find((t) => t.name === msg.params?.name);
+			if (!tool)
+				return error(
+					-32602,
+					docsOnly && LOCAL_ONLY.has(msg.params?.name)
+						? `${msg.params?.name} gibt es auf diesem gemeinsamen Server nicht (nur lesen). Lokal: npx zds mcp.`
+						: `Unbekanntes Tool: ${msg.params?.name}`
+				);
 			try {
 				const args = msg.params?.arguments ?? {};
 				checkArguments(tool, args);
-				const { text, data, images = [], notes = [] } = tool.run(args);
-				// Version in jedem Ergebnis: Agenten sehen, gegen welchen Stand sie gearbeitet haben.
-				return reply({
-					content: [
-						{ type: 'text', text },
-						...images.map((png) => ({ type: 'image', data: png, mimeType: 'image/png' })),
-						...notes.map((note) => ({ type: 'text', text: note }))
-					],
-					structuredContent: { ...data, zdsVersion: PACKAGE.version }
-				});
+				return toolReply(reply, tool, args, tool.run(args));
 			} catch (err) {
-				const e = err instanceof api.ZdsError ? err : new api.ZdsError('ERR_INTERNAL', String(err));
-				return reply({
-					isError: true,
-					content: [
-						{
-							type: 'text',
-							text: `${e.code}: ${e.message}${e.suggestions.length ? ` Meinten Sie: ${e.suggestions.map((s) => s.name).join(', ')}?` : ''}`
-						}
-					],
-					structuredContent: { error: e.message, code: e.code, suggestions: e.suggestions }
-				});
+				return toolError(reply, err);
 			}
 		}
 		default:
 			return error(-32601, `Method not found: ${msg.method}`);
+	}
+}
+
+/**
+ * Ergebnis eines Werkzeugs als MCP-Antwort.
+ * @param {(result: object) => object} reply @param {Tool} tool @param {any} args
+ * @param {ReturnType<Tool['run']>} result
+ */
+function toolReply(reply, tool, args, { text, data, images = [], notes = [] }) {
+	const media = [
+		...images.map((png) => ({ type: 'image', data: png, mimeType: 'image/png' })),
+		...notes.map((note) => ({ type: 'text', text: note }))
+	];
+	// Antwortform (Runde 22, Entscheidung Sören 29.11.): Vorgabe json, Datenwerkzeuge antworten mit
+	// knappem JSON (lean.js), Markup und Leitfäden als Text. Gleiche Qualität, je Aufruf rund ein Drittel
+	// kleiner. ZDS_MCP_FORMAT=markdown schickt nur den Text, =full wie bis 29.11. Text und alle Daten.
+	const format = process.env.ZDS_MCP_FORMAT ?? 'json';
+	// Werkzeuge mit Oberfläche (zds_preview): Die App liest structuredContent, das Modell den Text.
+	if (/** @type {any} */ (tool)._meta?.ui)
+		return reply({
+			content: [{ type: 'text', text }, ...media],
+			structuredContent: { ...data, zdsVersion: PACKAGE.version }
+		});
+	if (format !== 'full')
+		return reply({
+			content: [
+				{ type: 'text', text: (format !== 'markdown' && leanJson(tool.name, data, args)) || text },
+				...media
+			]
+		});
+	// Version in jedem Ergebnis: Agenten sehen, gegen welchen Stand sie gearbeitet haben.
+	return reply({
+		content: [{ type: 'text', text }, ...media],
+		structuredContent: { ...data, zdsVersion: PACKAGE.version }
+	});
+}
+
+/** Fehler eines Werkzeugs als MCP-Antwort. @param {(result: object) => object} reply @param {unknown} err */
+function toolError(reply, err) {
+	const e = err instanceof api.ZdsError ? err : new api.ZdsError('ERR_INTERNAL', String(err));
+	return reply({
+		isError: true,
+		content: [
+			{
+				type: 'text',
+				text: `${e.code}: ${e.message}${e.suggestions.length ? ` Meinten Sie: ${e.suggestions.map((s) => s.name).join(', ')}?` : ''}`
+			}
+		],
+		structuredContent: { error: e.message, code: e.code, suggestions: e.suggestions }
+	});
+}
+
+/**
+ * Nur-Lesen-Modus für einen gemeinsamen Server (nach Astryx --docs-only): ohne Werkzeuge, die auf dem
+ * Rechner etwas starten oder Dateien lesen. Heute ist das zds_inspect (startet Chrome); zds_gap zählt
+ * dann keine Liste im Arbeitsordner.
+ */
+const LOCAL_ONLY = new Set(['zds_inspect']);
+let docsOnly = false;
+/** @param {boolean} on */
+export function setDocsOnly(on) {
+	docsOnly = Boolean(on);
+}
+/** Werkzeuge, die dieser Server gerade anbietet. */
+const offered = () => TOOLS.filter((t) => !docsOnly || !LOCAL_ONLY.has(t.name));
+
+/** Laufende lange Aufrufe je Anfrage-id, damit notifications/cancelled sie abbrechen kann. */
+const running = new Map();
+
+/**
+ * Wie handle, aber lange Werkzeuge (runAsync, heute zds_inspect) laufen nebenher und lassen sich mit
+ * notifications/cancelled abbrechen (nach Astryx). Alle anderen Nachrichten beantwortet handle sofort.
+ * @param {any} msg
+ * @returns {Promise<object | null>}
+ */
+export async function handleAsync(msg) {
+	if (msg?.method === 'notifications/cancelled') {
+		running.get(msg.params?.requestId)?.abort();
+		return null;
+	}
+	const tool =
+		msg?.method === 'tools/call' && msg.id !== undefined
+			? offered().find((t) => t.name === msg.params?.name)
+			: undefined;
+	if (!tool?.runAsync) return handle(msg);
+	const reply = (/** @type {object} */ result) => ({ jsonrpc: '2.0', id: msg.id, result });
+	const controller = new AbortController();
+	running.set(msg.id, controller);
+	try {
+		const args = msg.params?.arguments ?? {};
+		checkArguments(tool, args);
+		const result = await tool.runAsync(args, controller.signal);
+		return toolReply(reply, tool, args, result);
+	} catch (err) {
+		// Abgebrochen: Nach MCP bekommt eine abgebrochene Anfrage keine Antwort.
+		if (controller.signal.aborted) return null;
+		return toolError(reply, err);
+	} finally {
+		running.delete(msg.id);
 	}
 }
 
@@ -754,8 +1168,10 @@ export function start() {
 			);
 			return;
 		}
-		const res = handle(msg);
-		if (res) process.stdout.write(`${JSON.stringify(res)}\n`);
+		// Nebenher: Eine lange Ansicht (zds_inspect) hält andere Antworten nicht auf.
+		handleAsync(msg).then((res) => {
+			if (res) process.stdout.write(`${JSON.stringify(res)}\n`);
+		});
 	});
 }
 
@@ -772,7 +1188,13 @@ export function start() {
  *   allowedOrigins: Herkünfte, die aus einem Browser heraus zugreifen dürfen. Anfragen ohne
  *   Origin (Server zu Server, curl) sind immer erlaubt.
  */
-export function startHttp({ port = 5340, host = '127.0.0.1', allowedOrigins = [] } = {}) {
+export function startHttp({
+	port = 5340,
+	host = '127.0.0.1',
+	allowedOrigins = [],
+	docsOnly: readOnly = false
+} = {}) {
+	setDocsOnly(readOnly);
 	const MAX_BODY = 1_000_000;
 	/** @param {import('node:http').ServerResponse} res @param {number} status @param {unknown} [body] @param {Record<string, string>} [headers] */
 	const send = (res, status, body, headers = {}) => {
@@ -820,7 +1242,7 @@ export function startHttp({ port = 5340, host = '127.0.0.1', allowedOrigins = []
 			}
 			chunks.push(chunk);
 		});
-		req.on('end', () => {
+		req.on('end', async () => {
 			if (res.writableEnded) return;
 			let msg;
 			try {
@@ -828,7 +1250,9 @@ export function startHttp({ port = 5340, host = '127.0.0.1', allowedOrigins = []
 			} catch {
 				return send(res, 400, rpcError(-32700, 'Parse error'));
 			}
-			const replies = (Array.isArray(msg) ? msg : [msg]).map(handle).filter(Boolean);
+			const replies = (
+				await Promise.all((Array.isArray(msg) ? msg : [msg]).map(handleAsync))
+			).filter(Boolean);
 			// Nur Benachrichtigungen: angenommen, nichts zu antworten.
 			if (!replies.length) return send(res, 202);
 			send(res, 200, Array.isArray(msg) ? replies : replies[0]);

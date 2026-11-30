@@ -1,0 +1,8 @@
+{
+	"mcpServers": {
+		"designsystem": {
+			"command": "node",
+			"args": ["${CLAUDE_PLUGIN_ROOT}/../src/cli/zds.js", "mcp"]
+		}
+	}
+}

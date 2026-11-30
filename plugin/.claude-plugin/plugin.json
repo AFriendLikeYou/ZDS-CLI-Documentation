@@ -1,0 +1,5 @@
+{
+	"name": "zds",
+	"version": "0.1.0",
+	"description": "ZEIT-Designsystem für Agenten: der lokale MCP-Server des Pakets. Hier vor allem für die feste Prüfung mit claude plugin eval (evals/README.md, Abschnitt Plugin-Prüfung)."
+}
