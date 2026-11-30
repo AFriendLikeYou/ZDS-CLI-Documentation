@@ -38,6 +38,12 @@ Pilot: ZEIT-Designsystem als Paket nach dem Astryx-Prinzip. Überblick und Begr�
 - `src/components/<slug>/` — je Komponente `<slug>.def.js` (Daten: Eigenschaften, Zustände, Regeln),
   `<slug>.md` (Redaktion: Steckbrief, Wann verwenden / Wann nicht, Wording), `<slug>.css`, optional `<slug>.js`.
 - `src/core/` — die Logik, alles über `api.js` erreichbar:
+  - `api.js` ist nur die Fassade (Re-Exporte, wenige kleine Hüllen). Die Logik liegt in Modulen daneben:
+    `build.js` und `build-parts.js` (Seite planen), `plan.js` (Bauplan, Platzhalter, erlaubte Werte),
+    `templates.js` (Vorlagen, Rezepte, Dokument), `render.js`, `component-doc.js`, `page-edit.js`
+    (bestehende Seite ändern), `page-check.js` (check, usage, inspect), `search.js`, `tokens.js`,
+    `icon-lookup.js`, `gap.js`, `alignment.js` (zeit.de, Figma, Motion), `instructions.js`, `entry.js`.
+    Kein Modul importiert aus `api.js`; neue Funktionen gehören in das passende Modul und werden dort exportiert.
   - `registry.js` lädt Komponenten, Vorlagen, Leitfäden, Icons und Tokens.
   - `instantiate.js` erzeugt Markup (einzige Stelle), `check.js` und `style-check.js` prüfen es,
     `inspect.js` (mit `inspect-runner.js`) sieht die fertige Seite in Chrome an.

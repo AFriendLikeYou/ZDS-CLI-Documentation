@@ -1,0 +1,378 @@
+// @ts-check
+// Baupläne: templatePlan, renderPlan, Legende, Titel, Wiederholen und Platzhalter, Warnungen zum Plan.
+// Keine Seitenplanung aus einer Idee (build.js) und keine Vorlagen-Auskunft (templates.js).
+import { ZdsError, similar } from './errors.js';
+import { conditionText, onlyWithMet } from './instantiate.js';
+import { COMPONENTS, TEMPLATES } from './registry.js';
+import { render, renderWarnings } from './render.js';
+
+/**
+ * Anzahl gleicher Bausteine in einem Bauplan ändern: In der ersten Liste, die den Baustein mehrfach
+ * enthält, werden Einträge am Ende gestrichen oder kopiert, bis es `count` sind. Ziel wählbar:
+ * `teaser@2` meint die zweite solche Liste, `teaser@all` alle. Kopiert wird im Muster der Liste:
+ * Wechseln sich Formen ab (Themenseite: zwei Standard, ein breiter), setzt die Kopie den Wechsel fort,
+ * sonst wird der letzte Eintrag kopiert. Zahlen in den Platzhaltern der Kopien zählen weiter
+ * („[Titel 5]“ → „[Titel 6]“).
+ * @param {any} plan @param {string} target  Slug, wahlweise mit `@<n>` oder `@all`
+ * @param {number} count
+ * @returns {boolean}  ob eine Liste gefunden und angepasst wurde
+ */
+export function repeatInPlan(plan, target, count) {
+	const [slug, which = '1'] = String(target).split('@');
+	const lists = /** @type {any[][]} */ ([]);
+	const walk = (/** @type {any} */ node) => {
+		if (!node || typeof node !== 'object') return;
+		if (Array.isArray(node)) {
+			lists.push(node);
+			node.forEach(walk);
+			return;
+		}
+		for (const list of Object.values(node.children ?? {})) walk(list);
+		if (Array.isArray(node.nodes)) walk(node.nodes);
+	};
+	walk(plan);
+	const matching = lists.filter((l) => l.filter((n) => n?.slug === slug).length >= 2);
+	const chosen = which === 'all' ? matching : [matching[Number(which) - 1]];
+	if (!chosen.length || chosen.some((l) => !l) || !(count >= 1)) return false;
+	for (const list of chosen) resizeList(list, slug, count);
+	return true;
+}
+
+/** Letzte Zahl in einem Platzhalter „[…]“: Gruppe 1 davor, Gruppe 2 die Zahl. */
+const LAST_NUMBER = /(\[[^\]"]*?)(\d+)(?=[^\]\d"]*\])/g;
+
+/** Form eines Eintrags ohne Platzhalter-Zahlen: „[Titel 3]“ und „[Titel 4]“ gelten als gleich. */
+const entryShape = (/** @type {any} */ node) =>
+	JSON.stringify(node).replace(/(\[[^\]"]*?)\d+(?:\.\d+)?/g, '$1#');
+
+/**
+ * Eine Liste auf `count` Einträge eines Slugs bringen (siehe repeatInPlan).
+ * @param {any[]} list @param {string} slug @param {number} count
+ */
+function resizeList(list, slug, count) {
+	const at = () => list.map((n, i) => (n?.slug === slug ? i : -1)).filter((i) => i >= 0);
+	// Kürzeste Periode der Formen: 1 bei gleichen Einträgen, 3 bei „Standard, Standard, Breit“.
+	const shapes = at().map((i) => entryShape(list[i]));
+	const period =
+		[...Array(shapes.length).keys()]
+			.map((p) => p + 1)
+			.find((p) => p < shapes.length && shapes.every((s, i) => i < p || s === shapes[i - p])) ?? 1;
+	while (at().length > count) list.splice(/** @type {number} */ (at().pop()), 1);
+	while (at().length < count) {
+		const positions = at();
+		const length = positions.length;
+		// Vorbild ist der Eintrag eine Periode zurück; seine Zahlen rücken um die Periode weiter.
+		const source = list[positions[Math.max(0, length - period)]];
+		const last = list[positions[length - 1]];
+		// Gezählt wird die letzte Zahl in einem Platzhalter („[Titel von Video 2.5 …]“ → 5). Beim letzten
+		// Eintrag ist sie meist seine Position, bei „[Name 6]“ als viertem Eintrag versetzt; die des
+		// Vorbilds liegt eine Periode darunter.
+		const numbers = [...JSON.stringify(last).matchAll(LAST_NUMBER)].map((m) => Number(m[2]));
+		const lastNumber = numbers.includes(length) ? length : Math.max(length, ...numbers);
+		const from = lastNumber - Math.min(period, length) + 1;
+		const copy = JSON.parse(
+			JSON.stringify(source).replace(LAST_NUMBER, (m, head, n) =>
+				Number(n) === from ? `${head}${lastNumber + 1}` : m
+			)
+		);
+		list.splice(positions[length - 1] + 1, 0, copy);
+	}
+}
+
+/**
+ * Dasselbe für einen ganzen Bauplan (Gegenstück zu renderPlan).
+ * @param {unknown} plan
+ */
+export function planWarnings(plan) {
+	return planNodes(plan).flatMap((item) =>
+		typeof item === 'string' || !COMPONENTS.has(item?.slug)
+			? []
+			: renderWarnings(item.slug, item.values ?? {}, item.children)
+	);
+}
+
+/**
+ * Listen-Eigenschaften eines neu eingesetzten Bausteins mit Platzhaltern in der richtigen Form füllen
+ * ([["[Spitzmarke 1]", "[Titel 1]", "/adresse-1"], …]): Das Format steht sonst nur in allowed, und in
+ * Runde 9 brauchte es dafür doch wieder einen Nachschlage-Aufruf.
+ * @param {string} slug @param {Record<string, unknown>} values @param {number} [count]
+ */
+export function withListPlaceholders(slug, values, count = 3) {
+	const def = COMPONENTS.get(slug)?.def;
+	if (!def) return values;
+	const out = { ...values };
+	for (const [key, p] of Object.entries(def.props)) {
+		const fields = /** @type {any} */ (p).list;
+		if (
+			!Array.isArray(fields) ||
+			!fields.length ||
+			!onlyWithMet(def, key, /** @type {any} */ (out))
+		)
+			continue;
+		// Eine gefüllte Liste der Vorlage bleibt; ersetzt wird nur die Vorgabe des Bausteins.
+		if (
+			key in out &&
+			!(typeof out[key] === 'string' && out[key] === /** @type {any} */ (p).default)
+		)
+			continue;
+		const cell = (/** @type {string} */ f, /** @type {number} */ i) =>
+			/adresse|href|url|ziel/i.test(f)
+				? `/adresse-${i}`
+				: /^wert$/i.test(f)
+					? `wert-${i}`
+					: `[${f} ${i}]`;
+		out[key] = Array.from({ length: Math.max(2, Math.min(count, 8)) }, (_, i) =>
+			fields.length === 1 ? cell(fields[0], i + 1) : fields.map((f) => cell(f, i + 1))
+		);
+	}
+	return out;
+}
+
+/**
+ * @typedef {{ slug: string, values: Record<string, unknown>, children?: Record<string, PlanItem[]> }} PlanNode
+ * @typedef {PlanNode | string} PlanItem  Baustein oder rohes Markup der Vorlage (Hülle, Skript)
+ */
+
+/**
+ * Bauplan einer Vorlage: dieselbe Vorlage als Baum aus Bausteinen mit Werten, statt als HTML. Ein Agent
+ * ändert darin Texte und Werte und baut die Seite mit render (bei Seiten mit document: true). Messung
+ * 29.11.: Ressortseite 277 statt 8.103 Tokens (HTML) oder 18.520 (Dokument), gleiches Ergebnis.
+ *
+ * Der Plan entsteht aus build() der Vorlage selbst: render, nest und block zeichnen auf, statt Markup zu
+ * erzeugen. So kann er nicht von der Vorlage abweichen. Rohes Markup zwischen den Bausteinen bleibt als
+ * Text im Plan stehen.
+ * @param {string} name
+ * @returns {PlanItem[]}
+ */
+export function templatePlan(name) {
+	const t = TEMPLATES.get(String(name ?? ''));
+	if (!t)
+		throw new ZdsError(
+			'ERR_UNKNOWN_TEMPLATE',
+			`Kein Template „${name}“.`,
+			similar(String(name ?? ''), [...TEMPLATES.keys()])
+		);
+	/** @type {PlanNode[]} */
+	const nodes = [];
+	const mark = (/** @type {number} */ i) => `\u0000${i}\u0000`;
+	/** Text mit Marken in Teile zerlegen: Marken werden Knoten, der Rest bleibt rohes Markup. */
+	const items = (/** @type {string} */ text) =>
+		String(text)
+			.split(/(\u0000\d+\u0000)/)
+			.map((part) => {
+				const m = /^\u0000(\d+)\u0000$/.exec(part);
+				return m ? nodes[Number(m[1])] : part.trim();
+			})
+			.filter((part) => part !== '');
+	const recorder = {
+		render: (/** @type {string} */ slug, /** @type {Record<string, unknown>} */ values) => {
+			nodes.push({ slug, values: withPlaceholders(slug, values ?? {}) });
+			return mark(nodes.length - 1);
+		},
+		nest: (
+			/** @type {string} */ outer,
+			/** @type {string | string[]} */ inner,
+			/** @type {string} */ slot = 'Inhalt'
+		) => {
+			const m = /^\u0000(\d+)\u0000$/.exec(String(outer).trim());
+			if (!m) throw new ZdsError('ERR_INTERNAL', `Bauplan „${name}“: Behälter ist kein Baustein.`);
+			const node = nodes[Number(m[1])];
+			node.children ??= {};
+			for (const part of Array.isArray(inner) ? inner : [inner])
+				(node.children[slot] ??= []).push(...items(part));
+			return outer;
+		},
+		block: (/** @type {string} */ other) => {
+			const b = TEMPLATES.get(other);
+			if (!b) throw new ZdsError('ERR_UNKNOWN_TEMPLATE', `Kein Template „${other}“.`);
+			return b.build(recorder);
+		}
+	};
+	return items(t.build(recorder));
+}
+
+/**
+ * Einen Bauplan (oder einen Teil davon) zu Markup machen; das Gegenstück zu templatePlan. Neben der
+ * Liste gilt auch `{ "title": "…", "nodes": [ … ] }`: So behält ein neu gebauter Plan seinen
+ * Seitentitel (render --document liest ihn mit planTitle).
+ * @param {PlanItem[] | PlanItem | { title?: string, nodes: PlanItem[] }} plan
+ */
+export const renderPlan = (plan) =>
+	planNodes(plan)
+		.map((item) =>
+			typeof item === 'string'
+				? item
+				: render(item.slug, item.values ?? {}, { children: item.children })
+		)
+		.join('\n');
+
+/**
+ * Erlaubte Werte je Baustein eines Plans, knapp: Auswahl mit allen Werten (Vorgabe mit *), Schalter,
+ * Texte mit Namen. Steht mit im Plan (`{ "allowed": …, "nodes": … }`), damit niemand je Baustein
+ * einzeln nachschlagen muss: In den Runden 7 und 8 waren 5 bis 9 von 16 bis 26 Aufrufen solche
+ * Nachschlage-Aufrufe (`component <slug> --props`).
+ * @param {unknown} plan
+ * @returns {Record<string, string>}
+ */
+export function planLegend(plan) {
+	/** @type {Set<string>} */
+	const slugs = new Set();
+	const visit = (/** @type {any} */ n) => {
+		if (!n || typeof n === 'string') return;
+		if (n.slug) slugs.add(n.slug);
+		for (const list of Object.values(n.children ?? {})) /** @type {any[]} */ (list).forEach(visit);
+	};
+	planNodes(plan).forEach(visit);
+	/** @type {Record<string, string>} */
+	const out = {};
+	for (const slug of slugs) {
+		const def = COMPONENTS.get(slug)?.def;
+		if (!def) continue;
+		const parts = Object.entries(def.props).map(([key, p]) => {
+			const prop = /** @type {any} */ (p);
+			const only = conditionText(prop, def);
+			const tail = only ? ` (nur mit ${only})` : '';
+			if (prop.type === 'enum')
+				return `${key}: ${Object.keys(prop.options)
+					.map((o) => (o === prop.default ? `${o}*` : o))
+					.join('|')}${tail}`;
+			if (prop.type === 'boolean')
+				return `${key}: ${prop.default ? 'true*|false' : 'true|false*'}${tail}`;
+			if (prop.list) return `${key}: [[${prop.list.join(', ')}], …]${tail}`;
+			return `${key}${tail}`;
+		});
+		if (parts.length) out[slug] = parts.join('; ');
+	}
+	return out;
+}
+
+/**
+ * Bausteine eines Bauplans in jeder angenommenen Form: Liste, einzelner Baustein oder Objekt mit
+ * `nodes` (und `title`).
+ * @param {unknown} plan @returns {PlanItem[]}
+ */
+function planNodes(plan) {
+	if (Array.isArray(plan)) return plan;
+	const p = /** @type {any} */ (plan);
+	if (p && typeof p === 'object' && Array.isArray(p.nodes)) return p.nodes;
+	if (typeof p === 'string' || typeof p?.slug === 'string') return [p];
+	throw new ZdsError(
+		'ERR_NO_INPUT',
+		'Der Bauplan ist weder eine Liste von Bausteinen noch {"title": "…", "nodes": [ … ]}.',
+		[{ name: 'zds template <name> --plan', reason: 'gültigen Plan holen' }]
+	);
+}
+
+/** Seitentitel aus einem Bauplan der Form `{ "title": "…", "nodes": [ … ] }`. @param {unknown} plan */
+export function planTitle(plan) {
+	const title = Array.isArray(plan) ? undefined : /** @type {any} */ (plan)?.title;
+	return typeof title === 'string' && title.trim() ? title : undefined;
+}
+
+/** Deutsche Wörter für die Platzhalter der häufigsten Beispiel-Eigenschaften; sonst der Name der Eigenschaft. */
+export const PLACEHOLDER_WORDS = {
+	topicLinks: 'Thema',
+	liveblog: 'Liveblog',
+	kicker: 'Kicker',
+	title: 'Titel',
+	summary: 'Anriss',
+	summaryText: 'Zusammenfassung',
+	author: 'Autorin',
+	date: 'Datum',
+	published: 'Veröffentlicht am',
+	time: 'Uhrzeit',
+	commentCount: 'Anzahl',
+	audioDuration: 'Dauer',
+	readAloudDuration: 'Dauer',
+	videoDuration: 'Dauer',
+	caption: 'Bildunterschrift',
+	copyright: 'Fotografin',
+	text: 'Text',
+	content: 'Inhalt',
+	name: 'Name',
+	introText: 'Einleitung',
+	extract: 'Auszug',
+	info: 'Angaben',
+	current: 'Aktuelle Seite',
+	subtitle: 'Untertitel',
+	magazineTitle: 'Titel des Magazins',
+	alt: 'Bildbeschreibung',
+	imageAlt: 'Bildbeschreibung',
+	duration: 'Dauer',
+	section: 'Ressort',
+	topic: 'Thema',
+	issue: 'Ausgabe',
+	hits: 'Anzahl',
+	query: 'Suchbegriff'
+};
+
+/** Vorgaben, die in Attributen landen: Adresse, URL-kodierte Adresse, Farbe, Datum (ISO). */
+const ATTRIBUTE_VALUE = /^(?:https?:|https?%3A|\/|#[0-9a-f]{3,8}$|\d{4}-\d\d-\d\d)/i;
+
+/**
+ * In Vorlagen stehen Beispiel-Vorgaben (example: true) als eckige Platzhalter: „[Autorin]“ statt
+ * „Anna Beispiel“. Sonst übernehmen Agenten die Beispieltexte mit der Vorlage; auf 25 von 30
+ * gebauten Seiten standen sie noch. Gesetzte Werte bleiben, Listen wie topicLinks auch.
+ * @param {string} slug @param {Record<string, unknown>} [values]
+ */
+export function withPlaceholders(slug, values = {}) {
+	const def = COMPONENTS.get(slug)?.def;
+	if (!def) return values;
+	const out = { ...values };
+	for (const [key, p] of Object.entries(def.props))
+		if (p.type === 'text' && p.example && !(key in out)) {
+			// Ist die Bedingung (onlyWith) nicht erfüllt, zeigt das Markup die Eigenschaft nicht: kein Platzhalter.
+			if (!onlyWithMet(def, key, /** @type {any} */ (out))) continue;
+			// Adressen, Farben und Zeitstempel stehen in Attributen (href, style, datetime): „[href]“ wäre
+			// dort ein kaputter Wert. Dafür neutrale Werte statt der Vorgabe: Echte Artikeladressen und Zeitstempel blieben sonst
+			// auf fertigen Seiten stehen (check meldet sie als zds/default-text). /adresse-1 und ein reines
+			// Datum meldet check nicht. Farben bleiben.
+			const given = String(p.default);
+			if (ATTRIBUTE_VALUE.test(given)) {
+				if (/^\d{4}-\d\d-\d\dT/.test(given)) out[key] = given.slice(0, 10);
+				// Überall dieselbe: Vorlage und Bauplan (templatePlan) ergeben so dasselbe Markup.
+				else if (/^https?%3A/i.test(given)) out[key] = '%2Fadresse-1';
+				else if (/^(?:https?:|\/)/i.test(given)) out[key] = '/adresse-1';
+				continue;
+			}
+			const word = PLACEHOLDER_WORDS[/** @type {keyof typeof PLACEHOLDER_WORDS} */ (key)] ?? key;
+			// Listen „Name|Adresse; …“ (Themenleiste im Seitenkopf): je Eintrag ein Platzhalter mit Anker.
+			// Sonst blieben echte Themen von zeit.de (Liveblog, Personen) auf jeder Seite aus einer Vorlage
+			// stehen (A/B-Test 30.11.2026: als Fremdkörper bewertet).
+			const pairs = String(p.default).includes('|') ? String(p.default).split(';').length : 0;
+			out[key] = pairs
+				? Array.from(
+						{ length: pairs },
+						(_, i) => `[${word}${pairs > 1 ? ` ${i + 1}` : ''}]|/${word.toLowerCase()}-${i + 1}`
+					).join('; ')
+				: `[${word}]`;
+		}
+	// Platzhalter so lang wie echter Text (Entscheidung Sören 30.11.2026): Wo eine Eigenschaft ihre
+	// übliche Länge kennt (length.typical, gezählt an zeit.de), füllt der Platzhalter diese Länge.
+	// „[Titel 1]“ zeigt sonst nicht, wie viel Platz ein Titel braucht.
+	for (const [key, p] of Object.entries(def.props)) {
+		const typical = p.type === 'text' ? p.length?.typical : undefined;
+		const value = out[key];
+		if (typical && typeof value === 'string') out[key] = longPlaceholder(value, typical);
+	}
+	return out;
+}
+
+/** Füllwörter für lange Platzhalter; lesbar, damit niemand sie für Inhalt hält. */
+const FILLER =
+	'so lang wie üblich, ersetzen durch echten Text, der hier stehen soll, in der Länge, die zeit.de an dieser Stelle zeigt, also etwa so viele Zeichen wie dieser Platzhalter hat';
+
+/**
+ * „[Titel 1]“ → „[Titel 1: so lang wie üblich, …]“ mit genau der üblichen Länge. Nur für kurze
+ * Platzhalter in eckigen Klammern; alles andere bleibt, wie es ist.
+ * @param {string} value @param {number} typical
+ */
+export function longPlaceholder(value, typical) {
+	const m = /^\[([^\]|]+)\]$/.exec(value);
+	// Kurze Stellen (Spitzmarke, Bereichstitel) bleiben: Dort wäre der Zusatz länger als der Text.
+	if (!m || typical < 40 || value.length >= typical * 0.8) return value;
+	const room = typical - m[1].length - 4;
+	if (room < 8) return value;
+	const fill = FILLER.slice(0, room).replace(/[\s,]+\S*$/, '');
+	return `[${m[1]}: ${fill}]`;
+}
