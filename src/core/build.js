@@ -4,21 +4,32 @@
 import { rankPages } from './suggest.js';
 import { formFields as formSkeleton, flowControl, skeletonPlan, countOf } from './skeleton.js';
 import { COMPONENTS, TEMPLATES } from './registry.js';
-import { repeatInPlan, templatePlan, withListPlaceholders, withPlaceholders } from './plan.js';
+import {
+	eachPlanNode,
+	repeatInPlan,
+	templatePlan,
+	withListPlaceholders,
+	withPlaceholders
+} from './plan.js';
 import { listTemplates, recipeBrief, recipeForKit, recipesOn } from './templates.js';
 import {
+	carriesWords,
+	componentCandidate,
 	EXTRAS,
 	fallbackReason,
 	formLine,
 	FOUNDATION,
 	kitSkeleton,
 	namesPart,
+	partWords,
 	PLAYBOOK,
 	resolveParts,
 	startByNear,
 	startByParts
 } from './build-parts.js';
 /** @typedef {import('./build-parts.js').PartResult} PartResult */
+/** @typedef {import('./plan.js').PlanItem} PlanItem */
+/** @typedef {{ slug: string, count: number, have: number }} RepeatHint  Anzahl im Teil, Vorkommen in der Vorlage */
 
 /**
  * Bausatz für eine Seite (wie Astryx' build): genau ein Startpunkt, bis zu zwei Alternativen, bis
@@ -42,6 +53,9 @@ export function build(idea) {
 	const entries = [...COMPONENTS.values()];
 	const command = (/** @type {string} */ name) => `zds template ${name}`;
 
+	// Ein Katalog je build: Die Läufe von resolveParts (nach den Teilen, nach der nächsten Vorlage, für
+	// den Start) teilen sich die Vorauswahl ohne Seitenbezug (pure), die nur vom Teil abhängt.
+	const catalog = { pages, blocks, entries, pure: new Map() };
 	// Seite: die ganze Idee gegen die Seiten-Vorlagen.
 	const plan = rankPages(text, pages, { blocks, entries });
 	// Passt eine Vorlage nach den Wörtern nur ungefähr, entscheiden die Teile: Die Vorlage, die die
@@ -49,9 +63,9 @@ export function build(idea) {
 	// Schaltern und Kündigen ist ein Konto, keine Bestellung).
 	const byParts =
 		plan.intent === 'page' && plan.start?.basis === 'closest'
-			? startByParts(plan, resolveParts(plan, undefined, { pages, blocks, entries }), pages)
+			? startByParts(plan, resolveParts(plan, undefined, catalog), pages)
 			: plan.intent === 'page' && !plan.start && plan.near.length
-				? startByNear(plan, { pages, blocks, entries })
+				? startByNear(plan, catalog)
 				: null;
 	const chosen = byParts ?? plan.start;
 	const startTemplate = chosen ? pages.find((p) => p.name === chosen.name) : undefined;
@@ -82,7 +96,7 @@ export function build(idea) {
 		.slice(0, 2)
 		.map((h) => ({ name: h.name, title: h.title, command: command(h.name) }));
 
-	const perPart = resolveParts(plan, startTemplate, { pages, blocks, entries });
+	const perPart = resolveParts(plan, startTemplate, catalog);
 	// Teile, die nur ein Stück des Kopfs der Vorlage nennen („Titel“, „Autorin“, „Vorspann“), trägt
 	// dieser Kopf: keine anderen Kandidaten (page-header, author-header, centerpage-header), keine Lücke. Lücken der
 	// Redaktion treffen hier nur über ein Wort („Autor:innen“ beim Search Counter).
@@ -133,16 +147,7 @@ export function build(idea) {
 			const same = p.candidates.find((c) => c.slug === control.slug);
 			Object.assign(p, {
 				result: 'formular',
-				candidates: [
-					same ?? {
-						kind: 'component',
-						slug: control.slug,
-						name: entry.def.name,
-						status: entry.def.status,
-						score: 1
-					},
-					...rest
-				],
+				candidates: [same ?? componentCandidate(control.slug), ...rest],
 				flowNote: control.note
 			});
 		}
@@ -174,15 +179,11 @@ export function build(idea) {
 	);
 	// Was die Start-Vorlage selbst beschreibt (Seitenkopf, Bild, Autorin), ist keine Lücke: Es steckt
 	// schon drin. Nur wenn die Vorauswahl nichts fand und die Redaktion keine Lücke dazu benennt.
-	const startText = (() => {
-		const t = pages.find((p) => p.name === start.name);
-		return t ? `${t.title} ${t.description} ${t.keywords.join(' ')}`.toLowerCase() : '';
-	})();
+	const startPage = pages.find((p) => p.name === start.name);
 	for (const p of perPart) {
-		if (p.result !== 'keine' || p.knownGaps.length || !startText) continue;
-		const words = p.part.toLowerCase().match(/[a-zäöüß]{4,}/g) ?? [];
-		const stem = (/** @type {string} */ w) => w.replace(/(innen|in|en|er|e|n|s)$/, '');
-		if (words.length && words.every((w) => startText.includes(stem(w)))) p.result = 'vorlage';
+		if (p.result !== 'keine' || p.knownGaps.length || !startPage) continue;
+		const words = partWords(p.part);
+		if (words.length && carriesWords(startPage, words)) p.result = 'vorlage';
 	}
 	const gaps = perPart
 		.filter((p) => p.result === 'keine')
@@ -202,6 +203,11 @@ export function build(idea) {
 			reason: `steht auf der Vorlage „${start.title}“ (wie auf zeit.de), in der Idee nicht genannt`
 		}));
 	const thin = plan.ranked.length + foundBlocks.length + components.length < 3;
+	const recipe = recipesOn() && recipeForKit(start.name, plan, text);
+	// Plan der Start-Vorlage für repeatHint: höchstens einmal je build, und nur wenn ein Teil ihn braucht.
+	/** @type {PlanItem[] | undefined} */
+	let startPlan;
+	const planOfStart = () => (startPlan ??= templatePlan(start.name));
 	return {
 		type: 'kit',
 		query: text,
@@ -210,18 +216,23 @@ export function build(idea) {
 		alternatives,
 		blocks: foundBlocks,
 		components,
-		parts: perPart.map((p) => ({
-			part: p.part,
-			// Nennt der Teil Felder, ist er ein Formular: Die Felder stehen fertig geordnet dabei, damit
-			// niemand aus dem einen Kandidaten („input“) den Rest erraten muss (Runde 6, 30.11.2026).
-			...(formSkeleton(p.part).length ? { form: formLine(formSkeleton(p.part)) } : {}),
-			.../** @type {any} */ (p.flowNote ? { note: /** @type {any} */ (p).flowNote } : {}),
-			...(repeatHint(p, start) ? { repeat: repeatHint(p, start) } : {}),
-			result: p.result,
-			top: p.candidates[0]
-				? `${p.candidates[0].kind === 'component' ? '' : `${p.candidates[0].kind} `}${p.candidates[0].slug}`
-				: null
-		})),
+		parts: perPart.map((p) => {
+			const fields = formSkeleton(p.part);
+			const repeat = repeatHint(p, start, planOfStart);
+			return {
+				part: p.part,
+				// Nennt der Teil Felder, ist er ein Formular: Die Felder stehen fertig geordnet dabei, damit
+				// niemand aus dem einen Kandidaten („input“) den Rest erraten muss (Runde 6, 30.11.2026).
+				...(fields.length ? { form: formLine(fields) } : {}),
+				.../** @type {any} */ (p.flowNote ? { note: /** @type {any} */ (p).flowNote } : {}),
+				// Der Hinweis als Text für Mensch und Agent, daneben dieselbe Angabe als Daten für buildPlan.
+				...(repeat ? { repeat: repeatText(repeat), repeatData: repeat } : {}),
+				result: p.result,
+				top: p.candidates[0]
+					? `${p.candidates[0].kind === 'component' ? '' : `${p.candidates[0].kind} `}${p.candidates[0].slug}`
+					: null
+			};
+		}),
 		gaps,
 		ideas,
 		foundation: FOUNDATION.filter((f) => f !== 'icon'),
@@ -235,15 +246,10 @@ export function build(idea) {
 			start,
 			perPart
 		}),
-		...(recipesOn() && recipeForKit(start.name, plan, text)
-			? {
-					recipe: recipeBrief(/** @type {any} */ (recipeForKit(start.name, plan, text)))
-				}
-			: {}),
-		next:
-			recipesOn() && recipeForKit(start.name, plan, text)
-				? 'Bauplan dazu: dieselbe Idee mit --plan --out plan.json. Mit dem Startpunkt beginnen und das Rezept einhalten (Stellen in dieser Reihenfolge, Bausteine unter „never“ nicht verwenden), Blocks in Abschnitte setzen, Lücken nennen statt nachbauen; dann zds check und zds inspect.'
-				: 'Bauplan dazu: dieselbe Idee mit --plan --out plan.json. Mit dem Startpunkt beginnen, Blocks in Abschnitte setzen, Lücken nennen statt nachbauen; dann zds check und zds inspect.'
+		...(recipe ? { recipe: recipeBrief(/** @type {any} */ (recipe)) } : {}),
+		next: recipe
+			? 'Bauplan dazu: dieselbe Idee mit --plan --out plan.json. Mit dem Startpunkt beginnen und das Rezept einhalten (Stellen in dieser Reihenfolge, Bausteine unter „never“ nicht verwenden), Blocks in Abschnitte setzen, Lücken nennen statt nachbauen; dann zds check und zds inspect.'
+			: 'Bauplan dazu: dieselbe Idee mit --plan --out plan.json. Mit dem Startpunkt beginnen, Blocks in Abschnitte setzen, Lücken nennen statt nachbauen; dann zds check und zds inspect.'
 	};
 }
 
@@ -252,27 +258,34 @@ export function build(idea) {
  * anderer Zahl, sagt der Bausatz, wie man sie ändert. Runde 7: Die Vorlage hatte acht Teaser,
  * verlangt waren neun, und der Hinweis fehlte.
  * @param {PartResult} p @param {{ name: string, basis?: string }} start
+ * @param {() => PlanItem[]} planOfStart  Plan der Start-Vorlage (einmal je build berechnet)
+ * @returns {RepeatHint | null}
  */
-function repeatHint(p, start) {
+function repeatHint(p, start, planOfStart) {
 	const n = countOf(p.part);
 	const top = p.candidates[0];
-	if (!n || n < 2 || !top || !TEMPLATES.get(start.name) || start.name === 'page') return '';
+	if (!n || n < 2 || !top || !TEMPLATES.get(start.name) || start.name === 'page') return null;
 	const slug = top.slug === 'teaser-list' ? 'teaser' : top.kind === 'component' ? top.slug : '';
-	if (!slug) return '';
+	if (!slug) return null;
 	let have = 0;
-	const visit = (/** @type {any} */ x) => {
-		if (!x || typeof x === 'string') return;
+	eachPlanNode(planOfStart(), (x) => {
 		if (x.slug === slug) have++;
-		for (const list of Object.values(x.children ?? {})) /** @type {any[]} */ (list).forEach(visit);
-	};
-	templatePlan(start.name).forEach(visit);
+	});
 	// „Kasten … mit vier Links“ zählt die Einträge im Kasten, nicht die Kästen: Kopieren nur, wenn der
 	// Teil mit der Zahl beginnt.
-	if (have <= 1 && countOf(p.part.trim().split(/\s+/)[0]) !== n) return '';
-	// Die Vorlage hat mehrere Listen; gezählt wird nur, ob der Baustein wiederholt vorkommt.
+	if (have <= 1 && countOf(p.part.trim().split(/\s+/)[0]) !== n) return null;
+	return { slug, count: n, have };
+}
+
+/**
+ * Hinweis zu repeatHint als Text. Die Vorlage hat mehrere Listen; gezählt wird nur, ob der Baustein
+ * wiederholt vorkommt: Dann setzt --repeat die Anzahl, sonst wird der Knoten im Plan kopiert.
+ * @param {RepeatHint} r
+ */
+function repeatText({ slug, count, have }) {
 	return have > 1
-		? `andere Anzahl als in der Vorlage: beim Plan --repeat ${slug}=${n} (erste Liste; ${slug}@2 die zweite)`
-		: `${n}-mal: den Knoten ${slug} im Plan ${have ? 'kopieren' : 'einfügen und kopieren'}`;
+		? `andere Anzahl als in der Vorlage: beim Plan --repeat ${slug}=${count} (erste Liste; ${slug}@2 die zweite)`
+		: `${count}-mal: den Knoten ${slug} im Plan ${have ? 'kopieren' : 'einfügen und kopieren'}`;
 }
 
 /**
@@ -291,28 +304,24 @@ export function buildPlan(text) {
 		const plan = templatePlan(kit.start.name);
 		/** @type {string[]} */
 		const done = [];
-		const notes = new Map(
-			(kit.skeleton.notes ?? []).map((/** @type {any} */ n) => [n.part, n.note])
+		const actions = new Map(
+			(kit.skeleton.notes ?? []).map((/** @type {any} */ n) => [n.part, n.action])
 		);
 		const page = plan.find((n) => n.slug === 'page');
 		const inhalt = page?.children?.Inhalt;
 		for (const p of kit.parts) {
-			const repeat = /--repeat ([\w-]+)=(\d+)/.exec(p.repeat ?? '');
+			// Nur der Fall „andere Anzahl als in der Vorlage“ (mehrere gleiche Einträge) lässt sich setzen.
+			const repeat = p.repeatData?.have > 1 ? p.repeatData : null;
 			if (repeat) {
 				try {
-					if (repeatInPlan(plan, repeat[1], Number(repeat[2])))
-						done.push(`${repeat[1]} × ${repeat[2]}`);
+					if (repeatInPlan(plan, repeat.slug, repeat.count))
+						done.push(`${repeat.slug} × ${repeat.count}`);
 				} catch {
 					// Lässt sich die Liste nicht bestimmen, bleibt der Hinweis am Teil.
 				}
 			}
 			const slug = p.top && !/\s/.test(p.top) ? p.top : '';
-			if (
-				slug &&
-				inhalt &&
-				String(notes.get(p.part) ?? '').startsWith('ergänzen') &&
-				COMPONENTS.has(slug)
-			) {
+			if (slug && inhalt && actions.get(p.part) === 'add' && COMPONENTS.has(slug)) {
 				inhalt.push({
 					slug: 'section',
 					values: { headed: false },
@@ -365,8 +374,7 @@ export function buildPlan(text) {
 	// diese Pflichtwerte je Baustein einzeln nach.
 	/** @type {Set<string>} */
 	const taken = new Set();
-	const identify = (/** @type {any} */ n) => {
-		if (!n || typeof n === 'string') return;
+	eachPlanNode(plan, (n) => {
 		const def = COMPONENTS.get(n.slug)?.def;
 		const label = String(n.values?.label ?? '').replace(/^\[|\]$/g, '');
 		if (def?.category === 'Formular' && label && n.slug !== 'button') {
@@ -412,10 +420,7 @@ export function buildPlan(text) {
 			if (n.slug === 'select' && def.props.items && n.values.items === undefined)
 				Object.assign(n.values, withListPlaceholders('select', {}, 3));
 		}
-		for (const list of Object.values(n.children ?? {}))
-			/** @type {any[]} */ (list).forEach(identify);
-	};
-	plan.forEach(identify);
+	});
 	// Kopf und Fuß der Seite wie in den Seiten-Vorlagen: Skip Link, Seitenkopf, Brotkrumen, Footer.
 	const frame = templatePlan('account-settings').find((n) => n.slug === 'page')?.children ?? {};
 	for (const n of plan)

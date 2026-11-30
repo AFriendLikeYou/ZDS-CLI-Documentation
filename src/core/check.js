@@ -338,31 +338,17 @@ export const MARKUP_RULES = [
 	}
 ];
 
-/**
- * Stufen nach einer Regel: Fehler heißt kaputt oder WCAG A/AA verletzt, alles Gestalterische ist
- * eine Warnung. Regeln aus den Komponenten, deren Stufe in ihrer Definition noch anders steht,
- * stuft check hier um, bis die Definition nachzieht (dann ist der Eintrag ohne Wirkung).
- * @type {Record<string, 'error' | 'warn'>}
- */
-export const LEVEL_OVERRIDES = {
-	'article-image/copyright': 'warn',
-	'gallery-image/copyright': 'warn',
-	'teaser/one-layout': 'warn',
-	'bookmark/text-button': 'warn'
-};
-
 /** Umbenannte Regeln: alte ID → neue. Ausnahmen mit der alten ID gelten weiter. */
 export const RULE_ALIASES = {
 	'tag/keine-aktion': 'tag/no-action'
 };
 
 /**
- * Regeln, die in einer anderen aufgehen: Ihre Befunde fallen weg, weil die andere dieselbe Stelle
- * meldet (teaser/img-alt → zds/img-alt prüft jedes <img>).
+ * Entfernte Regeln: Ausnahmen mit ihrer ID gelten nicht als vertippt, wirken aber auf keine andere
+ * Regel (teaser/img-alt ging in zds/img-alt auf; deren Befunde lassen sich nicht mit der alten ID
+ * abschalten).
  */
-export const MERGED_RULES = {
-	'teaser/img-alt': 'zds/img-alt'
-};
+export const RETIRED_RULES = ['teaser/img-alt'];
 
 /**
  * Regeln, die eine ganze Seite betreffen: Ihre Ausnahme darf irgendwo stehen und gilt für die Datei.
@@ -541,19 +527,21 @@ export function checkMarkup(
 		}
 		return lo + 1;
 	};
+	// Elemente mit Klasse einmal je Lauf: Jede Regel fragt byClass, und die Schleifen unten gehen alle durch.
+	const classed = root.querySelectorAll('[class]').map((el) => {
+		const list = (el.getAttribute('class') ?? '').split(/\s+/);
+		return { el, list, set: new Set(list) };
+	});
 	/** @param {string} cls */
-	const byClass = (cls) =>
-		root
-			.querySelectorAll('[class]')
-			.filter((el) => (el.getAttribute('class') ?? '').split(/\s+/).includes(cls));
+	const byClass = (cls) => classed.filter((c) => c.set.has(cls)).map((c) => c.el);
 	const ctx = { root, byClass, line, ancestor, inInteractive };
 
 	/** @type {import('./types.js').Finding[]} */
 	const findings = [];
 	for (const def of defs) {
 		const allowed = allowedClasses(def);
-		for (const el of root.querySelectorAll('[class]'))
-			for (const cls of (el.getAttribute('class') ?? '').split(/\s+/))
+		for (const { el, list } of classed)
+			for (const cls of list)
 				if (
 					(cls.startsWith(`${def.root}--`) || cls.startsWith(`${def.root}__`)) &&
 					!allowed.has(cls)
@@ -581,8 +569,8 @@ export function checkMarkup(
 		.querySelectorAll('[data-zds-draft]')
 		.map((el) => `z-${el.getAttribute('data-zds-draft')}`);
 	const allKnown = [...known];
-	for (const el of root.querySelectorAll('[class]'))
-		for (const cls of (el.getAttribute('class') ?? '').split(/\s+/))
+	for (const { el, list } of classed)
+		for (const cls of list)
 			if (
 				cls.startsWith('z-') &&
 				!known.has(cls) &&
@@ -620,9 +608,10 @@ export function checkMarkup(
 			});
 	}
 	findings.push(...unclosed(html));
-	findings.push(...placeholders(root, line));
+	const open = placeholders(root, line);
+	findings.push(...open);
 	findings.push(...siteFrame(root, line));
-	findings.push(...defaultTexts(root, line, defs));
+	findings.push(...defaultTexts(root, line, defs, open.length > 0));
 	findings.push(...stylesheets(root, line));
 	findings.push(...iconOnlyButtons(root, line, defs));
 	findings.push(...importantRules(root, line));
@@ -653,19 +642,10 @@ export function checkMarkup(
 }
 
 /**
- * Stufen umstellen, umbenannte Regeln auf die neue ID heben, Doppelmeldungen streichen.
- * @param {import('./types.js').Finding[]} findings
+ * Doppelmeldungen streichen und nach Zeilen ordnen.
+ * @param {import('./types.js').Finding[]} out
  */
-function normalize(findings) {
-	const merged = /** @type {Record<string, string>} */ (MERGED_RULES);
-	const aliases = /** @type {Record<string, string>} */ (RULE_ALIASES);
-	const out = findings
-		.filter((f) => !merged[f.rule])
-		.map((f) => {
-			const rule = aliases[f.rule] ?? f.rule;
-			const level = LEVEL_OVERRIDES[rule] ?? f.level;
-			return rule === f.rule && level === f.level ? f : { ...f, rule, level };
-		});
+function normalize(out) {
 	// Teaser mit mehreren Layouts: teaser/one-layout sagt es genauer als zds/variant-conflict.
 	const layoutLines = new Set(out.filter((f) => f.rule === 'teaser/one-layout').map((f) => f.line));
 	return out
@@ -693,8 +673,7 @@ export function knownRules(defs) {
 		...MARKUP_RULES.map((r) => r.id),
 		...STYLE_RULES.map((r) => r.id),
 		...Object.keys(RULE_ALIASES),
-		...Object.values(RULE_ALIASES),
-		...Object.keys(MERGED_RULES),
+		...RETIRED_RULES,
 		'zds/ignore-without-reason',
 		...defs.flatMap((d) => [
 			...d.rules.map((r) => r.id),
@@ -1409,15 +1388,15 @@ function partOf(text, v) {
  * zds/placeholder-text, was zu ersetzen ist.
  * @param {any} root @param {(el: any) => number | undefined} line
  * @param {import('./types.js').ComponentDef[]} defs
+ * @param {boolean} pending  stehen noch Platzhalter (Ergebnis von placeholders im selben Lauf)
  * @returns {import('./types.js').Finding[]}
  */
-function defaultTexts(root, line, defs) {
+function defaultTexts(root, line, defs, pending) {
 	if (!pageMain(root)) return [];
 	// Stehen noch Platzhalter, meldet zds/placeholder-text sie. Die Beispielthemen des Seitenkopfs
 	// (Liveblog, Personen) gelten trotzdem: Wer den Kopf mit zds render header holt statt aus einer
 	// Vorlage, hat dort keine Platzhalter, und echte Themen von zeit.de blieben sonst stehen (A/B-Test
 	// 30.11.2026).
-	const pending = placeholders(root, line).length > 0;
 	const texts = pending
 		? new Map(
 				[...exampleTexts(defs)]

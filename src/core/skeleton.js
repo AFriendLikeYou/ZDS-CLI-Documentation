@@ -36,6 +36,12 @@ export const SKELETON_MAX = 35;
  *   children?: SkeletonNode[]
  * }} SkeletonNode  Ein Element des Gerüsts: Baustein (slug), Text (Zahl der Absätze je Tag)
  *   oder Lücke; slot ist die Stelle im Elternbaustein (Kopf, Inhalt, Fuß)
+
+ * @typedef {'inside' | 'add' | 'gap' | 'frame' | 'section' | 'field' | 'form'} NoteAction  Was mit
+ *   einem Teil geschieht: steckt schon drin (inside), wird in der Vorlage ergänzt (add), ist eine Lücke
+ *   (gap), steckt im Seitenrahmen (frame), bekommt im Vorschlag einen Abschnitt (section), ist ein Feld
+ *   des Ablauf-Formulars (field) oder das Formular selbst (form)
+ * @typedef {{ part: string, note: string, action: NoteAction }} SkeletonNote  Notiz des Gerüsts je Teil
  */
 
 /** Klassen in einem Markup-Schnipsel. @param {string} s */
@@ -650,7 +656,7 @@ const heading = (s) => s.charAt(0).toUpperCase() + s.slice(1);
  * setzen, steht am Ende), Bausteine und Behälter nach den Vorlagen. Teile ohne Komponente
  * stehen als Lücke im Gerüst.
  * @param {ProposalInput} input
- * @returns {{ nodes: SkeletonNode[], notes: { part: string, note: string }[] }}
+ * @returns {{ nodes: SkeletonNode[], notes: SkeletonNote[] }}
  */
 /** Ein Teil, der nur die Einleitung der Seite meint: Sie steht im Seitenkopf, nicht in einem Abschnitt. */
 const INTRO_PART =
@@ -819,7 +825,7 @@ export function flowControl(part) {
 }
 
 export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
-	/** @type {{ part: string, note: string }[]} */
+	/** @type {SkeletonNote[]} */
 	const notes = [];
 	/** @type {SkeletonNode[]} */
 	const main = [];
@@ -893,12 +899,16 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 				...main[0],
 				vars: [...(main[0].vars ?? []).filter((v) => !v.startsWith('withIntro')), 'withIntro=true']
 			};
-			notes.push({ part: p.part, note: 'Einleitung im Seitenkopf: withIntro=true und introText' });
+			notes.push({
+				part: p.part,
+				note: 'Einleitung im Seitenkopf: withIntro=true und introText',
+				action: 'inside'
+			});
 			continue;
 		}
 		// Der Knopf direkt nach einem Formular gehört zu ihm („… und dem Knopf zum Absenden“).
 		if (afterForm && ACTION_ONLY.test(p.part) && p.part.trim().split(/\s+/).length <= 6) {
-			notes.push({ part: p.part, note: 'steht schon am Ende des Formulars' });
+			notes.push({ part: p.part, note: 'steht schon am Ende des Formulars', action: 'inside' });
 			continue;
 		}
 		// Ablauf mit Formular: Alle Felder der Idee stehen in EINEM Abschnitt untereinander, Aktion und
@@ -935,7 +945,11 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 			// Der Hinweis steht am Anfang des Abschnitts, den er betrifft (Rezept form).
 			else if (p.slug === 'notice-box') flowStack.children.unshift({ slug: p.slug, vars: [] });
 			else flowStack.children.push({ slug: p.slug, vars: labelled });
-			notes.push({ part: p.part, note: p.gap ? 'Lücke' : (p.note ?? '') });
+			notes.push({
+				part: p.part,
+				note: p.gap ? 'Lücke' : (p.note ?? ''),
+				action: p.gap ? 'gap' : 'field'
+			});
 			continue;
 		}
 		afterForm = false;
@@ -946,21 +960,22 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 			main.push(section([], p.part, [{ slug: 'stack', vars: ['gap=medium'], children: fields }]));
 			notes.push({
 				part: p.part,
-				note: 'Formular (Rezept form): Felder untereinander, Paare im grid, Aktion am Ende; im Bauplan mit den rohen Zeilen "<form>" und "</form>" in children umschließen'
+				note: 'Formular (Rezept form): Felder untereinander, Paare im grid, Aktion am Ende; im Bauplan mit den rohen Zeilen "<form>" und "</form>" in children umschließen',
+				action: 'form'
 			});
 			continue;
 		}
 		if (p.gap) {
 			main.push(section([], p.part, [{ gap: p.part }]));
-			notes.push({ part: p.part, note: 'Lücke' });
+			notes.push({ part: p.part, note: 'Lücke', action: 'gap' });
 			continue;
 		}
 		if (!p.slug) {
-			notes.push({ part: p.part, note: 'steckt in der Vorlage' });
+			notes.push({ part: p.part, note: 'steckt in der Vorlage', action: 'inside' });
 			continue;
 		}
 		if (frameSlugs.includes(p.slug)) {
-			notes.push({ part: p.part, note: 'steckt im Rahmen' });
+			notes.push({ part: p.part, note: 'steckt im Rahmen', action: 'frame' });
 			continue;
 		}
 		const target = p.kind === 'component' && facts.last.includes(p.slug) ? tail : main;
@@ -973,7 +988,11 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 					...(rest && (p.slug === 'teaser-list' || n > 1) ? [{ ...item, count: rest }] : [])
 				]))
 			);
-			notes.push({ part: p.part, note: `Aufmacher wie Vorlage ${facts.lead.template}` });
+			notes.push({
+				part: p.part,
+				note: `Aufmacher wie Vorlage ${facts.lead.template}`,
+				action: 'section'
+			});
 			continue;
 		}
 		if (p.kind === 'block' && p.slug !== 'teaser-list') {
@@ -984,7 +1003,7 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 					? { ...own, heading: heading(p.part) }
 					: section(sectionVars(keyOf(nodes[0] ?? {}), nodes[0]?.slug ?? ''), p.part, nodes)
 			);
-			notes.push({ part: p.part, note: '' });
+			notes.push({ part: p.part, note: '', action: 'section' });
 			continue;
 		}
 		if (p.kind === 'template') {
@@ -998,7 +1017,7 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 					? { ...shown, heading: heading(p.part), note: undefined }
 					: wrap(container('teaser', n || 3), p.part, { slug: 'teaser', vars: [] }, n || 3)
 			);
-			notes.push({ part: p.part, note: `Teaser wie Vorlage ${p.slug}` });
+			notes.push({ part: p.part, note: `Teaser wie Vorlage ${p.slug}`, action: 'section' });
 			continue;
 		}
 		if (p.slug === 'carousel') {
@@ -1025,7 +1044,11 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 						}
 					])
 				);
-				notes.push({ part: p.part, note: `Karussell wie Vorlage ${c.template}` });
+				notes.push({
+					part: p.part,
+					note: `Karussell wie Vorlage ${c.template}`,
+					action: 'section'
+				});
 				continue;
 			}
 		}
@@ -1044,18 +1067,23 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 				leadSection.note = `${leadSection.note} und „${p.part}“`;
 				notes.push({
 					part: p.part,
-					note: `im Abschnitt des Aufmachers wie Vorlage ${facts.lead?.template}`
+					note: `im Abschnitt des Aufmachers wie Vorlage ${facts.lead?.template}`,
+					action: 'section'
 				});
 				continue;
 			}
 			const run = container(keyOf(item), count);
 			target.push(wrap(run, p.part, item, count));
-			notes.push({ part: p.part, note: run ? `wie Vorlage ${run.template}` : 'Teaser' });
+			notes.push({
+				part: p.part,
+				note: run ? `wie Vorlage ${run.template}` : 'Teaser',
+				action: 'section'
+			});
 			continue;
 		}
 		const item = { slug: p.slug, vars: namedVariants(defs.get(p.slug), p.part) };
 		target.push(section(sectionVars(keyOf(item), p.slug), p.part, [item]));
-		notes.push({ part: p.part, note: '' });
+		notes.push({ part: p.part, note: '', action: 'section' });
 	}
 	// Die Aktion des Ablaufs: ein Hauptknopf, der Abbrechen-Link daneben (Block action-row). Ohne
 	// genannten Knopf gehört trotzdem einer ans Ende.
@@ -1069,7 +1097,8 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 		});
 		notes.push({
 			part: 'Formular',
-			note: 'ein Abschnitt für alle Felder; im Bauplan mit den rohen Zeilen "<form>" und "</form>" in children umschließen'
+			note: 'ein Abschnitt für alle Felder; im Bauplan mit den rohen Zeilen "<form>" und "</form>" in children umschließen',
+			action: 'form'
 		});
 	}
 	const slot = (/** @type {string} */ s) => (/** @type {SkeletonNode} */ n) => ({ ...n, slot: s });

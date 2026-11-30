@@ -121,6 +121,12 @@ export function keptDefaults(slug, values = {}) {
 }
 
 /**
+ * Stehen gebliebene Vorgaben als eine Liste: key="value", … (für die Hinweise von CLI und MCP).
+ * @param {{ key: string, value: string }[]} kept  aus keptDefaults
+ */
+export const keptDefaultsText = (kept) => kept.map((k) => `${k.key}="${k.value}"`).join(', ');
+
+/**
  * Gesetzte Werte, die wegen ihrer Bedingung (onlyWith) nicht im Markup erscheinen, mit Hinweis.
  * Kein Abbruch: Der Wert ist gültig, wirkt aber erst mit der Bedingung (teaser.rank nur mit
  * layout=ranked). `zds render teaser --set rank=3` verschluckte ihn sonst still.

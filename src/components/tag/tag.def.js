@@ -66,7 +66,7 @@ export default {
 					}))
 		},
 		{
-			id: 'tag/keine-aktion',
+			id: 'tag/no-action',
 			fix: '<span class="z-tag"><span class="z-tag__text">Podcast</span></span>',
 			level: 'error',
 			text: 'Ein Tag ist nur eine Markierung: kein Link und kein Button. Für Schlagwörter mit Ziel das Topic nehmen.',
@@ -74,7 +74,7 @@ export default {
 				byClass('z-tag')
 					.filter((el) => ['a', 'button'].includes(el.tagName.toLowerCase()))
 					.map((el) => ({
-						rule: 'tag/keine-aktion',
+						rule: 'tag/no-action',
 						level: /** @type {const} */ ('error'),
 						line: line(el),
 						message: `.z-tag auf <${el.tagName.toLowerCase()}>: Ein Tag löst nichts aus.`,

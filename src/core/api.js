@@ -20,6 +20,7 @@ export {
 	render,
 	slotNames,
 	keptDefaults,
+	keptDefaultsText,
 	renderWarnings,
 	warningLines,
 	variantMatrix
@@ -42,6 +43,7 @@ export {
 	templatePlan,
 	renderPlan,
 	planLegend,
+	planWithLegend,
 	planTitle,
 	longPlaceholder
 } from './plan.js';

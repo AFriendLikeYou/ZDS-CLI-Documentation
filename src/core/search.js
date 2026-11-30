@@ -96,11 +96,12 @@ export function suggest(text, { limit = 3 } = {}) {
 			'ERR_NO_INPUT',
 			'Beschreibung des Elements fehlt, z. B. „Meldung nach dem Speichern“.'
 		);
-	return headFirst(
-		String(text),
-		suggestFor(text, [...COMPONENTS.values()], listTemplates(), { limit }),
-		limit
-	);
+	const entries = [...COMPONENTS.values()];
+	const templates = listTemplates();
+	return headFirst(String(text), suggestFor(text, entries, templates, { limit }), limit, {
+		entries,
+		templates
+	});
 }
 
 /**
@@ -108,12 +109,14 @@ export function suggest(text, { limit = 3 } = {}) {
  * Was nach „mit“, „für“, „zum“ folgt, sagt nur, was drin ist. Sonst gewann der Inhalt („Folgen“ →
  * Teaser) gegen den Behälter, den die Person beim Namen nennt.
  * @template {{ result: string, candidates: any[] }} T
- * @param {string} text @param {T} found @param {number} limit @returns {T}
+ * @param {string} text @param {T} found @param {number} limit
+ * @param {{ entries: any[], templates: any[] }} catalog  derselbe Katalog wie für found
+ * @returns {T}
  */
-function headFirst(text, found, limit) {
+function headFirst(text, found, limit, { entries, templates }) {
 	const head = text.split(/\s(?:mit|für|zum|zur|zu|von|vom|aus|als)\s/i)[0].trim();
 	if (!head || head === text.trim() || head.split(/\s+/).length > 3) return found;
-	const alone = suggestFor(head, [...COMPONENTS.values()], listTemplates(), { limit });
+	const alone = suggestFor(head, entries, templates, { limit });
 	const named = alone.candidates[0];
 	if (!named || named.kind !== 'component') return found;
 	// Mit dem Zusatz nichts gefunden, das Kopfwort allein schon („Teaser mit Bild“): dessen Ergebnis.

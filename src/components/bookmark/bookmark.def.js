@@ -97,7 +97,7 @@ export default {
 					)
 					.map((el) => ({
 						rule: 'bookmark/text-button',
-						level: /** @type {const} */ ('error'),
+						level: /** @type {const} */ ('warn'),
 						line: line(el),
 						message: '.z-bookmark ohne <button class="z-text-button">.',
 						suggestion:

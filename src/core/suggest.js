@@ -439,12 +439,22 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 			!(part?.uses ?? []).includes(def.slug) &&
 			whenLines.every((l) => /\b(?:im|eines|einem)\s+(?:text\s+eines\s+)?artikels?\b/i.test(l));
 		const telling = strongTerms;
-		const weightOf = (/** @type {string} */ t) =>
-			lead(t) *
-			Math.min(
-				generic(t) ? 5 : Infinity,
-				Math.max(0, ...fields.map((f) => f.weight * grade(t, f.words, f.typos)))
-			);
+		// Je Eintrag und Wort einmal rechnen: matched, covered, raw und support fragen dasselbe Wort.
+		/** @type {Map<string, number>} */
+		const weights = new Map();
+		const weightOf = (/** @type {string} */ t) => {
+			let w = weights.get(t);
+			if (w === undefined) {
+				w =
+					lead(t) *
+					Math.min(
+						generic(t) ? 5 : Infinity,
+						Math.max(0, ...fields.map((f) => f.weight * grade(t, f.words, f.typos)))
+					);
+				weights.set(t, w);
+			}
+			return w;
+		};
 		const matched = terms.filter((t) => weightOf(t) > 0);
 		// Wer mehr aussagekräftige Wörter der Anfrage abdeckt, steht weiter oben: Bei „Meldung nach
 		// dem Speichern“ schlägt die Meldung, die beides trifft, das Lesezeichen, das nur „Speichern“ trifft.

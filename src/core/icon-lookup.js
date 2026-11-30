@@ -44,6 +44,16 @@ export function icon(name, { group, label } = {}) {
 }
 
 export const iconGroups = () => ICON_GROUPS;
+
+/**
+ * Sprite-ids der Icons, die ein Markup per <use href="#svg-…"> nutzt, ohne Doppel, in der Reihenfolge
+ * des ersten Auftretens. Nur href; check erkennt zusätzlich xlink:href.
+ * @param {string} html @returns {string[]}  ids wie „svg-bookmark“
+ */
+export function usedIcons(html) {
+	return [...new Set([...html.matchAll(/href="#(svg-[\w-]+)"/g)].map((m) => m[1]))];
+}
+
 /**
  * Icon-Sprite für die Seite. Mit names nur diese Icons (klein genug zum Einfügen), sonst alle.
  * @param {{ names?: string[] }} [opts]  Namen wie „bookmark“ oder Sprite-ids wie „svg-bookmark“

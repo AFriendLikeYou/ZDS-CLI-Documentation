@@ -146,7 +146,7 @@ export default {
 					.filter((f) => !f.querySelector('.z-article-image__copyright'))
 					.map((f) => ({
 						rule: 'article-image/copyright',
-						level: /** @type {const} */ ('error'),
+						level: /** @type {const} */ ('warn'),
 						line: line(f),
 						message: 'Bild im Text ohne Copyright.',
 						suggestion:

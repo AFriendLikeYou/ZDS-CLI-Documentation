@@ -84,7 +84,7 @@ export default {
 					.filter((f) => !f.querySelector('.z-gallery-image__copyright'))
 					.map((f) => ({
 						rule: 'gallery-image/copyright',
-						level: /** @type {const} */ ('error'),
+						level: /** @type {const} */ ('warn'),
 						line: line(f),
 						message: 'Galeriebild ohne Copyright.',
 						suggestion:

@@ -90,6 +90,8 @@ const GOOD_SCORE = 30;
 const PART_SHARE = 0.6;
 
 /**
+ * @typedef {{ pages: any[], blocks: any[], entries: any[], pure?: Map<string, any> }} Catalog  Vorlagen
+ *   und Komponenten für die Planung; pure ist der Zwischenspeicher der Vorauswahl ohne Seitenbezug
  * @typedef {{ part: string, query: string, result: string, candidates: any[], knownGaps: { source: string, text: string }[], viaPage?: boolean, frame?: string[] | null, field?: boolean, host?: string }} PartResult
  */
 
@@ -149,15 +151,25 @@ function withoutFalseGap(p, pages, start, topic = []) {
 		// Nur wenn die Vorlage jedes Wort des Teils trägt: „Tabs für Profil und Abo“ trifft die Konto-Seite
 		// über Profil und Abo, Tabs hat sie nicht. Das bleibt eine Lücke.
 		const own = pages.find((x) => x.name === start);
-		const text = own
-			? `${own.title} ${own.description} ${(own.keywords ?? []).join(' ')}`.toLowerCase()
-			: '';
-		const words = p.part.toLowerCase().match(/[a-zäöüß]{4,}/g) ?? [];
-		const stem = (/** @type {string} */ w) => w.replace(/(innen|in|en|er|e|n|s)$/, '');
-		if (!words.every((w) => text.includes(stem(w)))) return p;
+		if (!carriesWords(own, partWords(p.part))) return p;
 		return { ...p, result: 'vorlage', candidates: [], knownGaps: [] };
 	}
 	return { ...p, result: 'unsicher', candidates: [page], knownGaps: [], viaPage: true };
+}
+
+/** Wörter eines Teils, die für carriesWords zählen: ab vier Buchstaben, klein. @param {string} part */
+export const partWords = (part) => part.toLowerCase().match(/[a-zäöüß]{4,}/g) ?? [];
+
+/**
+ * Trägt die Vorlage jedes dieser Wörter in Titel, Beschreibung oder Schlüsselwörtern? Verglichen wird
+ * der Stamm ohne Endung („Autorinnen“ → „autor“). Ohne Vorlage trägt sie nichts.
+ * @param {{ title: string, description: string, keywords?: string[] } | undefined} t
+ * @param {string[]} words  aus partWords
+ */
+export function carriesWords(t, words) {
+	const text = t ? `${t.title} ${t.description} ${(t.keywords ?? []).join(' ')}`.toLowerCase() : '';
+	const stem = (/** @type {string} */ w) => w.replace(/(innen|in|en|er|e|n|s)$/, '');
+	return words.every((w) => text.includes(stem(w)));
 }
 
 /**
@@ -213,7 +225,7 @@ const regionName = (n, i = 0) =>
  * bei schwacher Passung (`closest`) ein Vorschlag aus den Teilen nach den Entscheidungen der
  * Vorlagen. Ein einzelner Teil (intent part) ist keine Seite und bekommt keins.
  * @param {{ intent: string, head: string, query?: string, start: { name: string, basis: string }, perPart: PartResult[] }} input
- * @returns {{ basis: 'template' | 'proposal', name: string, lines: string[], notes: { part: string, note: string }[] } | null}
+ * @returns {{ basis: 'template' | 'proposal', name: string, lines: string[], nodes?: import('./skeleton.js').SkeletonNode[], notes: import('./skeleton.js').SkeletonNote[] } | null}
  */
 export function kitSkeleton({ intent, head, query = '', start, perPart }) {
 	if (intent === 'part') return null;
@@ -244,14 +256,16 @@ export function kitSkeleton({ intent, head, query = '', start, perPart }) {
 			.find((n) => ![...slugsIn(n)].some((s) => facts.last.includes(s)));
 		const uses = new Set(listTemplates({ kind: 'page' }).find((t) => t.name === start.name)?.uses);
 		const has = (/** @type {string} */ s) => all.has(s) || uses.has(s);
+		/** @type {import('./skeleton.js').SkeletonNote[]} */
 		const notes = perPart.map((p) => {
 			const c = top(p);
-			if (p.result === 'rahmen') return { part: p.part, note: frameNote(p) };
-			if (p.result === 'keine') return { part: p.part, note: 'Lücke' };
+			if (p.result === 'rahmen') return { part: p.part, note: frameNote(p), action: 'frame' };
+			if (p.result === 'keine') return { part: p.part, note: 'Lücke', action: 'gap' };
 			if (p.result === 'vorlage' || !c)
 				return {
 					part: p.part,
-					note: `steckt in der Vorlage ${start.name}${p.host ? ` (in ${p.host})` : ''}`
+					note: `steckt in der Vorlage ${start.name}${p.host ? ` (in ${p.host})` : ''}`,
+					action: 'inside'
 				};
 			const inside =
 				c.kind === 'template'
@@ -265,17 +279,27 @@ export function kitSkeleton({ intent, head, query = '', start, perPart }) {
 						? [...slugsIn({ children: outlines.get(c.slug) ?? [] })].filter((x) => x !== 'section')
 						: [c.slug]
 				);
-				return { part: p.part, note: `steckt in der Vorlage ${start.name}${at ? ` (${at})` : ''}` };
+				return {
+					part: p.part,
+					note: `steckt in der Vorlage ${start.name}${at ? ` (${at})` : ''}`,
+					action: 'inside'
+				};
 			}
 			// Ein Baustein der Vorlage kann den Teil selbst tragen: „großes Bild mit Bildunterschrift“
 			// ist im Artikel das Bild im Artikelkopf (Eigenschaften image und caption).
 			const host = [...all].find((slug) => coversPart(slug, p.part));
-			if (host) return { part: p.part, note: `steckt in der Vorlage ${start.name} (in ${host})` };
+			if (host)
+				return {
+					part: p.part,
+					note: `steckt in der Vorlage ${start.name} (in ${host})`,
+					action: 'inside'
+				};
 			// Der Baustein steht schon im Ergebnis des Teils; nur eine Seite als Teil braucht ein Wort dazu.
 			const what = c.kind === 'template' ? `, als Teaser wie Vorlage ${c.slug}` : '';
 			return {
 				part: p.part,
-				note: `ergänzen${before ? ` nach ${regionName(before, main.indexOf(before))}` : ''}${what}`
+				note: `ergänzen${before ? ` nach ${regionName(before, main.indexOf(before))}` : ''}${what}`,
+				action: 'add'
 			};
 		});
 		return { basis: 'template', name: start.name, lines: skeletonLines(nodes), notes };
@@ -304,11 +328,13 @@ export function kitSkeleton({ intent, head, query = '', start, perPart }) {
 	neutralHeadings(nodes, perPart, quoted);
 	// Der Vorschlag setzt den Page Header schon oben aus dem Kopf der Idee; ein Teil, der ihn nennt
 	// („Seitenkopf mit Titel und kurzem Text“), ist dieser und kein zweiter.
+	/** @type {import('./skeleton.js').SkeletonNote[]} */
 	const frameNotes = perPart
 		.filter((p) => p.result === 'rahmen' || headerPart(p))
 		.map((p) => ({
 			part: p.part,
-			note: p.result === 'rahmen' ? frameNote(p) : 'steckt im page-header oben (Titel und Text)'
+			note: p.result === 'rahmen' ? frameNote(p) : 'steckt im page-header oben (Titel und Text)',
+			action: p.result === 'rahmen' ? 'frame' : 'inside'
 		}));
 	return {
 		basis: 'proposal',
@@ -481,10 +507,10 @@ function slugsOf(c, blocks, common) {
  *   Felder, die einen anderen Formular-Baustein brauchen, als eigene Teile dahinter.
  * @param {import('./suggest.js').PagePlan} plan
  * @param {any} startTemplate
- * @param {{ pages: any[], blocks: any[], entries: any[] }} catalog
+ * @param {Catalog} catalog
  * @returns {PartResult[]}
  */
-export function resolveParts(plan, startTemplate, { pages, blocks, entries }) {
+export function resolveParts(plan, startTemplate, { pages, blocks, entries, pure: pureCache }) {
 	const text = plan.idea.parts.join(', ');
 	const startName = startTemplate?.name ?? 'page';
 	const context = {
@@ -531,7 +557,7 @@ export function resolveParts(plan, startTemplate, { pages, blocks, entries }) {
 		const rank = (/** @type {any} */ c) => ({ hoch: 3, mittel: 2, niedrig: 1 })[c?.confidence] ?? 0;
 		// Die Vorauswahl ganz ohne Seitenbezug, wie `zds suggest` sie gibt: Ist sie eindeutig und sicher
 		// (ein Name fällt wörtlich: „Kasten Mehr zum Thema“ → topicbox), gilt sie auch im Plan (Runde 8).
-		const pure = suggestFor(query, entries, blocks, { limit: 3 });
+		const pure = pureSuggest(query, entries, blocks, pureCache);
 		// Wörtlich heißt: Eine Wendung in Anführungszeichen aus dem Zweck des Bausteins („Mehr zum Thema“)
 		// steht so im Teil. „Box mit den wichtigsten Themen“ ist kein Name und bleibt beim Seitenbezug.
 		const quotedIn = (/** @type {any} */ c) =>
@@ -552,18 +578,11 @@ export function resolveParts(plan, startTemplate, { pages, blocks, entries }) {
 			(COMPONENTS.get(c.slug)?.def.rules ?? []).some((/** @type {any} */ r) =>
 				/\/one(?:-h1)?$/.test(r.id)
 			);
-		if (many) {
-			s.candidates = s.candidates.filter((c) => !single(c));
-			plain.candidates = plain.candidates.filter((c) => !single(c));
-		}
+		if (many) dropCandidates(single, s, plain);
 		// Eine Anzahl auf einer Seite ohne Formular zählt Inhalte („Auswahl der Redaktion mit drei
 		// Beiträgen“), keine Felder: Formular-Bausteine fallen dort heraus.
-		const field = (/** @type {any} */ c) =>
-			c?.kind === 'component' && COMPONENTS.get(c.slug)?.def.category === 'Formular';
 		if (many && !context.form) {
-			s.candidates = s.candidates.filter((c) => !field(c));
-			plain.candidates = plain.candidates.filter((c) => !field(c));
-			pure.candidates = pure.candidates.filter((c) => !field(c));
+			dropCandidates(isFormComponent, s, plain, pure);
 			if (!s.candidates.length) s.result = 'keine';
 		}
 		// „Auswahl Sortieren“, „Land auswählen“, „Dropdown …“ nennt das Auswahlmenü beim Namen. Der
@@ -572,14 +591,8 @@ export function resolveParts(plan, startTemplate, { pages, blocks, entries }) {
 			(/dropdown|auswahlmen(?:ü|ue)|ausw(?:ä|ae)hlen/i.test(part) ||
 				(/(?:^|\s)auswahl(?:\s|$)/i.test(part) && part.trim().split(/\s+/).length <= 3)) &&
 			COMPONENTS.has('select')
-				? (pure.candidates.find((c) => c.slug === 'select') ?? {
-						kind: 'component',
-						slug: 'select',
-						name: COMPONENTS.get('select')?.def.name,
-						status: COMPONENTS.get('select')?.def.status,
-						score: 1,
-						confidence: 'mittel'
-					})
+				? (pure.candidates.find((c) => c.slug === 'select') ??
+					componentCandidate('select', { confidence: 'mittel' }))
 				: null;
 		if (menu) {
 			const rest = [...plain.candidates, ...s.candidates].filter(
@@ -600,20 +613,17 @@ export function resolveParts(plan, startTemplate, { pages, blocks, entries }) {
 		// hinter „steckt in der Vorlage“.
 		const self = (/** @type {any} */ c) => c?.kind === 'template' && c.slug === startName;
 		if (s.candidates.some(self) || plain.candidates.some(self)) {
-			s.candidates = s.candidates.filter((c) => !self(c));
-			plain.candidates = plain.candidates.filter((c) => !self(c));
+			dropCandidates(self, s, plain);
 			if (!s.candidates.length) s.result = 'keine';
 			if (!plain.candidates.length) plain.result = 'keine';
 		}
 		const top = literal && !(many && single(literal)) ? literal : plain.candidates[0];
 		if (literal && top === literal) plain.result = 'eindeutig';
-		// Ausnahme: Formular-Bausteine auf Seiten ohne Formular („Name“ der Autorin ist Inhalt, kein Feld).
-		const formOnly =
-			top?.kind === 'component' && COMPONENTS.get(top.slug)?.def.category === 'Formular';
 		/** @type {PartResult} */
 		const result =
 			top &&
-			!(formOnly && !context.form) &&
+			// Ausnahme: Formular-Bausteine auf Seiten ohne Formular („Name“ der Autorin ist Inhalt, kein Feld).
+			!(isFormComponent(top) && !context.form) &&
 			top.slug !== s.candidates[0]?.slug &&
 			(plain.result === 'eindeutig' || rank(top) > rank(s.candidates[0]))
 				? {
@@ -681,6 +691,41 @@ export function resolveParts(plan, startTemplate, { pages, blocks, entries }) {
 		.map((p) => (startTemplate ? p : withOverviewBlock(p, blocks, entries, pages)));
 }
 
+/**
+ * Vorauswahl ohne Seitenbezug für einen Teil, mit Zwischenspeicher je build. Aus dem Speicher immer eine
+ * Kopie: ask() filtert die Kandidaten danach an Ort und Stelle.
+ * @param {string} query @param {any[]} entries @param {any[]} blocks @param {Map<string, any>} [cache]
+ */
+function pureSuggest(query, entries, blocks, cache) {
+	let found = cache?.get(query);
+	if (!found) {
+		found = suggestFor(query, entries, blocks, { limit: 3 });
+		cache?.set(query, found);
+	}
+	return { ...found, candidates: found.candidates.map((/** @type {any} */ c) => ({ ...c })) };
+}
+
+/** Ist der Kandidat ein Formular-Baustein (Komponente der Kategorie Formular)? @param {any} c */
+const isFormComponent = (c) =>
+	c?.kind === 'component' && COMPONENTS.get(c.slug)?.def.category === 'Formular';
+
+/**
+ * Kandidaten, auf die `drop` zutrifft, aus mehreren Ergebnissen der Vorauswahl streichen.
+ * @param {(c: any) => boolean} drop @param {...{ candidates: any[] }} results
+ */
+function dropCandidates(drop, ...results) {
+	for (const r of results) r.candidates = r.candidates.filter((c) => !drop(c));
+}
+
+/**
+ * Kandidat für eine Komponente, die die Vorauswahl nicht (oder nicht vorn) hatte, aus ihrer Definition.
+ * @param {string} slug @param {Record<string, unknown>} [extra]
+ */
+export function componentCandidate(slug, extra = {}) {
+	const def = COMPONENTS.get(slug)?.def;
+	return { kind: 'component', slug, name: def?.name, status: def?.status, score: 1, ...extra };
+}
+
 /** Ein Teil, der die Stücke des vorigen beschreibt: „jede mit Bild“, „je mit Datum“. */
 const EACH = /^(?:je|jede|jeder|jedes|jeweils)\s/i;
 
@@ -693,10 +738,8 @@ const EACH = /^(?:je|jede|jeder|jedes|jeweils)\s/i;
  */
 function formFields(p, ask) {
 	const top = p.candidates[0];
-	const isForm = (/** @type {any} */ c) =>
-		c?.kind === 'component' && COMPONENTS.get(c.slug)?.def.category === 'Formular';
 	const inner = p.part.match(/\(([^)]*)\)/)?.[1];
-	if (!inner || !isForm(top)) return [];
+	if (!inner || !isFormComponent(top)) return [];
 	/** @type {Set<string>} */
 	const seen = new Set([top.slug]);
 	return inner
@@ -707,7 +750,7 @@ function formFields(p, ask) {
 		.filter((r) => {
 			const c = r.candidates[0];
 			// Im Formular reicht ein schwächerer Treffer: Das Feld steht schon im Zusammenhang.
-			if (!isForm(c) || seen.has(c.slug) || c.score < GOOD_SCORE / 2) return false;
+			if (!isFormComponent(c) || seen.has(c.slug) || c.score < GOOD_SCORE / 2) return false;
 			seen.add(c.slug);
 			return true;
 		})
@@ -769,7 +812,7 @@ export function startByParts(plan, parts, pages) {
  * und mindestens zwei in der Vorlage. So kommt ein Interview mit Bild und Schlagwörtern in den
  * Artikel, ein Kontaktformular aber nicht auf die Newsletter-Übersicht, nur weil beide „E-Mail“ sagen.
  * @param {import('./suggest.js').PagePlan} plan
- * @param {{ pages: any[], blocks: any[], entries: any[] }} catalog
+ * @param {Catalog} catalog
  * @returns {import('./suggest.js').PagePlan['start']}
  */
 export function startByNear(plan, catalog) {

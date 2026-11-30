@@ -217,12 +217,9 @@ export const renderPlan = (plan) =>
 export function planLegend(plan) {
 	/** @type {Set<string>} */
 	const slugs = new Set();
-	const visit = (/** @type {any} */ n) => {
-		if (!n || typeof n === 'string') return;
+	eachPlanNode(plan, (n) => {
 		if (n.slug) slugs.add(n.slug);
-		for (const list of Object.values(n.children ?? {})) /** @type {any[]} */ (list).forEach(visit);
-	};
-	planNodes(plan).forEach(visit);
+	});
 	/** @type {Record<string, string>} */
 	const out = {};
 	for (const slug of slugs) {
@@ -261,6 +258,36 @@ function planNodes(plan) {
 		'Der Bauplan ist weder eine Liste von Bausteinen noch {"title": "…", "nodes": [ … ]}.',
 		[{ name: 'zds template <name> --plan', reason: 'gültigen Plan holen' }]
 	);
+}
+
+/**
+ * Bauplan mit Legende, wie CLI und MCP ihn ausgeben: `{ allowed, nodes }`, mit `title`, wenn der Plan
+ * einen hat. So muss niemand je Baustein die erlaubten Werte einzeln nachschlagen.
+ * @param {unknown} plan
+ * @returns {{ title?: string, allowed: Record<string, string>, nodes: PlanItem[] }}
+ */
+export function planWithLegend(plan) {
+	const nodes = planNodes(plan);
+	const title = /** @type {any} */ (plan)?.title;
+	return {
+		...(!Array.isArray(plan) && title !== undefined ? { title } : {}),
+		allowed: planLegend(nodes),
+		nodes
+	};
+}
+
+/**
+ * Jeden Baustein eines Bauplans besuchen, auch die in children, in der Reihenfolge des Plans (erst der
+ * Baustein, dann seine Kinder). Rohes Markup zählt nicht.
+ * @param {unknown} plan @param {(node: any) => void} fn
+ */
+export function eachPlanNode(plan, fn) {
+	const visit = (/** @type {any} */ n) => {
+		if (!n || typeof n === 'string') return;
+		fn(n);
+		for (const list of Object.values(n.children ?? {})) /** @type {any[]} */ (list).forEach(visit);
+	};
+	planNodes(plan).forEach(visit);
 }
 
 /** Seitentitel aus einem Bauplan der Form `{ "title": "…", "nodes": [ … ] }`. @param {unknown} plan */

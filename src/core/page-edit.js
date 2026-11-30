@@ -4,7 +4,7 @@
 import { parse as parseHtml } from 'node-html-parser';
 import { ZdsError } from './errors.js';
 import { render } from './render.js';
-import { iconSprite } from './icon-lookup.js';
+import { iconSprite, usedIcons } from './icon-lookup.js';
 
 /**
  * Ein Stück Markup in eine bestehende Seite setzen: nach, vor oder an Stelle des ersten Elements, das
@@ -16,25 +16,26 @@ import { iconSprite } from './icon-lookup.js';
  * @returns {{ html: string, wrapped: boolean, matches: number, place: string, icons: string[] }}
  */
 export function insertInto(html, fragment, where) {
-	const mode = where.replace ? 'replace' : where.before ? 'before' : 'after';
+	const [mode, place] = where.replace
+		? ['replace', 'an Stelle von']
+		: where.before
+			? ['before', 'vor']
+			: ['after', 'nach'];
 	const selector = String(where.replace ?? where.before ?? where.after ?? '').trim();
 	const root = parseHtml(html);
 	const main = root.querySelector('main') ?? root.querySelector('.z-page__main');
-	const top = () =>
-		(main?.childNodes ?? [])
-			.filter((/** @type {any} */ n) => n.nodeType === 1)
-			.map((/** @type {any} */ n) => {
-				const cls = String(n.getAttribute?.('class') ?? '').split(/\s+/)[0];
-				return cls ? `.${cls}` : n.rawTagName;
-			});
+	// Was direkt in <main> steht, als Vorschlag für die Stelle.
+	const top = (main?.childNodes ?? [])
+		.filter((/** @type {any} */ n) => n.nodeType === 1)
+		.map(shortName);
 	if (!selector)
 		throw new ZdsError(
 			'ERR_INVALID_VALUE',
 			'Wohin? Eine Stelle angeben: --after, --before oder --replace mit einem CSS-Selektor.',
 			[
 				{
-					name: `--after "${top()[0] ?? '.z-page-header'}"`,
-					reason: `direkt in <main> stehen: ${[...new Set(top())].join(', ')}`
+					name: `--after "${top[0] ?? '.z-page-header'}"`,
+					reason: `direkt in <main> stehen: ${[...new Set(top)].join(', ')}`
 				}
 			]
 		);
@@ -47,7 +48,7 @@ export function insertInto(html, fragment, where) {
 	}
 	if (!found.length)
 		throw new ZdsError('ERR_INVALID_VALUE', `„${selector}“ trifft in der Seite nichts.`, [
-			{ name: [...new Set(top())].join(', '), reason: 'das steht direkt in <main>' }
+			{ name: [...new Set(top)].join(', '), reason: 'das steht direkt in <main>' }
 		]);
 	const el = found[0];
 	const [start, end] = el.range;
@@ -72,7 +73,7 @@ export function insertInto(html, fragment, where) {
 				: html.slice(0, end) + '\n' + indent + block + html.slice(end);
 	// Icons des neuen Stücks, die im Sprite der Seite fehlen, kommen dazu: Sonst bleibt das Icon leer
 	// und check meldet zds/icon-sprite (Runde 8, Newsletter-Anmeldung).
-	const used = [...new Set([...piece.matchAll(/href="#(svg-[\w-]+)"/g)].map((m) => m[1]))];
+	const used = usedIcons(piece);
 	const missing = used.filter((id) => !out.includes(`id="${id}"`));
 	const lastSymbol = out.lastIndexOf('</symbol>');
 	let result = out;
@@ -95,9 +96,15 @@ export function insertInto(html, fragment, where) {
 		icons,
 		wrapped,
 		matches: found.length,
-		place: `${mode === 'replace' ? 'an Stelle von' : mode === 'before' ? 'vor' : 'nach'} ${selector}`
+		place: `${place} ${selector}`
 	};
 }
+
+/** Kurzname eines Elements: seine erste Klasse als Selektor, sonst der Tag. @param {any} n */
+const shortName = (n) => {
+	const cls = String(n.getAttribute?.('class') ?? '').split(/\s+/)[0];
+	return cls ? `.${cls}` : n.rawTagName;
+};
 
 /**
  * Den Text eines Elements in einer bestehenden Seite ändern, ohne den Baustein neu zu rendern: Der
@@ -131,10 +138,7 @@ export function setText(html, selector, text) {
 			el.childNodes
 				.filter((/** @type {any} */ n) => n.nodeType === 1)
 				.slice(0, 4)
-				.map((/** @type {any} */ n) => {
-					const cls = String(n.getAttribute?.('class') ?? '').split(/\s+/)[0];
-					return { name: cls ? `.${cls}` : n.rawTagName, reason: n.text.trim().slice(0, 40) };
-				})
+				.map((/** @type {any} */ n) => ({ name: shortName(n), reason: n.text.trim().slice(0, 40) }))
 		);
 	const esc = (/** @type {string} */ s) =>
 		s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

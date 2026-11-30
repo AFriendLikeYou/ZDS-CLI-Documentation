@@ -147,6 +147,14 @@ const OTHER_CLI_WORDS = /** @type {Record<string, [string, string]>} */ ({
 	report: ['gap', 'Astryx (gap-report)']
 });
 
+/**
+ * Hinweise auf stderr: stdout bleibt sauber zum Weiterleiten. Mit --json oder ohne Zeilen nichts.
+ * @param {string[]} lines @param {{ gap?: boolean }} [o]  gap: Leerzeile davor
+ */
+function hint(lines, { gap = false } = {}) {
+	if (lines.length && !opts.json) process.stderr.write(`${gap ? '\n' : ''}${lines.join('\n')}\n`);
+}
+
 /** @param {string} type @param {unknown} data @param {string} text */
 function out(type, data, text) {
 	process.stdout.write(opts.json ? `${JSON.stringify({ type, data }, null, 2)}\n` : `${text}\n`);
@@ -323,13 +331,7 @@ function readInput(path) {
  * die Liste der Bausteine wie bisher. @param {any} plan
  */
 function withAllowed(plan) {
-	if (opts.bare) return plan;
-	const nodes = Array.isArray(plan) ? plan : (plan?.nodes ?? plan);
-	return {
-		...(Array.isArray(plan) ? {} : plan),
-		allowed: api.planLegend(nodes),
-		nodes
-	};
+	return opts.bare ? plan : api.planWithLegend(plan);
 }
 
 /** Bauplan aus JSON; kaputtes JSON als ERR_INVALID_VALUE mit der Stelle. @param {string} text @param {string} source */
@@ -810,25 +812,28 @@ const commands = {
 			const warnings = api.planWarnings(plan);
 			// Ungefüllter Plan gebaut (Runde 7 und 8: das Füllskript lief nicht, die Seite entstand trotzdem):
 			// gleich sagen, nicht erst in check.
-			const found = opts.document ? api.check(html).findings : [];
+			// Nur für die Hinweise; mit --json gibt es keine, dann spart das den Lauf von check.
+			const found = opts.document && !opts.json ? api.check(html).findings : [];
 			const open = found.filter((f) => f.rule === 'zds/placeholder-text').length;
-			if (open && !opts.json)
-				process.stderr.write(
-					`\nNoch ${open} Platzhalter in eckigen Klammern: im Plan füllen und neu bauen.\n`
-				);
+			hint(
+				open ? [`Noch ${open} Platzhalter in eckigen Klammern: im Plan füllen und neu bauen.`] : [],
+				{ gap: true }
+			);
 			// Beispielwerte, die ein Schalter mitbringt (audio=true zeigt die Vorgabe „45 Min.“), stehen in
 			// keinem Platzhalter: gleich nennen, mit der Eigenschaft (Runde 10).
 			const kept = open ? [] : found.filter((f) => f.rule === 'zds/default-text');
-			if (kept.length && !opts.json)
-				process.stderr.write(
-					`\nNoch ${kept.length} Beispielwerte aus dem Paket, im Plan setzen:\n${kept
-						.slice(0, 6)
-						.map((f) => `  ${f.message}`)
-						.join('\n')}${kept.length > 6 ? '\n  …' : ''}\n`
-				);
+			hint(
+				kept.length
+					? [
+							`Noch ${kept.length} Beispielwerte aus dem Paket, im Plan setzen:`,
+							...kept.slice(0, 6).map((f) => `  ${f.message}`),
+							...(kept.length > 6 ? ['  …'] : [])
+						]
+					: [],
+				{ gap: true }
+			);
 			emit('markup', { html, warnings }, html);
-			if (warnings.length && !opts.json)
-				process.stderr.write(`\n${api.warningLines(warnings).join('\n')}\n`);
+			hint(api.warningLines(warnings), { gap: true });
 			return;
 		}
 		const values = parseSet(opts.set ?? []);
@@ -868,9 +873,7 @@ const commands = {
 					? [`Der Selektor trifft ${done.matches} Stellen; genommen wurde die erste.`]
 					: []),
 				...api.warningLines(warnings),
-				...(kept.length
-					? [`Noch Vorgabetext: ${kept.map((k) => `${k.key}="${k.value}"`).join(', ')}`]
-					: []),
+				...(kept.length ? [`Noch Vorgabetext: ${api.keptDefaultsText(kept)}`] : []),
 				`Jetzt prüfen: zds check ${opts.into}`
 			];
 			return out(
@@ -880,13 +883,14 @@ const commands = {
 			);
 		}
 		emit('markup', { slug: args[0], html, keptDefaults: kept, warnings }, html);
-		if (warnings.length && !opts.json)
-			process.stderr.write(`\n${api.warningLines(warnings).join('\n')}\n`);
-		// Hinweis auf stderr: Das Markup auf stdout bleibt sauber zum Weiterleiten.
-		if (kept.length && !opts.json)
-			process.stderr.write(
-				`Noch Vorgabetext (mit --set ersetzen, wenn er nicht passt): ${kept.map((k) => `${k.key}="${k.value}"`).join(', ')}\n`
-			);
+		hint(api.warningLines(warnings), { gap: true });
+		hint(
+			kept.length
+				? [
+						`Noch Vorgabetext (mit --set ersetzen, wenn er nicht passt): ${api.keptDefaultsText(kept)}`
+					]
+				: []
+		);
 	},
 	preview() {
 		const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
@@ -1071,9 +1075,9 @@ const commands = {
 		}
 		const i = api.icon(args[0], { group: opts.group, label: opts.label });
 		out('icon', i, opts.svg || !i.spriteId ? i.svg : i.markup);
-		// Hinweis auf stderr: Das Markup auf stdout bleibt sauber zum Weiterleiten.
-		if (i.alternatives.length && !opts.json)
-			process.stderr.write(`auch in: ${i.alternatives.join(', ')} — mit --group wählen\n`);
+		hint(
+			i.alternatives.length ? [`auch in: ${i.alternatives.join(', ')} — mit --group wählen`] : []
+		);
 	},
 	build() {
 		// --plan: der Bauplan zum Bausatz (Vorlage oder Gerüst), zum Füllen und Bauen mit render --from-plan.
@@ -1202,10 +1206,7 @@ const commands = {
 		emit('template', t, opts.skeleton ? (t.skeleton ?? []).join('\n') : page);
 		// Hinweise nur auf stderr und ohne Tags: Landen beide Ströme in einer Datei (2>&1), entsteht kein
 		// halbes Element, das check als zds/unclosed meldet.
-		if (t.notes.length && !opts.json)
-			process.stderr.write(
-				`${t.notes.map((n) => n.replace(/<(\/?)(\w+)[^>]*>/g, '$1$2')).join('\n')}\n`
-			);
+		hint(t.notes.map((n) => n.replace(/<(\/?)(\w+)[^>]*>/g, '$1$2')));
 	},
 	check() {
 		if (opts.hook) return hookCheck();

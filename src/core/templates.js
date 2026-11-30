@@ -8,7 +8,7 @@ import { ZdsError, similar } from './errors.js';
 import { nest } from './instantiate.js';
 import { COMPONENTS, TEMPLATES } from './registry.js';
 import { render } from './render.js';
-import { iconSprite } from './icon-lookup.js';
+import { iconSprite, usedIcons } from './icon-lookup.js';
 import { withPlaceholders } from './plan.js';
 
 /**
@@ -199,7 +199,7 @@ export function pageDocument(
 	html,
 	{ title = '[Seitentitel]', base = 'node_modules/@zeitonline/zds/dist' } = {}
 ) {
-	const names = [...new Set([...html.matchAll(/href="#svg-([\w-]+)"/g)].map((m) => m[1]))];
+	const names = usedIcons(html).map((id) => id.slice(4));
 	return [
 		'<!doctype html>',
 		'<html lang="de">',

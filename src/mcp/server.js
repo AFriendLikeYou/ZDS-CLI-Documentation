@@ -301,7 +301,7 @@ export const TOOLS = [
 					...api.warningLines(warnings).map((line) => `<!-- zds: ${line} -->`),
 					...(kept.length
 						? [
-								`<!-- zds: Noch Vorgabetext, in values ersetzen, wenn er nicht passt: ${kept.map((k) => `${k.key}="${k.value}"`).join(', ')} -->`
+								`<!-- zds: Noch Vorgabetext, in values ersetzen, wenn er nicht passt: ${api.keptDefaultsText(kept)} -->`
 							]
 						: []),
 					...(empty.length
@@ -393,7 +393,7 @@ export const TOOLS = [
 						'ERR_INVALID_VALUE',
 						'Für diese Idee gibt es kein Gerüst und damit keinen Bauplan.'
 					);
-				const full = { allowed: api.planLegend(found.plan), nodes: found.plan };
+				const full = api.planWithLegend(found.plan);
 				return {
 					text: JSON.stringify(full),
 					notes: [`<!-- zds: Bauplan aus: ${found.from} -->`],
@@ -490,7 +490,7 @@ export const TOOLS = [
 			if (name && plan === true) {
 				const items = api.templatePlan(name);
 				// Erlaubte Werte je Baustein gleich dabei: spart je Baustein einen Aufruf von zds_component.
-				const full = { allowed: api.planLegend(items), nodes: items };
+				const full = api.planWithLegend(items);
 				return { text: JSON.stringify(full), data: { name, plan: full } };
 			}
 			if (!name) {

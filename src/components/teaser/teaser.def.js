@@ -789,23 +789,6 @@ export default {
 					}))
 		},
 		{
-			id: 'teaser/img-alt',
-			fix: 'alt="" für schmückende Bilder, sonst eine kurze Beschreibung.',
-			level: 'error',
-			text: 'Jedes Teaserbild hat ein alt-Attribut — leer, wenn es nur schmückt.',
-			check: ({ byClass, line }) =>
-				byClass('z-teaser__media')
-					.flatMap((figure) => figure.querySelectorAll('img'))
-					.filter((el) => el.getAttribute('alt') === undefined)
-					.map((el) => ({
-						rule: 'teaser/img-alt',
-						level: /** @type {const} */ ('error'),
-						line: line(el),
-						message: 'Teaserbild ohne alt-Attribut.',
-						suggestion: 'alt="" für schmückende Bilder, sonst eine kurze Beschreibung.'
-					}))
-		},
-		{
 			id: 'teaser/one-audio',
 			fix: 'Nur einen Audio Player je Teaser: readAloud für die Vorlesefassung eines Artikels, audio für eine Podcast-Folge.',
 			level: 'warn',
@@ -922,7 +905,7 @@ export default {
 					})
 					.map((el) => ({
 						rule: 'teaser/one-layout',
-						level: /** @type {const} */ ('error'),
+						level: /** @type {const} */ ('warn'),
 						line: line(el),
 						message: 'Teaser ohne oder mit mehreren Layouts.',
 						suggestion:
