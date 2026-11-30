@@ -174,7 +174,6 @@
 
 <section class="proposal" aria-labelledby="proposal-title">
 	<header class="proposal__head">
-		<span class="badge badge--info">Proof of Concept / Vorschlag</span>
 		<h2 id="proposal-title" class="proposal__title">
 			Die Doku als Ort, der das Design-System ausliefert
 		</h2>
@@ -330,8 +329,7 @@
 	.proposal {
 		display: flex;
 		flex-direction: column;
-		gap: 64px;
-		margin-top: 96px;
+		gap: 56px;
 		padding-top: 56px;
 		border-top: 1px solid var(--site-border);
 	}
@@ -344,14 +342,14 @@
 	}
 	.proposal__title {
 		margin: 0;
-		font-size: clamp(26px, 3vw, 32px);
+		font-size: var(--site-type-xl);
 		line-height: 1.15;
-		letter-spacing: -0.02em;
+		letter-spacing: var(--site-tracking-xl);
 		text-wrap: balance;
 	}
 	.proposal__lead {
 		margin: 0;
-		font-size: 18px;
+		font-size: var(--site-type-l);
 		line-height: 1.55;
 		color: var(--site-soft);
 	}
@@ -362,12 +360,12 @@
 	}
 	.proposal__heading {
 		margin: 0;
-		font-size: 22px;
-		letter-spacing: -0.01em;
+		font-size: var(--site-type-l);
+		letter-spacing: var(--site-tracking-l);
 	}
 	.proposal h4 {
 		margin: 0;
-		font-size: 16px;
+		font-size: var(--site-type-m);
 	}
 	.proposal p,
 	.proposal li {
@@ -382,7 +380,7 @@
 		gap: 12px;
 		max-width: 760px;
 		margin: 0;
-		font-size: 17px;
+		font-size: var(--site-type-m);
 		line-height: 1.6;
 	}
 	.proposal__text p {
@@ -391,29 +389,28 @@
 	.proposal__ideas {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 16px;
+		gap: 0 40px;
 	}
+	/* Liste mit Haarlinien statt vier Kästen */
 	.proposal__idea {
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-		padding: 20px;
-		border: 1px solid var(--site-border);
-		border-radius: var(--site-radius);
-		background: var(--site-surface);
+		padding: 16px 0 24px;
+		border-top: 1px solid var(--site-border);
 	}
 	.proposal__idea p {
 		flex: 1;
 		margin: 0;
-		font-size: 15px;
+		font-size: var(--site-type-m);
 		line-height: 1.55;
 	}
 	.proposal code {
 		align-self: flex-start;
-		padding: 2px 6px;
+		padding: 4px 8px;
 		border-radius: var(--site-radius-small);
 		background: var(--site-code);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		color: var(--site-text);
 		overflow-wrap: anywhere;
 	}
@@ -423,9 +420,9 @@
 		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
 		gap: 32px;
 		align-items: center;
-		padding: 28px;
-		border: 1px solid var(--site-border);
+		padding: 24px;
 		border-radius: var(--site-radius-large);
+		background: var(--site-surface);
 	}
 	.proposal__harness-text {
 		display: flex;
@@ -450,9 +447,10 @@
 		grid-template-columns: 28px minmax(0, 1fr);
 		grid-template-rows: auto auto;
 		column-gap: 12px;
-		padding: 10px 14px;
+		padding: 8px 12px;
 		border-radius: var(--site-radius);
-		background: var(--site-surface);
+		background: var(--site-bg);
+		box-shadow: var(--site-ring);
 		counter-increment: step;
 	}
 	.proposal__loop li::before {
@@ -466,7 +464,7 @@
 		border-radius: 50%;
 		background: var(--site-bg);
 		color: var(--site-text);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		font-weight: 600;
 	}
 	.proposal__loop code {
@@ -475,14 +473,14 @@
 		color: var(--site-muted);
 	}
 	.proposal__loop span {
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		color: var(--site-muted);
 	}
 	/* Architektur: drei Spalten Quelle → Ausgaben → Nutzung, auf dem Handy untereinander */
 	.architecture {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
+		gap: 12px;
 		margin: 8px 0 0;
 		padding: 24px;
 		border: 1px solid var(--site-border);
@@ -493,7 +491,7 @@
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		align-items: start;
-		gap: 36px;
+		gap: 32px;
 	}
 	.architecture__links {
 		position: absolute;
@@ -515,7 +513,7 @@
 	.architecture__column {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: 8px;
 	}
 	/* Das Paket steht mittig in seiner Spalte: alle Pfeile laufen durch diesen einen Kasten. */
 	.architecture__column--center {
@@ -526,13 +524,13 @@
 		justify-content: center;
 	}
 	.architecture__label {
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		color: var(--site-muted);
 	}
 	.architecture__list {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: 8px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -540,17 +538,17 @@
 	.architecture__box {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		padding: 10px 12px;
+		gap: 4px;
+		padding: 8px 12px;
 		border: 1px solid var(--site-border);
 		border-radius: var(--site-radius);
 		background: var(--site-surface);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		line-height: 1.4;
 		color: var(--site-muted);
 	}
 	.architecture__box strong {
-		font-size: 14px;
+		font-size: var(--site-type-m);
 	}
 	.architecture__box--planned {
 		border-style: dashed;
@@ -562,12 +560,12 @@
 		background: color-mix(in srgb, var(--site-focus) 6%, var(--site-surface));
 	}
 	.architecture__box--package {
-		padding-block: 28px;
+		padding-block: 24px;
 		border-color: var(--site-text);
 		background: var(--site-bg);
 	}
 	.architecture__box em {
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		font-style: normal;
 		color: var(--site-focus);
 	}
@@ -595,9 +593,9 @@
 	.proposal__advantages {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: 8px;
 		margin: 0;
-		padding: 24px 28px 24px 44px;
+		padding: 24px 24px 24px 40px;
 		border: 1px solid var(--site-border);
 		border-radius: var(--site-radius-large);
 		background: var(--site-surface);
@@ -606,8 +604,8 @@
 	.proposal__questions {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
-		padding: 28px;
+		gap: 12px;
+		padding: 24px;
 		border: 1px solid color-mix(in srgb, var(--site-focus) 22%, var(--site-border));
 		border-radius: var(--site-radius-large);
 		background: color-mix(in srgb, var(--site-focus) 5%, var(--site-bg));
@@ -637,7 +635,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
-		padding: 16px 18px;
+		padding: 16px 16px;
 		border-radius: var(--site-radius);
 		background: var(--site-bg);
 		line-height: 1.55;
@@ -657,7 +655,7 @@
 			padding: 20px;
 		}
 		.proposal__advantages {
-			padding: 20px 20px 20px 36px;
+			padding: 20px 20px 20px 32px;
 		}
 		.architecture__columns {
 			grid-template-columns: minmax(0, 1fr);

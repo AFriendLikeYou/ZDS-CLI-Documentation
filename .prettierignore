@@ -17,3 +17,7 @@ zeitde.json
 
 # Originalgetreue Kopien des zeit.de-Produktions-CSS — nicht umformatieren
 src/components/**/*.css
+
+# Zwischenstände lokaler Vorschauen
+.tmp-preview
+.zds

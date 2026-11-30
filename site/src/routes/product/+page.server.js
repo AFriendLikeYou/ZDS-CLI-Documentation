@@ -1,5 +1,5 @@
 import { instantiate } from '@zeitonline/zds/instantiate';
-import { DOCS, LISTED, manifest, missingStates, TEMPLATES } from '$lib/server/data.js';
+import { DOCS, LISTED, manifest, missingStates, renderable, TEMPLATES } from '$lib/server/data.js';
 import { tiles } from '$lib/server/tiles.js';
 
 // Die Vorschau der Karten entsteht hier auf dem Server; der Browser bekommt nur fertiges HTML.
@@ -10,7 +10,7 @@ export const load = () => ({
 		name: c.name,
 		summary: c.summary,
 		preview: c.preview,
-		html: instantiate(c),
+		html: instantiate(renderable(c)),
 		missingStates: missingStates(c).length
 	})),
 	// Accessibility hat einen eigenen Bereich (/accessibility).

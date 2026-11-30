@@ -13,6 +13,11 @@ const COLOR_GROUPS = [
 	['error', 'Fehler', 'Fehlermeldungen und ungültige Eingaben.'],
 	['focus', 'Fokus', 'Der Fokusrahmen für die Tastaturbedienung.'],
 	['general', 'Schwarz und Weiß', 'Feste Werte, die im Dunkelmodus nicht wechseln.'],
+	[
+		'data',
+		'Grafik',
+		'Entwurf ohne Figma-Vorlage: Farben für Diagramme. Vor dem Livegang in Figma anlegen.'
+	],
 	['hey-studium', 'Hey Studium', 'Eigene Farben des Studienangebots.']
 ];
 

@@ -66,11 +66,15 @@
 	const STATUS = {
 		ready: { label: 'Bereit', tone: 'badge--ok' },
 		draft: { label: 'Entwurf', tone: 'badge--info' },
+		proposal: { label: 'Entwurf ohne Figma-Vorlage', tone: 'badge--warn' },
 		deprecated: { label: 'Veraltet', tone: 'badge--warn' },
 		test: { label: 'Test, nicht verwenden', tone: 'badge--warn' }
 	};
 	const status = $derived(
-		STATUS[/** @type {keyof typeof STATUS} */ (c.status)] ?? { label: c.status, tone: '' }
+		STATUS[/** @type {keyof typeof STATUS} */ (c.proposal ? 'proposal' : c.status)] ?? {
+			label: c.status,
+			tone: ''
+		}
 	);
 	const missing = $derived(states.length - implemented.length);
 	/** Art der Vorschau je Token-Name. @param {string} name */
@@ -152,7 +156,12 @@
 
 <main class="site-main site-main--component" id="inhalt">
 	<PageHead
-		crumbs={[{ label: 'Komponenten', href: '/product' }]}
+		crumbs={data.level
+			? [
+					{ label: 'Komponenten', href: '/product' },
+					{ label: data.level.name, href: `/levels/${data.level.level}` }
+				]
+			: [{ label: 'Komponenten', href: '/product' }]}
 		title={c.name}
 		summary={c.summary}
 	/>
@@ -168,6 +177,14 @@
 			<span>{missing} {missing === 1 ? 'Zustand fehlt' : 'Zustände fehlen'} im CSS</span>
 		{/if}
 	</PageBar>
+
+	{#if c.proposal}
+		<div class="proposal-note" role="note">
+			<strong>Entwurf ohne Figma-Vorlage</strong>
+			<p>Vor dem Livegang in Figma bauen: {c.proposal.figma}.</p>
+			<p>Warum es ihn gibt: {c.proposal.reason}</p>
+		</div>
+	{/if}
 
 	<p class="page-band">Überblick</p>
 	{#if data.facts.length}

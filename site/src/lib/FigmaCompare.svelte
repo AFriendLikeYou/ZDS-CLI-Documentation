@@ -290,7 +290,7 @@
 		padding: 16px;
 	}
 	.figma-empty p {
-		margin: 0 0 6px;
+		margin: 0 0 8px;
 	}
 	.figma-head {
 		display: flex;
@@ -298,7 +298,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
-		padding: 14px 16px;
+		padding: 12px 16px;
 		border-bottom: 1px solid var(--site-border);
 	}
 	.figma-head > div {
@@ -311,7 +311,7 @@
 		border-bottom: 1px solid var(--site-border);
 	}
 	.figma-grid > div {
-		padding: 14px 16px;
+		padding: 12px 16px;
 	}
 	.figma-grid > div + div {
 		border-left: 1px solid var(--site-border);
@@ -320,7 +320,7 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		font-size: 13px;
+		font-size: var(--site-type-s);
 	}
 	.figma-list li {
 		display: flex;
@@ -328,20 +328,20 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 4px 8px;
-		padding: 6px 0;
+		padding: 8px 0;
 	}
 	.figma-list li + li {
 		border-top: 1px solid var(--site-border);
 	}
 	.figma-list code {
-		font-size: 13px;
+		font-size: var(--site-type-s);
 	}
 	.figma-options {
 		flex-basis: 100%;
 		display: flex;
 		flex-wrap: wrap;
 		gap: 4px 12px;
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		color: var(--site-muted);
 	}
 	.figma-options .is-off {
@@ -356,7 +356,7 @@
 		align-items: baseline;
 		justify-content: space-between;
 		gap: 8px;
-		padding: 14px 16px 6px;
+		padding: 12px 16px 8px;
 	}
 	.figma-visual__head .rail-title {
 		margin: 0;
@@ -366,12 +366,12 @@
 	}
 	.figma-table td {
 		font-family: var(--site-mono);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		white-space: nowrap;
 	}
 	.figma-table td:first-child {
 		font-family: var(--site-font);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		font-weight: 600;
 	}
 	.figma-table td.is-diff {
@@ -381,21 +381,21 @@
 		color: var(--site-muted);
 	}
 	.systematic {
-		margin: 0 16px 10px;
+		margin: 0 16px 8px;
 		padding: 8px 12px;
 		list-style: none;
 		border-radius: 6px;
 		background: color-mix(in srgb, var(--site-warn) 8%, transparent);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 	}
 	.systematic code {
-		font-size: 13px;
+		font-size: var(--site-type-s);
 	}
 	.swatch {
 		display: inline-block;
 		width: 10px;
 		height: 10px;
-		margin-right: 6px;
+		margin-right: 8px;
 		border-radius: 2px;
 		box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
 		vertical-align: -1px;
@@ -411,11 +411,11 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		gap: 16px;
-		padding: 14px 16px;
+		padding: 12px 16px;
 	}
 	.figma-connect p {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		color: var(--site-muted);
 	}
 	.probe {

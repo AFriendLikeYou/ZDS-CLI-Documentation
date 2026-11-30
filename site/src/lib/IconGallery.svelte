@@ -174,7 +174,7 @@
 	.icons__filter {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: 8px;
 		margin-top: 32px;
 	}
 	.icons__filter .search {
@@ -193,7 +193,7 @@
 	}
 	.icons__group h2 {
 		margin: 0 0 4px;
-		font-size: 20px;
+		font-size: var(--site-type-l);
 	}
 	.icons__grid {
 		display: grid;
@@ -254,7 +254,7 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		color: var(--site-muted);
 	}
 	/* Infoblatt am unteren Fensterrand, mittig über dem Inhalt (nicht über der Seitenleiste) */
@@ -278,7 +278,7 @@
 			0 12px 40px rgb(0 0 0 / 0.16);
 		overflow-y: auto;
 		overscroll-behavior: contain;
-		font-size: 14px;
+		font-size: var(--site-type-m);
 	}
 	:global(.site-shell--collapsed) .icon-sheet {
 		left: 50%;
@@ -291,9 +291,9 @@
 		color: var(--site-muted);
 	}
 	.icon-sheet__head h3 {
-		margin: 2px 0 0;
-		font-size: 24px;
-		letter-spacing: -0.015em;
+		margin: 4px 0 0;
+		font-size: var(--site-type-xl);
+		letter-spacing: var(--site-tracking-l);
 		color: var(--site-text);
 	}
 	.icon-sheet__close {
@@ -338,24 +338,24 @@
 		height: var(--icon-size);
 	}
 	.icon-sheet__code :global(pre) {
-		margin: 0 0 10px;
-		padding: 12px 14px;
+		margin: 0 0 8px;
+		padding: 12px 12px;
 		border-radius: var(--site-radius-inner);
 		background: var(--site-code);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 	}
 	.icon-sheet__actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: 8px;
 	}
 	.icon-sheet__actions :global(.action) {
 		height: 32px;
 		padding: 0 12px;
-		font-size: 13px;
+		font-size: var(--site-type-s);
 	}
 	.icon-sheet__actions :global(.action small) {
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		color: inherit;
 	}
 	@media (prefers-reduced-motion: reduce) {

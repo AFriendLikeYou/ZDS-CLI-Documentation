@@ -41,7 +41,7 @@
 		gap: 16px;
 	}
 	.cover-tiles__column + .cover-tiles__column {
-		margin-top: 44px;
+		margin-top: 40px;
 	}
 	.cover-tile {
 		display: grid;
@@ -52,12 +52,12 @@
 		background: var(--site-bg);
 		box-shadow: var(--site-lift);
 		color: var(--site-text);
-		font-size: 30px;
+		font-size: var(--site-type-xl);
 		font-weight: 600;
 		line-height: 1;
 	}
 	.cover-tile--long {
-		font-size: 20px;
+		font-size: var(--site-type-l);
 	}
 	.cover-tile :global(.z-icon) {
 		width: 40px;
@@ -72,13 +72,13 @@
 		.cover-tile {
 			width: 88px;
 			height: 88px;
-			font-size: 22px;
+			font-size: var(--site-type-l);
 		}
 		.cover-tile--long {
-			font-size: 16px;
+			font-size: var(--site-type-m);
 		}
 		.cover-tiles__column + .cover-tiles__column {
-			margin-top: 28px;
+			margin-top: 24px;
 		}
 	}
 </style>

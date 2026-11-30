@@ -223,14 +223,14 @@
 	}
 	.motion__title {
 		margin: 32px 0 12px;
-		font-size: 16px;
+		font-size: var(--site-type-m);
 	}
 	.motion__note {
 		margin: 12px 0 16px;
 	}
 	.motion__open {
 		margin: 0;
-		padding-left: 18px;
+		padding-left: 16px;
 		color: var(--site-muted);
 	}
 	.motion__open li + li {
@@ -254,8 +254,8 @@
 	.easing-card figcaption {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
-		font-size: 14px;
+		gap: 8px;
+		font-size: var(--site-type-m);
 	}
 	.easing-card__head {
 		display: flex;

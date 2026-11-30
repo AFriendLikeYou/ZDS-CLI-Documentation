@@ -11,9 +11,9 @@
 		display: inline-flex;
 		align-items: center;
 		height: 32px;
-		font-size: 19px;
-		font-weight: 700;
-		letter-spacing: -0.01em;
+		font-size: var(--site-type-l);
+		font-weight: 600;
+		letter-spacing: var(--site-tracking-l);
 		transition: color 150ms ease-out;
 	}
 	/* Hover zeigt nur über die Farbe, dass das Logo zur Startseite führt */

@@ -5,10 +5,11 @@
  */
 import { instantiate, nest } from '@zeitonline/zds/instantiate';
 import tokenList from '@zeitonline/zds/dist/tokens.json';
-import { findComponent } from './data.js';
+import { findComponent, renderable } from './data.js';
 
 /** @param {string} slug @param {Record<string, unknown>} [values] */
-const render = (slug, values = {}) => instantiate(/** @type {any} */ (findComponent(slug)), values);
+const render = (slug, values = {}) =>
+	instantiate(/** @type {any} */ (renderable(findComponent(slug))), values);
 
 /** @param {number} n @param {string} [label] */
 const box = (n, label = String(n)) => `<div class="layout-demo__box">${label}</div>`;

@@ -497,8 +497,8 @@
 	/* Pflichtteile errechnet das Paket; markiert wird nur, was fehlen darf. */
 	.anatomy__optional {
 		margin-left: 8px;
-		font-size: 13px;
-		font-weight: normal;
+		font-size: var(--site-type-s);
+		font-weight: 400;
 		color: var(--site-muted);
 	}
 	.anatomy {
@@ -525,7 +525,7 @@
 	.anatomy__dims text {
 		fill: var(--site-annotation);
 		font-family: var(--site-font);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 	}
@@ -533,7 +533,7 @@
 	.anatomy__stage {
 		position: relative;
 		min-height: 280px;
-		padding: 80px 32px 72px;
+		padding: 72px 32px 72px;
 		border-bottom: 1px solid var(--site-border);
 		/* Punktraster kommt von .stage (app.css) */
 	}
@@ -595,7 +595,7 @@
 		background: var(--site-annotation);
 		color: var(--site-on-annotation);
 		font-family: var(--site-font);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		font-weight: 600;
 	}
 	.is-dimmed {
@@ -617,7 +617,7 @@
 		display: grid;
 		grid-template-columns: 22px minmax(0, 1fr);
 		gap: 12px;
-		padding: 12px 14px;
+		padding: 12px 12px;
 		border-radius: var(--site-radius);
 		background: var(--site-bg);
 		transition:
@@ -626,7 +626,7 @@
 	}
 	.anatomy__parts strong {
 		display: block;
-		font-size: 15px;
+		font-size: var(--site-type-m);
 		line-height: 22px;
 	}
 	/* Gezeigter Eintrag: getönt und gerahmt in der Markierungsfarbe, die Nummer wächst leicht;
@@ -657,7 +657,7 @@
 		border-radius: 999px;
 		background: var(--site-annotation);
 		color: var(--site-on-annotation);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		font-weight: 600;
 	}
 	.anatomy__head {
@@ -667,12 +667,12 @@
 		gap: 8px;
 	}
 	.anatomy__head code {
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		color: var(--site-muted);
 	}
 	.anatomy__parts p {
-		margin: 2px 0 0;
-		font-size: 14px;
+		margin: 4px 0 0;
+		font-size: var(--site-type-m);
 		color: var(--site-muted);
 	}
 	/* Angaben in drei sauberen Spalten: Eigenschaft, Wert, Pixel */
@@ -682,7 +682,7 @@
 		align-items: center;
 		gap: 4px 16px;
 		margin: 8px 0 0;
-		font-size: 13px;
+		font-size: var(--site-type-s);
 	}
 	.anatomy__decl dt code {
 		color: var(--site-muted);
@@ -695,7 +695,7 @@
 		min-width: 0;
 	}
 	.anatomy__decl code {
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		overflow-wrap: anywhere;
 	}
 	.anatomy__px {
@@ -712,7 +712,7 @@
 		background: var(--site-surface);
 		color: var(--site-code-token);
 		font-family: var(--site-mono);
-		font-size: 12px;
+		font-size: var(--site-type-s);
 		cursor: pointer;
 		transition: background-color 150ms var(--site-ease);
 	}
@@ -730,15 +730,15 @@
 		z-index: 2;
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 		height: 20px;
-		padding: 0 7px;
+		padding: 0 8px;
 		translate: -50% -50%;
 		border-radius: var(--site-radius-field);
 		background: var(--site-annotation);
 		color: var(--site-on-annotation);
 		font-family: var(--site-font);
-		font-size: 12px;
+		font-size: var(--site-type-s);
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
@@ -747,7 +747,7 @@
 	.anatomy__mark small {
 		display: none;
 		font-family: var(--site-mono);
-		font-size: 11px;
+		font-size: var(--site-type-s);
 		font-weight: 400;
 		opacity: 0.85;
 	}
@@ -762,7 +762,7 @@
 		left: 16px;
 		bottom: 12px;
 		margin: 0;
-		font-size: 12px;
+		font-size: var(--site-type-s);
 		color: color-mix(in srgb, var(--z-ds-color-text-100) 55%, transparent);
 	}
 	@media (max-width: 800px) {

@@ -226,6 +226,6 @@ claude mcp add zds -- npx zds mcp`}
 	/* Gruppenüberschrift mit Anzahl, wie im Entwurf nach Astryx */
 	.meta[for] {
 		display: block;
-		margin-bottom: 6px;
+		margin-bottom: 8px;
 	}
 </style>

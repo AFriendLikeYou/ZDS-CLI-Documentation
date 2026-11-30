@@ -99,7 +99,7 @@
 		margin-bottom: 12px;
 	}
 	.template-widths__option {
-		padding: 6px 14px;
+		padding: 8px 12px;
 		border: 1px solid var(--site-border);
 		border-radius: 999px;
 		background: var(--site-bg);

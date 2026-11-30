@@ -245,11 +245,11 @@
 <style>
 	.token-group__title {
 		margin: 32px 0 4px;
-		font-size: 16px;
+		font-size: var(--site-type-m);
 	}
 	.token-group__text {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		color: var(--site-muted);
 	}
 	.token-list {
@@ -270,12 +270,12 @@
 	.shape-tile figcaption {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: 4px;
 	}
 	.token-row__meta span,
 	.shape-tile figcaption span {
 		font-family: var(--site-mono);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		color: var(--site-muted);
 	}
 	.type-sample {
@@ -285,13 +285,13 @@
 		text-overflow: ellipsis;
 	}
 	.type-sample--caps {
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		text-transform: uppercase;
 	}
 	.leading-sample {
 		max-width: 44ch;
 		margin: 0;
-		font-size: 16px;
+		font-size: var(--site-type-m);
 	}
 	.space-bar {
 		height: 12px;
@@ -307,7 +307,7 @@
 	.shape-tile {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: 8px;
 		margin: 0;
 	}
 	/* Helle Bühne mit RAW-Tokens: Schatten-Tokens sind für helle Flächen gemacht. */

@@ -9,7 +9,7 @@
 
 <main class="site-main site-main--wide home" id="inhalt">
 	<header class="home-hero">
-		<span class="badge badge--info">Proof of Concept / Vorschlag</span>
+		<span class="badge home-hero__badge">Proof of Concept / Vorschlag</span>
 		<h1 class="home-hero__title">Marke, Design-System und Barrierefreiheit der ZEIT</h1>
 		<p class="home-hero__lead">
 			Marke im Brandhub, Tokens und Komponenten im Design-System, Leitfäden zur Barrierefreiheit.
@@ -124,45 +124,51 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 20px;
-		padding: clamp(72px, 14vh, 160px) 0 56px;
+		gap: 16px;
+		padding: clamp(56px, 10vh, 96px) 0 56px;
 		text-align: center;
+	}
+	/* Neutral statt blau: Blau bleibt dem Fokus vorbehalten. */
+	.home-hero__badge {
+		color: var(--site-soft);
+		font-weight: 400;
 	}
 	.home-hero__title {
 		/* Breit genug für zwei Zeilen auf dem Desktop; schmal bricht der Titel von selbst öfter um. */
-		max-width: 26ch;
+		max-width: 22ch;
 		margin: 0;
-		font-size: clamp(36px, 5.6vw, 64px);
+		font-size: var(--site-type-display);
 		font-weight: 600;
-		line-height: 1.02;
-		letter-spacing: -0.035em;
+		line-height: 1.06;
+		/* Nicht enger: Bei −0.035em berührten sich Buchstabenpaare wie „rr“ und „fr“. */
+		letter-spacing: var(--site-tracking-xl);
 		text-wrap: balance;
 	}
 	.home-hero__lead {
-		max-width: 60ch;
+		max-width: 52ch;
 		margin: 0;
-		font-size: 20px;
+		font-size: var(--site-type-l);
 		line-height: 1.45;
-		color: var(--site-muted);
+		color: var(--site-soft);
 		text-wrap: balance;
 	}
 	:global(.home-hero__action) {
 		display: inline-flex;
 		align-items: center;
-		gap: 10px;
-		height: 48px;
+		gap: 8px;
+		height: 46px;
 		margin-top: 8px;
-		padding: 0 26px;
+		padding: 0 24px;
 		border: 0;
-		border-radius: var(--site-radius);
+		border-radius: 999px;
 		background: var(--site-text);
 		color: var(--site-bg);
-		font-size: 16px;
+		font-size: var(--site-type-m);
 		font-weight: 600;
 		transition: transform 150ms ease-out;
 	}
 	:global(.home-hero__action small) {
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		font-weight: 400;
 		opacity: 0.75;
 	}
@@ -170,11 +176,12 @@
 		display: none;
 	}
 	.home-hero__note {
-		max-width: 54ch;
+		max-width: 62ch;
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		line-height: 1.5;
 		color: var(--site-muted);
+		text-wrap: balance;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		:global(.home-hero__action) {
@@ -183,25 +190,30 @@
 	}
 	.home-hero__prompt {
 		width: min(100%, 760px);
-		font-size: 14px;
+		font-size: var(--site-type-m);
 	}
 	.home-hero__prompt summary {
 		display: inline-block;
+		padding: 8px 12px;
+		border-radius: 999px;
+		box-shadow: inset 0 0 0 1px var(--site-border);
 		cursor: pointer;
-		color: var(--site-text);
-		text-decoration: underline;
-		text-underline-offset: 3px;
+		color: var(--site-soft);
+		list-style: none;
+	}
+	.home-hero__prompt summary::-webkit-details-marker {
+		display: none;
 	}
 	.home-hero__prompt pre {
 		max-height: 360px;
 		margin: 16px 0 0;
-		padding: 16px 18px;
+		padding: 16px 16px;
 		overflow: auto;
 		border: 1px solid var(--site-border);
 		border-radius: var(--site-radius);
 		background: var(--site-bg);
 		font-family: var(--site-mono);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		line-height: 1.55;
 		text-align: left;
 		white-space: pre-wrap;
@@ -210,27 +222,26 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr) 48px minmax(0, 1fr);
 		align-items: center;
-		gap: 12px;
-		margin: 0 0 96px;
-		padding: 32px;
-		border: 1px solid var(--site-border);
+		gap: 8px;
+		margin: 0 0 72px;
+		padding: 24px;
 		border-radius: var(--site-radius-large);
 		background: var(--site-surface);
 	}
 	.home-flow__column {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: 8px;
 	}
 	.home-flow__item {
 		display: flex;
 		align-items: center;
 		gap: 12px;
 		min-height: 56px;
-		padding: 10px 14px;
+		padding: 8px 12px;
 		border-radius: var(--site-radius);
 		background: var(--site-bg);
-		box-shadow: var(--site-lift);
+		box-shadow: var(--site-ring);
 		color: var(--site-text);
 		font-weight: 600;
 	}
@@ -240,12 +251,12 @@
 		justify-content: center;
 		gap: 0;
 		min-height: 72px;
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		font-weight: 400;
 		color: var(--site-muted);
 	}
 	.home-flow__item--out strong {
-		font-size: 16px;
+		font-size: var(--site-type-m);
 		color: var(--site-text);
 	}
 	.home-flow__mark {
@@ -265,15 +276,15 @@
 		gap: 4px;
 		min-height: 152px;
 		padding: 20px;
-		border-radius: var(--site-radius-large);
+		border-radius: var(--site-radius);
 		background: var(--site-bg);
-		box-shadow: var(--site-lift);
+		box-shadow: var(--site-ring);
 		text-align: center;
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		color: var(--site-muted);
 	}
 	.home-flow__core strong {
-		font-size: 20px;
+		font-size: var(--site-type-l);
 		color: var(--site-text);
 	}
 	.home-flow__arrow {
@@ -318,7 +329,7 @@
 		flex-direction: column;
 	}
 	.home-flow__name small {
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		font-weight: 400;
 		color: var(--site-muted);
 	}

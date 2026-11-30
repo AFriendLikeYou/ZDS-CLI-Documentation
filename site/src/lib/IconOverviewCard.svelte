@@ -35,7 +35,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 18px;
+		gap: 16px;
 	}
 	/* Die Dateien sind schwarz gezeichnet; im dunklen Modus werden sie umgekehrt, statt auf einer grellen weißen Fläche zu stehen. */
 	@media (prefers-color-scheme: dark) {

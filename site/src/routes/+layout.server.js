@@ -3,22 +3,35 @@ import { DOCS, LISTED, TEMPLATES, VERSION } from '$lib/server/data.js';
 
 const A11Y = 'Accessibility';
 /**
- * Reihenfolge der Komponenten-Gruppen: Layout zuerst (ordnet an, zeigt selbst nichts), dann vom
- * Seitenrahmen nach innen. Gruppen, die hier fehlen, kommen alphabetisch dahinter.
+ * Ebenen nach Atomic Design (Entscheidung 29.11.2026): Die Seitenleiste gliedert Komponenten nach
+ * `level`, darin nach Zweck (`category`), darin alphabetisch. Layout-Bausteine stehen unter
+ * Grundlagen, Hilfsmittel wie der Gap Marker am Ende.
  */
+const LEVELS = [
+	{ level: 'atom', title: 'Atome' },
+	{ level: 'molecule', title: 'Moleküle' },
+	{ level: 'organism', title: 'Organismen' }
+];
+/** Zweck-Gruppen innerhalb einer Ebene: vom Seitenrahmen nach innen, Unbekanntes alphabetisch dahinter. */
 const GROUP_ORDER = [
-	'Layout',
 	'Navigation',
 	'Inhalt',
 	'Aktionen',
 	'Formular',
 	'Rückmeldung',
-	'Medien'
+	'Medien',
+	'Layout'
 ];
 const rank = (/** @type {string} */ g) => {
 	const i = GROUP_ORDER.indexOf(g);
 	return i === -1 ? GROUP_ORDER.length : i;
 };
+/** @param {{ slug: string, name: string, proposal?: unknown }[]} list */
+const byName = (list) =>
+	list
+		// proposal: Entwurf ohne Figma-Vorlage; die Leiste kennzeichnet ihn.
+		.map(({ slug, name, proposal }) => ({ slug, name, proposal: Boolean(proposal) }))
+		.sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
 // Nur, was die Menüs brauchen; das Manifest selbst bleibt auf dem Server.
 const nav = {
@@ -35,15 +48,23 @@ const nav = {
 		title,
 		items: items.map(({ slug, title }) => ({ slug, title }))
 	})),
-	// Komponenten nach Zweck gruppiert (Kategorie aus dem Paket), in der Gruppe alphabetisch.
-	componentGroups: Object.entries(Object.groupBy(LISTED, (c) => c.category))
-		.sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, 'de'))
-		.map(([title, items = []]) => ({
-			title,
-			items: items
-				.map(({ slug, name }) => ({ slug, name }))
-				.sort((a, b) => a.name.localeCompare(b.name, 'de'))
-		})),
+	// Layout-Bausteine (Seitengerüst) unter Grundlagen.
+	layoutComponents: byName(LISTED.filter((c) => c.level === 'layout')),
+	// Komponenten nach Ebene, darin nach Zweck, darin alphabetisch.
+	componentLevels: LEVELS.map(({ level, title }) => ({
+		level,
+		title,
+		groups: Object.entries(
+			Object.groupBy(
+				LISTED.filter((c) => c.level === level),
+				(c) => c.category
+			)
+		)
+			.sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, 'de'))
+			.map(([group, items = []]) => ({ title: group, items: byName(items) }))
+	})).filter((l) => l.groups.length),
+	// Hilfsmittel außerhalb der Ebenen.
+	tools: byName(LISTED.filter((c) => c.level === 'tool')),
 	// Vorlagen wie bei Astryx: ganze Seiten und Blocks (Kombinationen weniger Komponenten).
 	templates: {
 		pages: TEMPLATES.filter((t) => t.kind === 'page').map(({ name, title }) => ({ name, title })),

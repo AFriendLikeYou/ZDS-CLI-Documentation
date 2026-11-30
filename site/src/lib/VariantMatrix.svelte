@@ -99,28 +99,35 @@
 </div>
 
 <style>
+	/* Eine getönte Fläche, darauf flache Kacheln ohne eigenen Rahmen (kein Rahmen im Rahmen). */
 	.variants {
-		background: var(--site-bg);
+		border-radius: var(--site-radius-large);
+		background: var(--site-surface);
+		box-shadow: none;
+	}
+	.variants :global(.panel-head) {
+		padding-bottom: 0;
+		border-bottom: 0;
 	}
 	.variants__summary {
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		color: var(--site-muted);
 	}
 	.variants__body {
 		display: grid;
-		gap: 28px;
+		gap: 24px;
 		padding: 20px;
 	}
 	.variants__title {
 		display: flex;
 		align-items: baseline;
-		gap: 10px;
-		margin: 0 0 10px;
-		font-size: 15px;
+		gap: 8px;
+		margin: 0 0 8px;
+		font-size: var(--site-type-m);
 	}
 	.variants__title code {
-		font-size: 12px;
-		font-weight: normal;
+		font-size: var(--site-type-s);
+		font-weight: 400;
 		color: var(--site-muted);
 	}
 	/* Kacheln umbrechen statt seitlich auszulaufen; breite Komponenten bekommen breitere Kacheln. */
@@ -128,7 +135,7 @@
 	.variants__grid {
 		display: grid;
 		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
-		gap: 10px;
+		gap: 8px;
 	}
 	@media (max-width: 900px) {
 		.variants__grid {
@@ -147,8 +154,7 @@
 	.variants__stage {
 		min-height: 104px;
 		padding: 20px 8px;
-		border-radius: var(--site-radius);
-		box-shadow: inset 0 0 0 1px var(--site-border);
+		border-radius: var(--site-radius-inner);
 		overflow: hidden;
 	}
 	/* Fest oder absolut platzierte Komponenten (Modal, Toast Message) stehen in der Kachel im Fluss. */
@@ -160,12 +166,12 @@
 		transform: none;
 	}
 	.variants__tile figcaption {
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		color: var(--site-muted);
 	}
 	.variants__missing {
 		margin: 0;
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		color: var(--site-muted);
 	}
 </style>

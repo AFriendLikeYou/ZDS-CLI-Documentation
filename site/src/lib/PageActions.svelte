@@ -238,16 +238,16 @@
 		position: relative;
 		display: inline-flex;
 		align-items: center;
-		gap: 7px;
+		gap: 8px;
 		height: 30px;
-		padding: 0 12px 0 13px;
+		padding: 0 12px 0 12px;
 		border: 0;
 		/* innen = außen minus Rahmen */
 		border-radius: calc(var(--site-radius-inner) - 1px);
 		background: transparent;
 		color: var(--site-text);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		line-height: 1;
 		white-space: nowrap;
 		cursor: pointer;
@@ -257,7 +257,7 @@
 	}
 	.page-actions__button--more {
 		width: 34px;
-		padding: 0 2px 0 0;
+		padding: 0 4px 0 0;
 		justify-content: center;
 	}
 	/* Feine Trennlinie zwischen den beiden Hälften, nicht über die volle Höhe */
@@ -340,7 +340,7 @@
 		z-index: 30;
 		width: 344px;
 		max-width: calc(100vw - 32px);
-		padding: 6px;
+		padding: 8px;
 		border-radius: var(--site-radius-large);
 		background: var(--site-popover);
 		box-shadow: var(--site-pop);
@@ -372,7 +372,7 @@
 		align-items: start;
 		column-gap: 12px;
 		width: 100%;
-		padding: 9px 10px;
+		padding: 8px 8px;
 		border: 0;
 		border-radius: 10px;
 		background: transparent;
@@ -389,26 +389,26 @@
 	}
 	.page-actions__item > svg,
 	.page-actions__item > .page-actions__icon {
-		margin-top: 2px;
+		margin-top: 4px;
 		color: var(--site-muted);
 	}
 	.page-actions__text {
 		display: grid;
-		gap: 2px;
+		gap: 4px;
 		min-width: 0;
 	}
 	.page-actions__title {
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		line-height: 1.3;
 	}
 	.page-actions__desc {
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		line-height: 1.35;
 		color: var(--site-muted);
 	}
 	code.page-actions__desc {
 		font-family: var(--site-mono);
-		font-size: 12px;
+		font-size: var(--site-type-s);
 		overflow-wrap: anywhere;
 	}
 	.page-actions__out {
@@ -419,8 +419,8 @@
 	}
 	.page-actions__group {
 		margin: 0;
-		padding: 10px 10px 4px;
-		font-size: 12px;
+		padding: 8px 8px 4px;
+		font-size: var(--site-type-s);
 		color: var(--site-muted);
 	}
 

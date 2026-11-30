@@ -208,7 +208,7 @@
 	}
 	input {
 		width: 100%;
-		padding: 16px 18px;
+		padding: 16px 16px;
 		border: 0;
 		border-bottom: 1px solid var(--site-border);
 		outline: 0;
@@ -216,7 +216,7 @@
 		color: var(--site-text);
 		transition: box-shadow 150ms ease-out;
 		font: inherit;
-		font-size: 16px;
+		font-size: var(--site-type-m);
 	}
 	/* Fokus im Feld: eine Linie in Fokusfarbe unter dem Feld statt eines Rings um den ganzen Kasten */
 	input:focus-visible {
@@ -225,7 +225,7 @@
 	.site-search__list {
 		max-height: 340px;
 		margin: 0;
-		padding: 6px;
+		padding: 8px;
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		list-style: none;
@@ -237,12 +237,12 @@
 		padding: 8px 12px;
 		border-radius: var(--site-radius-inner);
 		color: var(--site-text);
-		font-size: 15px;
+		font-size: var(--site-type-m);
 		text-decoration: none;
 	}
 	a span {
 		color: var(--site-muted);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 	}
 	@media (hover: hover) {
 		a:hover {
@@ -274,8 +274,8 @@
 	}
 	.site-search__hint {
 		margin: 0;
-		padding: 8px 18px 12px;
+		padding: 8px 16px 12px;
 		color: var(--site-muted);
-		font-size: 12px;
+		font-size: var(--site-type-s);
 	}
 </style>

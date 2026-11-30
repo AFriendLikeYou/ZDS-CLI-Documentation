@@ -154,24 +154,24 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 10px;
-		padding: 10px 12px;
+		gap: 8px;
+		padding: 8px 12px;
 		border-bottom: 1px solid var(--site-border);
 	}
 	.font-playground__toggles {
 		display: inline-flex;
 		gap: 16px;
-		font-size: 14px;
+		font-size: var(--site-type-m);
 	}
 	.font-playground__toggles label {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 		cursor: pointer;
 	}
 	.font-playground__stage {
 		min-height: 220px;
-		padding: 36px 28px;
+		padding: 32px 24px;
 		background: var(--site-stage-light);
 		color: var(--site-stage-light-text);
 		overflow-wrap: anywhere;
@@ -189,8 +189,8 @@
 	.font-playground__waterfall-line {
 		display: flex;
 		align-items: baseline;
-		gap: 14px;
-		margin: 0 0 10px;
+		gap: 12px;
+		margin: 0 0 8px;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -199,22 +199,22 @@
 		flex-shrink: 0;
 		width: 24px;
 		font-family: var(--site-mono);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		letter-spacing: 0;
 		opacity: 0.55;
 	}
 	.font-playground__controls {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 14px 24px;
+		gap: 12px 24px;
 		padding: 16px;
 		border-top: 1px solid var(--site-border);
 	}
 	.font-playground__field {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
-		font-size: 13px;
+		gap: 8px;
+		font-size: var(--site-type-s);
 	}
 	.font-playground__field > span {
 		display: flex;
@@ -229,7 +229,7 @@
 		grid-column: 1 / -1;
 	}
 	.font-playground__field textarea {
-		padding: 8px 10px;
+		padding: 8px 8px;
 		border: 1px solid var(--site-border);
 		border-radius: 6px;
 		background: transparent;
@@ -241,16 +241,16 @@
 		grid-column: 1 / -1;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: 8px;
 	}
 	.font-playground__chip {
 		height: 28px;
-		padding: 0 10px;
+		padding: 0 8px;
 		border: 1px solid var(--site-border);
 		border-radius: var(--site-radius);
 		background: transparent;
 		color: var(--site-text);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		transition:
 			background-color 160ms var(--site-ease),
 			transform 160ms var(--site-ease);
@@ -272,7 +272,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 6px 8px 6px 16px;
+		padding: 8px 8px 8px 16px;
 	}
 	.font-playground__code-head .rail-title {
 		margin: 0;

@@ -71,8 +71,8 @@
 		margin: 0;
 	}
 	.layout-demo__item figcaption {
-		margin-bottom: 6px;
-		font-size: 14px;
+		margin-bottom: 8px;
+		font-size: var(--site-type-m);
 	}
 	.layout-demo__item code {
 		color: var(--site-muted);
@@ -96,29 +96,29 @@
 		min-width: 220px;
 	}
 	.layout-demo__screen figcaption {
-		margin-bottom: 6px;
-		font-size: 14px;
+		margin-bottom: 8px;
+		font-size: var(--site-type-m);
 	}
 	/* Bildschirm grau, Seitenrahmen hell, Inhalt getönt: drei Flächen statt Linien. */
 	.layout-demo__viewport {
 		display: flex;
 		justify-content: center;
-		padding-block: 10px;
+		padding-block: 8px;
 		border-radius: var(--site-radius);
 		background: color-mix(in srgb, var(--site-text) 8%, transparent);
 	}
 	.layout-demo__page {
 		display: flex;
 		justify-content: center;
-		padding-block: 10px;
+		padding-block: 8px;
 		border-radius: 6px;
 		background: var(--site-bg);
 	}
 	.layout-demo__content {
-		padding: 14px 6px;
+		padding: 12px 8px;
 		border-radius: 4px;
 		background: color-mix(in srgb, var(--z-ds-color-accent-100) 14%, transparent);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		font-weight: 600;
 		text-align: center;
 	}
@@ -131,7 +131,7 @@
 		color: var(--site-muted);
 	}
 	.layout-demo__values dd {
-		margin: 2px 0 0;
+		margin: 4px 0 0;
 		color: var(--site-muted);
 	}
 	/* Platzhalter: getönte Fläche statt Rahmen, damit Abstände als Lücken sichtbar werden. */

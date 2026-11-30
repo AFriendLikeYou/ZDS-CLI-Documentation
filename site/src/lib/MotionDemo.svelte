@@ -71,12 +71,12 @@
 	.motion-demo__label {
 		display: flex;
 		flex-direction: column;
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		font-weight: 600;
 	}
 	.motion-demo__label small {
 		font-family: var(--site-mono);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		font-weight: 400;
 		color: var(--site-muted);
 	}
@@ -109,7 +109,7 @@
 	@media (max-width: 800px) {
 		.motion-demo__row {
 			grid-template-columns: minmax(0, 1fr);
-			gap: 6px;
+			gap: 8px;
 		}
 	}
 </style>

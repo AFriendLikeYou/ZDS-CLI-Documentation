@@ -326,7 +326,7 @@
 	.playground__canvas {
 		position: relative;
 		min-height: 360px;
-		padding: 72px 28px 56px;
+		padding: 72px 24px 56px;
 	}
 	.playground__stage :global(.stage-frame) {
 		padding: 72px 16px 40px;
@@ -360,7 +360,7 @@
 		justify-content: flex-end;
 		gap: 4px;
 		max-width: calc(100% - 24px);
-		padding: 3px;
+		padding: 4px;
 		border-radius: var(--site-radius);
 		background: var(--site-bg);
 		box-shadow: var(--site-pop);
@@ -371,13 +371,13 @@
 	}
 	.playground__tools .seg button {
 		height: 26px;
-		padding: 0 9px;
-		font-size: 13px;
+		padding: 0 8px;
+		font-size: var(--site-type-s);
 	}
 	.playground__sep {
 		width: 1px;
 		height: 14px;
-		margin: 0 2px;
+		margin: 0 4px;
 		background: var(--site-border);
 	}
 	.playground__icon {
@@ -408,25 +408,25 @@
 		z-index: 2;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: 8px;
 		margin: 0;
 		max-width: calc(100% - 360px);
 	}
 	.playground__facts span {
 		display: inline-flex;
 		align-items: center;
-		gap: 5px;
+		gap: 4px;
 		height: 24px;
-		padding: 0 9px;
+		padding: 0 8px;
 		border-radius: var(--site-radius-field);
 		background: var(--site-bg);
 		box-shadow: 0 0 0 1px var(--site-border);
-		font-size: 12px;
+		font-size: var(--site-type-s);
 		color: var(--site-muted);
 		white-space: nowrap;
 	}
 	.playground__facts b {
-		font-weight: normal;
+		font-weight: 400;
 		color: var(--site-text);
 	}
 	.playground__facts b.is-pass {
@@ -447,11 +447,11 @@
 		display: flex;
 		align-items: baseline;
 		justify-content: space-between;
-		padding: 14px 0 10px;
+		padding: 12px 0 8px;
 	}
 	.props__head h3 {
 		margin: 0;
-		font-size: 15px;
+		font-size: var(--site-type-m);
 	}
 	.props__reset {
 		padding: 0;
@@ -459,7 +459,7 @@
 		background: none;
 		color: var(--site-muted);
 		font: inherit;
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		text-decoration: underline;
 		text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
 		text-underline-offset: 3px;
@@ -470,19 +470,19 @@
 	.prop {
 		display: grid;
 		grid-template-columns: 150px minmax(0, 1fr) 240px;
-		gap: 6px 24px;
+		gap: 8px 24px;
 		padding: 12px 0;
 		border-top: 1px solid var(--site-border);
 	}
 	.prop__name {
 		font-family: var(--site-mono);
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		font-weight: 600;
 		line-height: 1.6;
 	}
 	.prop__info p {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		line-height: 1.5;
 		color: var(--site-muted);
 	}
@@ -491,7 +491,7 @@
 		margin-bottom: 4px;
 		color: var(--site-muted);
 		font-family: var(--site-mono);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 	}
 	.prop__control {
 		display: grid;
@@ -509,13 +509,13 @@
 		appearance: none;
 		width: 100%;
 		height: 36px;
-		padding: 0 36px 0 12px;
+		padding: 0 32px 0 12px;
 		border: 1px solid var(--site-border);
 		border-radius: var(--site-radius-inner);
 		background: var(--site-bg);
 		color: var(--site-text);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--site-type-m);
 	}
 	.select::after {
 		content: '';
@@ -539,14 +539,14 @@
 		background: var(--site-bg);
 		color: var(--site-text);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--site-type-m);
 	}
 	.prop__stress {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
 		gap: 4px;
-		font-size: 12px;
+		font-size: var(--site-type-s);
 		color: var(--site-muted);
 	}
 	.prop__stress span {
@@ -557,7 +557,7 @@
 		opacity: 0.5;
 	}
 	.prop__stress button {
-		padding: 0 2px;
+		padding: 0 4px;
 		border: 0;
 		background: none;
 		color: var(--site-muted);
@@ -570,9 +570,9 @@
 	}
 	.props__group {
 		margin: 0;
-		padding: 22px 0 8px;
+		padding: 24px 0 8px;
 		border-top: 1px solid var(--site-border);
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		color: var(--site-muted);
 	}
 	.props__group + .prop {
@@ -599,20 +599,20 @@
 		padding: 12px 12px 0 20px;
 	}
 	.code-title {
-		font-size: 12px;
+		font-size: var(--site-type-s);
 		color: var(--site-muted);
 	}
 	.codeblock :global(.codeblock__copy) {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 		height: 28px;
-		padding: 0 10px;
+		padding: 0 8px;
 		border: 0;
 		border-radius: var(--site-radius-inner);
 		background: transparent;
 		color: var(--site-muted);
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		transition:
 			background-color 150ms var(--site-ease),
 			color 150ms var(--site-ease);
@@ -637,11 +637,11 @@
 	}
 	.codeblock pre.code {
 		margin: 0;
-		padding: 10px 20px 20px;
+		padding: 8px 20px 20px;
 		border: 0;
 		border-radius: 0;
 		background: transparent;
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		line-height: 1.75;
 	}
 	.codeblock :global(.playground__changed) {

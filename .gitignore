@@ -13,3 +13,9 @@ code-connect/generated/
 
 # Local Netlify folder
 .netlify
+# Ergebnisse von claude plugin eval (Bericht und Rohdaten je Lauf)
+plugin/evals/results/
+
+# Zwischenstände der Vorschau-Brücke und Bilder von zds inspect
+.tmp-preview/
+.zds/

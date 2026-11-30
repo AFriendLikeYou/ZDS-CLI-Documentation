@@ -12,7 +12,9 @@ export default {
 			// gibt es kein main. Nur dort ist das kein kaputter Anker.
 			handleMissingId: ({ id, path, message }) => {
 				if (id.startsWith('svg-')) return;
-				if (id === 'main' && path.startsWith('/components/skip-link')) return;
+				// Vorschau des Skip Links (Ziel #main) auf seiner Seite und in der Übersicht der Atome.
+				if (id === 'main' && (path.startsWith('/components/skip-link') || path === '/levels/atom'))
+					return;
 				throw new Error(message);
 			}
 		}

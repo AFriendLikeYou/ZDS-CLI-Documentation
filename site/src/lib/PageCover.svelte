@@ -61,7 +61,7 @@
 		flex-wrap: wrap;
 		gap: 4px 16px;
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		color: var(--site-muted);
 	}
 	.page-cover__crumb--current {
@@ -77,16 +77,16 @@
 	}
 	.page-cover__title {
 		margin: 0;
-		font-size: clamp(30px, 3.6vw, 40px);
+		font-size: var(--site-type-xl);
 		font-weight: 600;
 		line-height: 1.1;
-		letter-spacing: -0.015em;
+		letter-spacing: var(--site-tracking-l);
 		text-wrap: balance;
 	}
 	.page-cover__lead {
 		margin: 0;
 		max-width: 44ch;
-		font-size: 18px;
+		font-size: var(--site-type-l);
 		line-height: 1.5;
 	}
 	.page-cover__links {
@@ -102,7 +102,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 8px 16px;
-		font-size: 14px;
+		font-size: var(--site-type-m);
 		color: var(--site-muted);
 	}
 	.page-cover__visual {

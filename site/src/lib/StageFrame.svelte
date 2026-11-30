@@ -88,7 +88,7 @@
 
 <style>
 	.stage-frame {
-		padding: 16px 16px 10px;
+		padding: 16px 16px 8px;
 		border-bottom: 1px solid var(--site-border);
 		background: var(--site-surface);
 		overflow-x: auto;
@@ -105,7 +105,7 @@
 	}
 	.stage-frame__label {
 		margin: 8px 0 0;
-		font-size: 13px;
+		font-size: var(--site-type-s);
 		text-align: center;
 		color: var(--site-muted);
 	}

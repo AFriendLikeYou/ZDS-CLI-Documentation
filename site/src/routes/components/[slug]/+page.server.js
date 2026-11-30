@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import tokenList from '@zeitonline/zds/dist/tokens.json';
-import { COMPONENTS, findComponent } from '$lib/server/data.js';
+import { COMPONENTS, findComponent, LEVELS } from '$lib/server/data.js';
 import { blockList } from '$lib/server/blocks.js';
 import { layoutDemo } from '$lib/server/layout-demo.js';
 import { anchor, usageCards } from '$lib/server/guide.js';
@@ -68,6 +68,10 @@ export function load({ params }) {
 	);
 	return {
 		layoutDemo: layoutDemo(params.slug),
+		// Ebene für die Brotkrumen: Komponenten / Atome. Layout und Werkzeug haben keine Übersichtsseite.
+		level: ['atom', 'molecule', 'organism'].includes(component.level)
+			? (LEVELS.find((l) => l.level === component.level) ?? null)
+			: null,
 		tokenValues,
 		component: rest,
 		facts: facts(parts.find((p) => p.title === FACTS)?.text ?? ''),

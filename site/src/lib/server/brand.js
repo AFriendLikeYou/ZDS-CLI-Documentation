@@ -18,7 +18,7 @@ import { statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { blockList } from '$lib/server/blocks.js';
-import { findComponent } from '$lib/server/data.js';
+import { findComponent, renderable } from '$lib/server/data.js';
 import { renderMarkdown } from '$lib/server/markdown.js';
 
 const MONTH = { month: 'long', year: 'numeric' };
@@ -107,7 +107,7 @@ function component(args) {
 	const values = {};
 	for (const m of rest.join(' ').matchAll(/(\w+)=((?:(?!\s\w+=).)+)/g))
 		values[m[1]] = m[2] === 'true' ? true : m[2] === 'false' ? false : m[2];
-	return `<div class="live-block"><div class="stage zds-stage--light${c.preview === 'fill' ? ' stage--fill' : ''}${c.preview === 'frame' ? ' stage--frame' : ''}">${instantiate(c, values)}</div><a class="live-block__link" href="/components/${c.slug}">${escapeHtml(c.name)} im Designsystem →</a></div>`;
+	return `<div class="live-block"><div class="stage zds-stage--light${c.preview === 'fill' ? ' stage--fill' : ''}${c.preview === 'frame' ? ' stage--frame' : ''}">${instantiate(renderable(c), values)}</div><a class="live-block__link" href="/components/${c.slug}">${escapeHtml(c.name)} im Designsystem →</a></div>`;
 }
 
 /** Platzhalter, an dem die Seite den interaktiven Schrift-Playground einsetzt. */
