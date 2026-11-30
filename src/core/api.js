@@ -2477,7 +2477,8 @@ export function buildPlan(text) {
 			? n
 			: {
 					...n,
-					values: withPlaceholders(n.slug, n.values),
+					// Listen (Links im Kasten, Möglichkeiten im Auswahlmenü) als Platzhalter in der richtigen Form.
+					values: withListPlaceholders(n.slug, withPlaceholders(n.slug, n.values)),
 					...(n.children
 						? {
 								children: Object.fromEntries(
