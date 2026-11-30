@@ -3,6 +3,7 @@
 // Pakets: Icons aus dem Sprite statt eingebetteter Pfade, gesperrte Jahre als <button disabled>
 // statt <span>, dazu aria-haspopup, aria-expanded, aria-controls und aria-pressed. Das Verhalten
 // (Öffnen, Blättern, Übernehmen) steht in date-picker.js; das Skript von zeit.de lag nicht vor.
+import { ZdsError } from '../../core/errors.js';
 
 /** Diese Icons sind in @zeitonline/icons als Fläche gezeichnet; z-icon-stroke würde sie hohl machen. */
 const FILLED = ['chevron-right'];
@@ -29,9 +30,13 @@ const batch = (from, active, firstIssue) =>
 		'\t\t\t</div>'
 	].join('\n');
 
+/** Erstes Heft und jüngster Jahrgang: Grenzen der Auswahl. */
+const FIRST_ISSUE = 1946;
+const LAST_YEAR = 2026;
+
 /** Alle Blöcke von 1927 bis 2026, wie auf zeit.de; das Skript zeigt den mit dem gewählten Jahr. */
 const batches = (/** @type {number} */ active) =>
-	[1927, 1947, 1967, 1987, 2007].map((from) => batch(from, active, 1946)).join('\n');
+	[1927, 1947, 1967, 1987, 2007].map((from) => batch(from, active, FIRST_ISSUE)).join('\n');
 
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
@@ -86,30 +91,11 @@ export default {
 			vars: { expanded: ['false', 'true'] }
 		},
 		year: {
-			type: 'enum',
+			type: 'text',
+			format: 'number',
 			default: '2026',
 			description:
-				'Der gewählte Jahrgang. Gerendert werden alle Blöcke von 1927 bis 2026; beim Öffnen zeigt das Skript den Block mit diesem Jahr. Jahre vor dem ersten Heft (1946) sind gesperrt, am Ende der Liste der jeweilige Pfeil.',
-			options: {
-				2026: {
-					label: '2026',
-					vars: {
-						years: batches(2026),
-						year: '2026',
-						newerDisabled: ' disabled',
-						olderDisabled: ''
-					}
-				},
-				1946: {
-					label: '1946',
-					vars: {
-						years: batches(1946),
-						year: '1946',
-						newerDisabled: '',
-						olderDisabled: ' disabled'
-					}
-				}
-			}
+				'Der gewählte Jahrgang, eine Zahl von 1946 bis 2026. Gerendert werden alle Blöcke von 1927 bis 2026; beim Öffnen zeigt das Skript den Block mit diesem Jahr. Jahre vor dem ersten Heft (1946) sind gesperrt, am Ende der Liste der jeweilige Pfeil.'
 		},
 		label: {
 			type: 'text',
@@ -122,6 +108,26 @@ export default {
 			description: 'id des Dialogs, auf die aria-controls zeigt. Je Seite eindeutig.',
 			internal: true
 		}
+	},
+	// Blöcke und Pfeile aus dem Jahr: am ersten Heft ist „ältere“ gesperrt, im jüngsten Jahrgang „neuere“.
+	// Ein Platzhalter („[Jahr]“) markiert kein Jahr.
+	derive: (v) => {
+		const text = String(v.year ?? '').trim();
+		const year = /^\d+$/.test(text) ? Number(text) : NaN;
+		if (!Number.isNaN(year) && (year < FIRST_ISSUE || year > LAST_YEAR))
+			throw new ZdsError(
+				'ERR_INVALID_VALUE',
+				`Date Picker.year: ${year} liegt außerhalb der Jahrgänge ${FIRST_ISSUE} bis ${LAST_YEAR}.`,
+				[
+					{ name: String(LAST_YEAR), reason: 'jüngster Jahrgang' },
+					{ name: String(FIRST_ISSUE), reason: 'erstes Heft' }
+				]
+			);
+		return {
+			years: batches(year),
+			newerDisabled: year === LAST_YEAR ? ' disabled' : '',
+			olderDisabled: year === FIRST_ISSUE ? ' disabled' : ''
+		};
 	},
 	states: {
 		closed: { label: 'Zu', implemented: true },

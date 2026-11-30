@@ -30,7 +30,7 @@ export default {
 				'Links wie der Text des Artikels, mittig, oder mittig mit feinen Linien darüber und darunter.',
 			options: {
 				left: { label: 'Links' },
-				centered: { label: 'Mittig', class: 'z-quote--centered' },
+				center: { label: 'Mittig', aliases: ['centered'], class: 'z-quote--centered' },
 				divider: {
 					label: 'Mittig mit Linien',
 					class: 'z-quote--centered-with-divider'

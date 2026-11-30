@@ -267,7 +267,7 @@ export function referenceText({
 		'',
 		'## Formulare',
 		'',
-		'- Zusammengehörige Felder in eine Reihe (`grid columns=halves`): „Jahr von“ und „Jahr bis“, PLZ und Ort. Kurze Werte schmal (`grid columns=auto-narrow`), Freitext volle Breite.',
+		'- Zusammengehörige Felder in eine Reihe (`grid columns=halves`): „Jahr von“ und „Jahr bis“, PLZ und Ort. Kurze Werte schmal (`grid columns=autoNarrow`), Freitext volle Breite.',
 		'- Filter direkt unter dem Suchfeld, Gruppen als Radios oder Checkboxen mit Überschrift nebeneinander (`grid columns=auto`). Ein Hauptknopf am Ende.',
 		`- Keine Spalte aus schmalen Feldern, neben der die halbe Breite leer bleibt. Mehr: \`${run} docs seiten-bauen\` (Formulare).`,
 		'',

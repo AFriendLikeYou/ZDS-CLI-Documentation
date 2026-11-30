@@ -4,6 +4,7 @@
 // Profil des Autorenkopfs unter der Biografie (.author-header__profile); im Paket an der Stelle
 // „Fragebogen“ des Author Header (withQuestions=true).
 // Abweichung des Pakets: Klassen mit z-.
+import { listEntries } from '../../core/instantiate.js';
 
 /** Zeichen für HTML kodieren und Klammern schützen, damit instantiate darin nichts mehr füllt. */
 const text = (/** @type {string} */ s) =>
@@ -16,10 +17,7 @@ const text = (/** @type {string} */ s) =>
 
 /** „Frage|Antwort; …“ in Paare zerlegen; Paare ohne Antwort fallen weg. */
 const pairs = (/** @type {unknown} */ list) =>
-	String(list ?? '')
-		.split(';')
-		.map((pair) => pair.split('|').map((x) => x.trim()))
-		.filter(([question, answer]) => question && answer);
+	listEntries(list ?? '').filter(([question, answer]) => question && answer);
 
 const items = (/** @type {unknown} */ list) =>
 	pairs(list)
@@ -56,9 +54,10 @@ export default {
 	props: {
 		questions: {
 			type: 'text',
+			list: ['Frage', 'Antwort'],
 			default: SAMPLE,
 			description:
-				'Fragen und Antworten als „Frage|Antwort“, durch Semikolon getrennt. zeit.de stellt sechs feste Fragen („Das treibt mich an“, „Da komme ich her“, „Dieses Ereignis hat mich journalistisch geprägt“, „Diesem Thema widme ich die meiste Zeit“, „Das mache ich jenseits von meiner Arbeit“, „Mit diesem Menschen hatte ich als Journalist einen unvergesslichen Moment“); Paare ohne Antwort fallen weg. Die Antworten der Vorgabe sind Beispiele.'
+				'Fragen und Antworten als Liste ([["Frage", "Antwort"], …] oder „Frage|Antwort; …“, ein Semikolon in der Antwort als „\\;“). zeit.de stellt sechs feste Fragen („Das treibt mich an“, „Da komme ich her“, „Dieses Ereignis hat mich journalistisch geprägt“, „Diesem Thema widme ich die meiste Zeit“, „Das mache ich jenseits von meiner Arbeit“, „Mit diesem Menschen hatte ich als Journalist einen unvergesslichen Moment“); Paare ohne Antwort fallen weg. Die Antworten der Vorgabe sind Beispiele.'
 		}
 	},
 	states: { default: { label: 'Ruhe', implemented: true } },

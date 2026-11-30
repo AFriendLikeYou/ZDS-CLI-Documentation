@@ -22,13 +22,17 @@ export default {
 			type: 'enum',
 			default: 'halves',
 			description:
-				'Aufteilung ab 48em: halves zwei gleiche Spalten, narrow-wide und wide-narrow 40 zu 60, auto so viele Spalten, wie mit mindestens 15rem passen (auto-narrow: 10rem), featured links der erste Baustein über zwei Zeilen und rechts die nächsten zwei untereinander (wie „Meistgelesene Artikel“). Auf dem Handy untereinander, auto bleibt flexibel.',
+				'Aufteilung ab 48em: halves zwei gleiche Spalten, narrowWide und wideNarrow 40 zu 60, auto so viele Spalten, wie mit mindestens 15rem passen (autoNarrow: 10rem), featured links der erste Baustein über zwei Zeilen und rechts die nächsten zwei untereinander (wie „Meistgelesene Artikel“). Auf dem Handy untereinander, auto bleibt flexibel.',
 			options: {
 				halves: { label: '50 / 50', class: 'z-grid--halves' },
-				'narrow-wide': { label: '40 / 60', class: 'z-grid--narrow-wide' },
-				'wide-narrow': { label: '60 / 40', class: 'z-grid--wide-narrow' },
+				narrowWide: { label: '40 / 60', aliases: ['narrow-wide'], class: 'z-grid--narrow-wide' },
+				wideNarrow: { label: '60 / 40', aliases: ['wide-narrow'], class: 'z-grid--wide-narrow' },
 				auto: { label: 'Automatisch', class: 'z-grid--auto' },
-				'auto-narrow': { label: 'Automatisch, schmal', class: 'z-grid--auto-narrow' },
+				autoNarrow: {
+					label: 'Automatisch, schmal',
+					aliases: ['auto-narrow'],
+					class: 'z-grid--auto-narrow'
+				},
 				featured: { label: 'Eins groß, zwei daneben', class: 'z-grid--featured' }
 			}
 		}
@@ -59,10 +63,10 @@ export default {
 		{
 			id: 'grid/columns-fit',
 			level: 'warn',
-			text: 'Die Zahl der Bausteine passt zur Aufteilung: featured genau drei (einer groß, zwei daneben), narrow-wide und wide-narrow genau zwei, halves eine gerade Zahl. Sonst bleibt neben dem letzten Baustein eine Lücke oder er rutscht in eine falsche Spalte.',
-			fix: 'Bausteine ergänzen oder weglassen; für eine freie Zahl gleicher Einträge columns=auto oder auto-narrow.',
+			text: 'Die Zahl der Bausteine passt zur Aufteilung: featured genau drei (einer groß, zwei daneben), narrowWide und wideNarrow genau zwei, halves eine gerade Zahl. Sonst bleibt neben dem letzten Baustein eine Lücke oder er rutscht in eine falsche Spalte.',
+			fix: 'Bausteine ergänzen oder weglassen; für eine freie Zahl gleicher Einträge columns=auto oder autoNarrow.',
 			exceptions: [
-				'auto und auto-narrow: Dort bleibt eine unvollständige letzte Zeile links stehen, das ist gewollt.'
+				'auto und autoNarrow: Dort bleibt eine unvollständige letzte Zeile links stehen, das ist gewollt.'
 			],
 			check: ({ byClass, line }) =>
 				byClass('z-grid').flatMap((grid) => {
@@ -97,10 +101,10 @@ export default {
 		{
 			id: 'grid/form-fields',
 			level: 'warn',
-			text: 'Formulare stehen einspaltig. In eine Reihe kommen höchstens zwei Freitext-Felder, und nur, wenn sie zusammen eine Angabe bilden (von und bis, PLZ und Ort). Drei und mehr nur in einer Gruppe mit legend (Tag, Monat, Jahr) oder als kurze Werte in auto-narrow.',
-			fix: 'Felder untereinander in einen Stack (gap=medium); Paare in grid columns=halves, kurze Werte in columns=auto-narrow, zusammengehörige in fieldset mit legend.',
+			text: 'Formulare stehen einspaltig. In eine Reihe kommen höchstens zwei Freitext-Felder, und nur, wenn sie zusammen eine Angabe bilden (von und bis, PLZ und Ort). Drei und mehr nur in einer Gruppe mit legend (Tag, Monat, Jahr) oder als kurze Werte in autoNarrow.',
+			fix: 'Felder untereinander in einen Stack (gap=medium); Paare in grid columns=halves, kurze Werte in columns=autoNarrow, zusammengehörige in fieldset mit legend.',
 			exceptions: [
-				'columns=auto-narrow für kurze Werte (Jahr, PLZ, Menge).',
+				'columns=autoNarrow für kurze Werte (Jahr, PLZ, Menge).',
 				'Felder in einem gemeinsamen fieldset mit legend: Sie bilden eine Angabe.'
 			],
 			check: ({ byClass, ancestor, line }) =>
@@ -128,7 +132,7 @@ export default {
 								line: line(grid),
 								message: `${free.length} Freitext-Felder nebeneinander: Man übersieht Felder und füllt in falscher Reihenfolge aus.`,
 								suggestion:
-									'Felder untereinander (zds render stack --set gap=medium); nur zusammengehörige Paare in grid columns=halves, kurze Werte in auto-narrow.'
+									'Felder untereinander (zds render stack --set gap=medium); nur zusammengehörige Paare in grid columns=halves, kurze Werte in autoNarrow.'
 							}
 						];
 					})

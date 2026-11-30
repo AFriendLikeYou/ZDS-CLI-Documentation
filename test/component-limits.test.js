@@ -64,23 +64,23 @@ test('teaser: leerer Autor ohne „Von“, ohne Datum und Autor keine Autorenzei
 		const noAuthor = api.render('teaser', { layout, author: '' });
 		assert.ok(!noAuthor.includes('Von'), layout);
 		assert.ok(noAuthor.includes('z-teaser__byline'), layout);
-		const none = api.render('teaser', { layout, author: '', showDate: false });
+		const none = api.render('teaser', { layout, author: '', withDate: false });
 		assert.ok(!none.includes('z-teaser__byline'), layout);
 		assert.ok(
 			!api.render('teaser', { layout, author: ' ', date: '' }).includes('z-teaser__byline')
 		);
 		assert.ok(
 			api
-				.render('teaser', { layout, author: '', showDate: false, issue: 'DIE ZEIT 1/2026' })
+				.render('teaser', { layout, author: '', withDate: false, issue: 'DIE ZEIT 1/2026' })
 				.includes('z-teaser__issue')
 		);
 	}
 });
 
-test('filter-chips: Pillen aus items, gewählt per checkedValue', () => {
+test('filter-chips: Pillen aus items, gewählt per selected', () => {
 	const html = api.render('filter-chips', {
-		items: 'Alle (5)=all|Video (3)',
-		checkedValue: 'video-3'
+		items: [['Alle (5)', 'all'], ['Video (3)']],
+		selected: 'video-3'
 	});
 	assert.match(html, /value="all"> Alle \(5\)/);
 	assert.match(
@@ -88,8 +88,8 @@ test('filter-chips: Pillen aus items, gewählt per checkedValue', () => {
 		/z-filter-chips__chip--active"><input[^>]*value="video-3" checked> Video \(3\)/
 	);
 	assert.equal((html.match(/checked/g) ?? []).length, 1);
-	assert.match(api.render('filter-chips', { selected: 'second' }), /value="artikel" checked/);
-	assert.ok(!api.render('filter-chips', { items: '<b>=x' }).includes('<b>'));
+	assert.match(api.render('filter-chips', { selected: '2' }), /value="artikel" checked/);
+	assert.ok(!api.render('filter-chips', { items: [['<b>', 'x']] }).includes('<b>'));
 	assert.equal(api.check(html).findings.length, 0);
 });
 
@@ -104,7 +104,7 @@ test('article-footer und article-tags: Schlagwörter setzbar, nur sichere Adress
 	);
 	assert.match(html, /rel="tag">Energie<\/a><\/li>/);
 	assert.ok(!html.includes('javascript:') && !html.includes('Gucci'));
-	assert.ok(!api.render('article-footer', { tags: false }).includes('z-article-tags'));
+	assert.ok(!api.render('article-footer', { withTags: false }).includes('z-article-tags'));
 });
 
 test('Beispielschlagwörter, -pillen und -themen meldet check auf fertigen Seiten', () => {

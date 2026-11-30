@@ -2,6 +2,7 @@
 // Markup nach der gespeicherten Seite „Jahrgang 2026“ von zeit.de (27.11.2026). Abweichungen des
 // Pakets: Platzhalterbilder statt Titelseiten, das Bild steht direkt in der <figure> (zeit.de lädt
 // es per Skript nach und hat im Markup nur ein <noscript>).
+import { listItems } from '../../core/instantiate.js';
 import { imageSrc } from '../image-src.js';
 
 const DATES = [
@@ -67,19 +68,19 @@ export default {
 	template: ['<div class="z-volume-overview{classes}">', '{teasers}', '</div>'].join('\n'),
 	// Mit eigenen Titelbildern die Reihe neu bauen; ohne sie gilt die Vorgabe der Auswahl product.
 	derive: (values) => {
-		const sources = String(values.imageSrc ?? '')
-			.split(';')
-			.map((s) => s.trim());
+		const sources = listItems(values.covers);
 		return sources.some(Boolean)
 			? { teasers: teasers(values.product === 'magazine' ? 'magazine' : 'zeit', sources) }
 			: {};
 	},
 	props: {
-		imageSrc: {
+		covers: {
 			type: 'text',
+			aliases: ['imageSrc'],
+			list: ['Adresse'],
 			default: '',
 			description:
-				'Titelbilder der acht Ausgaben, neueste zuerst, als Adressen durch Semikolon getrennt (https://…, Pfad oder data:image/…). Fehlende oder unsichere Adressen bleiben graue Platzhalter.'
+				'Titelbilder der acht Ausgaben, neueste zuerst, als Liste von Adressen (["https://…", …] oder mit Semikolon getrennt; https://…, Pfad oder data:image/…). Fehlende oder unsichere Adressen bleiben graue Platzhalter.'
 		},
 		product: {
 			type: 'enum',

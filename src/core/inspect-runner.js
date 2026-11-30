@@ -498,7 +498,7 @@ function layoutProbe() {
 				report(
 					'form-column',
 					`Formular${where(form)}: ${column.length} Felder als schmale Spalte untereinander, rechts daneben bleibt die halbe Breite leer.`,
-					'Zusammengehörige Felder in eine Reihe setzen: zds render grid --set columns=halves (Jahr von / Jahr bis), kurze Werte in columns=auto-narrow. Siehe zds docs seiten-bauen, Formulare.',
+					'Zusammengehörige Felder in eine Reihe setzen: zds render grid --set columns=halves (Jahr von / Jahr bis), kurze Werte in columns=autoNarrow. Siehe zds docs seiten-bauen, Formulare.',
 					column[0],
 					{ fields: column.length, used: round(right - box.left), width: round(box.width) }
 				);

@@ -950,7 +950,7 @@ test('Teaser nach zeit.de: direkt untereinander, nie im Stack (sonst doppelter A
 		api.render('teaser')
 	]);
 	assert.ok(api.check(inGrid).findings.some((f) => f.rule === 'grid/no-standard-teaser'));
-	const listInGrid = api.nest(api.render('grid', { columns: 'wide-narrow' }), [
+	const listInGrid = api.nest(api.render('grid', { columns: 'wideNarrow' }), [
 		api.render('teaser', { layout: 'list' })
 	]);
 	assert.ok(!api.check(listInGrid).findings.some((f) => f.rule === 'grid/no-standard-teaser'));

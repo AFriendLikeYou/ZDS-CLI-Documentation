@@ -48,6 +48,7 @@ import {
 	instantiateState,
 	matrix,
 	nest,
+	normalizeValues,
 	onlyWithMet
 } from './instantiate.js';
 import {
@@ -513,6 +514,15 @@ function firstSentence(/** @type {string} */ text) {
 }
 
 /**
+ * Form einer Liste für --props: im Bauplan als Array, als Text mit „;“ und „|“ (listEntries).
+ * @param {string[]} fields  Namen der Felder je Eintrag
+ */
+export const listShape = (fields) =>
+	fields.length > 1
+		? `[["${fields.join('", "')}"], …] oder als Text „${fields.join('|')}; …“`
+		: `["${fields[0]}", …] oder als Text „${fields[0]}; …“`;
+
+/**
  * Werte für einen Bauplan, je Eigenschaft eine Zeile: Name, erlaubte Werte (Auswahl mit ihrem
  * Etikett), Vorgabe, Bedingung (onlyWith), Beispielhinweis und der erste Satz der Beschreibung.
  * Dazu die Bedienung in einer Zeile. Quelle für `zds component <slug> --props` und MCP detail props.
@@ -538,13 +548,16 @@ export function propsDoc(slug) {
 						.join(' | ')
 				: p.type === 'boolean'
 					? `true | false (Vorgabe ${p.default})`
-					: `Text${p.length ? `, bis ${p.length.max} Zeichen` : ''}${p.default ? `, z. B. „${short(p.default)}“` : ''}${p.example ? ' (Beispiel, ersetzen)' : ''}`;
+					: p.type === 'text' && p.list
+						? `Liste ${listShape(p.list)}${p.example ? ' (Beispiel, ersetzen)' : ''}`
+						: `Text${p.length ? `, bis ${p.length.max} Zeichen` : ''}${p.default ? `, z. B. „${short(p.default)}“` : ''}${p.example ? ' (Beispiel, ersetzen)' : ''}`;
 		const line = `${name}: ${values}${condition ? ` (nur mit ${condition})` : ''} — ${firstSentence(p.description)}`;
 		return {
 			name,
 			type: p.type,
 			default: p.default,
 			...(p.type === 'enum' ? { values: Object.keys(p.options) } : {}),
+			...(p.type === 'text' && p.list ? { list: p.list } : {}),
 			...(condition ? { onlyWith: condition } : {}),
 			...(p.type === 'text' && p.example ? { example: true } : {}),
 			summary: firstSentence(p.description),
@@ -696,6 +709,7 @@ export const slotNames = (html) =>
  */
 export function keptDefaults(slug, values = {}) {
 	const { def } = entry(slug);
+	values = normalizeValues(def, /** @type {any} */ (values)).values;
 	// Nur, was im Markup steht: rank ohne layout=ranked oder frequency ohne Podcast-Serie zeigt es nicht.
 	return Object.entries(def.props)
 		.filter(
@@ -714,20 +728,33 @@ export function keptDefaults(slug, values = {}) {
  * layout=ranked). `zds render teaser --set rank=3` verschluckte ihn sonst still.
  * @param {string} slug @param {Record<string, unknown>} [values]
  * @param {Children} [children]  Inhalt wie bei render; eingesetzte Bausteine werden mitgeprüft
- * @returns {{ slug: string, key: string, value: unknown, condition: string, message: string }[]}
+ * @returns {{ slug: string, kind?: 'renamed' | 'ignored', key: string, value: unknown, condition: string, message: string }[]}
  */
 export function renderWarnings(slug, values = {}, children) {
-	/** @type {{ slug: string, key: string, value: unknown, condition: string, message: string }[]} */
+	/** @type {{ slug: string, kind?: 'renamed' | 'ignored', key: string, value: unknown, condition: string, message: string }[]} */
 	const out = [];
 	const walk = (/** @type {any} */ item) => {
 		if (!item || typeof item !== 'object') return;
-		if (typeof item.slug === 'string' && COMPONENTS.has(item.slug))
-			for (const w of ignoredValues(entry(item.slug).def, item.values ?? {}))
+		if (typeof item.slug === 'string' && COMPONENTS.has(item.slug)) {
+			const { def } = entry(item.slug);
+			// Alte Namen und Werte gelten weiter, mit Hinweis auf den heutigen (Gutachten V13).
+			for (const n of normalizeValues(def, item.values ?? {}).notes)
 				out.push({
 					slug: item.slug,
+					kind: 'renamed',
+					key: n.key,
+					value: item.values?.[n.key],
+					condition: '',
+					message: n.message
+				});
+			for (const w of ignoredValues(def, item.values ?? {}))
+				out.push({
+					slug: item.slug,
+					kind: 'ignored',
 					...w,
 					message: `${item.slug}.${w.key}="${w.value}" erscheint nicht: wirkt nur mit ${w.condition}.`
 				});
+		}
 		const kids = item.children;
 		for (const list of Array.isArray(kids) ? [kids] : Object.values(kids ?? {}))
 			if (Array.isArray(list)) list.forEach(walk);
@@ -735,6 +762,21 @@ export function renderWarnings(slug, values = {}, children) {
 	entry(slug);
 	walk({ slug, values, children });
 	return out;
+}
+
+/**
+ * Hinweise nach dem Rendern als Zeilen, nach Art getrennt: „Ohne Wirkung: …“ (Bedingung fehlt) und
+ * „Alte Schreibweise: …“ (gilt weiter, heißt aber anders).
+ * @param {{ kind?: string, message: string }[]} warnings
+ * @returns {string[]}
+ */
+export function warningLines(warnings) {
+	const renamed = warnings.filter((w) => w.kind === 'renamed');
+	const ignored = warnings.filter((w) => w.kind !== 'renamed');
+	return [
+		...(ignored.length ? [`Ohne Wirkung: ${ignored.map((w) => w.message).join(' ')}`] : []),
+		...(renamed.length ? [`Alte Schreibweise: ${renamed.map((w) => w.message).join(' ')}`] : [])
+	];
 }
 
 /**
@@ -2445,7 +2487,7 @@ const PLACEHOLDER_WORDS = {
 	info: 'Angaben',
 	current: 'Aktuelle Seite',
 	subtitle: 'Untertitel',
-	magazinTitle: 'Titel des Magazins',
+	magazineTitle: 'Titel des Magazins',
 	alt: 'Bildbeschreibung',
 	imageAlt: 'Bildbeschreibung',
 	duration: 'Dauer',

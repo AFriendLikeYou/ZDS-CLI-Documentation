@@ -111,7 +111,7 @@ export default {
 			// Die h1 ist der Titel im Kopf mit Bild, deshalb das Logo ohne Überschrift; ohne Themenleiste.
 			nest(
 				page,
-				[render('skip-link'), render('header', { logoHeading: false, topics: false })],
+				[render('skip-link'), render('header', { logoHeading: false, withTopics: false })],
 				'Kopf'
 			),
 			[render('breadcrumbs', { levels: 'two', current: '[Thema]' }), render('footer')],

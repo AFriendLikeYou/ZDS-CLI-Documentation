@@ -28,7 +28,7 @@ Artikel-Teaser, Folgen verwalten, Lieblingsautoren, Aufmacher, Aufmacher-Teaser,
 
 - **Standard** für einzelne Artikel mit starkem Bild, auf Ressort- und Themenseiten.
 - **Liste** für Reihen gleichrangiger Artikel untereinander, etwa Suchergebnisse, Archiv oder „Mehr zum Thema“. Zwischen zwei Listen-Teasern steht eine feine Linie.
-- **Treffer im Printarchiv:** Liste mit `issue` (Ausgabe und Seite) und `showDate=false`.
+- **Treffer im Printarchiv:** Liste mit `issue` (Ausgabe und Seite) und `withDate=false`.
 - **Treffer einer Suche:** `layout=list` mit `titleSize=smaller`, Artikel mit Vorlesefassung mit `readAloud=true`; untereinander unter dem [Search Counter](search-counter), darunter der [Pager](pager) (Vorlage `search`).
 - **Wide** für den Aufmacher einer Seite: Bild über die volle Inhaltsbreite, darunter der Text. Auf zeit.de immer mit `titleSize=large`. Steht direkt in der Seite oder in einer [Section](section), dort bündig mit dem Rand der Section; auf dem Handy geht das Bild randlos bis an die Kanten. Nicht in eine Spalte eines [Grid](grid).
 - **Rang** für Ranglisten wie „Meistgelesene Artikel“: große Zahl vor dem Text, aus `rank`. Platz 1 meist mit Bild, die übrigen ohne (`image=false`).
@@ -41,7 +41,7 @@ Artikel-Teaser, Folgen verwalten, Lieblingsautoren, Aufmacher, Aufmacher-Teaser,
 - **Cell** für Kacheln im Raster: Podcast-Serie (`subject=podcastSeries`, Cover und Erscheinungsrhythmus aus `frequency`) oder Autor (`subject=author`, rundes Bild, Name und Funktion).
 - **Personen** mit Bild, Name und Funktion, etwa die Moderation eines Podcasts oder die Autorinnen und Autoren eines Ressorts: `layout=cell`, `subject=author`; der Name steht in `title`, die Funktion in `summary`. Untereinander mit Linie dazwischen.
 - **Cell Folgen** (`layout=cellFollow`, zeit.de `--cell-follow`) für Listen auf „Folgen verwalten“ wie „Ihre Lieblingsautoren“ oder „Beliebte Serien und Kolumnen“: eine Zeile mit kleinem Bild (48 px, ab 48em 64 px), dem Namen als Link (`title`) und rechts dem [Follow Button](follow-button) mit Text aus `followLabel` („Folgen“). Autoren mit `subject=author` (rundes Bild), Podcasts mit `subject=podcastSeries` (kleiner Radius), Serien und Kolumnen mit `subject=article` (eckig). Mehrere Zeilen direkt untereinander; ab 48em steht eine Linie dazwischen. Kein Kicker, kein Anriss, keine Aktionen.
-- **Poster klein** (`layout=posterTiny`, `titleSize=extrasmall`, `audio=true`) im Karussell der Podcast-Übersicht.
+- **Poster klein** (`layout=posterTiny`, `titleSize=extraSmall`, `audio=true`) im Karussell der Podcast-Übersicht.
 - **Printbox** für „Diese Woche in der ZEIT“: Bild der Ausgabe, Titelthema, Anriss und Button „Mehr erfahren“. Die Überschrift ist hier kein Link.
 - **Titelgröße** „Kleiner“ für Listen in schmalen Spalten, „Groß“ für den Aufmacher einer Seite und den ersten Teaser eines Ressort-Bereichs, wie in den Vorlagen.
 

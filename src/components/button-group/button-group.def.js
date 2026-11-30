@@ -2,20 +2,28 @@
 // Markup nach gespeicherten Seiten von zeit.de (27.11.2026): der Umschalter „Erscheinungsbild“ im
 // Menü (Buttons) und die Umschaltung auf der Schlagzeilen-Seite (Links). Die Klasse --active setzt dort
 // ein Skript; aria-pressed (Buttons) und aria-current (Links) ergänzt das Paket.
+import { escapeHtml, listEntries } from '../../core/instantiate.js';
 
+/** Vorgabe der Buttons: der Umschalter „Erscheinungsbild“ (Text, Wert). */
 const ITEMS = [
 	['Automatisch', ''],
 	['Hell', 'light'],
 	['Dunkel', 'dark']
 ];
 
-/** Drei Teile; der aktive trägt --active am <li> und aria-pressed am Button. */
-const items = (/** @type {number} */ active) =>
-	ITEMS.map(([label, value], i) =>
-		i === active
-			? `\t<li class="z-button-group__item z-button-group__item--active"><button type="button" class="z-button-group__button" value="${value}" aria-pressed="true">${label}</button></li>`
-			: `\t<li class="z-button-group__item"><button type="button" class="z-button-group__button" value="${value}" aria-pressed="false">${label}</button></li>`
-	).join('\n');
+/** Escaped und ohne geschweifte Klammern: Die Teile laufen nicht über die Texte von instantiate. */
+const safe = (/** @type {string} */ s) =>
+	escapeHtml(s).replaceAll('{', '&#123;').replaceAll('}', '&#125;');
+
+/** Teile als Buttons; der aktive trägt --active am <li> und aria-pressed am Button. */
+const items = (/** @type {string[][]} */ list, /** @type {number} */ active) =>
+	list
+		.map(([label, value], i) =>
+			i === active
+				? `\t<li class="z-button-group__item z-button-group__item--active"><button type="button" class="z-button-group__button" value="${safe(value ?? '')}" aria-pressed="true">${safe(label)}</button></li>`
+				: `\t<li class="z-button-group__item"><button type="button" class="z-button-group__button" value="${safe(value ?? '')}" aria-pressed="false">${safe(label)}</button></li>`
+		)
+		.join('\n');
 
 const LINKS = [
 	['Alle Schlagzeilen', 'https://www.zeit.de/news/index'],
@@ -23,12 +31,14 @@ const LINKS = [
 ];
 
 /** Navigation zwischen Seiten: der aktive Teil ist die aktuelle Seite (span mit aria-current), die anderen Links. */
-const links = (/** @type {number} */ active) =>
-	LINKS.map(([label, href], i) =>
-		i === active
-			? `\t\t<li class="z-button-group__item z-button-group__item--active"><span class="z-button-group__button" aria-current="page">${label}</span></li>`
-			: `\t\t<li class="z-button-group__item"><a class="z-button-group__button" href="${href}">${label}</a></li>`
-	).join('\n');
+const links = (/** @type {string[][]} */ list, /** @type {number} */ active) =>
+	list
+		.map(([label, href], i) =>
+			i === active
+				? `\t\t<li class="z-button-group__item z-button-group__item--active"><span class="z-button-group__button" aria-current="page">${safe(label)}</span></li>`
+				: `\t\t<li class="z-button-group__item"><a class="z-button-group__button" href="${safe(href ?? '')}">${safe(label)}</a></li>`
+		)
+		.join('\n');
 
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
@@ -40,15 +50,39 @@ export default {
 	extraClasses: ['z-button-group__item', 'z-button-group__item--active', 'z-button-group__button'],
 	files: { css: 'button-group.css', js: 'button-group.js' },
 	template: '{list}',
+	// Gewählt ist der Teil, dessen Wert oder Text selected nennt, sonst der an Position selected (1 = erster).
+	derive: (v) => {
+		const own = listEntries(v.items).filter(([label]) => label);
+		const pick = (/** @type {string[][]} */ list) => {
+			const wanted = String(v.selected ?? '').trim();
+			const byName = list.findIndex(
+				([label, value]) => wanted !== '' && (value === wanted || label === wanted)
+			);
+			if (byName >= 0) return byName;
+			const n = /^\d+$/.test(wanted) ? Number(wanted) - 1 : 0;
+			return n >= 0 && n < list.length ? n : 0;
+		};
+		const buttons = own.length ? own : ITEMS;
+		const pages = own.length ? own : LINKS;
+		return {
+			buttonItems: items(buttons, pick(buttons)),
+			linkItems: links(pages, pick(pages))
+		};
+	},
 	props: {
+		items: {
+			type: 'text',
+			list: ['Text', 'Wert'],
+			default: '',
+			description:
+				'Die Teile als Liste, je Eintrag Text und Wert: bei Buttons der value ([["Hell", "light"], …] oder „Hell|light; Dunkel|dark“), bei Links die Adresse. Leer: der Umschalter „Automatisch / Hell / Dunkel“ (Buttons) bzw. „Alle Schlagzeilen / Die wichtigsten Nachrichten“ (Links).'
+		},
 		selected: {
-			type: 'enum',
-			default: 'first',
-			description: 'Welcher Teil gewählt ist. Er steht weiß auf der getönten Leiste.',
-			options: {
-				first: { label: 'Erstes gewählt', vars: { buttonItems: items(0), linkItems: links(0) } },
-				second: { label: 'Zweites gewählt', vars: { buttonItems: items(1), linkItems: links(1) } }
-			}
+			type: 'text',
+			valueAliases: { first: '1', second: '2' },
+			default: '1',
+			description:
+				'Welcher Teil gewählt ist: sein Wert oder Text („light“, „Hell“) oder seine Position (1 = erster). Er steht weiß auf der getönten Leiste.'
 		},
 		element: {
 			type: 'enum',
@@ -84,7 +118,7 @@ export default {
 			implemented: true,
 			force: [':hover'],
 			target: 'z-button-group__button',
-			values: { selected: 'second' },
+			values: { selected: '2' },
 			note: 'Erzwungen am ersten, nicht gewählten Teil. Der Trennstrich daneben verschwindet.'
 		},
 		focus: {
@@ -92,7 +126,7 @@ export default {
 			implemented: true,
 			force: [':focus'],
 			target: 'z-button-group__button',
-			values: { selected: 'second' },
+			values: { selected: '2' },
 			note: 'zeit.de zeigt den Fokus wie den Hover (dunklere Fläche), ohne eigenen Rahmen.'
 		}
 	},

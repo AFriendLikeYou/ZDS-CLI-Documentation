@@ -51,7 +51,12 @@ export default {
 			options: {
 				default: { label: 'Standard', vars: BOTTOM },
 				kiosk: { label: 'Kiosk', class: 'z-carousel--kiosk', vars: BOTTOM },
-				'poster-tiny': { label: 'Kleine Poster', class: 'z-carousel--poster-tiny', vars: BOTTOM },
+				posterTiny: {
+					label: 'Kleine Poster',
+					aliases: ['poster-tiny'],
+					class: 'z-carousel--poster-tiny',
+					vars: BOTTOM
+				},
 				single: { label: 'Einzeln', class: 'z-carousel--single', vars: BOTTOM },
 				gallery: {
 					label: 'Galerie',

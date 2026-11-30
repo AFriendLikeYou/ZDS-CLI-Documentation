@@ -35,7 +35,7 @@ export default {
 		'\t<p class="z-modal__subline">{subtitle}</p>',
 		'\t<div class="z-modal__content">{text}</div>',
 		'\t<div class="z-modal__footer">',
-		'{cancel}\t\t<button class="z-button z-button--primary" type="button">{action}</button>',
+		'{cancel}\t\t<button class="z-button z-button--primary" type="button">{actionLabel}</button>',
 		'\t</div>',
 		'</dialog>'
 	].join('\n'),
@@ -73,8 +73,9 @@ export default {
 				'Alle heruntergeladenen Ausgaben werden gelöscht. Sie können sie jederzeit erneut laden.',
 			description: 'Inhalt des Fensters.'
 		},
-		action: {
+		actionLabel: {
 			type: 'text',
+			aliases: ['action'],
 			default: 'Entfernen',
 			description: 'Beschriftung des Hauptknopfs: ein Verb, das sagt, was passiert.'
 		},

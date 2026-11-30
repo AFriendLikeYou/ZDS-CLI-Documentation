@@ -5,7 +5,7 @@
 // z-author-header__contact-link (zeit.de: .author-contact__link). Die Biografie steht ganz da; das
 // Kürzen nach 300 Zeichen mit „weiterlesen“ macht auf zeit.de ein Skript in der Seite.
 
-import { instantiate } from '../../core/instantiate.js';
+import { instantiate, listEntries } from '../../core/instantiate.js';
 import followButton from '../follow-button/follow-button.def.js';
 import { imageSrc } from '../image-src.js';
 import topic from '../topic/topic.def.js';
@@ -31,10 +31,9 @@ const PLATFORM_ICONS = /** @type {Record<string, string>} */ ({
 
 /** „Name|Adresse; …“ in Paare zerlegen. Nur echte Ziele: http(s), mailto, Pfade, Anker. */
 const pairs = (/** @type {unknown} */ list) =>
-	String(list ?? '')
-		.split(';')
-		.map((pair) => pair.split('|').map((x) => x.trim()))
-		.filter(([label, href]) => label && /^(https?:\/\/|mailto:|\/|#)/.test(href ?? ''));
+	listEntries(list ?? '').filter(
+		([label, href]) => label && /^(https?:\/\/|mailto:|\/|#)/.test(href ?? '')
+	);
 
 /** Fertiges Markup gegen erneutes Füllen schützen und Zeichen für HTML kodieren. */
 const safe = (/** @type {string} */ s) => s.replaceAll('{', '&#123;').replaceAll('}', '&#125;');
@@ -157,8 +156,9 @@ export default {
 			type: 'text',
 			default:
 				'Internationale Politik|https://www.zeit.de/politik/ausland/index; Europa/Balkan|https://www.zeit.de/thema/europapolitik',
+			list: ['Name', 'Adresse'],
 			description:
-				'Schwerpunkte als „Name|Adresse“, durch Semikolon getrennt; jeder wird ein Topic. Leer: die Zeile entfällt. Auf zeit.de zwei bis drei.'
+				'Schwerpunkte als Liste, je Eintrag Name und Adresse ([["Europa", "/thema/europa"], …] oder „Name|Adresse; …“); jeder wird ein Topic. Leer: die Zeile entfällt. Auf zeit.de zwei bis drei.'
 		},
 		withQuestions: {
 			type: 'boolean',
@@ -179,9 +179,10 @@ export default {
 		},
 		contacts: {
 			type: 'text',
+			list: ['Name', 'Adresse'],
 			default: 'Facebook|https://www.facebook.com/beispiel; X|https://x.com/beispiel',
 			description:
-				'Kontakt und Plattformen als „Name|Adresse“, durch Semikolon getrennt; Reihenfolge: Nachricht, anonymer Briefkasten, Plattformen nach Alphabet, PGP-Key, weitere Links. Bekannte Plattformen (Facebook, Instagram, X, Tiktok, Signal, Telegram, Threema, Jabber, Nachricht, PGP-Key) bekommen ihr Icon. Leer: die Zeile samt Linie entfällt.'
+				'Kontakt und Plattformen als Liste, je Eintrag Name und Adresse ([["X", "https://x.com/…"], …] oder „Name|Adresse; …“); Reihenfolge: Nachricht, anonymer Briefkasten, Plattformen nach Alphabet, PGP-Key, weitere Links. Bekannte Plattformen (Facebook, Instagram, X, Tiktok, Signal, Telegram, Threema, Jabber, Nachricht, PGP-Key) bekommen ihr Icon. Leer: die Zeile samt Linie entfällt.'
 		},
 		imageSrc: {
 			type: 'text',

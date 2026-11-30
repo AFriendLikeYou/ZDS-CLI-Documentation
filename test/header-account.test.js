@@ -16,7 +16,7 @@ const SIGNED_IN = [
 test('header: Vorgabe bleibt ausgeloggt, ohne Teile des eingeloggten Menüs', () => {
 	for (const html of [
 		api.render('header'),
-		api.render('header', { open: 'account' }),
+		api.render('header', { openMenu: 'account' }),
 		api.render('header', { signedIn: false })
 	]) {
 		assert.match(html, /<span>Abo testen<\/span>/);
@@ -36,7 +36,7 @@ test('header: signedIn zeigt Konto statt Abo testen und Anmelden', () => {
 });
 
 test('header: Nutzermenü eingeloggt in der Reihenfolge von zeit.de', () => {
-	const html = api.render('header', { signedIn: true, open: 'account' });
+	const html = api.render('header', { signedIn: true, openMenu: 'account' });
 	const order = [
 		'Danke, dass Sie DIE ZEIT nutzen.',
 		'Mit Ihrem Digital-Abonnement',

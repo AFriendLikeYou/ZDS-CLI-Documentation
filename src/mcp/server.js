@@ -247,9 +247,7 @@ export const TOOLS = [
 				// Hinweis getrennt und als HTML-Kommentar: Wer die Antwort komplett einfügt, zeigt ihn nicht an.
 				notes: [
 					...answer.notes,
-					...(warnings.length
-						? [`<!-- zds: Ohne Wirkung: ${warnings.map((w) => w.message).join(' ')} -->`]
-						: []),
+					...api.warningLines(warnings).map((line) => `<!-- zds: ${line} -->`),
 					...(kept.length
 						? [
 								`<!-- zds: Noch Vorgabetext, in values ersetzen, wenn er nicht passt: ${kept.map((k) => `${k.key}="${k.value}"`).join(', ')} -->`

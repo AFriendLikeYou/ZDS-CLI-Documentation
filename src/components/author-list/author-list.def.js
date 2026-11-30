@@ -3,6 +3,7 @@
 // .zon-author-list__*) und gespeichertes Autorenverzeichnis (30.11.2026). Abweichungen des Pakets:
 // Klassen .author-list und .zon-author-list__* → .z-author-list__*; das Bild steht direkt im
 // Behälter (zeit.de lädt es per Skript nach).
+import { listEntries } from '../../core/instantiate.js';
 
 import { imageSrc } from '../image-src.js';
 
@@ -17,10 +18,7 @@ const text = (/** @type {string} */ s) =>
 
 /** „Name|Adresse|Funktion|Bild; …“ in Einträge zerlegen. Nur echte Ziele: http(s), Pfade, Anker. */
 const entries = (/** @type {unknown} */ list) =>
-	String(list ?? '')
-		.split(';')
-		.map((entry) => entry.split('|').map((x) => x.trim()))
-		.filter(([name, href]) => name && /^(https?:\/\/|\/|#)/.test(href ?? ''));
+	listEntries(list ?? '').filter(([name, href]) => name && /^(https?:\/\/|\/|#)/.test(href ?? ''));
 
 const items = (/** @type {unknown} */ list) =>
 	entries(list)
@@ -70,9 +68,10 @@ export default {
 	props: {
 		authors: {
 			type: 'text',
+			list: ['Name', 'Adresse', 'Funktion', 'Bild'],
 			default: SAMPLE,
 			description:
-				'Einträge als „Name|Adresse|Funktion|Bild“, durch Semikolon getrennt. Funktion und Bild dürfen fehlen: Auf zeit.de haben nur wenige Einträge eine Funktion (21 von 500) und noch weniger ein Bild. Adressen nur http(s), Pfade oder Anker; andere Einträge fallen weg. Kein Platzhalter-Bild für Einträge ohne Bild.'
+				'Einträge als Liste, je Eintrag Name, Adresse, Funktion und Bild ([["Name", "/autoren/x", "Redakteurin"], …] oder „Name|Adresse|Funktion|Bild; …“). Bilder als data:-Adresse nur in der Array-Form (sie enthalten ein Semikolon). Funktion und Bild dürfen fehlen: Auf zeit.de haben nur wenige Einträge eine Funktion (21 von 500) und noch weniger ein Bild. Adressen nur http(s), Pfade oder Anker; andere Einträge fallen weg. Kein Platzhalter-Bild für Einträge ohne Bild.'
 		}
 	},
 	states: { default: { label: 'Ruhe', implemented: true } },

@@ -3,7 +3,7 @@
 // „Datum eingrenzen“ / „Typ eingrenzen“ und aufklappender Liste. Abweichungen des Pakets: Klassen auf
 // z-, die Liste aus Radio und Checkbox des Pakets (size=small), Chevron aus dem Sprite, aria-expanded
 // und aria-controls am Knopf (zeit.de hat beides nicht).
-import { instantiate } from '../../core/instantiate.js';
+import { instantiate, listEntries } from '../../core/instantiate.js';
 import checkbox from '../checkbox/checkbox.def.js';
 import radio from '../radio/radio.def.js';
 
@@ -50,9 +50,11 @@ export default {
 		},
 		items: {
 			type: 'text',
-			default: 'Heute=today|24 Stunden=24h|7 Tage=7d|30 Tage=30d|1 Jahr=1y',
+			list: ['Text', 'Wert'],
+			legacyList: true,
+			default: 'Heute|today; 24 Stunden|24h; 7 Tage|7d; 30 Tage|30d; 1 Jahr|1y',
 			description:
-				'Einträge der Liste, getrennt mit |. Ein eigener Wert steht nach = („24 Stunden=24h“); ohne ihn entsteht er aus dem Text („24 Stunden“ → 24-stunden).'
+				'Einträge als Liste, je Eintrag Text und eigener Wert ([["24 Stunden", "24h"], …] oder „24 Stunden|24h; …“); ohne eigenen Wert entsteht er aus dem Text („24 Stunden“ → 24-stunden).'
 		},
 		name: {
 			type: 'text',
@@ -83,11 +85,8 @@ export default {
 	},
 	derive: (v) => {
 		const kind = v.kind === 'checkbox' ? checkbox : radio;
-		const list = String(v.items ?? '')
-			.split('|')
-			.map((s) => s.trim())
-			.filter(Boolean)
-			.map((entry) => entry.split('=').map((s) => s.trim()))
+		const list = listEntries(v.items)
+			.filter(([label]) => label)
 			.map(([label, own]) => [label, own || slug(label)])
 			.map(([label, value]) =>
 				instantiate(kind, {

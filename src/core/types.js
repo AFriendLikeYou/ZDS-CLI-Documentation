@@ -12,6 +12,7 @@
  * @property {string} [class]  CSS-Klasse, die diese Option setzt
  * @property {Record<string, string>} [vars]  Platzhalter, die diese Option im Markup setzt (z. B. ein Tag-Name)
  * @property {string} [figma]  Wert der Figma-Property, falls abweichend vom Label
+ * @property {string[]} [aliases]  Alte Schreibweisen dieses Werts; gelten weiter, render gibt einen Hinweis (normalizeValues)
  */
 
 /**
@@ -21,6 +22,7 @@
  * @property {Record<string, EnumOption>} options
  * @property {string} description
  * @property {OnlyWith} [onlyWith]  Bedingung, siehe OnlyWith
+ * @property {string[]} [aliases]  Alte Namen der Eigenschaft; gelten weiter, render gibt einen Hinweis
  * @property {string} [figma]   Name der Figma-Property
  */
 
@@ -33,6 +35,7 @@
  * @property {string} [attr]    HTML-Attribut, wenn wahr
  * @property {Record<string, [string, string]>} [vars]  Platzhalter → [Wert bei falsch, Wert bei wahr]
  * @property {OnlyWith} [onlyWith]  Bedingung, siehe OnlyWith
+ * @property {string[]} [aliases]  Alte Namen der Eigenschaft; gelten weiter, render gibt einen Hinweis
  * @property {string} [figma]
  */
 
@@ -45,6 +48,10 @@
  * @property {'number'} [format]   Nur Zahlen erlaubt (wird beim Erzeugen geprüft)
  * @property {{ typical: number, max: number }} [length]  Zeichen auf zeit.de: üblich (Median) und Obergrenze, gezählt mit evals/content-measures.mjs
  * @property {OnlyWith} [onlyWith]  Bedingung, siehe OnlyWith
+ * @property {string[]} [aliases]  Alte Namen der Eigenschaft; gelten weiter, render gibt einen Hinweis
+ * @property {string[]} [list]  Liste: Namen der Felder je Eintrag (["Name", "Adresse"], bei reinen Texten ["Text"]). Im Bauplan als Array, als Text Einträge mit „;“ und Felder mit „|“ (listEntries)
+ * @property {boolean} [legacyList]  Nimmt die alte Schreibweise „Text=wert|Text“ noch an (Hinweis beim Rendern)
+ * @property {Record<string, string>} [valueAliases]  Alte Werte → heutige (button-group selected: first → 1)
  * @property {boolean} [example]  Vorgabe ist Beispielinhalt (Name, Zeit, Zahl), kein Bedientext; check meldet ihn, wenn er auf einer ganzen Seite stehen bleibt
  * @property {string} [figma]
  */

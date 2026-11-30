@@ -781,9 +781,7 @@ const commands = {
 			const warnings = api.planWarnings(plan);
 			emit('markup', { html, warnings }, html);
 			if (warnings.length && !opts.json)
-				process.stderr.write(
-					`\nOhne Wirkung:\n${warnings.map((w) => `  ${w.message}`).join('\n')}\n`
-				);
+				process.stderr.write(`\n${api.warningLines(warnings).join('\n')}\n`);
 			return;
 		}
 		const values = parseSet(opts.set ?? []);
@@ -819,7 +817,7 @@ const commands = {
 				...(done.matches > 1
 					? [`Der Selektor trifft ${done.matches} Stellen; genommen wurde die erste.`]
 					: []),
-				...(warnings.length ? [`Ohne Wirkung: ${warnings.map((w) => w.message).join(' ')}`] : []),
+				...api.warningLines(warnings),
 				...(kept.length
 					? [`Noch Vorgabetext: ${kept.map((k) => `${k.key}="${k.value}"`).join(', ')}`]
 					: []),
@@ -833,9 +831,7 @@ const commands = {
 		}
 		emit('markup', { slug: args[0], html, keptDefaults: kept, warnings }, html);
 		if (warnings.length && !opts.json)
-			process.stderr.write(
-				`\nOhne Wirkung:\n${warnings.map((w) => `  ${w.message}`).join('\n')}\n`
-			);
+			process.stderr.write(`\n${api.warningLines(warnings).join('\n')}\n`);
 		// Hinweis auf stderr: Das Markup auf stdout bleibt sauber zum Weiterleiten.
 		if (kept.length && !opts.json)
 			process.stderr.write(

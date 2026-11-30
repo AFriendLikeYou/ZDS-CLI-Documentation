@@ -17,8 +17,8 @@ const MAGAZIN = [
 	'\t<div class="z-volume-header__magazin">',
 	`\t\t<img class="z-volume-header__magazin-cover" src="{magazineCover}" alt="" width="67" height="90">`,
 	'\t\t<div class="z-volume-header__magazin-text">',
-	'\t\t\t<span class="z-volume-header__magazin-title">{magazinTitle}</span>',
-	`\t\t\t<a class="z-text-button z-text-button--unpadded" href="{magazinHref}">Zum ZEITmagazin ${chevron}</a>`,
+	'\t\t\t<span class="z-volume-header__magazin-title">{magazineTitle}</span>',
+	`\t\t\t<a class="z-text-button z-text-button--unpadded" href="{magazineHref}">Zum ZEITmagazin ${chevron}</a>`,
 	'\t\t</div>',
 	'\t</div>',
 	''
@@ -90,12 +90,13 @@ export default {
 		},
 		magazineImageSrc: {
 			type: 'text',
-			onlyWith: 'magazin',
+			onlyWith: 'magazine',
 			default: '',
 			description:
-				'Adresse des Titels des ZEITmagazins, Hochformat 130 : 175; erscheint neben der Titelseite und klein in der Leiste darunter. Nur mit magazin=true. Leer oder unsicher: grauer Platzhalter.'
+				'Adresse des Titels des ZEITmagazins, Hochformat 130 : 175; erscheint neben der Titelseite und klein in der Leiste darunter. Nur mit magazine=true. Leer oder unsicher: grauer Platzhalter.'
 		},
-		magazin: {
+		magazine: {
+			aliases: ['magazin'],
 			type: 'boolean',
 			default: true,
 			description:
@@ -160,19 +161,21 @@ export default {
 			default: 'https://premium.zeit.de/abo/diezeit/2026/51',
 			description: 'Link zum E-Paper der Ausgabe.'
 		},
-		magazinTitle: {
+		magazineTitle: {
+			aliases: ['magazinTitle'],
 			type: 'text',
-			onlyWith: 'magazin',
+			onlyWith: 'magazine',
 			example: true,
 			default: '»Ihr könnt euch ruhig in mich verlieben«',
-			description: 'Nur mit magazin: Titelthema des ZEITmagazins.'
+			description: 'Nur mit magazine: Titelthema des ZEITmagazins.'
 		},
-		magazinHref: {
+		magazineHref: {
+			aliases: ['magazinHref'],
 			type: 'text',
 			example: true,
-			onlyWith: 'magazin',
+			onlyWith: 'magazine',
 			default: 'https://www.zeit.de/2026/51/index#ZEITmagazin',
-			description: 'Nur mit magazin: Sprungziel zum ZEITmagazin, meist der Bereich weiter unten.'
+			description: 'Nur mit magazine: Sprungziel zum ZEITmagazin, meist der Bereich weiter unten.'
 		}
 	},
 	states: {

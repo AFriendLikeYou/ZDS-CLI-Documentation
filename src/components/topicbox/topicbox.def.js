@@ -1,6 +1,7 @@
 // @ts-check
 // Markup nach der gespeicherten Artikelseite von zeit.de (28.11.2026). Abweichungen des Pakets:
 // Pfeil aus dem Sprite, ohne Z+-Logo im Kicker.
+import { listEntries } from '../../core/instantiate.js';
 
 const ITEMS = [
 	[
@@ -16,7 +17,7 @@ const ITEMS = [
 	['Tourauftakt von Harry Styles', 'Er glitzert nicht mehr', 'feuilleton/musik/2026-05/tourauftakt']
 ];
 
-/** Vorgabe der Eigenschaft items: „Spitzmarke|Titel|Adresse“, durch Semikolon getrennt. */
+/** Vorgabe der Eigenschaft items als Text: „Spitzmarke|Titel|Adresse; …“. */
 const SAMPLE = ITEMS.map(
 	([kicker, title, path]) => `${kicker}|${title}|https://www.zeit.de/${path}`
 ).join('; ');
@@ -32,9 +33,7 @@ const text = (/** @type {string} */ s) =>
 
 /** Einträge aus „Spitzmarke|Titel|Adresse; …“. Nur echte Ziele: http(s), Pfade, Anker. */
 const items = (/** @type {unknown} */ list) =>
-	String(list ?? '')
-		.split(';')
-		.map((entry) => entry.split('|').map((x) => x.trim()))
+	listEntries(list ?? '')
 		.filter(([, title, href]) => title && /^(https?:\/\/|\/|#)/.test(href ?? ''))
 		.map(([kicker, title, href]) =>
 			[
@@ -88,9 +87,10 @@ export default {
 	props: {
 		items: {
 			type: 'text',
+			list: ['Spitzmarke', 'Titel', 'Adresse'],
 			default: SAMPLE,
 			description:
-				'Die Artikel als „Spitzmarke|Titel|Adresse“, durch Semikolon getrennt; auf zeit.de drei. Die Spitzmarke darf leer bleiben („|Titel|Adresse“). Adressen nur http(s), Pfade oder Anker; andere Einträge fallen weg. Die Vorgabe sind Beispiele aus einem Artikel über Gucci.'
+				'Die Artikel als Liste, je Eintrag Spitzmarke, Titel und Adresse ([["Spitzmarke", "Titel", "/adresse"], …] oder „Spitzmarke|Titel|Adresse; …“); auf zeit.de drei. Die Spitzmarke darf leer bleiben ("" bzw. „|Titel|Adresse“). Adressen nur http(s), Pfade oder Anker; andere Einträge fallen weg. Die Vorgabe sind Beispiele aus einem Artikel über Gucci.'
 		},
 		topic: {
 			type: 'text',

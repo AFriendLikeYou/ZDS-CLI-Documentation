@@ -29,7 +29,7 @@ export default {
 				title: 'Wirklich löschen?',
 				subtitle: 'Das lässt sich nicht rückgängig machen.',
 				text: 'Ihr Konto und alle gespeicherten Artikel werden gelöscht.',
-				action: 'Löschen'
+				actionLabel: 'Löschen'
 			}),
 			'</div>',
 			'<script type="module">',

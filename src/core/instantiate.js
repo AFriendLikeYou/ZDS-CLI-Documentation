@@ -5,7 +5,7 @@
  */
 import { ZdsError, similar } from './errors.js';
 
-/** @typedef {Record<string, string|number|boolean>} Values */
+/** @typedef {Record<string, string|number|boolean|unknown[]>} Values  Listen dürfen Arrays sein */
 
 /** @param {string} text */
 export function escapeHtml(text) {
@@ -15,6 +15,138 @@ export function escapeHtml(text) {
 		.replaceAll('>', '&gt;')
 		.replaceAll('"', '&quot;')
 		.replaceAll("'", '&#39;');
+}
+
+/** Zeichen, die in einem Listeneintrag mit „\“ maskiert werden können. */
+const LIST_ESCAPABLE = ';|=\\';
+
+/**
+ * Text an einem Trennzeichen teilen; maskierte Zeichen („\;“) bleiben stehen, bis unescapeList sie
+ * auflöst.
+ * @param {string} text @param {string} sep
+ */
+function splitUnescaped(text, sep) {
+	const parts = [''];
+	for (let i = 0; i < text.length; i++) {
+		const c = text[i];
+		if (c === '\\' && i + 1 < text.length && LIST_ESCAPABLE.includes(text[i + 1]))
+			parts[parts.length - 1] += c + text[++i];
+		else if (c === sep) parts.push('');
+		else parts[parts.length - 1] += c;
+	}
+	return parts;
+}
+
+/** „\;“ → „;“, „\|“ → „|“ usw. @param {string} text */
+const unescapeList = (text) => text.replace(/\\([;|=\\])/g, '$1');
+
+/**
+ * Das EINE Listenformat aller Listen-Eigenschaften (items, tagLinks, authors …), zerlegt in Einträge
+ * und Felder. Bevorzugt als Array im Bauplan: `["Eins", "Zwei"]` oder
+ * `[["Spitzmarke", "Titel", "/adresse"], …]`. Als Text (für --set): Einträge mit „;“, Felder mit „|“;
+ * ein Semikolon oder Strich im Text selbst als „\;“ bzw. „\|“.
+ *
+ * Felder werden getrimmt; leere Einträge bleiben stehen (Positionen zählen, etwa bei Titelbildern).
+ * Die alte Schreibweise „Text=wert|Text“ (select, filter-menu, filter-chips, search-form bis 11/2026)
+ * gilt mit legacy weiter: Ein Text ohne „;“, aber mit „|“, trennt Einträge mit „|“ und den Wert mit „=“.
+ * @param {unknown} value
+ * @param {{ fields?: boolean, legacy?: boolean }} [opts]  fields false: „|“ trennt nichts (eine Liste
+ *   reiner Texte, etwa Listenpunkte); legacy: alte Schreibweise mit „|“ zwischen Einträgen annehmen
+ * @returns {string[][]}
+ */
+export function listEntries(value, { fields = true, legacy = false } = {}) {
+	const field = (/** @type {unknown} */ x) => unescapeList(String(x ?? '')).trim();
+	if (Array.isArray(value))
+		return value.map((entry) =>
+			Array.isArray(entry)
+				? entry.map(field)
+				: fields
+					? splitUnescaped(String(entry ?? ''), '|').map(field)
+					: [field(entry)]
+		);
+	const text = String(value ?? '');
+	const old =
+		legacy && splitUnescaped(text, ';').length === 1 && splitUnescaped(text, '|').length > 1;
+	return splitUnescaped(text, old ? '|' : ';').map((entry) => {
+		const parts = fields && !old ? splitUnescaped(entry, '|') : [entry];
+		// Alt („Kultur=feuilleton“) und halb umgestellt („Kultur=feuilleton; Politik“): Wert nach „=“.
+		const own = legacy && fields && parts.length === 1 ? splitUnescaped(parts[0], '=') : parts;
+		return (legacy && own.length > 2 ? [own[0], own.slice(1).join('=')] : own).map(field);
+	});
+}
+
+/**
+ * Eine Liste reiner Texte (Listenpunkte, Titel, Adressen): wie listEntries, ohne Felder.
+ * @param {unknown} value
+ * @returns {string[]}
+ */
+export const listItems = (value) => listEntries(value, { fields: false }).map((entry) => entry[0]);
+
+/**
+ * Alte Listen-Schreibweise? Einträge mit „|“ (kein „;“), oder ein eigener Wert nach „=“.
+ * @param {string} text @param {import('./types.js').TextProp} p
+ */
+function isLegacyList(text, p) {
+	const entries = splitUnescaped(text, ';');
+	if (entries.length === 1 && splitUnescaped(text, '|').length > 1) return true;
+	return (
+		(p.list ?? []).length > 1 &&
+		entries.some((e) => splitUnescaped(e, '|').length === 1 && splitUnescaped(e, '=').length > 1)
+	);
+}
+
+/**
+ * Werte auf die heutigen Namen bringen. Alte Eigenschaftsnamen (Feld aliases an der Eigenschaft),
+ * alte Auswahlwerte (aliases an der Auswahl) und alte Werte von Texten (valueAliases) gelten weiter;
+ * jeder Fall gibt einen Hinweis (renderWarnings). Unbekanntes bleibt stehen, damit instantiate es meldet.
+ * @param {import('./types.js').ComponentDef} def @param {Values} [values]
+ * @returns {{ values: Values, notes: { key: string, message: string }[] }}
+ */
+export function normalizeValues(def, values = {}) {
+	/** @type {Map<string, string>} */
+	const renamed = new Map();
+	for (const [key, p] of Object.entries(def.props))
+		for (const old of p.aliases ?? []) renamed.set(old, key);
+	/** @type {Values} */
+	const out = {};
+	/** @type {{ key: string, message: string }[]} */
+	const notes = [];
+	for (const [given, value] of Object.entries(values)) {
+		let key = given;
+		if (!(given in def.props) && renamed.has(given)) {
+			key = /** @type {string} */ (renamed.get(given));
+			if (key in values) {
+				notes.push({
+					key: given,
+					message: `${def.slug}.${given} ist der alte Name von ${key}; es gilt ${key}.`
+				});
+				continue;
+			}
+			notes.push({ key: given, message: `${def.slug}.${given} heißt jetzt ${key}.` });
+		}
+		const p = def.props[key];
+		let v = value;
+		if (p?.type === 'enum' && !(String(v) in p.options)) {
+			const hit = Object.entries(p.options).find(([, o]) => (o.aliases ?? []).includes(String(v)));
+			if (hit) {
+				notes.push({ key, message: `${def.slug}.${key}="${v}" heißt jetzt "${hit[0]}".` });
+				v = hit[0];
+			}
+		} else if (p?.type === 'text' && p.legacyList && typeof v === 'string' && isLegacyList(v, p)) {
+			// Alte Listen-Schreibweise („Kultur=feuilleton|Politik“) gleich als Array weitergeben.
+			v = listEntries(v, { legacy: true, fields: (p.list ?? []).length > 1 });
+			notes.push({
+				key,
+				message: `${def.slug}.${key} hat die alte Listen-Schreibweise: Einträge jetzt mit „;“ trennen, Felder mit „|“ (${(p.list ?? []).join('|')}; …), oder im Bauplan als Array.`
+			});
+		} else if (p?.type === 'text' && p.valueAliases && String(v) in p.valueAliases) {
+			const now = p.valueAliases[String(v)];
+			notes.push({ key, message: `${def.slug}.${key}="${v}" heißt jetzt "${now}".` });
+			v = now;
+		}
+		out[key] = v;
+	}
+	return { values: out, notes };
 }
 
 /** @param {import('./types.js').ComponentDef} def @returns {Values} */
@@ -52,7 +184,7 @@ const norm = (v) =>
 export function onlyWithMet(def, key, values = {}) {
 	const alternatives = conditionsOf(def.props[key]);
 	if (!alternatives) return true;
-	const v = { ...defaults(def), ...values };
+	const v = { ...defaults(def), ...normalizeValues(def, values).values };
 	return alternatives.some((alt) =>
 		Object.entries(alt).every(([name, allowed]) =>
 			// Ein Text als Bedingung (imageAlt braucht imageSrc) gilt, sobald er nicht leer ist.
@@ -89,6 +221,7 @@ export function conditionText(p, def) {
  * @returns {{ key: string, value: string|number|boolean, condition: string }[]}
  */
 export function ignoredValues(def, values = {}) {
+	values = normalizeValues(def, values).values;
 	return Object.entries(values)
 		.filter(([key]) => key in def.props && !onlyWithMet(def, key, values))
 		.map(([key, value]) => ({ key, value, condition: conditionText(def.props[key], def) }));
@@ -99,6 +232,7 @@ export function ignoredValues(def, values = {}) {
  * @param {Values} [values]
  */
 export function instantiate(def, values = {}) {
+	values = normalizeValues(def, values).values;
 	for (const key of Object.keys(values))
 		if (!(key in def.props))
 			throw new ZdsError(
@@ -142,6 +276,16 @@ export function instantiate(def, values = {}) {
 			for (const [name, [off, onValue]] of Object.entries(p.vars ?? {}))
 				vars[name] = on ? onValue : off;
 		} else {
+			// Ein Array nur für Listen (Feld list); derive zerlegt es mit listEntries.
+			if (Array.isArray(value)) {
+				if (!p.list)
+					throw new ZdsError(
+						'ERR_INVALID_VALUE',
+						`${def.name}.${key} ist ein Text, keine Liste: einen Text statt eines Arrays setzen.`
+					);
+				texts[key] = '';
+				continue;
+			}
 			// Zahl oder genau ein eckiger Platzhalter („[Anzahl]“), etwa für Vorlagen; zds/placeholder-text
 			// meldet ihn auf fertigen Seiten.
 			if (

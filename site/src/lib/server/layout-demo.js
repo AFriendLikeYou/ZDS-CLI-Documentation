@@ -19,11 +19,11 @@ const boxes = (count) => Array.from({ length: count }, (_, i) => box(i + 1));
 /** Wie viele Platzhalter je Aufteilung des Grids zeigen, was sie macht. */
 const GRID_COUNT = {
 	halves: 2,
-	'narrow-wide': 2,
-	'wide-narrow': 2,
+	narrowWide: 2,
+	wideNarrow: 2,
 	featured: 3,
 	auto: 6,
-	'auto-narrow': 8
+	autoNarrow: 8
 };
 
 /** @param {string} slug */

@@ -26,7 +26,7 @@ const MARKED = [
 	'kiosk-item.href',
 	'news-teaser.datetime',
 	'news-teaser.href',
-	'newsletter-signup.action',
+	'newsletter-signup.actionHref',
 	'podcast-header.color',
 	'podcast-player.color',
 	'podcast-player.seriesHref',
@@ -47,7 +47,7 @@ const MARKED = [
 	'volume-header.date',
 	'volume-header.datetime',
 	'volume-header.epaperHref',
-	'volume-header.magazinHref',
+	'volume-header.magazineHref',
 	'volume-navbar.issue',
 	'volume-navbar.currentHref'
 ];

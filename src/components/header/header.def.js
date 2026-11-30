@@ -4,7 +4,7 @@
 // Personen-Icon fehlt im Icon-Paket); das Kontomenü besteht aus Button, Text Button und Button Group
 // des Pakets; Logo-Überschrift
 // abschaltbar. Das Logo ist das Sprite-Symbol svg-logo-zeit, das die Seite bereitstellt.
-import { escapeHtml, instantiate } from '../../core/instantiate.js';
+import { escapeHtml, instantiate, listEntries } from '../../core/instantiate.js';
 import button from '../button/button.def.js';
 import buttonGroup from '../button-group/button-group.def.js';
 import textButton from '../text-button/text-button.def.js';
@@ -164,14 +164,11 @@ const TOPICS =
 const LIVEBLOG = 'Ukraine-Liveblog|https://www.zeit.de/politik/ausland/ukraine-liveblog';
 
 /** „Name|Adresse; …“ in Paare zerlegen. Nur echte Ziele: http(s), Pfade, Anker; kein javascript:. */
-const topicPairs = (/** @type {string} */ list) =>
-	String(list)
-		.split(';')
-		.map((pair) => pair.split('|').map((x) => x.trim()))
-		.filter(([label, href]) => label && /^(https?:\/\/|\/|#)/.test(href ?? ''));
+const topicPairs = (/** @type {unknown} */ list) =>
+	listEntries(list).filter(([label, href]) => label && /^(https?:\/\/|\/|#)/.test(href ?? ''));
 
 /** Themen-Links; Name und Adresse escaped, weil sie nicht über die Texte von instantiate laufen. */
-const topicItems = (/** @type {string} */ list) =>
+const topicItems = (/** @type {unknown} */ list) =>
 	topicPairs(list)
 		.map(
 			([label, href]) =>
@@ -248,7 +245,7 @@ export default {
 	derive: (values) => {
 		const [live] = topicPairs(String(values.liveblog ?? LIVEBLOG));
 		return {
-			topicItems: topicItems(String(values.topicLinks ?? TOPICS)),
+			topicItems: topicItems(values.topicLinks ?? TOPICS),
 			liveblogNav: live
 				? [
 						'',
@@ -261,8 +258,9 @@ export default {
 		};
 	},
 	props: {
-		open: {
+		openMenu: {
 			type: 'enum',
+			aliases: ['open'],
 			default: 'none',
 			description:
 				'Welches Menü offen ist. Im Produkt öffnet und schließt das Skript die Menüs (header.js); offen gerendert nur für Vorschau und Doku.',
@@ -330,8 +328,9 @@ export default {
 			description:
 				'Nur mit signedIn: Text unter dem Dank, passend zum Abo der Leserin oder des Lesers (die Vorgabe gilt für ein Digital-Abo).'
 		},
-		topics: {
+		withTopics: {
 			type: 'boolean',
+			aliases: ['topics'],
 			default: true,
 			description:
 				'Leiste unter dem Kopf mit Liveblog und Themen-Links, wie auf den Übersichtsseiten von zeit.de.',
@@ -354,10 +353,10 @@ export default {
 		liveblog: {
 			type: 'text',
 			example: true,
-			onlyWith: 'topics',
+			onlyWith: 'withTopics',
 			default: LIVEBLOG,
 			description:
-				'Nur mit topics: ein Liveblog vorn in der Leiste, mit rotem Punkt, als „Name|Adresse“. Leer lassen, wenn es keinen gibt.'
+				'Nur mit withTopics: ein Liveblog vorn in der Leiste, mit rotem Punkt, als „Name|Adresse“. Leer lassen, wenn es keinen gibt.'
 		},
 		id: {
 			type: 'text',
@@ -369,10 +368,11 @@ export default {
 		topicLinks: {
 			type: 'text',
 			example: true,
-			onlyWith: 'topics',
+			onlyWith: 'withTopics',
+			list: ['Name', 'Adresse'],
 			default: TOPICS,
 			description:
-				'Nur mit topics: die Themen der Leiste als „Name|Adresse“, durch Semikolon getrennt, etwa „Klima|https://www.zeit.de/thema/klima; Alle Themen|https://www.zeit.de/thema/index“. Die Vorgabe sind Beispielthemen von zeit.de; für eine echte Seite die eigenen setzen oder topics=false.'
+				'Nur mit withTopics: die Themen der Leiste als Liste, je Eintrag Name und Adresse, etwa [["Klima", "https://www.zeit.de/thema/klima"], ["Alle Themen", "https://www.zeit.de/thema/index"]] oder „Klima|https://www.zeit.de/thema/klima; Alle Themen|https://www.zeit.de/thema/index“. Die Vorgabe sind Beispielthemen von zeit.de; für eine echte Seite die eigenen setzen oder withTopics=false.'
 		},
 		logoHeading: {
 			type: 'boolean',
@@ -390,8 +390,8 @@ export default {
 	},
 	states: {
 		default: { label: 'Zu', implemented: true },
-		menu: { label: 'Menü offen', implemented: true, values: { open: 'menu' } },
-		account: { label: 'Nutzermenü offen', implemented: true, values: { open: 'account' } },
+		menu: { label: 'Menü offen', implemented: true, values: { openMenu: 'menu' } },
+		account: { label: 'Nutzermenü offen', implemented: true, values: { openMenu: 'account' } },
 		hover: {
 			label: 'Hover',
 			implemented: true,

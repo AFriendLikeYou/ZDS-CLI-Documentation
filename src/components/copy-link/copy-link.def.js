@@ -16,7 +16,7 @@ export default {
 	template: [
 		'<zon-copy-link class="z-copy-link" url="{url}">',
 		'\t<button type="button" class="z-button{classes}">{label}</button>',
-		'\t<span class="z-notification-inline z-copy-link__hint" role="status">{hint}</span>',
+		'\t<span class="z-notification-inline z-copy-link__hint" role="status">{hintText}</span>',
 		'</zon-copy-link>'
 	].join('\n'),
 	props: {
@@ -37,8 +37,9 @@ export default {
 			description: 'Beschriftung des Knopfs.',
 			figma: 'Beschriftung'
 		},
-		hint: {
+		hintText: {
 			type: 'text',
+			aliases: ['hint'],
 			default: 'Link kopiert',
 			description: 'Kurzer Hinweis nach dem Klick; wird auch vorgelesen.',
 			figma: 'Hinweis'

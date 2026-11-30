@@ -20,6 +20,8 @@ KI-Assistenten suchen zuerst nach dem Namen, bevor sie etwas lesen. Deshalb:
 
 - **Englisch und nach dem, was es ist:** `card`, nicht `pricing-card-pro`. Seite, Produkt und Variante gehören nicht in den Namen.
 - **Namen englisch:** Slug, Eigenschaften, Werte und Zustände englisch (`label`, `variant`, `open`). Beschreibungen und sichtbare Texte bleiben deutsch.
+- **Gleicher Name, gleiche Bedeutung:** Eigenschaften heißen wie in den anderen Bausteinen (`title`, `text`, `href`, `imageSrc`, `label`, `hintText`), Schalter mit `with…` oder nach dem Teil, Auswahlwerte in camelCase (`posterTiny`, `extraSmall`). Listen bekommen `list` mit den Feldern und das eine Format (im Bauplan als Array, als Text Einträge mit `;`, Felder mit `|`). Das Glossar und die Ausnahmen stehen in `src/core/naming.js`; `test/naming.test.js` prüft sie.
+- **Umbenennen ohne Bruch:** Der alte Name bleibt als `aliases` an der Eigenschaft (oder am Auswahlwert) stehen. Er gilt weiter, `render` meldet „Alte Schreibweise“.
 - **Varianten als Eigenschaft:** Groß, betont oder dunkel ist eine Eigenschaft (`--set size=large`), keine neue Komponente und keine neue Klasse.
 - **Andere Namen in den Steckbrief:** Unter `### Andere Namen` stehen die Wörter, unter denen andere suchen, etwa „Toast“ oder der Name in Figma. Die Suche findet die Komponente dann auch darüber. Unter `### Nicht verwechseln mit` steht, welche Komponente ähnlich aussieht und wann die andere passt.
 

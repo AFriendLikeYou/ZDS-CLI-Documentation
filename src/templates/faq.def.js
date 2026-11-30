@@ -14,19 +14,19 @@ export default {
 		nest(render('section', { title: 'Häufige Fragen', headingId: 'faq-titel' }), [
 			render('accordion', {
 				title: '[Frage 1]',
-				content: '[Antwort der Redaktion]',
+				text: '[Antwort der Redaktion]',
 				id: 'faq-panel-1',
 				headingLevel: 'h3'
 			}),
 			render('accordion', {
 				title: '[Frage 2]',
-				content: '[Antwort der Redaktion]',
+				text: '[Antwort der Redaktion]',
 				id: 'faq-panel-2',
 				headingLevel: 'h3'
 			}),
 			render('accordion', {
 				title: '[Frage 3]',
-				content: '[Antwort der Redaktion]',
+				text: '[Antwort der Redaktion]',
 				id: 'faq-panel-3',
 				headingLevel: 'h3'
 			})

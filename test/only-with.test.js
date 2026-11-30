@@ -9,7 +9,11 @@ import { conditionsOf, instantiate, onlyWithMet } from '../src/core/instantiate.
 import { COMPONENTS } from '../src/core/registry.js';
 
 /** Probewerte, wo ein beliebiger Text nichts bewirken kann (ein Wert muss in der Liste stehen). */
-const PROBE = /** @type {Record<string, string>} */ ({ 'filter-chips.checkedValue': 'audio' });
+const PROBE = /** @type {Record<string, string>} */ ({
+	'filter-chips.selected': 'audio',
+	'date-picker.year': '1990',
+	'button-group.selected': '2'
+});
 
 /**
  * Andere Werte einer Eigenschaft, die sich im Markup zeigen könnten.

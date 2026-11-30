@@ -100,7 +100,7 @@ export default {
 					render('skip-link'),
 					render('header', {
 						logoHeading: false,
-						topics: false,
+						withTopics: false,
 						signedIn: true,
 						promoText: '[Text zum Abonnement]'
 					})

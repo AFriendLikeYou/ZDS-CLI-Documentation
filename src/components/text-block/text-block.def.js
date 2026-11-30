@@ -2,7 +2,7 @@
 // Markup nach der gespeicherten Newsletter-Seite von zeit.de (28.11.2026): .markup mit .markup__text.
 // Aufklappbar wie auf der Themenseite (30.11.2026): .markup außen, darin .wrappable um .markup__text.
 
-import { instantiate, nest } from '../../core/instantiate.js';
+import { instantiate, listItems, nest } from '../../core/instantiate.js';
 import wrappable from '../wrappable/wrappable.def.js';
 
 /** Zeichen für HTML kodieren und Klammern schützen, damit instantiate darin nichts mehr füllt. */
@@ -33,10 +33,7 @@ const textBlock = {
 	// Aufklappbar: Der Wrappable umhüllt nur die Textfläche, der Text Block bleibt außen und behält
 	// seine Breite (in einem Wrappable schrumpfte er bei kurzem Text auf die Textbreite).
 	derive: (values) => {
-		const items = String(values.items ?? '')
-			.split(';')
-			.map((x) => x.trim())
-			.filter(Boolean);
+		const items = listItems(values.items).filter(Boolean);
 		const own =
 			values.content !== 'list' || !items.length
 				? {}
@@ -122,9 +119,10 @@ const textBlock = {
 		items: {
 			type: 'text',
 			onlyWith: { content: 'list' },
+			list: ['Text'],
 			default: '',
 			description:
-				'Nur content=list: die Listenpunkte, durch Semikolon getrennt („Erster Punkt; Zweiter Punkt“), als reiner Text. Leer: die Beispiel-Liste der Newsletter-Seite. Mit items und leerem text steht die Liste allein, wie die Kernpunkte auf einer Themenseite.'
+				'Nur content=list: die Listenpunkte als reiner Text, im Bauplan als Liste (["Erster Punkt", "Zweiter Punkt"]), als Text mit Semikolon getrennt („Erster Punkt; Zweiter Punkt“, ein Semikolon im Punkt als „\\;“). Leer: die Beispiel-Liste der Newsletter-Seite. Mit items und leerem text steht die Liste allein, wie die Kernpunkte auf einer Themenseite.'
 		}
 	},
 	states: {

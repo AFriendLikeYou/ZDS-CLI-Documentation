@@ -1,13 +1,13 @@
 // @ts-check
 // Markup nach der gespeicherten Artikelseite von zeit.de (28.11.2026): eine Liste aus Topics mit
 // versteckten Kommas, damit Screenreader die Schlagworte als Aufzählung lesen.
-import { instantiate } from '../../core/instantiate.js';
+import { instantiate, listEntries } from '../../core/instantiate.js';
 import topic from '../topic/topic.def.js';
 
 /** Beispiel-Schlagwörter des Gucci-Artikels; „Aktuelle Themen“ führt auf die Themenübersicht. */
 const SAMPLE = ['Mode', 'Gucci', 'Christian Dior S.A.', 'Prada'];
 
-/** Vorgabe wie auf zeit.de, Format wie topicLinks im Header: „Name|Adresse“, durch Semikolon getrennt. */
+/** Vorgabe wie auf zeit.de, Format wie topicLinks im Header: „Name|Adresse; …“. */
 const TAGS = [
 	['Mode', 'mode'],
 	['Gucci', 'gucci'],
@@ -20,10 +20,9 @@ const TAGS = [
 
 /** „Name|Adresse; …“ in Paare zerlegen. Nur echte Ziele: http(s), Pfade, Anker; kein javascript:. */
 const tagPairs = (/** @type {unknown} */ list) =>
-	String(list ?? '')
-		.split(';')
-		.map((pair) => pair.split('|').map((x) => x.trim()))
-		.filter(([label, href]) => label && /^(https?:\/\/|\/|#)/.test(href ?? ''));
+	listEntries(list ?? '').filter(
+		([label, href]) => label && /^(https?:\/\/|\/|#)/.test(href ?? '')
+	);
 
 /** Topics mit versteckten Kommas. Klammern kodiert, damit instantiate darin nichts mehr füllt. */
 const items = (/** @type {unknown} */ list) => {
@@ -62,9 +61,10 @@ export default {
 		tags: {
 			type: 'text',
 			example: true,
+			list: ['Name', 'Adresse'],
 			default: TAGS,
 			description:
-				'Schlagwörter als „Name|Adresse“, durch Semikolon getrennt, wie topicLinks im Header („Klimawandel|https://www.zeit.de/thema/klimawandel; Energie|/thema/energie“). Adressen nur http(s), Pfade oder Anker; andere Einträge fallen weg. Die Vorgabe sind Beispiele aus einem Artikel über Gucci.'
+				'Schlagwörter als Liste, je Eintrag Name und Adresse, wie topicLinks im Header ([["Klimawandel", "https://www.zeit.de/thema/klimawandel"], ["Energie", "/thema/energie"]] oder „Klimawandel|https://www.zeit.de/thema/klimawandel; Energie|/thema/energie“). Adressen nur http(s), Pfade oder Anker; andere Einträge fallen weg. Die Vorgabe sind Beispiele aus einem Artikel über Gucci.'
 		}
 	},
 	states: {

@@ -42,7 +42,7 @@ export default {
 		'\t\t\t<span class="z-newsletter-signup__kicker">Newsletter</span>',
 		'\t\t\t<h2 class="z-newsletter-signup__headline">{name}</h2>',
 		'\t\t\t<p class="z-newsletter-signup__text">{text}</p>',
-		'\t\t\t<form class="z-newsletter-signup__form" aria-label="Abonnieren Sie unseren Newsletter" action="{action}" method="POST">',
+		'\t\t\t<form class="z-newsletter-signup__form" aria-label="Abonnieren Sie unseren Newsletter" action="{actionHref}" method="POST">',
 		'\t\t\t\t<button class="z-newsletter-signup__button z-button" type="submit" value="subscribe"{subscribedAttr}><svg class="svg-symbol z-icon z-icon-stroke z-newsletter-signup__icon" aria-hidden="true"><use href="#svg-checkmark"></use></svg><span>{buttonLabel}</span></button>',
 		'\t\t\t\t<div class="z-newsletter-signup__error" aria-atomic="true" aria-live="polite"></div>',
 		'\t\t\t</form>',
@@ -86,8 +86,9 @@ export default {
 				'Jeden Freitag bekommen Sie im »Was jetzt, America?«-Newsletter unsere Einordnung zur Lage in den USA.',
 			description: 'Ein, zwei Sätze: was drinsteht und wann er kommt.'
 		},
-		action: {
+		actionHref: {
 			type: 'text',
+			aliases: ['action'],
 			example: true,
 			default: 'https://newsletter.zeit.de/subscribe/was-jetzt-america',
 			description: 'Adresse, an die das Formular die Anmeldung schickt.'

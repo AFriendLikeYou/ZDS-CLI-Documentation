@@ -72,7 +72,7 @@ Nachgemessen an den gespeicherten Seiten (Startseite, Politik): Teaser stehen **
 | Danach im selben Abschnitt | Standard, ohne Linie dazwischen (Blocks `teaser-list`, `ressort-area`) |
 | Rangliste („Meistgelesene Artikel“) | eigener Abschnitt, Grid `featured`: Platz 1 mit Bild groß links, 2 und 3 ohne Bild rechts (Block `most-read`) |
 | Trefferliste, Folgen, schmale Spalte | Liste (`list`, bei Podcasts `list-audio`) |
-| Karussell | Poster (`poster`, auf der Podcast-Übersicht `poster-tiny`) |
+| Karussell | Poster (`poster`, auf der Podcast-Übersicht `posterTiny`) |
 | Serien, Autorinnen | Cell |
 | Schlagzeilen | [News Teaser](news-teaser) |
 
@@ -86,11 +86,11 @@ Ressort-Bereich: verlinkte Überschrift mit Pfeil, zwei bis drei Themen-Links, e
 | Teaser, Treffer, Folgen untereinander | direkt im Abschnitt, ohne Behälter |
 | zwei gleichwertige, oder Paare (in den Vorlagen 4 Kacheln) | Grid `halves` |
 | drei mit Rangfolge | Grid `featured` |
-| viele gleiche kleine (Titelseiten, Hefte) | Grid `auto` (Spalten ab 15rem) oder `auto-narrow` (ab 10rem) |
+| viele gleiche kleine (Titelseiten, Hefte) | Grid `auto` (Spalten ab 15rem) oder `autoNarrow` (ab 10rem) |
 | ab 3 zum Wischen (in den Vorlagen 5 Poster, in der Galerie 4 Bilder) | Carousel in Section `bleed` |
 | Schalter, Formularzeilen, Knopfreihen | Stack |
 
-- **[Grid](grid):** dazu `narrow-wide` / `wide-narrow` (gut 40 / 60). Standard- und breite Teaser nie in Spalten, sie zerfallen dort; in die schmale Spalte gehören Listen-Teaser.
+- **[Grid](grid):** dazu `narrowWide` / `wideNarrow` (gut 40 / 60). Standard- und breite Teaser nie in Spalten, sie zerfallen dort; in die schmale Spalte gehören Listen-Teaser.
 - **[Stack](stack):** `gap` small, medium oder large, `stretch` für volle Breite, `direction: horizontal` für eine Reihe. Keine Liste von Teasern hinein (zwei oder mehr gehören in Section oder Grid); ein einzelner Teaser mit Markierung oder Knopf als Kachel geht.
 - **[Carousel](carousel):** Überschrift und Linie bleiben in der Inhaltsbreite, die Reihe läuft bis an den Rand. In einer normalen Section wird es doppelt eingerückt.
 - Kein eigenes `display: grid` mit Spalten, kein `display: flex` für Spalten oder mit `flex-direction: column` und `gap`.
@@ -110,7 +110,7 @@ Formulare entstehen aus denselben Behältern wie Seiten. Ohne Anordnung stapeln 
 | Fall | So anordnen | Baustein |
 | --- | --- | --- |
 | Zwei Felder, die zusammen eine Angabe bilden: „Jahr von“ und „Jahr bis“, PLZ und Ort, Vor- und Nachname | In eine Reihe, auf dem Handy untereinander | `grid` `columns=halves` |
-| Kurze Werte (Jahr, PLZ, Menge, Datum) | Schmale Felder, mehrere in einer Reihe | `grid` `columns=auto-narrow` |
+| Kurze Werte (Jahr, PLZ, Menge, Datum) | Schmale Felder, mehrere in einer Reihe | `grid` `columns=autoNarrow` |
 | Freitext (Suchbegriff, Name, E-Mail, Nachricht) | Volle Breite | `input` direkt im Abschnitt |
 | Auswahl aus festen Möglichkeiten | Radios oder Checkboxen als Gruppe mit Überschrift; mehrere Gruppen nebeneinander | `search-form` oder `fieldset` mit `legend`, Gruppen in `grid` `columns=auto` |
 | Felder einer Gruppe untereinander | Gleichmäßiger Abstand | `stack` `gap=medium`, zwischen Gruppen `gap=large` |
@@ -153,8 +153,8 @@ Auf dem Handy tut jeder Bereich eines von sechs Dingen: **stapeln** (Spalten unt
 | Seitenrand, Abschnittsabstand | verkleinern: 1 statt 2rem, 1,5 statt 3,5rem | Tokens, unter 48em |
 | Seitenkopf | einklappen: Knöpfe ohne Beschriftung, „Abo testen“ weg, Navigation über die ganze Höhe; Themenleiste wischen | Header, unter 61,25em / 48em |
 | Abschnittsüberschrift | verkleinern: 20 statt 22 px; Themen-Links wischen | Section, unter 61,25em |
-| Grid `halves`, `narrow-wide`, `wide-narrow`, `featured` | stapeln in der Reihenfolge des Markups | Grid, Spalten ab 48em |
-| Grid `auto`, `auto-narrow` | weniger Spalten, siehe unten | Grid, alle Breiten |
+| Grid `halves`, `narrowWide`, `wideNarrow`, `featured` | stapeln in der Reihenfolge des Markups | Grid, Spalten ab 48em |
+| Grid `auto`, `autoNarrow` | weniger Spalten, siehe unten | Grid, alle Breiten |
 | Standard-Teaser | stapeln: Bild über Text | Teaser, nebeneinander ab 48em |
 | Breiter Teaser | randlos und tauschen: Bild bis an den Rand, quadratisch statt 16:9 | Teaser `layout: wide` |
 | Karussell | wischen: eine Folie und der Anfang der nächsten statt etwa drei (Poster und Kiosk behalten ihre Breite), ohne Verläufe | Carousel in Section `bleed`, unter 48em |
@@ -162,15 +162,15 @@ Auf dem Handy tut jeder Bereich eines von sechs Dingen: **stapeln** (Spalten unt
 | Stack `horizontal` | bricht um | Stack, alle Breiten |
 | Seitenfuß | einklappen: „Nach oben“ nur als Pfeil, Logo kleiner | Footer, unter 48em |
 
-Spalten von `auto` und `auto-narrow` in der Inhaltsbreite:
+Spalten von `auto` und `autoNarrow` in der Inhaltsbreite:
 
-| Breite | `auto` (ab 15rem) | `auto-narrow` (ab 10rem) |
+| Breite | `auto` (ab 15rem) | `autoNarrow` (ab 10rem) |
 |---|---|---|
 | 1280 px | 3 | 4 |
 | 768 px | 2 | 3 |
 | 320 px | 1 | 1 |
 
-Eine unvollständige letzte Zeile bleibt links stehen. Wer sie vermeiden will, nimmt eine Zahl, die bei allen Breiten aufgeht: bei `auto` 6 oder 12, bei `auto-narrow` 12.
+Eine unvollständige letzte Zeile bleibt links stehen. Wer sie vermeiden will, nimmt eine Zahl, die bei allen Breiten aufgeht: bei `auto` 6 oder 12, bei `autoNarrow` 12.
 
 - Spalten nur über `columns` am Grid: Eine feste Spaltenzahl bricht nie um und gibt auf dem Handy vier schmale Spalten.
 - Nichts, was man zum Verstehen braucht, auf dem Handy ausblenden: Wer dort liest, bekommt es nie.

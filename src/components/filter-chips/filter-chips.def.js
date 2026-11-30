@@ -1,10 +1,10 @@
 // @ts-check
 // Markup nach der gespeicherten Seite „Ihre Merkliste“ von zeit.de (28.11.2026). Abweichungen des
 // Pakets: Klassen statt Svelte-Kennungen am Radio, Hover ergänzt.
-import { escapeHtml } from '../../core/instantiate.js';
+import { escapeHtml, listEntries } from '../../core/instantiate.js';
 
-/** Vorgabe wie auf zeit.de: Text mit Anzahl, eigener Wert nach =. Format wie items bei Filter Menu. */
-const ITEMS = 'alle (28)=all|artikel (26)=artikel|audio (27)=audio|podcast (2)=podcast';
+/** Vorgabe wie auf zeit.de: Text mit Anzahl und eigener Wert. Format wie items bei Filter Menu. */
+const ITEMS = 'alle (28)|all; artikel (26)|artikel; audio (27)|audio; podcast (2)|podcast';
 
 /** Wert aus dem Text, wie bei Filter Menu („Video (3)“ → video-3). */
 const slug = (/** @type {string} */ s) =>
@@ -22,11 +22,7 @@ const safe = (/** @type {string} */ s) =>
 
 /** „Text=wert|…“ in Paare zerlegen. @param {unknown} list @returns {string[][]} */
 const pairs = (list) =>
-	String(list ?? '')
-		.split('|')
-		.map((x) => x.trim())
-		.filter(Boolean)
-		.map((entry) => entry.split('=').map((x) => x.trim()))
+	listEntries(list)
 		.filter(([label]) => label)
 		.map(([label, own]) => [label, own || slug(label)]);
 
@@ -55,27 +51,21 @@ export default {
 	].join('\n'),
 	props: {
 		selected: {
-			type: 'enum',
-			default: 'first',
+			type: 'text',
+			aliases: ['checkedValue'],
+			valueAliases: { first: '1', second: '2' },
+			default: '1',
 			description:
-				'Welche Pille gewählt ist: dunkel gefüllt. Auf zeit.de steht „alle“ vorn und ist zu Beginn gewählt. Eine andere Pille wählt checkedValue.',
-			options: {
-				first: { label: 'Erste gewählt' },
-				second: { label: 'Zweite gewählt' }
-			}
+				'Welche Pille gewählt ist (dunkel gefüllt): ihr Wert oder Text („audio“) oder ihre Position (1 = erste). Auf zeit.de steht „alle“ vorn und ist zu Beginn gewählt. Unbekannt: die erste.'
 		},
 		items: {
 			type: 'text',
 			example: true,
+			list: ['Text', 'Wert'],
+			legacyList: true,
 			default: ITEMS,
 			description:
-				'Pillen, getrennt mit |, wie items bei Filter Menu: Text mit Anzahl, eigener Wert nach = („audio (27)=audio“); ohne ihn entsteht er aus dem Text („Video (3)“ → video-3). Die Vorgabe sind Beispielzahlen der Merkliste; eigene setzen.'
-		},
-		checkedValue: {
-			type: 'text',
-			default: '',
-			description:
-				'Wert der gewählten Pille (etwa „audio“), wenn es weder die erste noch die zweite ist. Leer oder unbekannt: selected entscheidet.'
+				'Pillen als Liste wie items bei Filter Menu, je Eintrag Text mit Anzahl und eigener Wert ([["audio (27)", "audio"], …] oder „audio (27)|audio; …“); ohne eigenen Wert entsteht er aus dem Text („Video (3)“ → video-3). Die Vorgabe sind Beispielzahlen der Merkliste; eigene setzen.'
 		},
 		legend: {
 			type: 'text',
@@ -90,8 +80,10 @@ export default {
 	},
 	derive: (v) => {
 		const list = pairs(v.items);
-		const own = list.findIndex(([, value]) => value === String(v.checkedValue ?? '').trim());
-		const selected = own >= 0 ? own : v.selected === 'second' ? 1 : 0;
+		const wanted = String(v.selected ?? '').trim();
+		const own = list.findIndex(([label, value]) => value === wanted || label === wanted);
+		const position = /^\d+$/.test(wanted) ? Number(wanted) - 1 : 0;
+		const selected = own >= 0 ? own : position < list.length ? position : 0;
 		return {
 			chips: list
 				.map(([label, value], i) =>
@@ -109,7 +101,7 @@ export default {
 			implemented: true,
 			force: [':hover'],
 			target: 'z-filter-chips__chip',
-			values: { selected: 'second' },
+			values: { selected: '2' },
 			note: 'Erzwungen an der ersten, nicht gewählten Pille (Hover ergänzt das Paket).'
 		},
 		focus: {

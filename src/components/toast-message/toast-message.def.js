@@ -65,7 +65,11 @@ export default {
 			options: {
 				bottom: { label: 'Unten', class: 'z-notification--bottom' },
 				top: { label: 'Oben', class: 'z-notification--top' },
-				'top-right': { label: 'Oben rechts', class: 'z-notification--top-right' }
+				topRight: {
+					label: 'Oben rechts',
+					aliases: ['top-right'],
+					class: 'z-notification--top-right'
+				}
 			}
 		},
 		icon: {
@@ -75,8 +79,9 @@ export default {
 				'Icon vor der Nachricht. Das CSS füllt die Form mit der Textfarbe: geschlossene Formen wie das Lesezeichen gehen, reine Linien (Häkchen, Kreuz) nicht.',
 			vars: { icon: ['', `\t${ICON}\n`] }
 		},
-		action: {
+		withAction: {
 			type: 'boolean',
+			aliases: ['action'],
 			default: false,
 			description: 'Link zu einer Folgeaktion, hier zur Merkliste (Beispiel-Adresse).',
 			vars: {
@@ -109,7 +114,7 @@ export default {
 			implemented: true,
 			force: [':hover'],
 			target: 'z-notification__action-btn',
-			values: { action: true }
+			values: { withAction: true }
 		},
 		closeFocus: {
 			label: 'Schließen Fokus',
@@ -257,7 +262,7 @@ export default {
 		}
 	],
 	anatomy: {
-		values: { icon: true, action: true },
+		values: { icon: true, withAction: true },
 		parts: [
 			{
 				selector: '.z-notification',

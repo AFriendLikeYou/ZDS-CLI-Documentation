@@ -17,18 +17,18 @@ test('Layout-Regeln: alle zeit.de-Vorlagen bleiben ohne neue Befunde', () => {
 		assert.deepEqual(rules(api.template(t.name, {}).html), [], t.name);
 });
 
-test('grid/columns-fit: featured braucht drei, narrow-wide zwei, halves eine gerade Zahl', () => {
+test('grid/columns-fit: featured braucht drei, narrowWide zwei, halves eine gerade Zahl', () => {
 	const grid = (columns, n) =>
 		api.render('grid', { columns }, { children: Array.from({ length: n }, teaser) });
 	assert.deepEqual(rules(grid('featured', 2)), ['grid/columns-fit']);
 	assert.deepEqual(rules(grid('featured', 3)), []);
-	assert.deepEqual(rules(grid('narrow-wide', 3)), ['grid/columns-fit']);
+	assert.deepEqual(rules(grid('narrowWide', 3)), ['grid/columns-fit']);
 	assert.deepEqual(rules(grid('halves', 3)), ['grid/columns-fit']);
 	assert.deepEqual(rules(grid('halves', 4)), []);
 	assert.deepEqual(rules(grid('auto', 5)), [], 'auto darf eine offene letzte Zeile haben');
 });
 
-test('grid/form-fields: drei Freitext-Felder nebeneinander nur in Gruppe oder auto-narrow', () => {
+test('grid/form-fields: drei Freitext-Felder nebeneinander nur in Gruppe oder autoNarrow', () => {
 	const three = [field('text'), field('email'), field('text')]
 		.map((f) => `<div>${f}</div>`)
 		.join('');

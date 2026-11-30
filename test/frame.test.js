@@ -13,7 +13,7 @@ const section = (/** @type {string} */ body) =>
 // Ohne Themenleiste: Ihre Beispielthemen (Ukraine-Liveblog …) meldet zds/default-text auf fertigen Seiten.
 const head = () => [
 	api.render('skip-link'),
-	api.render('header', { logoHeading: false, topics: false })
+	api.render('header', { logoHeading: false, withTopics: false })
 ];
 const foot = () => [api.render('breadcrumbs', { current: 'Politik' }), api.render('footer')];
 

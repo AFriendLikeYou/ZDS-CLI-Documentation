@@ -6,6 +6,7 @@
 // .z-ranking-accordion, .kpi-area__* → .z-ranking-accordion__*; die Rangzahl kommt aus dem Teaser
 // layout=ranked (data-rank), nicht aus dem CSS-Zähler des Bereichs; geschlossene Inhalte ohne
 // aria-hidden, weil das Accordion des Pakets es beim Öffnen nicht entfernt.
+import { listItems } from '../../core/instantiate.js';
 
 const ARROW =
 	'<svg class="z-accordion__arrow z-ranking-accordion__arrow" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m13 4-6 6-6-6"></path></svg>';
@@ -21,9 +22,7 @@ const text = (/** @type {string} */ s) =>
 
 /** Ein Abschnitt je Titel; der erste offen wie auf zeit.de. */
 const sections = (/** @type {unknown} */ list, /** @type {string} */ prefix) =>
-	String(list ?? '')
-		.split(';')
-		.map((x) => x.trim())
+	listItems(list)
 		.filter(Boolean)
 		.map((title, i) => {
 			const n = i + 1;
@@ -70,9 +69,10 @@ export default {
 		sections: {
 			type: 'text',
 			example: false,
+			list: ['Titel'],
 			default: 'Meistgelesen; Beliebt bei Abonnenten; Meistkommentiert; Weitere Themen',
 			description:
-				'Titel der Abschnitte, durch Semikolon getrennt; je Titel ein Akkordeon-Kopf mit einer Stelle „Rangliste1“, „Rangliste2“ … für drei Teaser. Der erste Abschnitt ist offen. Vorgabe: die vier Abschnitte der Themenseite auf zeit.de.'
+				'Titel der Abschnitte als Liste (["Meistgelesen", …] oder mit Semikolon getrennt); je Titel ein Akkordeon-Kopf mit einer Stelle „Rangliste1“, „Rangliste2“ … für drei Teaser. Der erste Abschnitt ist offen. Vorgabe: die vier Abschnitte der Themenseite auf zeit.de.'
 		},
 		idPrefix: {
 			type: 'text',

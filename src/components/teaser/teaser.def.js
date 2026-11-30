@@ -44,7 +44,7 @@ const CELL_IMAGE = `\t<figure class="z-teaser__media">\n\t\t<img src="{cellSrc}"
 
 /** Folgen-Zeile (zeit.de --cell-follow): Bild 64 × 64 vor dem Container, wie auf „Folgen verwalten“. */
 const FOLLOW_IMAGE = `\t<figure class="z-teaser__media">\n\t\t<img src="{followSrc}" width="64" height="64" alt="{imageAlt}">\n\t</figure>\n`;
-/** Folgen-Zeile: nur der Name, auf zeit.de immer in der Titelgröße extrasmall. */
+/** Folgen-Zeile: nur der Name, auf zeit.de immer in der Titelgröße extraSmall. */
 const FOLLOW_TITLE = [
 	'\t\t<a class="z-teaser__link" href="{href}">',
 	'\t\t\t<h3 class="z-teaser__heading">',
@@ -199,7 +199,7 @@ export default {
 	// Datum, Autor, Ausgabe nur, wenn gesetzt: sonst kein „Von“ ohne Namen und keine leere Zeile.
 	derive: (values) => {
 		const filled = (/** @type {unknown} */ x) => String(x ?? '').trim() !== '';
-		const date = (values.showDate === true || values.showDate === 'true') && filled(values.date);
+		const date = (values.withDate === true || values.withDate === 'true') && filled(values.date);
 		const byline = date || filled(values.author) || filled(values.issue);
 		const following =
 			values.layout === 'cellFollow' && (values.following === true || values.following === 'true');
@@ -540,8 +540,16 @@ export default {
 				small: { label: 'Klein', vars: { titleClass: ' z-teaser__title--small' } },
 				smaller: { label: 'Kleiner', vars: { titleClass: ' z-teaser__title--smaller' } },
 				large: { label: 'Groß', vars: { titleClass: ' z-teaser__title--large' } },
-				extrasmall: { label: 'Sehr klein', vars: { titleClass: ' z-teaser__title--extrasmall' } },
-				extralarge: { label: 'Sehr groß', vars: { titleClass: ' z-teaser__title--extralarge' } }
+				extraSmall: {
+					label: 'Sehr klein',
+					aliases: ['extrasmall'],
+					vars: { titleClass: ' z-teaser__title--extrasmall' }
+				},
+				extraLarge: {
+					label: 'Sehr groß',
+					aliases: ['extralarge'],
+					vars: { titleClass: ' z-teaser__title--extralarge' }
+				}
 			}
 		},
 		kicker: {
@@ -595,11 +603,12 @@ export default {
 			description:
 				'Fundstelle in der gedruckten Ausgabe, etwa „DIE ZEIT 51/2026, S. 12“; steht in der Autorenzeile hinter dem Namen. Für Archiv und Suche im Printarchiv; zeit.de zeigt das an Teasern nicht (Paket-Ergänzung). Leer: nichts.'
 		},
-		showDate: {
+		withDate: {
+			aliases: ['showDate'],
 			type: 'boolean',
 			default: true,
 			description:
-				'Datum in der Autorenzeile. Auf Seiten einer Ausgabe im Archiv zeigt zeit.de keins (showDate=false), in Suche und Ressorts schon.',
+				'Datum in der Autorenzeile. Auf Seiten einer Ausgabe im Archiv zeigt zeit.de keins (withDate=false), in Suche und Ressorts schon.',
 			vars: {
 				dateLine: ['', DATE_LINE]
 			}

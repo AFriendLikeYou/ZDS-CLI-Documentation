@@ -38,7 +38,7 @@ export default {
 		// Auf Seiten einer Ausgabe zeigt zeit.de an den Teasern kein Datum.
 		const item = (/** @type {string} */ ressort, /** @type {number} */ n) =>
 			render('teaser', {
-				showDate: false,
+				withDate: false,
 				kicker: `[Kicker ${n}]`,
 				title: `[Titel ${n} aus ${ressort}]`,
 				summary: `[Anriss ${n}]`
@@ -56,7 +56,7 @@ export default {
 								// Breit, aber kein Aufmacher der Seite: Die gespeicherte Ausgabe hat 17 breite Teaser, keiner mit --is-lead.
 								layout: 'wide',
 								titleSize: 'large',
-								showDate: false,
+								withDate: false,
 								kicker: '[Kicker]',
 								title: `[Aufmacher aus ${name}]`,
 								summary: '[Anriss]'

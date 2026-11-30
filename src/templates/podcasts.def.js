@@ -31,7 +31,7 @@ export default {
 			render('teaser', {
 				layout: 'posterTiny',
 				audio: true,
-				titleSize: 'extrasmall',
+				titleSize: 'extraSmall',
 				kicker: `[Podcast ${n}]`,
 				title: `[Titel der Folge ${n} über zwei Zeilen]`
 			});
@@ -58,7 +58,7 @@ export default {
 				lead: true,
 				audio: true,
 				podcastCover: true,
-				titleSize: 'extralarge',
+				titleSize: 'extraLarge',
 				kicker: '[Podcast]',
 				// So lang wie ein echter Titel: Beim Poster bestimmt der Text die Bildhöhe.
 				title: '[Titel der neuesten Folge, lang genug für drei Zeilen auf dem Handy]'
@@ -66,7 +66,7 @@ export default {
 			nest(render('section', { headed: false, width: 'bleed' }), [
 				nest(
 					render('carousel', {
-						variant: 'poster-tiny',
+						variant: 'posterTiny',
 						label: 'Neue Folgen',
 						id: 'neue-folgen'
 					}),

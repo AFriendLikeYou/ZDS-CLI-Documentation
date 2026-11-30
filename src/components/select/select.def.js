@@ -2,7 +2,7 @@
 // ENTWURF ohne Figma-Vorlage (29.11.2026, Entscheidung Sören: neue Bausteine aus den Agenten-Tests als
 // Entwurf, klar gekennzeichnet, mit Erinnerung an Figma). Aufbau und Maße wie Input (Figma Input
 // 477:3021 hat eine Ausprägung „Dropdown“), das native <select> mit Pfeil aus dem Icon-Sprite.
-import { escapeHtml } from '../../core/instantiate.js';
+import { escapeHtml, listEntries } from '../../core/instantiate.js';
 
 const slug = (/** @type {string} */ s) =>
 	s
@@ -62,9 +62,11 @@ export default {
 		},
 		items: {
 			type: 'text',
-			default: 'Politik|Wirtschaft|Kultur|Sonstiges',
+			list: ['Text', 'Wert'],
+			legacyList: true,
+			default: 'Politik; Wirtschaft; Kultur; Sonstiges',
 			description:
-				'Möglichkeiten, getrennt mit |. Ein eigener Wert steht nach = („Kultur=feuilleton“), sonst entsteht er aus dem Text.'
+				'Möglichkeiten als Liste, je Eintrag Text und eigener Wert ([["Kultur", "feuilleton"], ["Politik"]] oder „Kultur|feuilleton; Politik“). Ohne eigenen Wert entsteht er aus dem Text.'
 		},
 		placeholder: {
 			type: 'text',
@@ -120,12 +122,9 @@ export default {
 			...(placeholder
 				? [`\t\t\t<option value="" disabled selected>${escapeHtml(placeholder)}</option>`]
 				: []),
-			...String(v.items ?? '')
-				.split('|')
-				.map((s) => s.trim())
-				.filter(Boolean)
-				.map((entry) => {
-					const [label, own] = entry.split('=').map((s) => s.trim());
+			...listEntries(v.items)
+				.filter(([label]) => label)
+				.map(([label, own]) => {
 					return `\t\t\t<option value="${escapeHtml(own || slug(label))}">${escapeHtml(label)}</option>`;
 				})
 		];

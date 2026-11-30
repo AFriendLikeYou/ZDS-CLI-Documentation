@@ -65,7 +65,7 @@ export default {
 				lead: true,
 				centered: true,
 				video: true,
-				titleSize: 'extralarge',
+				titleSize: 'extraLarge',
 				kicker: '[Kicker]',
 				title: '[Aufmacher]',
 				summary: '[Anriss]'

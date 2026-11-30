@@ -659,7 +659,7 @@ export function checkStyles(
 					line: at,
 					message: 'Eigene Spalten (grid-template-columns).',
 					suggestion:
-						'Für Bausteine nebeneinander zds render grid (halves, narrow-wide, wide-narrow, auto); siehe zds docs seiten-bauen.'
+						'Für Bausteine nebeneinander zds render grid (halves, narrowWide, wideNarrow, auto); siehe zds docs seiten-bauen.'
 				});
 			if (
 				!draftCss &&
@@ -737,7 +737,7 @@ export function checkStyles(
 					line: at,
 					message: `Umsortiert per CSS (${decl.prop}: ${decl.value.trim()}).`,
 					suggestion:
-						'Reihenfolge im Markup ändern: Was zuerst gelesen werden soll, steht zuerst. Spalten mit zds render grid (narrow-wide oder wide-narrow) statt order.'
+						'Reihenfolge im Markup ändern: Was zuerst gelesen werden soll, steht zuerst. Spalten mit zds render grid (narrowWide oder wideNarrow) statt order.'
 				});
 			// Ein Overlay über der ganzen Seite ist ein Dialog: dafür gibt es das Modal.
 			if (decl.prop === 'position' && decl.value.trim() === 'fixed' && coversViewport(decl))

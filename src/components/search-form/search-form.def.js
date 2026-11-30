@@ -4,7 +4,7 @@
 // in zwei Aufklappern (filter-menu). open: Feld mit Beschriftung und Knopf „Suchen“, Filter offen als
 // Gruppen (28.11.2026), für Formulare mit mehr Feldern wie die Archivsuche. Beide nur aus Bausteinen
 // des Pakets; das Suchformular ordnet an und färbt die Fläche.
-import { escapeHtml, instantiate } from '../../core/instantiate.js';
+import { escapeHtml, instantiate, listItems } from '../../core/instantiate.js';
 import button from '../button/button.def.js';
 import checkbox from '../checkbox/checkbox.def.js';
 import filterMenu from '../filter-menu/filter-menu.def.js';
@@ -106,10 +106,7 @@ const openFilters = (v) => {
 			: RANGES.map(([value, label]) =>
 					indent(instantiate(radio, { name: 'mode', value, label }), 3)
 				);
-	const items = String(v.groupItems ?? GROUP_ITEMS)
-		.split(/[;|]/)
-		.map((x) => x.trim())
-		.filter(Boolean);
+	const items = listItems(v.groupItems ?? GROUP_ITEMS).filter(Boolean);
 	return [
 		'\t<div class="z-search-form__filters">',
 		'\t\t<fieldset class="z-search-form__group">',
@@ -247,9 +244,11 @@ export default {
 		groupItems: {
 			type: 'text',
 			onlyWith: { layout: 'open' },
+			list: ['Text'],
+			legacyList: true,
 			default: GROUP_ITEMS,
 			description:
-				'Nur bei layout=open: Häkchen der zweiten Gruppe, durch Semikolon getrennt, etwa „Politik; Wirtschaft; Kultur; Wissen“.'
+				'Nur bei layout=open: Häkchen der zweiten Gruppe als Liste, etwa ["Politik", "Wirtschaft"] oder „Politik; Wirtschaft; Kultur; Wissen“.'
 		},
 		query: {
 			type: 'text',
@@ -327,7 +326,7 @@ export default {
 			id: 'search-form/filter-place',
 			fix: 'Das Search Form (mit den Filtern) direkt über die Treffer setzen, beide untereinander in derselben section, ohne grid.',
 			level: 'warn',
-			text: 'Suche und Filter stehen über den Treffern: nicht in einer Spalte daneben (grid narrow-wide oder wide-narrow) und nicht unter der Liste im selben Abschnitt.',
+			text: 'Suche und Filter stehen über den Treffern: nicht in einer Spalte daneben (grid narrowWide oder wideNarrow) und nicht unter der Liste im selben Abschnitt.',
 			check: ({ byClass, line, ancestor }) => {
 				const hasClass = (/** @type {any} */ n, /** @type {string} */ c) =>
 					(n.getAttribute?.('class') ?? '').split(/\s+/).includes(c);

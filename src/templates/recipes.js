@@ -81,7 +81,7 @@ export const RECIPES = [
 			},
 			{
 				name: 'Kurze Werte',
-				use: 'grid columns=auto-narrow',
+				use: 'grid columns=autoNarrow',
 				rule: 'Jahr, Menge, Datum',
 				optional: true
 			},
@@ -218,7 +218,7 @@ export const RECIPES = [
 			laden: 'Treffer bleiben stehen, bis die neuen da sind'
 		},
 		never: [
-			'Filterspalte neben den Treffern (grid narrow-wide)',
+			'Filterspalte neben den Treffern (grid columns=narrowWide)',
 			'Treffer als Kacheln',
 			'Blättern über den Treffern'
 		],
@@ -759,7 +759,7 @@ export const RECIPES = [
 		keywords: ['seitenspalte', 'sidebar', 'randspalte', 'nebenspalte'],
 		when: 'Nur nach Rückfrage: keine zeit.de-Vorlage nutzt eine Seitenspalte. Muster nach Material (Supporting Pane) und Polaris (Details).',
 		slots: [
-			{ name: 'Spalten', use: 'grid columns=wide-narrow in einer section', mobile: 'stapeln' },
+			{ name: 'Spalten', use: 'grid columns=wideNarrow in einer section', mobile: 'stapeln' },
 			{ name: 'Hauptspalte', use: 'links: was die Seite ausmacht' },
 			{
 				name: 'Seitenspalte',

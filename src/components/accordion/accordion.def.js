@@ -26,7 +26,7 @@ export default {
 		'\t\t</button>',
 		'\t</{headingLevel}>',
 		'\t<div class="z-accordion__content" id="{id}">',
-		'\t\t<p>{content}</p>',
+		'\t\t<p>{text}</p>',
 		'\t</div>',
 		'</section>'
 	].join('\n'),
@@ -44,8 +44,9 @@ export default {
 			default: 'Wie kündige ich mein Abo?',
 			description: 'Muss den Inhalt verraten — zugeklappt ist er das Einzige, was man sieht.'
 		},
-		content: {
+		text: {
 			type: 'text',
+			aliases: ['content'],
 			example: true,
 			default:
 				'Schreiben Sie an abo@zeit.de oder nutzen Sie das Kündigungsformular in Ihrem Kundenkonto.',
