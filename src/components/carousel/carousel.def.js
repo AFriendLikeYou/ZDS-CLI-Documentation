@@ -161,14 +161,15 @@ export default {
 				source: 'beides'
 			},
 			{
-				trigger: 'Folie zu weniger als einem Drittel sichtbar',
-				effect: 'inert und aria-hidden="true" an der Folie (nicht erreichbar)',
-				source: 'zeit.de'
+				trigger: 'Folie zu weniger als einem Drittel sichtbar (IntersectionObserver)',
+				effect:
+					'inert und aria-hidden="true" an der Folie (nicht erreichbar); ab einem Drittel wieder erreichbar, ab 90 % data-visible="true"',
+				source: 'beides'
 			},
 			{
 				trigger: 'Alle Folien sichtbar',
-				effect: 'die Knöpfe werden ausgeblendet (hidden)',
-				source: 'zeit.de'
+				effect: 'die Knöpfe werden ausgeblendet (hidden an .z-carousel__slide-control-wrapper)',
+				source: 'beides'
 			},
 			{
 				trigger: 'Attribut wrapping, am Ende „Weiter“',

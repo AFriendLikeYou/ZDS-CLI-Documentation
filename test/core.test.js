@@ -330,9 +330,14 @@ test('check meldet feste Werte im eigenen CSS als Warnung — mit passendem Toke
 });
 
 test('guide nennt jede Komponente und jeden Leitfaden, skill verweist nur darauf', () => {
+	// Kern: nur die Namen. Mit Verzeichnis (--detail full): eine Zeile je Baustein.
 	const guide = api.guide({ run: 'npx zds' });
-	for (const c of api.listComponents())
-		assert.equal(guide.includes(`- \`${c.slug}\``), c.status !== 'test', c.slug);
+	const full = api.guide({ run: 'npx zds', directory: true });
+	for (const c of api.listComponents()) {
+		assert.equal(full.includes(`- \`${c.slug}\``), c.status !== 'test', c.slug);
+		assert.equal(guide.includes(`\`${c.slug}\``), c.status !== 'test', c.slug);
+	}
+	for (const t of api.listTemplates()) assert.ok(guide.includes(`\`${t.name}\``), t.name);
 	// Lange Reihen (Accessibility) reißt die Anleitung seit 30.11. nur an und verweist auf docs --list.
 	for (const d of api.listDocs().filter((x) => !x.slug.startsWith('a11y-')))
 		assert.ok(guide.includes(`\`${d.slug}\``), d.slug);

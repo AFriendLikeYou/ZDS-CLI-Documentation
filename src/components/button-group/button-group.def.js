@@ -38,7 +38,7 @@ export default {
 	level: 'molecule',
 	root: 'z-button-group',
 	extraClasses: ['z-button-group__item', 'z-button-group__item--active', 'z-button-group__button'],
-	files: { css: 'button-group.css' },
+	files: { css: 'button-group.css', js: 'button-group.js' },
 	template: '{list}',
 	props: {
 		selected: {
@@ -159,27 +159,41 @@ export default {
 	behavior: {
 		entries: [
 			{
-				trigger: 'Klick auf einen Knopf im Umschalter „Erscheinungsbild“',
+				trigger:
+					'Klick auf einen Knopf im Umschalter „Erscheinungsbild“ (Liste mit data-color-scheme-toggle, im Nutzermenü des Kopfs)',
 				effect:
-					'Klasse color-scheme-light oder color-scheme-dark am <html> (leer = System), gespeichert in localStorage',
-				source: 'zeit.de'
+					'Klasse color-scheme-light oder color-scheme-dark am <html> (leer = System, keine Klasse), gespeichert in localStorage unter color-scheme; Ereignis colorscheme am window',
+				source: 'beides'
 			},
 			{
 				trigger: 'Klick auf einen Knopf im Umschalter „Erscheinungsbild“',
 				effect:
-					'das Listenelement des Knopfs bekommt buttongroup-item--active, die anderen verlieren es',
-				source: 'zeit.de'
+					'das Listenelement des Knopfs bekommt z-button-group__item--active, die anderen verlieren es',
+				source: 'beides'
+			},
+			{
+				trigger: 'Klick auf einen Knopf im Umschalter „Erscheinungsbild“',
+				effect: 'aria-pressed="true" am gewählten Knopf, "false" an den anderen',
+				source: 'paket'
 			},
 			{
 				trigger: 'Seite geladen',
-				effect:
-					'gespeichertes Farbschema wird gesetzt; ohne localStorage verschwindet der Umschalter',
+				effect: 'gespeichertes Farbschema wird gesetzt und im Umschalter markiert',
+				source: 'beides'
+			},
+			{
+				trigger: '<html> trägt data-color-scheme="light" oder "dark"',
+				effect: 'die Seite gibt das Schema vor, der Umschalter tut nichts',
+				source: 'beides'
+			},
+			{
+				trigger: 'Seite geladen, localStorage nicht verfügbar',
+				effect: 'der Umschalter wird entfernt',
 				source: 'zeit.de'
 			}
 		],
 		notHandled: [
-			'Kein Skript im Paket: aria-pressed und z-button-group__item--active umsetzen muss die Seite selbst',
-			'auch zeit.de setzt kein aria-pressed, nur die Klasse',
+			'Gruppen ohne data-color-scheme-toggle (andere Umschalter, die Link-Fassung) haben kein Skript: --active und aria-pressed setzt die Seite',
 			'keine Pfeiltasten'
 		]
 	},

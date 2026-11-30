@@ -3,9 +3,9 @@
    Politik-Seite. Alles in einem Block z-header zusammengefasst und umbenannt:
    .navigation__x → .z-header__x, .navigation-link → .z-header__link,
    .navigation-search__x → .z-header__search-x, .navigation-topics__x → .z-header__topics-x.
-   Weggelassen: transparenter Kopf über Panorama-Bildern, Ein-/Ausblenden beim Scrollen
-   (data-sticky, data-go), Druck, Abo-Werbung im Kontomenü, Logos von Wochenmarkt und Campus,
-   Semantische-Suche-Banner. Abweichungen sind markiert (Paket:). */
+   Weggelassen: transparenter Kopf über Panorama-Bildern, Abo-Werbung im Kontomenü, Logos von
+   Wochenmarkt und Campus, Semantische-Suche-Banner. Ein-/Ausblenden beim Scrollen (data-sticky,
+   data-go), Druck und .no-scroll stehen am Ende. Abweichungen sind markiert (Paket:). */
 .z-header {
 	background-color: var(--z-ds-color-background-0);
 	position: relative;
@@ -648,5 +648,61 @@
 			background-color: var(--z-ds-color-background-10);
 			color: var(--z-ds-color-text-100);
 		}
+	}
+}
+/* Paket: Seitenrollen sperren und klebender Kopf, nachgetragen aus navigation.css von zeit.de
+   (lokale Kopie, 2026-11-30) für das Skript header.js: .no-scroll setzt es beim Öffnen eines Menüs
+   (auch popover.js beim Blatt), data-sticky und data-go beim Scrollen. --nav-topic-height setzt
+   das Skript. Abweichung: Die Bewegung entfällt bei prefers-reduced-motion. */
+.no-scroll {
+	scrollbar-gutter: stable;
+}
+.no-scroll body {
+	overflow: hidden;
+}
+.no-scroll .z-header__content {
+	overflow-y: auto;
+}
+.z-header--sticky[data-sticky='true'] {
+	position: sticky;
+	transform: translateY(-100%);
+}
+@media screen and (max-width: 61.249em) {
+	.z-header--sticky[data-sticky='true'] {
+		margin-bottom: var(--nav-topic-height);
+	}
+}
+@media screen and (min-width: 61.25em) {
+	.z-header--sticky[data-sticky='true'] {
+		margin-bottom: calc(var(--z-ds-space-16) * 2 + var(--nav-topic-height));
+	}
+	.z-header--sticky[data-sticky='true'] .z-header__navigation {
+		padding: var(--z-ds-space-8) 0;
+	}
+}
+.z-header--sticky[data-sticky='true'] .z-header__content {
+	top: calc(100% - var(--z-ds-space-4));
+}
+.z-header--sticky[data-sticky='true'] .z-header__logo {
+	height: 1.375rem;
+}
+.z-header--sticky[data-sticky='true'] .z-header__liveblogs-topics {
+	display: none;
+}
+.z-header--sticky[data-sticky='true'][data-go='in'] {
+	transform: translateY(0);
+}
+.z-header--sticky[data-sticky='true'][data-go='out'] {
+	transform: translateY(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+	.z-header--sticky[data-sticky='true'][data-go] {
+		transition: transform 300ms ease-out;
+	}
+}
+@media print {
+	.z-header--sticky {
+		position: static !important;
+		transform: none !important;
 	}
 }

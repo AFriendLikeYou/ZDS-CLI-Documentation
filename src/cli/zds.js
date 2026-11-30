@@ -1158,7 +1158,9 @@ const commands = {
 	guide() {
 		// --detail brief: nur Ablauf, Regeln und Befehle; das Verzeichnis gibt zds list aus.
 		const text =
-			opts.detail === 'brief' ? api.guideBrief({ run: cliCall() }) : api.guide({ run: cliCall() });
+			opts.detail === 'brief'
+				? api.guideBrief({ run: cliCall() })
+				: api.guide({ run: cliCall(), directory: opts.detail === 'full' });
 		out('guide', { markdown: text }, text);
 	},
 	skill() {

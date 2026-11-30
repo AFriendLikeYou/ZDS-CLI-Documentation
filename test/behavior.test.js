@@ -86,7 +86,7 @@ test('behavior: zds component zeigt die Bedienung in Text, JSON und knapper MCP-
 	assert.match(doc, /^## Bedienung$/m);
 	assert.ok(doc.indexOf('## Bedienung') < doc.indexOf('## Barrierefreiheit'));
 	assert.match(doc, /\| Taste Escape, ein Menü offen \| .* \| Escape \| Paket und zeit.de \|/);
-	assert.match(doc, /\| Leertaste auf dem Knopf \| wie Klick \| Leertaste \| nur zeit.de \|/);
+	assert.match(doc, /\| Leertaste auf dem Knopf \| wie Klick \| Leertaste \| Paket und zeit.de \|/);
 	assert.doesNotMatch(api.componentDoc('header', { detail: 'brief' }), /## Bedienung/);
 	assert.match(api.componentDoc('stepper'), /Nicht abgedeckt:\n\n- Kein Skript im Paket/);
 	assert.doesNotMatch(api.componentDoc('box'), /## Bedienung/);
@@ -136,7 +136,15 @@ const body = [
 	api.render('date-picker'),
 	api.render('carousel').replace(/<!-- Inhalt:[^>]*-->/, slides),
 	api.render('audio-player'),
+	api.render('audio-player'),
+	api
+		.render('carousel')
+		.replace(/<!-- Inhalt:[^>]*-->/, slides.slice(0, slides.indexOf('</div>') + 6)),
+	api.render('follow-button'),
 	'<p id="outside">Daneben</p>',
+	'<button type="button" id="outside-button">Daneben</button>',
+	// Höhe zum Scrollen für den klebenden Kopf.
+	'<div style="height:4000px"></div>',
 	'</main>'
 ].join('\n');
 
@@ -147,6 +155,13 @@ const $ = (s) => document.querySelector(s);
 const key = (k, target = document.activeElement || document.body) =>
 	target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
 const focused = () => document.activeElement?.className || document.activeElement?.tagName;
+// Die Breite für das Popover vorgeben: Der Fall öffnet als Sprechblase (wie bei 1280 px), dann als
+// Blatt, und löst den Wechsel über 48em aus, den headless Chrome ohne Frames nicht meldet.
+const realMatchMedia = window.matchMedia.bind(window);
+const fakeWide = { matches: true, listeners: [], addEventListener(type, fn) { this.listeners.push(fn); } };
+window.matchMedia = (q) => (q === '(min-width: 48em)' ? fakeWide : realMatchMedia(q));
+// scroll feuert headless ohne Frames nicht von selbst: scrollen, Ereignis auslösen, Entprellung abwarten.
+const scrollTo = async (y) => { window.scrollTo({ top: y, behavior: 'instant' }); document.dispatchEvent(new Event('scroll')); await wait(80); };
 const cases = {
 	async accordion() {
 		const root = $('.z-accordion'), btn = $('.z-accordion__button');
@@ -171,6 +186,71 @@ const cases = {
 		main.click();
 		$('#outside').click();
 		return { opened, switched, escaped, outside: { main: main.getAttribute('aria-expanded'), hidden: menu.getAttribute('aria-hidden') } };
+	},
+	async headerKeys() {
+		const main = $('.z-header__button--main'), account = $('.z-header__button--account');
+		const menu = document.getElementById(main.getAttribute('aria-controls'));
+		const html = document.documentElement;
+		const before = html.classList.contains('no-scroll');
+		main.focus();
+		key(' ', main);
+		const space = { expanded: main.getAttribute('aria-expanded'), noScroll: html.classList.contains('no-scroll') };
+		menu.querySelector('a').focus();
+		$('#outside-button').focus();
+		const blurred = { expanded: main.getAttribute('aria-expanded'), hidden: menu.getAttribute('aria-hidden'), noScroll: html.classList.contains('no-scroll') };
+		account.focus();
+		key('Enter', account);
+		const enter = account.getAttribute('aria-expanded');
+		key('Escape', account);
+		return { before, space, blurred, enter, afterEscape: { account: account.getAttribute('aria-expanded'), noScroll: html.classList.contains('no-scroll') } };
+	},
+	async sticky() {
+		const header = $('.z-header');
+		const start = header.dataset.sticky;
+		const padding = document.documentElement.style.scrollPaddingTop;
+		await scrollTo(1500);
+		const below = { sticky: header.dataset.sticky, go: header.dataset.go ?? null };
+		await scrollTo(1600);
+		const down = header.dataset.go;
+		await scrollTo(1550);
+		const up = header.dataset.go;
+		await scrollTo(1700);
+		const downAgain = header.dataset.go;
+		$('.z-header__button--main').focus();
+		const focusShows = header.dataset.go;
+		$('#outside-button').focus();
+		await scrollTo(0);
+		return { start, padding, below, down, up, downAgain, focusShows, top: { sticky: header.dataset.sticky, go: header.dataset.go ?? null } };
+	},
+	async colorScheme() {
+		const toggle = $('[data-color-scheme-toggle]');
+		const html = document.documentElement;
+		const dark = toggle.querySelector('button[value="dark"]');
+		dark.click();
+		const clicked = { dark: html.classList.contains('color-scheme-dark'), light: html.classList.contains('color-scheme-light'), stored: localStorage.getItem('color-scheme'), pressed: [...toggle.querySelectorAll('button')].map((b) => b.getAttribute('aria-pressed')), active: dark.parentElement.classList.contains('z-button-group__item--active') };
+		// Neu laden (im iframe, gleicher Speicher) mit #<Menü-id> in der Adresse.
+		const menuId = $('.z-header__button--main').getAttribute('aria-controls');
+		const frame = document.createElement('iframe');
+		frame.style.cssText = 'width:1280px;height:600px';
+		const loaded = new Promise((ok) => frame.addEventListener('load', ok));
+		frame.src = '/#' + menuId;
+		document.body.append(frame);
+		await loaded;
+		await wait(200);
+		const doc = frame.contentDocument, fmain = doc.querySelector('.z-header__button--main');
+		const reloaded = { dark: doc.documentElement.classList.contains('color-scheme-dark'), pressed: doc.querySelector('[data-color-scheme-toggle] button[value="dark"]').getAttribute('aria-pressed'), menu: fmain.getAttribute('aria-expanded'), focus: doc.activeElement === fmain, hash: frame.contentWindow.location.hash };
+		frame.remove();
+		toggle.querySelector('button[value=""]').click();
+		return { clicked, reloaded, auto: { classes: [...html.classList].filter((c) => c.startsWith('color-scheme')), stored: localStorage.getItem('color-scheme'), pressed: toggle.querySelector('button[value=""]').getAttribute('aria-pressed') } };
+	},
+	async follow() {
+		const button = $('.z-follow-button');
+		const events = [];
+		button.addEventListener('z-follow-change', (e) => events.push(e.detail.following));
+		button.click();
+		const on = { pressed: button.getAttribute('aria-pressed'), followed: button.classList.contains('z-follow-button--followed'), text: button.textContent };
+		button.click();
+		return { on, off: { pressed: button.getAttribute('aria-pressed'), followed: button.classList.contains('z-follow-button--followed'), text: button.textContent }, events };
 	},
 	async filterMenu() {
 		const [a, b] = document.querySelectorAll('.z-filter-menu');
@@ -199,6 +279,15 @@ const cases = {
 		trigger.click();
 		return { opened, escaped, reopened, toggledClosed: !dialog.open };
 	},
+	async popoverSheet() {
+		const trigger = $('.z-popover__trigger'), dialog = $('.z-popover__modal');
+		fakeWide.matches = false;
+		trigger.click();
+		const opened = { modal: dialog.matches(':modal'), noScroll: document.documentElement.classList.contains('no-scroll') };
+		fakeWide.matches = true;
+		fakeWide.listeners.forEach((fn) => fn(new Event('change')));
+		return { opened, listeners: fakeWide.listeners.length, afterChange: { open: dialog.open, noScroll: document.documentElement.classList.contains('no-scroll') } };
+	},
 	async datePicker() {
 		const root = $('.z-date-picker'), trigger = root.querySelector(':scope > .z-date-picker__selector'), dialog = root.querySelector('dialog');
 		trigger.click();
@@ -208,12 +297,20 @@ const cases = {
 		const others = [...root.querySelectorAll('.z-date-picker__year[aria-pressed="true"]')].map((y) => y.value);
 		const marked = { value: year.value, pressed: year.getAttribute('aria-pressed'), active: year.classList.contains('z-text-button--active'), bold: year.classList.contains('z-date-picker__year--active'), pressedYears: others };
 		root.querySelector('.z-date-picker__header .z-date-picker__selector').click();
-		return { opened, marked, closedByHeader: !dialog.open };
+		const closedByHeader = !dialog.open;
+		trigger.click();
+		const reopened = dialog.open;
+		dialog.click();
+		return { opened, marked, closedByHeader, reopened, closedByBackdrop: !dialog.open };
 	},
 	async carousel() {
 		const root = $('.z-carousel'), row = root.querySelector('.z-carousel__scroll-container');
 		row.style.scrollBehavior = 'auto';
 		const prev = root.querySelector('.z-carousel__direction-button--previous'), next = root.querySelector('.z-carousel__direction-button--next');
+		// Sichtbarkeit vor dem Blättern: Der IntersectionObserver meldet headless ohne Frames nicht
+		// verlässlich jeden Scrollschritt, beim Laden aber den Ausgangszustand.
+		const slidesNow = [...row.children];
+		const inert = { first: [slidesNow[0].hasAttribute('inert'), slidesNow[0].getAttribute('aria-hidden')], last: [slidesNow.at(-1).hasAttribute('inert'), slidesNow.at(-1).getAttribute('aria-hidden')], controlsHidden: root.querySelector('.z-carousel__slide-control-wrapper').hidden, singleControlsHidden: document.querySelectorAll('.z-carousel')[1].querySelector('.z-carousel__slide-control-wrapper').hidden };
 		const start = { atStart: root.classList.contains('z-carousel--at-start'), atEnd: root.classList.contains('z-carousel--at-end'), prevDisabled: prev.disabled, nextDisabled: next.disabled, overflow: row.scrollWidth > row.clientWidth };
 		next.click();
 		await wait(200);
@@ -224,7 +321,7 @@ const cases = {
 		await wait(200);
 		// Headless mit virtueller Zeit malt keine Frames, das scroll-Ereignis bleibt aus: selbst auslösen.
 		row.dispatchEvent(new Event('scroll'));
-		return { start, moved, end: { atEnd: root.classList.contains('z-carousel--at-end'), nextDisabled: next.disabled } };
+		return { start, moved, end: { atEnd: root.classList.contains('z-carousel--at-end'), nextDisabled: next.disabled }, inert };
 	},
 	async audio() {
 		const player = $('.z-audio-player');
@@ -232,7 +329,14 @@ const cases = {
 		const after = { trigger: !!player.querySelector('.z-audio-player__trigger'), controls: !!player.querySelector('.z-audio-player__controls'), slider: player.querySelector('.z-audio-player__progress')?.getAttribute('role'), state: player.dataset.state, src: player.querySelector('audio').getAttribute('src'), focusOnButton: document.activeElement === player.querySelector('.z-audio-player__button') };
 		const rate = player.querySelector('.z-audio-player__playbackrate');
 		rate.click();
-		return { after, rate: { text: rate.textContent, label: rate.getAttribute('aria-label'), value: player.querySelector('audio').playbackRate } };
+		// Nur einer spielt: Player 1 „spielt“ (headless ohne Ton vorgetäuscht), Player 2 startet.
+		const [a, b] = [...document.querySelectorAll('.z-audio-player audio')];
+		let pausedA = false, pausedB = false;
+		Object.defineProperty(a, 'paused', { configurable: true, get: () => pausedA });
+		a.pause = () => (pausedA = true);
+		b.pause = () => (pausedB = true);
+		b.dispatchEvent(new Event('play'));
+		return { after, rate: { text: rate.textContent, label: rate.getAttribute('aria-label'), value: player.querySelector('audio').playbackRate }, onlyOne: { pausedA, pausedB } };
 	},
 	async toast() {
 		const { showToastMessage } = await import('/dist/components/toast-message/toast-message.js');
@@ -248,7 +352,15 @@ const cases = {
 		const shown = { open: el.matches(':popover-open'), live: document.querySelector('.z-notification-live-region')?.getAttribute('aria-live'), said: document.querySelector('.z-notification-live-region')?.textContent };
 		el.querySelector('.z-notification__close-btn').focus();
 		el.querySelector('.z-notification__close-btn').click();
-		return { shown, closed: { connected: el.isConnected, focusBack: document.activeElement === before } };
+		const closed = { connected: el.isConnected, focusBack: document.activeElement === before };
+		const make = (html) => { holder.innerHTML = html; return holder.firstElementChild; };
+		const four = [0, 1, 2, 3].map(() => make(${JSON.stringify(api.render('toast-message'))}));
+		four.forEach((t) => showToastMessage(t));
+		const stack = { open: four.map((t) => t.isConnected && t.matches(':popover-open')), offset: four[1].style.translate };
+		four.forEach((t) => t.querySelector('.z-notification__close-btn').click());
+		showToastMessage(make(${JSON.stringify(api.render('toast-message', { type: 'error' }))}));
+		const alert = document.querySelector('.z-notification-live-region--assertive');
+		return { shown, closed, stack, assertive: { live: alert?.getAttribute('aria-live'), role: alert?.getAttribute('role'), polite: document.querySelector('.z-notification-live-region')?.getAttribute('aria-live') } };
 	}
 };
 const out = {};
@@ -261,7 +373,7 @@ pre.textContent = encodeURIComponent(JSON.stringify(out));
 document.body.append(pre);
 `;
 
-const page = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/dist/tokens.css"><link rel="stylesheet" href="/dist/zds.css"></head><body>${body}<script type="module">await import('/dist/behaviors.js');${SCENARIOS}</script></body></html>`;
+const page = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/dist/tokens.css"><link rel="stylesheet" href="/dist/zds.css"></head><body>${body}<script type="module">await import('/dist/behaviors.js');if (window === top) {${SCENARIOS}}</script></body></html>`;
 
 const TYPES = {
 	'.js': 'text/javascript',
@@ -366,6 +478,48 @@ test(
 		});
 		assert.deepEqual(r.header.outside, { main: 'false', hidden: 'true' });
 
+		// Header wie zeit.de: Leertaste und Enter auf dem Knopf (<a role="button">) öffnen, no-scroll am
+		// <html> solange offen; Fokus verlässt das Menü → zu.
+		assert.equal(r.headerKeys.before, false);
+		assert.deepEqual(r.headerKeys.space, { expanded: 'true', noScroll: true });
+		assert.deepEqual(r.headerKeys.blurred, { expanded: 'false', hidden: 'true', noScroll: false });
+		assert.equal(r.headerKeys.enter, 'true');
+		assert.deepEqual(r.headerKeys.afterEscape, { account: 'false', noScroll: false });
+
+		// Klebender Kopf (Schwellen aus 3948.js): unterhalb data-sticky, runter out, hoch in, oben weg.
+		// Fokus im ausgeblendeten Kopf blendet ihn ein (Paket, über zeit.de hinaus).
+		assert.equal(r.sticky.start, 'false');
+		assert.match(r.sticky.padding, /^\d+(\.\d+)?px$/);
+		assert.deepEqual(r.sticky.below, { sticky: 'true', go: null });
+		assert.equal(r.sticky.down, 'out');
+		assert.equal(r.sticky.up, 'in');
+		assert.equal(r.sticky.downAgain, 'out');
+		assert.equal(r.sticky.focusShows, 'in');
+		assert.deepEqual(r.sticky.top, { sticky: 'false', go: null });
+
+		// Erscheinungsbild: Klasse am <html>, localStorage, aria-pressed; nach dem Laden wiederhergestellt;
+		// #<Menü-id> in der Adresse öffnet das Menü, fokussiert den Knopf und verschwindet.
+		assert.deepEqual(r.colorScheme.clicked, {
+			dark: true,
+			light: false,
+			stored: 'dark',
+			pressed: ['false', 'false', 'true'],
+			active: true
+		});
+		assert.deepEqual(r.colorScheme.reloaded, {
+			dark: true,
+			pressed: 'true',
+			menu: 'true',
+			focus: true,
+			hash: ''
+		});
+		assert.deepEqual(r.colorScheme.auto, { classes: [], stored: null, pressed: 'true' });
+
+		// Folgen: aria-pressed, Klasse, Text und Ereignis hin und zurück.
+		assert.deepEqual(r.follow.on, { pressed: 'true', followed: true, text: 'Gefolgt' });
+		assert.deepEqual(r.follow.off, { pressed: 'false', followed: false, text: 'Podcast folgen' });
+		assert.deepEqual(r.follow.events, [true, false]);
+
 		// Filter Menu: eine Liste offen, Klick darin hält sie offen, Escape schließt mit Fokus zurück.
 		assert.deepEqual(r.filterMenu.opened, { open: true, expanded: 'true' });
 		assert.deepEqual(r.filterMenu.switched, { a: false, aExpanded: 'false', b: true });
@@ -385,6 +539,10 @@ test(
 		assert.deepEqual(r.popover.escaped, { open: false });
 		assert.equal(r.popover.reopened, true);
 		assert.equal(r.popover.toggledClosed, true);
+		// Blatt: no-scroll am <html>; Wechsel über 48em schließt (matchMedia vorgetäuscht, s. o.).
+		assert.deepEqual(r.popoverSheet.opened, { modal: true, noScroll: true });
+		assert.equal(r.popoverSheet.listeners, 1);
+		assert.deepEqual(r.popoverSheet.afterChange, { open: false, noScroll: false });
 
 		// Jahrgangswahl: modal offen, aria-expanded, Jahr vormerken; Kopf schließt. (Übernehmen und Fokus
 		// zurück laufen über close: nicht geprüft, siehe oben.)
@@ -394,6 +552,8 @@ test(
 		assert.equal(r.datePicker.marked.bold, true);
 		assert.deepEqual(r.datePicker.marked.pressedYears, [r.datePicker.marked.value]);
 		assert.equal(r.datePicker.closedByHeader, true);
+		assert.equal(r.datePicker.reopened, true);
+		assert.equal(r.datePicker.closedByBackdrop, true, 'Klick auf den Hintergrund schließt nicht');
 
 		// Karussell: am Anfang gesperrt, „Weiter“ scrollt eine Folie samt Abstand, am Ende gesperrt.
 		assert.equal(r.carousel.start.overflow, true, 'Reihe läuft nicht über, Fall sagt nichts');
@@ -408,6 +568,13 @@ test(
 		assert.equal(r.carousel.moved.atStart, false);
 		assert.equal(r.carousel.moved.prevDisabled, false);
 		assert.deepEqual(r.carousel.end, { atEnd: true, nextDisabled: true });
+		// Unsichtbare Folien inert und aria-hidden; Knöpfe weg, wenn alle Folien sichtbar sind.
+		assert.deepEqual(r.carousel.inert, {
+			first: [false, 'false'],
+			last: [true, 'true'],
+			controlsHidden: false,
+			singleControlsHidden: true
+		});
 
 		// Audio Player: Abspielknopf weg, Bedienung mit Slider da, Quelle aus data-src, Fokus auf dem Knopf.
 		assert.equal(r.audio.after.trigger, false);
@@ -417,6 +584,8 @@ test(
 		assert.ok(['loading', 'paused'].includes(r.audio.after.state), r.audio.after.state);
 		assert.equal(r.audio.after.focusOnButton, true);
 		assert.deepEqual(r.audio.rate, { text: '1,25×', label: 'Geschwindigkeit 1,25×', value: 1.25 });
+		// Startet ein Player, pausiert der andere (nicht er selbst).
+		assert.deepEqual(r.audio.onlyOne, { pausedA: true, pausedB: false });
 
 		// Toast: gezeigt und angesagt; Kreuz schließt, entfernt und gibt den Fokus zurück.
 		assert.equal(r.toast.shown.open, true);
@@ -424,5 +593,10 @@ test(
 		// Den Text setzt das Skript im nächsten Frame (requestAnimationFrame); headless ohne Frames bleibt er leer.
 		assert.ok(['', 'Zur Merkliste hinzugefügt'].includes(r.toast.shown.said), r.toast.shown.said);
 		assert.deepEqual(r.toast.closed, { connected: false, focusBack: true });
+		// Höchstens drei: die vierte verdrängt die älteste; ältere rücken vom Rand weg.
+		assert.deepEqual(r.toast.stack.open, [false, true, true, true]);
+		assert.match(r.toast.stack.offset, /^0px -\d+(\.\d+)?px$/);
+		// Fehler über eine eigene Region mit role="alert", assertive; die höfliche bleibt.
+		assert.deepEqual(r.toast.assertive, { live: 'assertive', role: 'alert', polite: 'polite' });
 	}
 );

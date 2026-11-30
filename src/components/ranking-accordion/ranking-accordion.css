@@ -1,0 +1,50 @@
+/* z-ranking-accordion — aus dem Produktions-Stylesheet von zeit.de (centerpage.css,
+   .cp-region--kpi-accordion und .kpi-area*), lokale Kopie vom 2026-11-30. Umbenannt:
+   .cp-region--kpi-accordion → .z-ranking-accordion, .kpi-area__* → .z-ranking-accordion__*.
+   Werte unverändert. Weggelassen: der CSS-Zähler (counter-reset/-increment), die Rangzahl setzt
+   der Teaser layout=ranked selbst. Aufklappen und Pfeil kommen aus accordion.css. */
+.z-ranking-accordion {
+	margin: var(--z-ds-space-xxl) auto;
+	padding: 0 var(--z-gap);
+}
+@media screen and (min-width: 61.25em) {
+	.z-ranking-accordion {
+		padding: 0;
+	}
+}
+.z-ranking-accordion__title {
+	border-top: 1px solid var(--z-ds-color-border-70);
+	font-size: var(--z-ds-fontsize-22);
+	justify-content: space-between;
+	margin: 0 auto;
+	max-width: 55.75rem;
+	width: 100%;
+}
+.z-ranking-accordion__button {
+	padding-block: var(--z-ds-space-20);
+}
+.z-ranking-accordion__teasers {
+	display: grid;
+	grid-template-areas: 'first' 'second' 'third';
+	margin-inline: auto;
+	max-width: 55.75rem;
+	padding-bottom: var(--z-ds-space-32);
+	row-gap: var(--z-ds-space-24);
+}
+@media screen and (min-width: 48em) {
+	.z-ranking-accordion__teasers {
+		grid-template-areas: 'first second' 'first third';
+		grid-template-rows: max-content 1fr;
+		grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+		column-gap: var(--z-ds-space-32);
+	}
+}
+.z-ranking-accordion__teasers > :nth-child(1) {
+	grid-area: first;
+}
+.z-ranking-accordion__teasers > :nth-child(2) {
+	grid-area: second;
+}
+.z-ranking-accordion__teasers > :nth-child(3) {
+	grid-area: third;
+}

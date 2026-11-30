@@ -110,15 +110,32 @@ const CORE_RULES = [
 	'10. Bei 320 px läuft nichts seitlich über. Je Abschnitt höchstens ein Primary-Knopf; die Hauptaktion ist auf beiden Breiten sofort zu sehen.'
 ];
 
+/** Namen als Code, durch Komma getrennt. */
+const names = (/** @type {string[]} */ list) => list.map((n) => `\`${n}\``).join(', ');
+
 /** Der zweite Blick vor der Abgabe (Astryx: senkt Nachbauten etwa auf ein Viertel). */
 const SELF_CHECK = `Lies die Datei noch einmal ganz. Ersetze style-Attribute, feste Werte, eigene Layout-Hüllen, nachgebaute Elemente und erfundene z-Klassen durch Komponenten und Tokens. Danach \`check\` und \`inspect\` noch einmal.`;
 
 /**
  * Kern der Anleitung (`zds guide`, dist/AGENTS.md). Budget: 12 KB, ein Test hält es fest.
+ * Seit 30.11.2026 (Entscheidung Sören) nennt der Kern Bausteine und Vorlagen nur beim Namen; den Zweck
+ * je Baustein zeigen `zds list` und `zds template --list`. So wächst der Kern mit jedem neuen
+ * Baustein nur um dessen Namen.
+ * directory (`zds guide --detail full`): mit dem ganzen Verzeichnis, eine Zeile je Baustein.
  * brief (`zds guide --detail brief`): nur Ablauf, Regeln, Bericht und Befehle, ohne Verzeichnis.
- * @param {GuideInput & { brief?: boolean }} input
+ * @param {GuideInput & { brief?: boolean, directory?: boolean }} input
  */
-export function guideText({ run, name, version, components, templates, docs, tokenCount, brief }) {
+export function guideText({
+	run,
+	name,
+	version,
+	components,
+	templates,
+	docs,
+	tokenCount,
+	brief,
+	directory
+}) {
 	/** @type {Record<string, string[]>} */
 	const docsByCategory = {};
 	for (const d of docs) (docsByCategory[d.category] ??= []).push(`\`${d.slug}\``);
@@ -188,12 +205,21 @@ export function guideText({ run, name, version, components, templates, docs, tok
 					''
 				]
 			: []),
+		...only(
+			directory
+				? ['## Komponenten', '', ...components.map(componentShort), '', ...templateIndex(templates)]
+				: [
+						'## Verzeichnis',
+						'',
+						`Nur die Namen. Zweck je Baustein: \`${run} list\`; Vorlagen und Blocks: \`${run} template --list\`; alles in einem: \`${run} guide --detail full\`.`,
+						'',
+						`- Komponenten: ${names(components.map((c) => c.slug))}`,
+						`- Seiten-Vorlagen: ${names(templates.filter((t) => (t.kind ?? 'page') === 'page').map((t) => t.name))}`,
+						`- Blocks: ${names(templates.filter((t) => t.kind === 'block').map((t) => t.name))}`,
+						''
+					]
+		),
 		...only([
-			'## Komponenten',
-			'',
-			...components.map(componentShort),
-			'',
-			...templateIndex(templates),
 			'## Nachschlagen',
 			'',
 			`- \`tokens\`: Zweck, Ebene, hell und dunkel, wo genutzt. Der Name sagt die Aufgabe (\`text-…\`, \`background-…\`, \`border-…\` …), die Zahl die Abstufung; nach Aufgabe wählen, nicht nach Farbwert.`,

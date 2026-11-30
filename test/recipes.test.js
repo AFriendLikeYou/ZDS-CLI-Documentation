@@ -90,10 +90,21 @@ test('Centerpage Header: Knopf nennt die Art der Seite, Rezept „Folgen verwalt
 test('Themenseite: Vorlage topic gehört zum Rezept topic-page, breite Teaser im Wechsel ohne lead', () => {
 	const t = api.template('topic');
 	assert.equal(t.recipe?.recipe, 'topic-page');
-	const order = [...t.html.matchAll(/class="z-teaser(?: ([^"]*))?"/g)]
-		.map((m) => (/--wide/.test(m[1] ?? '') ? 'W' : /--news/.test(m[1] ?? '') ? 'n' : 's'))
+	// Beiträge im Wechsel, danach vier Ranglisten mit je drei Teasern (r), dann acht Meldungen (m).
+	const order = [...t.html.matchAll(/class="z-(teaser|news-teaser)(?: ([^"]*))?"/g)]
+		.map((m) =>
+			m[1] === 'news-teaser'
+				? 'm'
+				: /--wide/.test(m[2] ?? '')
+					? 'W'
+					: /--ranked/.test(m[2] ?? '')
+						? 'r'
+						: /--news/.test(m[2] ?? '')
+							? 'n'
+							: 's'
+		)
 		.join('');
-	assert.equal(order, 'ssWssWss');
+	assert.equal(order, `ssWssWss${'r'.repeat(12)}${'m'.repeat(8)}`);
 	assert.doesNotMatch(t.html, /z-teaser--is-lead/);
 	assert.deepEqual(
 		api.check(t.html).findings.filter((f) => f.level === 'error'),

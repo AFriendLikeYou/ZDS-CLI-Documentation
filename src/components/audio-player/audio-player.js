@@ -4,7 +4,7 @@
  * (data-src), ersetzt den Knopf durch die Bedienung und spielt ab. Danach: Pause und Wiedergabe,
  * Fortschritt (Klick; Pfeiltasten 10 s, Bild auf/ab 60 s, Pos1/Ende an Anfang und Schluss; die
  * Position wird als „1:23 von 4:05“ vorgelesen), Restzeit, Geschwindigkeit (1× → 1,25× → 1,5× →
- * 2× → 0,75×). Den Zustand trägt data-state (loading, playing, paused, ended), das CSS zeigt danach
+ * 2× → 0,75×). Startet ein Player, pausieren alle anderen. Den Zustand trägt data-state (loading, playing, paused, ended), das CSS zeigt danach
  * die passenden Teile. Das Skript von zeit.de lag nicht vor.
  * SSR-sicher: Der Modulkörper fasst document nicht an.
  */
@@ -122,6 +122,19 @@ export function initAudioPlayer() {
 			seek(player, (event.clientX - box.left) / box.width);
 		}
 	});
+	// Es spielt immer nur ein Player (wie zeit.de): Startet einer, pausieren die anderen. play
+	// steigt nicht auf; in der Einfangphase hört das Dokument es trotzdem.
+	document.addEventListener(
+		'play',
+		(event) => {
+			const audio = event.target;
+			if (!(audio instanceof HTMLMediaElement) || !audio.closest('.z-audio-player')) return;
+			for (const other of document.querySelectorAll('.z-audio-player audio'))
+				if (other !== audio && !(/** @type {HTMLMediaElement} */ (other).paused))
+					/** @type {HTMLMediaElement} */ (other).pause();
+		},
+		true
+	);
 	document.addEventListener('keydown', (event) => {
 		const target = event.target;
 		if (!(target instanceof Element) || !target.matches('.z-audio-player__progress')) return;

@@ -1,7 +1,9 @@
 // @ts-check
 /**
  * Blättern im Karussell: Die Knöpfe schieben um eine Folie weiter, und der Zustand am Anfang und
- * am Ende (Knöpfe gesperrt, Verlauf weg) folgt dem Scrollen, auch beim Wischen.
+ * am Ende (Knöpfe gesperrt, Verlauf weg) folgt dem Scrollen, auch beim Wischen. Wie
+ * zon-carousel auf zeit.de (5880.js): Folien, die zu weniger als einem Drittel sichtbar sind,
+ * bekommen inert und aria-hidden; sind alle Folien (zu 90 %) sichtbar, verschwinden die Knöpfe.
  * SSR-sicher: Der Modulkörper fasst document erst an, wenn es ihn gibt.
  */
 const WURZEL = '.z-carousel';
@@ -39,12 +41,50 @@ export function step(wurzel, richtung) {
 	reihe.scrollBy({ left: richtung * (folie.offsetWidth + abstand) });
 }
 
+/** @type {WeakSet<Element>} */
+const beobachtet = new WeakSet();
+
+/** Sichtbarkeit der Folien beobachten (Schwellen wie zeit.de: 33 % erreichbar, 90 % sichtbar). */
+function observe(/** @type {Element} */ wurzel) {
+	const reihe = wurzel.querySelector(REIHE);
+	if (!reihe || beobachtet.has(wurzel) || typeof IntersectionObserver === 'undefined') return;
+	beobachtet.add(wurzel);
+	const folien = [...reihe.children];
+	const steuerung = wurzel.querySelector('.z-carousel__slide-control-wrapper');
+	const beobachter = new IntersectionObserver(
+		(eintraege) => {
+			for (const { target, isIntersecting, intersectionRatio } of eintraege) {
+				if (isIntersecting && intersectionRatio >= 0.33) {
+					target.removeAttribute('inert');
+					target.setAttribute('aria-hidden', 'false');
+				} else {
+					target.setAttribute('inert', '');
+					target.setAttribute('aria-hidden', 'true');
+				}
+				/** @type {HTMLElement} */ (target).dataset.visible = String(
+					isIntersecting && intersectionRatio >= 0.9
+				);
+			}
+			if (steuerung instanceof HTMLElement)
+				steuerung.hidden = folien.every(
+					(f) => /** @type {HTMLElement} */ (f).dataset.visible !== 'false'
+				);
+		},
+		{ root: reihe, threshold: [0.33, 0.9] }
+	);
+	for (const folie of folien) beobachter.observe(folie);
+}
+
 let verdrahtet = false;
 
 export function initCarousel() {
 	if (verdrahtet || typeof document === 'undefined') return;
 	verdrahtet = true;
-	const alle = () => document.querySelectorAll(WURZEL).forEach(updateEdges);
+	const alle = () =>
+		document.querySelectorAll(WURZEL).forEach((wurzel) => {
+			observe(wurzel);
+			updateEdges(wurzel);
+		});
 	document.addEventListener('click', (ereignis) => {
 		const ziel = ereignis.target instanceof Element ? ereignis.target : null;
 		const knopf = ziel?.closest('.z-carousel__direction-button');

@@ -321,14 +321,16 @@ export default {
 				source: 'paket'
 			},
 			{
-				trigger: 'Vierte Meldung',
-				effect: 'die älteste wird entfernt (höchstens drei)',
-				source: 'zeit.de'
+				trigger: 'Vierte Meldung an derselben Position',
+				effect:
+					'die älteste wird entfernt (höchstens drei); ältere rücken um ihre Höhe + 8 px vom Rand weg',
+				source: 'beides'
 			},
 			{
-				trigger: 'Fehlermeldung',
-				effect: 'Ansage über role="alert" und aria-live="assertive"',
-				source: 'zeit.de'
+				trigger: 'Fehlermeldung (z-notification--error)',
+				effect:
+					'Ansage über eine eigene Region .z-notification-live-region--assertive mit role="alert" und aria-live="assertive"',
+				source: 'beides'
 			},
 			{
 				trigger: 'Erste Meldung ohne gespeicherte Dauer',

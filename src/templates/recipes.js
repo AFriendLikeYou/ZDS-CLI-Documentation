@@ -313,8 +313,8 @@ export const RECIPES = [
 			},
 			{
 				name: 'Einleitung',
-				use: 'section headed=false: text-block content=list align=left',
-				rule: 'drei bis vier Kernpunkte als Liste, das Wichtigste fett; kein Fließtext',
+				use: 'section headed=false: wrappable, darin text-block content=list align=left text="" items="…"',
+				rule: 'drei bis vier Kernpunkte als Liste, das Wichtigste fett; kein Fließtext. Der Wrappable klappt lange Listen auf rund sechs Zeilen zu („Mehr anzeigen“), kurze stehen ganz da',
 				mobile: 'stapeln'
 			},
 			{
@@ -325,9 +325,16 @@ export const RECIPES = [
 			},
 			{ name: 'Blättern', use: 'pager in einer section headed=false', rule: 'nach den Beiträgen' },
 			{
+				name: 'Ranglisten',
+				use: 'ranking-accordion direkt in page (ohne section), je Stelle „Rangliste1“ bis „Rangliste4“ drei teaser layout=ranked rank=1–3, Platz 1 mit image',
+				rule: 'nach dem Blättern; vier Abschnitte „Meistgelesen“, „Beliebt bei Abonnenten“, „Meistkommentiert“, „Weitere Themen“, der erste offen, immer nur einer offen',
+				optional: true,
+				mobile: 'stapeln'
+			},
+			{
 				name: 'Meldungen',
-				use: 'section headed=false: teaser layout=news titleSize=small',
-				rule: 'Agenturmeldungen zum Thema, nur Spitzmarke, Titel und Zeit; auf zeit.de acht',
+				use: 'news-list direkt in page (ohne section), darin je Meldung ein news-teaser',
+				rule: 'Agenturmeldungen zum Thema, nur Spitzmarke, Titel und Zeit; auf zeit.de acht, ab Desktop zwei Spalten',
 				optional: true,
 				mobile: 'stapeln'
 			}

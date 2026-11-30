@@ -1,0 +1,16 @@
+/* z-news-list — aus dem Produktions-Stylesheet von zeit.de (centerpage.css,
+   .cp-area-newsticker-wrapper), lokale Kopie vom 2026-11-30. Umbenannt in .z-news-list__wrapper,
+   Werte unverändert. Die Meldungen gestaltet news-teaser.css. */
+.z-news-list__wrapper {
+	box-sizing: content-box;
+	display: grid;
+	gap: var(--z-ds-space-16) var(--z-ds-space-32);
+	margin: 0 auto var(--z-ds-space-24);
+	max-width: 55.75rem;
+	padding: 0 var(--z-gap);
+}
+@media screen and (min-width: 61.25em) {
+	.z-news-list__wrapper {
+		grid-template-columns: 1fr 1fr;
+	}
+}

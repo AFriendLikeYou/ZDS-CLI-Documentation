@@ -1,0 +1,75 @@
+/* z-wrappable — aus dem Produktions-Stylesheet von zeit.de (wrappable.css), lokale Kopie vom
+   2026-11-30. Klassen .wrappable* → .z-wrappable*, sonst Werte und Reihenfolge unverändert.
+   Paket: die Hilfsklasse .visually-hidden aus base.css steht als eigene Regel an der Checkbox. */
+.z-wrappable {
+	margin-bottom: var(--z-ds-space-xl);
+	position: relative;
+}
+.z-wrappable__content {
+	--grid-animate-height-min-em: 9em;
+	display: grid;
+	grid-template-rows: var(--grid-animate-height-min-fr, 0fr);
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+	.z-wrappable__content {
+		transition: grid-template-rows 0.5s ease-out;
+	}
+}
+.z-wrappable__checkbox:checked + .z-wrappable__content {
+	grid-template-rows: 1fr;
+}
+.z-wrappable__content > div {
+	min-height: var(--grid-animate-height-min-em, 0);
+	overflow: hidden;
+}
+.z-wrappable__label {
+	display: grid;
+	grid-template: 'button';
+	margin: var(--z-ds-space-m) auto;
+	width: min-content;
+}
+.z-wrappable__button {
+	align-items: center;
+	display: inline-flex;
+	font-family: TabletGothic, 'Helvetica Neue', Helvetica, Arial, FreeSans, sans-serif;
+	font-weight: bold;
+	gap: var(--z-ds-space-xs);
+	grid-area: button;
+	margin-inline: auto;
+}
+.z-wrappable__button--less {
+	display: none;
+}
+/* Paket: .visually-hidden aus base.css von zeit.de. */
+.z-wrappable__checkbox {
+	border: 0;
+	clip-path: rect(0 0 0 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+}
+.z-wrappable__checkbox {
+	bottom: 0;
+	left: 50%;
+}
+.z-wrappable__checkbox:checked ~ .z-wrappable__label .z-wrappable__button--more {
+	display: none;
+}
+.z-wrappable__checkbox:checked ~ .z-wrappable__label .z-wrappable__button--less {
+	display: inline-flex;
+}
+.z-wrappable__checkbox:focus-visible ~ .z-wrappable__label {
+	outline: 2px solid var(--z-ds-color-focus-100);
+}
+.js .z-wrappable--uninitialized {
+	--grid-animate-height-min-fr: 1fr;
+}
+.js .z-wrappable--uninitialized .z-wrappable__label {
+	display: none;
+}
+.z-wrappable--initializing .z-wrappable__content {
+	transition: none;
+}

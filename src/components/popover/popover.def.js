@@ -227,7 +227,7 @@ export default {
 			{
 				trigger: 'Öffnen auf dem Handy',
 				effect: 'Klasse no-scroll am <html>, bis der Dialog schließt',
-				source: 'zeit.de'
+				source: 'beides'
 			},
 			{
 				trigger: 'Öffnen ab Tablet, mehr als zwei Links',
@@ -235,15 +235,16 @@ export default {
 				source: 'zeit.de'
 			},
 			{
-				trigger: 'Fensterbreite wechselt über die Tablet-Grenze',
+				trigger: 'Fensterbreite wechselt über die Tablet-Grenze (48em)',
 				effect: 'offener Dialog schließt',
-				source: 'zeit.de'
+				source: 'beides'
 			}
 		],
 		notHandled: [
 			'keine Fokusfalle in der Sprechblase (nicht modal)',
 			'keine Pfeiltasten zwischen den Links',
-			'kein Schließen bei Fokusverlust'
+			'kein Schließen bei Fokusverlust',
+			'die Regel für no-scroll steht in header.css (in dist/zds.css enthalten); ohne sie bleibt die Klasse wirkungslos'
 		]
 	},
 	related: ['text-button', 'modal', 'podcast-header'],

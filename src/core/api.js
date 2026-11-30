@@ -1916,7 +1916,34 @@ function withPlaceholders(slug, values = {}) {
 					).join('; ')
 				: `[${word}]`;
 		}
+	// Platzhalter so lang wie echter Text (Entscheidung Sören 30.11.2026): Wo eine Eigenschaft ihre
+	// übliche Länge kennt (length.typical, gezählt an zeit.de), füllt der Platzhalter diese Länge.
+	// „[Titel 1]“ zeigt sonst nicht, wie viel Platz ein Titel braucht.
+	for (const [key, p] of Object.entries(def.props)) {
+		const typical = p.type === 'text' ? p.length?.typical : undefined;
+		const value = out[key];
+		if (typical && typeof value === 'string') out[key] = longPlaceholder(value, typical);
+	}
 	return out;
+}
+
+/** Füllwörter für lange Platzhalter; lesbar, damit niemand sie für Inhalt hält. */
+const FILLER =
+	'so lang wie üblich, ersetzen durch echten Text, der hier stehen soll, in der Länge, die zeit.de an dieser Stelle zeigt, also etwa so viele Zeichen wie dieser Platzhalter hat';
+
+/**
+ * „[Titel 1]“ → „[Titel 1: so lang wie üblich, …]“ mit genau der üblichen Länge. Nur für kurze
+ * Platzhalter in eckigen Klammern; alles andere bleibt, wie es ist.
+ * @param {string} value @param {number} typical
+ */
+export function longPlaceholder(value, typical) {
+	const m = /^\[([^\]|]+)\]$/.exec(value);
+	// Kurze Stellen (Spitzmarke, Bereichstitel) bleiben: Dort wäre der Zusatz länger als der Text.
+	if (!m || typical < 40 || value.length >= typical * 0.8) return value;
+	const room = typical - m[1].length - 4;
+	if (room < 8) return value;
+	const fill = FILLER.slice(0, room).replace(/[\s,]+\S*$/, '');
+	return `[${m[1]}: ${fill}]`;
 }
 
 /**
@@ -2047,9 +2074,10 @@ function privateVars() {
  * Anleitung für KI-Assistenten (`zds guide`, dist/AGENTS.md).
  * @param {{ run?: string }} [opts]  run: Aufruf der CLI in diesem Projekt
  */
-export function guide({ run = 'npx zds' } = {}) {
+export function guide({ run = 'npx zds', directory = false } = {}) {
 	return guideText({
 		run,
+		directory,
 		name: PACKAGE.name,
 		version: PACKAGE.version,
 		components: usableComponents(),

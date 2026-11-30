@@ -1,10 +1,9 @@
 // @ts-check
 // Nach der gespeicherten Themenseite von zeit.de („Spanien“, 30.11.2026); die Schwerpunktseite ist gleich
 // gebaut. Kopf mit Bild, Spitzmarke und Titel, darunter die Einleitung als Liste, dann die Beiträge im
-// Wechsel: nach je zwei Standard-Teasern ein breiter. Unten Blättern.
-// Nicht übernommen: das Aufklappen der Einleitung („Mehr anzeigen“, Baustein fehlt) und der Bereich
-// „Meistgelesen / Beliebt bei Abonnenten / Meistkommentiert“ als Akkordeon mit je drei Teasern und die
-// Meldungen zum Thema darunter (im Rezept topic-page als wählbare Stelle beschrieben).
+// Wechsel: nach je zwei Standard-Teasern ein breiter. Darunter Blättern, die Ranglisten als Akkordeon
+// („Meistgelesen“, „Beliebt bei Abonnenten“, „Meistkommentiert“, „Weitere Themen“, je drei Teaser) und
+// die Meldungen zum Thema. Die Einleitung ist aufklappbar („Mehr anzeigen“).
 /** @type {import('../core/types.js').TemplateDef} */
 export default {
 	name: 'topic',
@@ -15,7 +14,7 @@ export default {
 	// „Thema“ allein nennt fast jede Idee; die Ressortseite bleibt für „Themenseite mit Aufmacher“ zuständig.
 	keywords: ['thema', 'themenseite', 'schwerpunkt', 'schwerpunktseite', 'dossier'],
 	description:
-		'Themen- oder Schwerpunktseite wie auf zeit.de: Kopf mit Bild im Kinoformat, Spitzmarke und Titel (h1), darunter die Einleitung als kurze Liste von Kernpunkten, dann die Beiträge untereinander im Wechsel: nach je zwei Standard-Teasern ein breiter Teaser. Unten Blättern.',
+		'Themen- oder Schwerpunktseite wie auf zeit.de: Kopf mit Bild im Kinoformat, Spitzmarke und Titel (h1), darunter die Einleitung als aufklappbare Liste von Kernpunkten („Mehr anzeigen“), dann die Beiträge untereinander im Wechsel: nach je zwei Standard-Teasern ein breiter Teaser. Darunter Blättern, vier Ranglisten als Akkordeon mit je drei Teasern und acht Agenturmeldungen.',
 	uses: [
 		'skip-link',
 		'footer',
@@ -23,12 +22,17 @@ export default {
 		'header',
 		'button-group',
 		'image-header',
+		'wrappable',
 		'text-block',
 		'section',
 		'teaser',
 		'bookmark',
 		'text-button',
 		'pager',
+		'ranking-accordion',
+		'accordion',
+		'news-list',
+		'news-teaser',
 		'icon',
 		'button',
 		'breadcrumbs'
@@ -45,12 +49,14 @@ export default {
 		const page = nest(render('page', { withFooter: true }), [
 			render('image-header', { kicker: '[Thema]', title: '[Titel der Seite]' }),
 			nest(render('section', { headed: false }), [
-				render('text-block', {
-					content: 'list',
-					align: 'left',
-					text: '',
-					items: '[Kernpunkt 1]; [Kernpunkt 2]; [Kernpunkt 3]'
-				})
+				nest(render('wrappable', { id: 'topic-intro' }), [
+					render('text-block', {
+						content: 'list',
+						align: 'left',
+						text: '',
+						items: '[Kernpunkt 1]; [Kernpunkt 2]; [Kernpunkt 3]; [Kernpunkt 4]'
+					})
+				])
 			]),
 			// Rhythmus wie auf zeit.de: zwei Standard, ein breiter, zwei Standard, ein breiter …
 			nest(render('section', { headed: false }), [
@@ -63,7 +69,36 @@ export default {
 				article(7),
 				article(8)
 			]),
-			nest(render('section', { headed: false }), [render('pager')])
+			nest(render('section', { headed: false }), [render('pager')]),
+			// Eigener Bereich ohne Section wie .cp-region--kpi-accordion; der erste Abschnitt ist offen.
+			[1, 2, 3, 4].reduce(
+				(html, n) =>
+					nest(
+						html,
+						[1, 2, 3].map((rank) =>
+							render('teaser', {
+								layout: 'ranked',
+								rank: String(rank),
+								image: rank === 1,
+								kicker: `[Kicker ${n}.${rank}]`,
+								title: `[Titel auf Platz ${rank}]`,
+								summary: `[Anriss ${n}.${rank}]`
+							})
+						),
+						`Rangliste${n}`
+					),
+				render('ranking-accordion')
+			),
+			nest(
+				render('news-list'),
+				[1, 2, 3, 4, 5, 6, 7, 8].map((n) =>
+					render('news-teaser', {
+						kicker: `[Spitzmarke ${n}]`,
+						title: `[Meldung ${n}]`,
+						time: '[vor 3 Stunden]'
+					})
+				)
+			)
 		]);
 		return nest(
 			// Die h1 ist der Titel im Kopf mit Bild, deshalb das Logo ohne Überschrift; ohne Themenleiste.

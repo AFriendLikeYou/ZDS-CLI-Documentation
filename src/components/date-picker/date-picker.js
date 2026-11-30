@@ -101,6 +101,10 @@ export function initDatePicker() {
 		if (!(target instanceof Element)) return;
 		const root = target.closest(ROOT);
 		if (!root) return;
+		// Klick auf den Hintergrund (das Ziel ist der Dialog selbst, nicht sein Inhalt) schließt, wie
+		// auf zeit.de; das Jahr gilt dann als nicht übernommen.
+		if (target.matches('.z-date-picker__modal:modal'))
+			return /** @type {HTMLDialogElement} */ (target).close();
 		const button = target.closest('button');
 		if (!button) return;
 		const { trigger, dialog, years } = parts(root);

@@ -17,7 +17,7 @@ export default {
 		'z-follow-button--heading',
 		'z-follow-button-wrapper'
 	],
-	files: { css: 'follow-button.css' },
+	files: { css: 'follow-button.css', js: 'follow-button.js' },
 	template:
 		'{wrapStart}<button type="button" class="z-button z-follow-button{classes}" aria-pressed="{pressed}">{text}</button>{wrapEnd}',
 	derive: (values) => ({
@@ -88,9 +88,22 @@ export default {
 	behavior: {
 		entries: [
 			{
+				trigger:
+					'Klick auf .z-follow-button (auch in teaser cellFollow, author-header, centerpage-header)',
+				effect:
+					'aria-pressed und Klasse z-follow-button--followed schalten um, Text „Gefolgt“; beim Entfolgen zurück auf die ursprüngliche Beschriftung',
+				source: 'beides'
+			},
+			{
+				trigger: 'Klick auf .z-follow-button',
+				effect:
+					'Ereignis z-follow-change (detail.following) am Knopf; die Anbindung an den Server übernimmt die Seite, setFollowing(button, following) setzt den Zustand ohne Ereignis',
+				source: 'paket'
+			},
+			{
 				trigger: 'Klick, angemeldet',
 				effect:
-					'nach Antwort des Servers: Klasse followed, aria-pressed="true", Text „Gefolgt“; beim Entfolgen zurück auf den Text aus aria-label',
+					'erst nach Antwort des Servers schaltet der Zustand um; der Knopf verliert den Fokus (blur)',
 				source: 'zeit.de'
 			},
 			{
@@ -105,7 +118,7 @@ export default {
 			}
 		],
 		notHandled: [
-			'Kein Skript im Paket: aria-pressed und den Text umschalten muss die Seite selbst',
+			'Das Paket schaltet sofort um und fragt keinen Server; scheitert die Anfrage der Seite, setzt sie den Zustand mit setFollowing zurück',
 			'keine Ladeanzeige und keine Fehlermeldung, wenn die Anfrage scheitert (auch auf zeit.de nicht)'
 		]
 	},

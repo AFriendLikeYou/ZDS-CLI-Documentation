@@ -230,7 +230,7 @@ export default {
 			{
 				trigger: 'Ein zweiter Player startet',
 				effect: 'der erste pausiert, es spielt immer nur einer',
-				source: 'zeit.de'
+				source: 'beides'
 			}
 		],
 		notHandled: [

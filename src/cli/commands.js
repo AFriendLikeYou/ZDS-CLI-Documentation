@@ -392,11 +392,11 @@ export const COMMANDS = [
 		name: 'guide',
 		mcp: 'zds_guide',
 		summary:
-			'Anleitung für KI-Assistenten: Fragen beantworten, bauen, prüfen — mit allen Komponenten und Leitfäden. --detail brief: nur Ablauf, Regeln und Befehle, ohne Verzeichnis.',
+			'Anleitung für KI-Assistenten: Fragen beantworten, bauen, prüfen, mit den Namen aller Bausteine. --detail full: dazu der Zweck je Baustein. --detail brief: nur Ablauf, Regeln und Befehle.',
 		args: [],
 		options: [],
 		responseType: 'guide',
-		examples: ['zds guide', 'zds guide --detail brief']
+		examples: ['zds guide', 'zds guide --detail full', 'zds guide --detail brief']
 	},
 	{
 		name: 'init',

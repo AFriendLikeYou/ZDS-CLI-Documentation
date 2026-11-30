@@ -173,3 +173,8 @@
 		margin-bottom: var(--z-ds-space-xl);
 	}
 }
+/* Sind alle Folien sichtbar, blendet das Skript die Knöpfe aus (hidden). In der Galerie überschriebe
+   display: flex das sonst. */
+.z-carousel__slide-control-wrapper[hidden] {
+	display: none;
+}

@@ -18,7 +18,7 @@ import { similar } from '../core/errors.js';
 import { darkLines, layoutLines } from '../core/inspect.js';
 import { TOP_HEIGHT, writeTopImage } from '../core/png-crop.js';
 import { leanJson } from './lean.js';
-import { PREVIEW_RESOURCE, PREVIEW_TOOLS } from './preview.js';
+import { PREVIEW_RESOURCE, PREVIEW_TOOLS, fillPlan } from './preview.js';
 import { PACKAGE } from '../core/registry.js';
 
 /**
@@ -159,6 +159,15 @@ export const TOOLS = [
 						'Statt slug: ein Bauplan aus zds_template (plan true), auch geändert. Wird in der Reihenfolge gebaut; mit document true als ganze Seite. Auch {"title": "…", "nodes": [...]} (title für <title>).',
 					anyOf: [{ type: 'array' }, { type: 'object' }]
 				},
+				template: {
+					type: 'string',
+					description: 'Statt plan: Name der Vorlage, dazu fill (wie bei zds_preview)'
+				},
+				fill: {
+					type: 'object',
+					description:
+						'Mit template oder plan: Platzhalter → Text, eine Liste füllt die Stellen der Reihe nach'
+				},
 				document: {
 					type: 'boolean',
 					description:
@@ -173,7 +182,24 @@ export const TOOLS = [
 			},
 			required: []
 		},
-		run: ({ slug, values = {}, state, children, document, title, plan, file }) => {
+		run: ({
+			slug,
+			values = {},
+			state,
+			children,
+			document,
+			title,
+			plan: given,
+			template,
+			fill,
+			file
+		}) => {
+			const plan =
+				typeof template === 'string' && template
+					? fillPlan(api.templatePlan(template), fill)
+					: given && fill
+						? fillPlan(given, fill)
+						: given;
 			if (!slug && !plan)
 				throw new api.ZdsError(
 					'ERR_NO_INPUT',
@@ -398,20 +424,21 @@ export const TOOLS = [
 	{
 		name: 'zds_guide',
 		description:
-			'Kern der Anleitung (wie die Resource zds://guide): Einbinden, Ablauf, wichtigste Regeln, Selbstkontrolle, Bericht, Verzeichnis aller Bausteine. Einmal am Anfang lesen. detail "brief": ohne Verzeichnis.',
+			'Kern der Anleitung (wie die Resource zds://guide): Einbinden, Ablauf, wichtigste Regeln, Selbstkontrolle, Bericht, Namen aller Bausteine. Einmal am Anfang lesen. detail "full": dazu der Zweck je Baustein; "brief": ohne Verzeichnis.',
 		inputSchema: {
 			type: 'object',
 			properties: {
 				detail: {
 					type: 'string',
-					enum: ['brief'],
-					description: 'brief: nur Ablauf, Regeln und Befehle, ohne Verzeichnis der Bausteine'
+					enum: ['brief', 'full'],
+					description:
+						'brief: nur Ablauf, Regeln und Befehle, ohne Verzeichnis. full: mit einer Zeile Zweck je Baustein'
 				}
 			}
 		},
 		run: ({ detail } = {}) => {
 			const run = 'npx --no-install zds';
-			const text = `${VIA_MCP}\n\n${detail === 'brief' ? api.guideBrief({ run }) : api.guide({ run })}`;
+			const text = `${VIA_MCP}\n\n${detail === 'brief' ? api.guideBrief({ run }) : api.guide({ run, directory: detail === 'full' })}`;
 			return { text, data: { length: text.length } };
 		}
 	},
@@ -849,11 +876,11 @@ const WRITE_ANNOTATIONS = { readOnlyHint: false, destructiveHint: true, openWorl
 function instructions() {
 	return [
 		`ZEIT-Designsystem (${PACKAGE.name} ${PACKAGE.version}). Nichts erfinden: nur Komponenten, Eigenschaften, Werte und Tokens aus diesem Server.`,
-		'Antworten: Datenwerkzeuge (component, tokens, suggest, build, check, usage, inspect, Listen) liefern knappes JSON; Markup (render, template) kommt als HTML, Leitfäden (guide, docs) als Markdown.',
-		'Ablauf: 1. Ganze Seite: zuerst zds_build, Plan in wenigen Zeilen nennen, bei Lücken fragen (geht das nicht: selbst entscheiden, Entscheidung und Alternativen im Bericht nennen). 2. Vorlage am günstigsten als Bauplan: zds_template mit plan true (JSON, ein Zehntel der Tokens), darin Texte und Werte ändern, dann zds_render mit plan, document true, title und file "page.html" (schreibt die Seite, statt sie zu schicken); nur Inhalte tauschen. 3. Weitere Elemente: zds_suggest (Zweck beschreiben), dann zds_component (detail "brief"). 4. Markup nur aus zds_render. 5. Pflicht vor der Abgabe: zds_check (Fehler beheben), dann zds_inspect (320, 768 und 1280 px, beide Bilder ansehen); bei Dateien beide mit file. 6. Selbstkontrolle, dann Bericht.',
+		'Nur zeigen (Vorschau, Entwurf, Fassungen): zds_template mit plan true lesen, dann zds_preview mit template und fill (nur Texte, den Plan nicht abschreiben). Ohne zds_build, zds_render, zds_check, zds_inspect, außer für eine Datei oder wenn keine Vorlage passt.',
+		'Ablauf für eine Datei: 1. Ganze Seite: zuerst zds_build, Plan in wenigen Zeilen nennen, bei Lücken fragen (sonst selbst entscheiden, mit Alternativen im Bericht). 2. Vorlage am günstigsten als Bauplan: zds_template mit plan true, darin Texte und Werte ändern, dann zds_render mit plan, document true, title und file "page.html" (schreibt die Seite, statt sie zu schicken); nur Inhalte tauschen. 3. Weitere Elemente: zds_suggest (Zweck beschreiben), dann zds_component (detail "brief"). 4. Markup nur aus zds_render. 5. Pflicht vor der Abgabe: zds_check (Fehler beheben), dann zds_inspect (320, 768 und 1280 px, beide Bilder ansehen); bei Dateien beide mit file. 6. Selbstkontrolle, dann Bericht.',
 		'Bestehende Seite ändern: Aufbau und Komponenten behalten, nur das Verlangte ändern. Passt nichts: nicht nachbauen, Lücke nennen und fragen; zds_gap und zds_imagine nur auf Wunsch der Person. Komponenten nie per eigenem CSS umgestalten; eigenes CSS nur zum Platzieren und nur mit Tokens (zds_tokens).',
 		'Selbstkontrolle: die Datei noch einmal ganz lesen; style-Attribute, feste Werte, eigene Layout-Hüllen, nachgebaute Elemente und erfundene z-Klassen durch Komponenten und Tokens ersetzen; dann zds_check und zds_inspect noch einmal.',
-		'Bericht: geprüft, ungeprüft, Lücken, Entwürfe. Was nicht ausgeführt oder angesehen wurde, heißt „ungeprüft“. Kern der Anleitung mit allen Befehlen: zds_guide (Resource zds://guide). Arbeitsaufträge: Prompts zds-bauen, zds-vorschlagen, zds-pruefen.',
+		'Bericht: geprüft, ungeprüft, Lücken, Entwürfe. Was nicht ausgeführt oder angesehen wurde, heißt „ungeprüft“. Ganze Anleitung: zds_guide (Resource zds://guide). Arbeitsaufträge: Prompts zds-bauen, zds-vorschlagen, zds-pruefen.',
 		VIA_MCP,
 		...(docsOnly
 			? [
@@ -861,7 +888,21 @@ function instructions() {
 				]
 			: []),
 		'',
-		api.index({ run: 'npx --no-install zds' })
+		// Nur die Namen (Entscheidung 30.11.2026: Verzeichnis ausgelagert). Den Zweck je Baustein liefern
+		// zds_search, zds_suggest und zds_guide mit detail "full".
+		`Komponenten: ${api
+			.listComponents()
+			.filter((c) => c.status !== 'test')
+			.map((c) => c.slug)
+			.join(', ')}`,
+		`Seiten-Vorlagen: ${api
+			.listTemplates({ kind: 'page' })
+			.map((t) => t.name)
+			.join(', ')}`,
+		`Blocks: ${api
+			.listTemplates({ kind: 'block' })
+			.map((t) => t.name)
+			.join(', ')}`
 	].join('\n');
 }
 

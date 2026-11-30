@@ -253,8 +253,8 @@ export default {
 			},
 			{
 				trigger: 'Klick auf den Hintergrund des Dialogs',
-				effect: 'Dialog schließt',
-				source: 'zeit.de'
+				effect: 'Dialog schließt, das vorgemerkte Jahr gilt nicht',
+				source: 'beides'
 			}
 		],
 		notHandled: ['keine Pfeiltasten zwischen den Jahren']

@@ -69,7 +69,14 @@ const ACCOUNT_OPEN =
 const APPEARANCE = [
 	'\t\t\t<ul class="z-header__section">',
 	'\t\t\t\t<li>',
-	indent(instantiate(buttonGroup, { label: 'Erscheinungsbild' }), 5),
+	// data-color-scheme-toggle: Daran erkennt button-group.js den Umschalter des Farbschemas.
+	indent(
+		instantiate(buttonGroup, { label: 'Erscheinungsbild' }).replace(
+			'<ul class="z-button-group"',
+			'<ul class="z-button-group" data-color-scheme-toggle'
+		),
+		5
+	),
 	'\t\t\t\t</li>',
 	'\t\t\t</ul>',
 	'\t\t</nav>'
@@ -449,7 +456,7 @@ export default {
 			},
 			{
 				trigger: 'Taste Enter auf dem Knopf',
-				effect: 'wie Klick (der Knopf ist ein Link mit role="button", der Browser löst click aus)',
+				effect: 'wie Klick (der Knopf ist ein Link mit role="button"; das Skript löst click aus)',
 				source: 'beides',
 				keys: ['Enter']
 			},
@@ -472,40 +479,53 @@ export default {
 			{
 				trigger: 'Leertaste auf dem Knopf',
 				effect: 'wie Klick',
-				source: 'zeit.de',
+				source: 'beides',
 				keys: [' ']
 			},
 			{
 				trigger: 'Fokus verlässt das offene Menü (Tab)',
 				effect: 'Menü schließt',
-				source: 'zeit.de'
+				source: 'beides'
 			},
 			{
 				trigger: 'Öffnen',
-				effect: 'Klasse no-scroll am <html>, prevent-click am Hauptinhalt, Hintergrund abgedunkelt',
+				effect:
+					'Klasse no-scroll am <html>, bis kein Menü mehr offen ist (die Seite dahinter scrollt nicht)',
+				source: 'beides'
+			},
+			{
+				trigger: 'Öffnen',
+				effect:
+					'prevent-click am Hauptinhalt und ein durchsichtiger Hintergrund (.navigation-backdrop) fangen den Klick daneben ab',
 				source: 'zeit.de'
 			},
 			{
 				trigger: 'Seite mit #<Menü-id> in der Adresse geladen',
 				effect: 'Menü öffnet, Knopf bekommt den Fokus, die Raute verschwindet aus der Adresse',
-				source: 'zeit.de'
+				source: 'beides'
 			},
 			{
 				trigger: 'Scrollen (klebender Kopf)',
 				effect:
-					'unterhalb des Kopfs data-sticky="true"; hochscrollen blendet ihn ein (data-go="in"), runterscrollen aus (data-go="out")',
-				source: 'zeit.de'
+					'nur mit z-header--sticky: unterhalb des Kopfs (Höhe + 10 px) data-sticky="true"; ab 5 px hochscrollen blendet ihn ein (data-go="in"), runterscrollen aus (data-go="out"); scroll-padding-top = Kopfhöhe',
+				source: 'beides'
+			},
+			{
+				trigger: 'Fokus in den ausgeblendeten klebenden Kopf (Tab)',
+				effect:
+					'Kopf blendet sich ein (data-go="in"); ein versteckter fokussierter Kopf wäre nicht bedienbar',
+				source: 'paket'
 			},
 			{
 				trigger: 'Klick auf den Umschalter „Erscheinungsbild“',
 				effect: 'siehe button-group: Farbschema am <html>, gespeichert in localStorage',
-				source: 'zeit.de'
+				source: 'beides'
 			}
 		],
 		notHandled: [
 			'keine Pfeiltasten im Menü',
 			'keine Fokusfalle; das Menü wird nicht inert, nur aria-hidden',
-			'der ausgeblendete klebende Kopf erscheint nicht, wenn ein Element darin den Fokus bekommt'
+			'Schließt das Menü, weil der Fokus es verlässt, bleibt der Fokus, wo er ist (zeit.de setzt ihn zurück auf das Element vor dem Öffnen)'
 		]
 	},
 	related: ['button', 'button-group', 'search-form', 'page'],

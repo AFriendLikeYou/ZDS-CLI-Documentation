@@ -75,7 +75,8 @@ test('Kern: Ablauf, Änderungsregel, Selbstkontrolle, ehrlicher Bericht, Verweis
 	for (const word of ['Geprüft', 'Ungeprüft', 'Benutzt und erfunden'])
 		assert.match(guide, new RegExp(`\\*\\*${word}:\\*\\*`));
 	assert.ok(guide.includes(REFERENCE_FILE));
-	for (const t of api.listTemplates()) assert.ok(guide.includes(`- \`${t.name}\``), t.name);
+	// Der Kern nennt Vorlagen beim Namen; die Zeile je Vorlage steht in der Fassung mit Verzeichnis.
+	for (const t of api.listTemplates()) assert.ok(guide.includes(`\`${t.name}\``), t.name);
 });
 
 test('Nachschlagen: Was der Kern nur kurz nennt, steht im Paket in voller Länge', () => {

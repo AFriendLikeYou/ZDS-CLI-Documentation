@@ -92,8 +92,14 @@ test('Anleitung: Bauplan zuerst, selbst entscheiden ohne Rückfrage, Shell-Tipp;
 	);
 	assert.match(full, /zds\(\) \{ npx --no-install zds "\$@"; \}/);
 	const brief = api.guideBrief({ run: 'npx zds' });
-	// Gut die Hälfte: Seit 30.11. ist die ganze Anleitung kürzer (Leitfäden nur angerissen).
-	assert.ok(brief.length < full.length * 0.55, `brief ${brief.length}, voll ${full.length}`);
+	// Kurzfassung gegen die Fassung mit Verzeichnis: höchstens gut die Hälfte.
+	const withDirectory = api.guide({ run: 'npx zds', directory: true });
+	assert.ok(
+		brief.length < withDirectory.length * 0.55,
+		`brief ${brief.length}, mit Verzeichnis ${withDirectory.length}`
+	);
+	assert.match(withDirectory, /^## Komponenten$/m);
+	assert.match(full, /^## Verzeichnis$/m);
 	assert.doesNotMatch(brief, /^## Komponenten$/m);
 	assert.match(brief, /^## Ablauf$/m);
 	assert.match(brief, /^## Regeln$/m);

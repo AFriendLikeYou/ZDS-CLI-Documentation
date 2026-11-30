@@ -527,7 +527,9 @@ export function layoutFacts(templates) {
 		}
 	}
 
-	// Was auf allen Seiten, die es haben (mindestens zwei), im letzten Abschnitt steht: Blättern.
+	// Was auf fast allen Seiten, die es haben (mindestens zwei, drei Viertel davon), im letzten Abschnitt
+	// steht: Blättern. Nicht „allen“: Auf der Themenseite folgen nach dem Blättern noch Ranglisten und
+	// Meldungen (gespeicherte Seite von zeit.de, 30.11.2026).
 	/** @type {Map<string, boolean[]>} */
 	const atEnd = new Map();
 	for (const p of pages) {
@@ -539,7 +541,7 @@ export function layoutFacts(templates) {
 		});
 	}
 	const last = [...atEnd]
-		.filter(([, list]) => list.length >= 2 && list.every(Boolean))
+		.filter(([, list]) => list.length >= 2 && list.filter(Boolean).length >= list.length * 0.75)
 		.map(([slug]) => slug);
 
 	// Section-Varianten, die nur eine Vorlage nutzt (Schmuckschrift der Ausgabe, verlinkter
