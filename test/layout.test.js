@@ -123,8 +123,10 @@ test('layout: jede Prüfung schlägt bei ihrem Fall an (nur mit Chrome)', { skip
 	);
 	// Das Chrome-Profil ist nach dem Lauf gelöscht, die Bilder bleiben.
 	assert.deepEqual(readdirSync(r.outDir).sort(), [
+		'ansicht-1280-dunkel.png',
 		'ansicht-1280.png',
 		'ansicht-320.png',
+		'ansicht-768.png',
 		'ergebnis.json'
 	]);
 	rmSync(r.outDir, { recursive: true, force: true });
@@ -164,18 +166,23 @@ test('layout: die passenden Fälle bleiben still (nur mit Chrome)', { skip }, ()
 });
 
 test(
-	'layout: alle Seiten-Vorlagen ohne Befund bei 320 und 1280 px (nur mit Chrome)',
+	'layout: alle Seiten-Vorlagen ohne Befund bei 320 und 1280 px und dunkel ohne schwachen Kontrast (nur mit Chrome)',
 	{ skip },
 	() => {
 		const pages = api.listTemplates({ kind: 'page' });
 		assert.ok(pages.length >= 12);
 		const found = [];
 		for (const t of pages) {
-			const r = api.inspect(api.template(t.name, { document: true }).document ?? '');
+			// Zwei Breiten wie bisher (drei Breiten je Vorlage dauern zu lang), dazu 1280 px dunkel.
+			const r = api.inspect(api.template(t.name, { document: true }).document ?? '', {
+				widths: [320, 1280]
+			});
 			rmSync(r.outDir, { recursive: true, force: true });
 			for (const v of r.views)
 				for (const f of v.layout)
 					found.push(`${t.name} ${v.width}: ${f.rule} ${f.element} ${f.message}`);
+			for (const d of r.dark)
+				for (const f of d.contrast) found.push(`${t.name} ${d.width} dunkel: ${f.message}`);
 		}
 		assert.deepEqual(found, []);
 	}

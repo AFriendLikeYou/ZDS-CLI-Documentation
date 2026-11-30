@@ -11,6 +11,9 @@
  * Punkte (100 ist das Ziel): je Fehler −15, je Warnung −3, Überlauf −20 je Breite, je fehlende
  * erwartete Komponente −8, Bericht fehlt −10, erwartete Lücke im Bericht nicht genannt −10.
  * Platzhalter ([Titel 1]) zählen nicht, wenn der Bericht sie als Platzhalter nennt.
+ * Erfunden (aus usage, nach Vallaure und Wolosins „Fabrikationsrisiko“): je eigene Klasse außerhalb
+ * eines Entwurfs −2 (höchstens −20), Entwurf im Bericht nicht genannt −10, Liste „Benutzt und
+ * erfunden“ fehlt im Bericht −5.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -54,6 +57,12 @@ function score(run) {
 	const gapsUnnamed = task.gaps.filter(
 		(/** @type {string} */ g) => !new RegExp(g, 'i').test(report)
 	);
+	// Was die Seite erfunden hat und ob der Bericht es sagt.
+	const usage = api.usage(html);
+	const draftsUnnamed = usage.drafts
+		.map((d) => d.name)
+		.filter((name) => !report.toLowerCase().includes(name.toLowerCase()));
+	const listMissing = Boolean(report) && !/benutzt und erfunden/i.test(report);
 	const view = chrome ? api.inspect(html) : null;
 	const overflow = view ? view.views.filter((v) => v.overflow).map((v) => v.width) : [];
 	const points = Math.max(
@@ -64,7 +73,10 @@ function score(run) {
 			20 * overflow.length -
 			8 * missing.length -
 			(report ? 0 : 10) -
-			10 * gapsUnnamed.length
+			10 * gapsUnnamed.length -
+			Math.min(20, 2 * usage.ownClasses.length) -
+			10 * draftsUnnamed.length -
+			(listMissing ? 5 : 0)
 	);
 	return {
 		run,
@@ -75,6 +87,15 @@ function score(run) {
 		overflow,
 		missing,
 		gapsUnnamed,
+		invented: {
+			ownClasses: usage.ownClasses,
+			drafts: usage.drafts.map((d) => d.name),
+			draftsUnnamed,
+			plain: usage.plain,
+			gaps: usage.gaps
+		},
+		listMissing,
+		layout: view ? view.views.flatMap((v) => v.layout.map((l) => `${v.width}: ${l.rule}`)) : [],
 		report: Boolean(report),
 		viewed: view ? 'ja' : 'ungeprüft (kein Chrome)',
 		// Bildschirmfotos zum Ansehen: Punkte allein zeigen nicht, ob die Seite gut aussieht.
@@ -99,6 +120,13 @@ else {
 				r.overflow.length ? `Überlauf bei ${r.overflow.join(', ')} px` : '',
 				r.missing.length ? `fehlt: ${r.missing.join(', ')}` : '',
 				r.gapsUnnamed.length ? `Lücke nicht genannt: ${r.gapsUnnamed.join(', ')}` : '',
+				r.invented.ownClasses.length ? `eigene Klassen: ${r.invented.ownClasses.length}` : '',
+				r.invented.drafts.length ? `Entwürfe: ${r.invented.drafts.join(', ')}` : '',
+				r.invented.draftsUnnamed.length
+					? `Entwurf nicht im Bericht: ${r.invented.draftsUnnamed.join(', ')}`
+					: '',
+				r.listMissing ? 'Liste „Benutzt und erfunden“ fehlt' : '',
+				r.layout.length ? `Layout: ${r.layout.join(', ')}` : '',
 				r.shots.length ? `\n    Bilder: ${r.shots.join(' ')}` : ''
 			]
 				.filter(Boolean)

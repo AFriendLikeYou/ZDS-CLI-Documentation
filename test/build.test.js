@@ -88,7 +88,10 @@ test('build: die vier bekannten Fehlgriffe sind behoben', () => {
 		)
 	);
 	assert.notEqual(topOf(author, 'Name'), 'input', 'Name ist Inhalt, kein Eingabefeld');
-	assert.equal(topOf(author, 'Name'), 'teaser');
+	// Seit 30.11.: Name, Funktion und Porträt trägt der Autorenkopf der Vorlage, ohne weiteren Kandidaten.
+	const namePart = author.parts.find((/** @type {any} */ p) => p.part === 'Name');
+	assert.equal(namePart.result, 'vorlage');
+	assert.equal(author.start.name, 'author');
 
 	const home = /** @type {any} */ (
 		api.build('Startseite mit Aufmacher, Schlagzeilen, Meistgelesen, Podcasts-Karussell')

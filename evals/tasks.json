@@ -124,5 +124,29 @@
 			"breadcrumbs"
 		],
 		"gaps": []
+	},
+	{
+		"id": "leserbrief",
+		"title": "Leserbrief schreiben",
+		"recipe": "form",
+		"prompt": "Baue die Seite „Leserbrief schreiben“ als eine HTML-Datei page.html:\n- Überschrift und ein Satz Einleitung\n- Felder: Vorname, Nachname, E-Mail, Postleitzahl, Ort, Betreff und die Nachricht (mehrzeilig)\n- Auswahl, ob der Brief mit Namen veröffentlicht werden darf (ja oder nein)\n- Häkchen für den Datenschutz (Pflicht)\n- Absenden und Abbrechen\n- Fehlerzustand, wenn die E-Mail fehlt\n- nach dem Absenden eine kurze Bestätigung",
+		"expect": ["page-header", "input", "textarea", "radio", "checkbox", "button"],
+		"gaps": []
+	},
+	{
+		"id": "archivsuche",
+		"title": "Archiv durchsuchen",
+		"recipe": "list-with-filter",
+		"prompt": "Baue die Seite „Archiv durchsuchen“ als eine HTML-Datei page.html:\n- Suchfeld\n- Zeitraum von Jahr bis Jahr\n- Ressorts zum Abhaken: Politik, Wirtschaft, Kultur, Wissen\n- Anzahl der Treffer und Sortierung\n- Trefferliste mit zehn Artikeln (Datum, Ressort, Titel)\n- Blättern zwischen den Seiten\n- zusätzlich am Ende ein Abschnitt „So sieht es ohne Treffer aus“, der den leeren Zustand zeigt",
+		"expect": ["search-form", "search-counter", "teaser", "pager"],
+		"gaps": []
+	},
+	{
+		"id": "themenseite",
+		"title": "Themenseite Klima",
+		"recipe": "overview",
+		"prompt": "Baue die Themenseite „Klima“ als eine HTML-Datei page.html:\n- Überschrift mit kurzer Einleitung\n- ein großer Aufmacher und drei weitere Artikel\n- zwei Bereiche „Forschung“ und „Politik“ mit je vier Artikeln und Links zu Unterthemen\n- „Meistgelesen“ mit drei Artikeln\n- eine Reihe mit fünf Videos zum Wischen\n- Blättern am Ende",
+		"expect": ["teaser", "topic", "carousel", "pager"],
+		"gaps": []
 	}
 ]

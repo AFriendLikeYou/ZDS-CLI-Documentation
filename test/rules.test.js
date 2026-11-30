@@ -87,6 +87,35 @@ test('Lücken als Gap Marker, Geschmack im Bauauftrag von imagine', () => {
 		assert.ok(known.has(id), `${id} gibt es nicht`);
 });
 
+test('usage: benutzt und erfunden, aus dem Code gezählt', () => {
+	const html = [
+		'<main>',
+		api.render('teaser', { title: 'Eins' }),
+		api.render('teaser', { title: 'Zwei' }),
+		api.render('gap-marker', { name: 'Börsenticker' }),
+		'<div data-zds-draft="poll" class="z-poll"><p class="z-poll__question">Frage?</p></div>',
+		'<div class="meine-box"><p>Text</p></div>',
+		'<span class="z-erfunden">x</span>',
+		'</main>'
+	].join('\n');
+	const u = api.usage(html);
+	const teaser = u.components.find((c) => c.slug === 'teaser');
+	// Zwei Teaser untereinander sind eine Stelle mit zwei Einträgen.
+	assert.equal(teaser?.count, 1);
+	assert.equal(teaser?.total, 2);
+	assert.ok(teaser?.parts.includes('title'));
+	assert.deepEqual(
+		u.drafts.map((d) => [d.name, d.classes.length]),
+		[['poll', 2]]
+	);
+	assert.deepEqual(u.gaps, ['Börsenticker']);
+	assert.deepEqual(u.ownClasses, ['meine-box']);
+	assert.deepEqual(u.unknown, ['z-erfunden']);
+	// Das span mit erfundener z-Klasse steht unter „unbekannte z-Klassen“, nicht noch einmal als einfaches HTML.
+	assert.deepEqual(u.plain.map((p) => p.tag).sort(), ['div', 'p']);
+	assert.match(u.text, /\| teaser \| 1 \(2 Einträge\) \|/);
+});
+
 test('Schriften und Icons nur aus dem Paket', () => {
 	// Fremde Schriften: als erste Wahl und als @font-face; Hausschriften, inherit und Code still.
 	const fonts = hits(

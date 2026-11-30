@@ -100,12 +100,9 @@ test('Raster: Enum-Achse × umgesetzte Zustände, Fehlendes benannt', () => {
 test('INVARIANTE: Jedes abgeleitete Beispiel und jedes Template besteht den eigenen Check', () => {
 	for (const { def } of COMPONENTS.values())
 		for (const ex of examples(def)) {
-			const result = api.check(ex.html);
-			assert.equal(
-				result.findings.length,
-				0,
-				`${def.slug}/${ex.title}: ${JSON.stringify(result.findings)}`
-			);
+			// Entwürfe ohne Figma-Vorlage melden sich absichtlich immer (zds/proposal).
+			const findings = api.check(ex.html).findings.filter((f) => f.rule !== 'zds/proposal');
+			assert.equal(findings.length, 0, `${def.slug}/${ex.title}: ${JSON.stringify(findings)}`);
 		}
 	// Vorlagen tragen absichtlich auffällige Platzhalter ([TITEL 1]); nur diese Warnung ist erlaubt.
 	for (const t of api.listTemplates()) {
@@ -322,20 +319,24 @@ test('check meldet feste Werte im eigenen CSS als Warnung — mit passendem Toke
 			['style/fixed-spacing', 2],
 			['style/fixed-spacing', 2],
 			['style/fixed-radius', 2],
+			['style/token-fallback', 3],
 			['style/fixed-color', 6]
 		]
 	);
 	assert.match(findings[0].suggestion ?? '', /--z-ds-color-text-100/);
 	assert.match(findings[1].suggestion ?? '', /Nicht auf der Skala.*--z-ds-space-12/);
 	assert.match(findings[2].suggestion ?? '', /Gleicher Wert.*--z-ds-space-16/);
-	assert.match(findings[4].suggestion ?? '', /--z-ds-color-background-0/);
+	assert.match(findings[5].suggestion ?? '', /--z-ds-color-background-0/);
 });
 
 test('guide nennt jede Komponente und jeden Leitfaden, skill verweist nur darauf', () => {
 	const guide = api.guide({ run: 'npx zds' });
 	for (const c of api.listComponents())
 		assert.equal(guide.includes(`- \`${c.slug}\``), c.status !== 'test', c.slug);
-	for (const d of api.listDocs()) assert.ok(guide.includes(`\`${d.slug}\``), d.slug);
+	// Lange Reihen (Accessibility) reißt die Anleitung seit 30.11. nur an und verweist auf docs --list.
+	for (const d of api.listDocs().filter((x) => !x.slug.startsWith('a11y-')))
+		assert.ok(guide.includes(`\`${d.slug}\``), d.slug);
+	assert.match(guide, /`a11y-basics` und \d+ weitere \(`docs --list`\)/);
 	assert.match(guide, /npx zds check/);
 	const skill = api.skill({ run: 'npx zds' });
 	assert.match(skill, /^---\nname: zds\ndescription: /);
@@ -590,7 +591,8 @@ test('Vorauswahl: fester Satz von Anfragen (Tippfehler, Wortteile, bekannte Lüc
 		['Moderatoren mit Bild, Name und Funktion', 'teaser'],
 		['für', 'keine'],
 		['Karussell', 'carousel'],
-		['Dropdown', 'keine', 'input'],
+		// Seit 29.11. gibt es das Auswahlfeld als Entwurf.
+		['Dropdown', 'select'],
 		['Tabs', 'keine', 'accordion'],
 		['Fortschrittsanzeige', 'keine', 'stepper'],
 		['Schritte im Bestellprozess', 'keine', 'stepper']

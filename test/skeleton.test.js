@@ -86,8 +86,17 @@ const proposal = (idea) => {
 	return { kit, lines: /** @type {string[]} */ (kit.skeleton.lines) };
 };
 
+test('Autorenseite: seit 30.11. eine Vorlage nach zeit.de, kein Gerüst ohne Vorlage mehr', () => {
+	const kit = /** @type {any} */ (
+		api.build(
+			'Profilseite einer Autorin: Porträt, Name, Funktion, neueste Artikel, Themen, Blättern'
+		)
+	);
+	assert.equal(kit.start.name, 'author');
+	assert.equal(kit.start.basis, 'direct');
+});
+
 for (const idea of [
-	'Profilseite einer Autorin: Porträt, Name, Funktion, neueste Artikel, Themen, Blättern',
 	'Wahlseite zur Bundestagswahl: Ergebnisse, Hochrechnung, Analysen, Videos, Fragen und Antworten',
 	'Börsenseite: Börsenticker, Aktienkurse als Tabelle, Aufmacher, vier Artikel, Meistgelesen'
 ])
@@ -166,8 +175,9 @@ test('MCP: zds_template mit skeleton und zds_build mit Gerüst', () => {
 	const sk = call('zds_template', { name: 'ressort', skeleton: true });
 	assert.match(sk, /^page\n/);
 	assert.ok(!sk.includes('<'));
-	assert.match(
-		call('zds_build', { idea: 'Ressortseite Wirtschaft mit Aufmacher und Artikeln' }),
-		/Gerüst \(Vorlage ressort/
+	// Seit 29.11. antwortet zds_build mit knappem JSON; die Herkunft des Gerüsts steht in skeletonFrom.
+	const plan = JSON.parse(
+		call('zds_build', { idea: 'Ressortseite Wirtschaft mit Aufmacher und Artikeln' })
 	);
+	assert.match(plan.skeletonFrom, /^Vorlage ressort/);
 });

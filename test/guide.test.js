@@ -72,7 +72,7 @@ test('Kern: Ablauf, Änderungsregel, Selbstkontrolle, ehrlicher Bericht, Verweis
 	assert.match(guide, /Jede Seite beginnt mit einer Vorlage/);
 	assert.match(guide, /\*\*Bestehende Seite ändern\?\*\*/);
 	assert.match(guide, /^## Selbstkontrolle vor der Abgabe$/m);
-	for (const word of ['Geprüft', 'Ungeprüft', 'Lücken', 'Entwürfe'])
+	for (const word of ['Geprüft', 'Ungeprüft', 'Benutzt und erfunden'])
 		assert.match(guide, new RegExp(`\\*\\*${word}:\\*\\*`));
 	assert.ok(guide.includes(REFERENCE_FILE));
 	for (const t of api.listTemplates()) assert.ok(guide.includes(`- \`${t.name}\``), t.name);
@@ -117,5 +117,5 @@ test('Prüfer urteilt je Bereich mit gut, nacharbeiten oder nicht geprüft, mit 
 	])
 		assert.match(body, new RegExp(`^\\| ${area} \\|`, 'm'), area);
 	assert.match(body, /Fehlender Beleg ist kein „gut“/);
-	assert.match(body, /320 und 1280 px/);
+	assert.match(body, /320, 768 und 1280 px/);
 });

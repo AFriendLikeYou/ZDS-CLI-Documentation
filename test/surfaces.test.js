@@ -121,9 +121,11 @@ test('MCP: handle() — initialize, tools/list, tools/call, Fehler als isError',
 			'zds_guide',
 			'zds_manifest',
 			'zds_check',
+			'zds_usage',
 			'zds_inspect',
 			'zds_imagine',
-			'zds_gap'
+			'zds_gap',
+			'zds_preview'
 		]
 	);
 	const call = handle({
@@ -289,12 +291,18 @@ test('MCP: Anleitung mit Kurzverzeichnis, Resources, Prompts, Version in Ergebni
 		method: 'initialize',
 		params: { protocolVersion: '1999-01-01' }
 	});
-	assert.equal(init.result.protocolVersion, '2025-06-18');
+	// Unbekannte Version: der Server antwortet mit seiner neuesten.
+	assert.equal(init.result.protocolVersion, '2025-11-25');
 	assert.match(init.result.instructions, /Nichts erfinden/);
 	assert.match(init.result.instructions, /toast-message/);
 	assert.ok(init.result.capabilities.prompts && init.result.capabilities.resources);
 	const tools = handle({ jsonrpc: '2.0', id: 2, method: 'tools/list' }).result.tools;
-	assert.ok(tools.every((t) => t.annotations.readOnlyHint === true));
+	// Nur render und template schreiben (mit file eine .html-Datei im Projekt); alle anderen lesen nur.
+	assert.ok(
+		tools.every(
+			(t) => t.annotations.readOnlyHint === !['zds_render', 'zds_template'].includes(t.name)
+		)
+	);
 	const res = handle({ jsonrpc: '2.0', id: 3, method: 'resources/list' }).result.resources;
 	assert.ok(res.some((r) => r.uri === 'zds://guide'));
 	const guide = handle({
@@ -322,8 +330,9 @@ test('MCP: Anleitung mit Kurzverzeichnis, Resources, Prompts, Version in Ergebni
 		method: 'tools/call',
 		params: { name: 'zds_suggest', arguments: { text: 'Tabs mit Reitern zum Umschalten' } }
 	});
-	assert.equal(call.result.structuredContent.result, 'keine');
-	assert.ok(call.result.structuredContent.zdsVersion);
+	// Vorgabe seit 29.11.: knappes JSON im Text, ohne structuredContent.
+	assert.equal(JSON.parse(call.result.content[0].text).result, 'keine');
+	assert.equal(call.result.structuredContent, undefined);
 	// Agenten-Aufträge über MCP nennen die Werkzeuge, nicht die CLI.
 	const viaMcp = handle({
 		jsonrpc: '2.0',
@@ -360,7 +369,7 @@ test('MCP: Anleitung mit Kurzverzeichnis, Resources, Prompts, Version in Ergebni
 		}
 	});
 	assert.ok(
-		css.result.structuredContent.findings.length > 0,
+		JSON.parse(css.result.content[0].text).findings.length > 0,
 		'CSS mit < im Kommentar wird als CSS geprüft'
 	);
 	// Unbekannte Angaben (set statt values) sind ein Fehler, kein stiller Standard-Button.
@@ -419,8 +428,26 @@ test('CLI und MCP deckungsgleich: jeder Befehl ist ein Werkzeug, außer denen, d
 		params: { name: 'zds_manifest', arguments: {} }
 	});
 	assert.deepEqual(
-		[...r.result.structuredContent.cliOnly].sort(),
-		['add', 'agents', 'figma', 'hook', 'index', 'mcp', 'new', 'preview', 'skill'],
+		[...JSON.parse(r.result.content[0].text).cliOnly].sort(),
+		['add', 'agents', 'doctor', 'figma', 'hook', 'index', 'init', 'mcp', 'new', 'skill'],
 		'Neuer Befehl? Werkzeug in src/mcp/server.js ergänzen oder bewusst hier aufnehmen.'
 	);
+});
+
+test('Befehlsliste und Werkzeuge stimmen überein (nach Astryx: eine Stelle, ein Test)', async () => {
+	const { COMMANDS } = await import('../src/cli/commands.js');
+	const { TOOLS, TITLES } = await import('../src/mcp/server.js');
+	const tools = TOOLS.map((t) => t.name);
+	for (const c of /** @type {any[]} */ (COMMANDS)) {
+		// Jeder Befehl sagt genau eins: welches Werkzeug ihm entspricht, oder warum es keins gibt.
+		assert.ok(Boolean(c.mcp) !== Boolean(c.cliOnly), `zds ${c.name}: mcp oder cliOnly`);
+		if (c.mcp) assert.ok(tools.includes(c.mcp), `zds ${c.name} → ${c.mcp} gibt es nicht`);
+	}
+	for (const name of tools) {
+		assert.ok(
+			COMMANDS.some((/** @type {any} */ c) => c.mcp === name),
+			`${name} hat keinen Befehl in commands.js`
+		);
+		assert.ok(TITLES[name], `${name} hat keinen Anzeigenamen`);
+	}
 });

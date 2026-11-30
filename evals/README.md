@@ -134,3 +134,84 @@ Vorlage `ressort` gegen die Politik-Seite.
 - Stand 28.11.2026: `ressort` gegen Politik ohne Abweichung. Unterwegs gefunden und behoben:
   Bereichs-Überschrift erst ab 61,25em 22 px, Wide-Teaser randlos bis Inhaltsbreite + 2 × gap,
   Rangzahl ab 64,375em im Rand, Ranglisten-Überschrift immer 22 px.
+
+## Runden 19 und 20: Geschmack (29.11.)
+
+Gleiche Aufgabe mit und ohne ZEIT-Taste-Profil im Bauauftrag von imagine, je ein Lauf (Tendenz, kein Beweis).
+Runde 19 (Börsenseite): Mit Profil kein Rot für fallende Werte und klarere Hierarchie; die Profilregel tabular-nums
+setzte in Tablet Gothic ein falsches Prozentzeichen (raus, neue Regel style/tabular-nums). Runde 20 (Leserumfrage im
+Artikel): Ohne Profil getönte Karte mit Balken über die volle Breite, sauber; mit Profil Linien statt Kasten, aber
+Ergebnisbalken in 180 von 660 px. Daraus die Messung layout/draft-narrow in inspect; außerdem meldet check jetzt fest
+eingebaute Beispieltexte (Topicbox: exampleTexts).
+
+## Größe der Antworten und Erfundenes
+
+`npm run eval:size` misst, wie groß die Antworten des MCP-Servers sind (Text und mitgeschickte Daten, Tokens
+geschätzt), nach Diana Wolosins MCP Quality Benchmark. Stand 29.11.: Anleitung beim Verbinden rund 2.100, zds_guide
+3.200, zds_component teaser brief 3.000 (voll 20.000 Text plus 31.600 Daten), zds_template ressort als Dokument 18.600
+(davon rund 10.000 für das eingebettete ZEIT-Logo im Sprite).
+
+## Benchmark der Antworten (seit 29.11.)
+
+`npm run eval:bench` fragt je Frage mehrere Wege ab (etwa zds_component brief, compact, full) und misst je Weg und
+Anlieferung (nur Text, nur Daten, beides), wie viele der nötigen Angaben drin stehen und was es kostet. Die Angaben
+kommen aus den Quellen (Eigenschaften aus def.js, Bausteine aus dem Gerüst, zehn eingebaute Fehler), damit der
+Benchmark nicht veraltet. Kostet nichts, läuft in Sekunden; ein Test in `test/round21.test.js` hält fest, dass jede
+Frage einen vollständigen Weg hat. Stand 29.11.: Der knappe Text ist fast immer der beste Weg; die Daten wiederholen
+ihn. Ob Agenten mit knappen Antworten gleich gut bauen, zeigt erst ein Lauf mit Agenten (`claude plugin eval` mit
+zwei Ständen wäre der nächste Schritt).
+
+## Plugin-Prüfung mit echten Agenten (seit 29.11.)
+
+`npm run eval:plugin` lässt die sechs Fälle in `plugin/evals/` mit `claude plugin eval` laufen: je Fall eine frische,
+abgeschottete Claude-Code-Sitzung mit Sonnet, nur mit dem MCP-Server des Pakets (`plugin/.mcp.json` startet
+`src/cli/zds.js mcp`). Die Fälle: Komponente nachschlagen, Token zu 24 px finden, HTML prüfen, Leserbrief-Formular
+bauen (neue Entwürfe Select und Textarea), Ressortseite über den Bauplan bauen, Börsenticker als Lücke markieren. Die
+Bewerter sind fest (Werkzeug benutzt, Muster in der Antwort oder in page.html), kein Urteil eines Modells. Ein Lauf
+kostet einige Dollar; Obergrenze 6 Dollar. Braucht git ab 2.31; auf diesem Rechner liegt es in Xcode:
+`PATH=/Applications/Xcode.app/Contents/Developer/usr/bin:$PATH npm run eval:plugin`. Vor jedem Commit mit
+Änderungen an Werkzeugen, Anleitung oder Vorlagen laufen lassen; Bericht unter `plugin/evals/results/` (nicht im Repo).
+
+Runde 22 (29.11. nachts): Markdown gegen knappes JSON (`ZDS_MCP_FORMAT=json`, `src/mcp/lean.js`), acht Aufgaben
+in beiden Formaten, 16 Sonnet-Agenten. Ergebnis: gleiche Qualität (überall 0 Prüffehler, gleiche Bausteine, volle
+Punkte wo bewertet), je Aufruf der Datenwerkzeuge rund 35 % weniger Tokens mit JSON (zds_component 1.083 → 694,
+zds_check 427 → 272), über die ganze Aufgabe nur −2 %, weil Markup aus render und template den Großteil macht.
+Mitschnitt je Lauf: Client `mcp22.mjs` mit `ZDS_LOG`. Bilder in der Code-Ansicht (Abschnitt „Markdown oder JSON“).
+
+Runde 21 (29.11., fünf Tests: prüfen, Formular, ändern, Autorenseite, Wahlergebnis mit Entwürfen) steht mit Bildern
+in der Code-Ansicht https://claude.ai/artifact/Y5WtJyXatj5GTcwgGYkzGf (privat).
+
+`score.js` zieht jetzt auch Erfundenes ab (aus `zds usage`): je eigene Klasse außerhalb eines Entwurfs −2 (höchstens
+−20), Entwurf im Bericht nicht genannt −10, Liste „Benutzt und erfunden“ fehlt im Bericht −5. Layout-Befunde stehen
+in der Ausgabe.
+
+## Runde 23 und 24: Layout-Rezepte (30.11.)
+
+Runde 23, A/B-Test: drei Aufgaben ohne genau passende Vorlage (`leserbrief`, `archivsuche`, `themenseite`),
+je 5 Läufe mit und 5 ohne Rezepte (`ZDS_RECIPES=off`), zufällig verteilt, Sonnet, nur MCP. Bewertet mit
+`score.js`, `recipe-score.js` (Rezept-Treue) und blindem Bildvergleich (3 Bewertungen, Median, 1–10).
+
+| Aufgabe | Bild ohne → mit | Befund |
+|---|---|---|
+| leserbrief | 5,5 → 7,0 (p ≈ 0,06) | Paare (Name, PLZ/Ort) nebeneinander: 0/5 → 4/5 |
+| archivsuche | 7,2 → 6,5 | kein Unterschied; leerer Zustand 8/10 als Gap Marker, Filter von Hand neben search-form |
+| themenseite | 6,8 → 6,2 | kein Unterschied; Urteil hing an Platzhaltern und Beispielthemen im Seitenkopf |
+
+Daraus umgesetzt: Block `empty-state`, `search-form` mit `period=years`, `groupLabel`, `groupItems`;
+Themenleiste der Vorlagen als Platzhalter; Regeln `style/breakpoint`, `style/hidden-mobile`, `style/shadow`,
+`style/caps`, `zds/link-purpose`; schärfere Kriterien in `recipe-score.js`.
+
+Runde 24 (gleiche Aufgaben, mit Rezepten und den Änderungen, je 5 Läufe), Rezept-Treue mit den schärferen
+Kriterien: archivsuche 80 % (ohne) / 84 % (mit) → **100 %**, 96 Punkte, keine Warnung; leserbrief 88 / 98 → 95 %;
+themenseite 98 / 96 → 98 %. Offen: Wer den Seitenkopf mit `zds render header` statt aus der Vorlage holt,
+behält die Beispielthemen (zds/default-text meldet sie erst ohne Platzhalter); in der Testkopie lieferte
+zds_inspect keine Bilder.
+
+## Lernschleife
+
+`npm run eval:learn -- <läufe> [weitere Ordner] [--gaps zds-luecken.md] [--json] [--out backlog.md]`
+liest alle `report.md` der Läufe (Abschnitte Lücken, Ungeprüft, Reibung, dazu Tabellenzeilen mit
+„Lücke“) und die Liste aus `zds gap`. Gleiche Befunde zählt es zusammen: mit Baustein über Slug und
+Lückenart (`GAP_CATEGORIES`), ohne Baustein über ein Thema (`TOPICS` in `learn.mjs`). Gezählt werden
+Läufe, nicht Sätze, je Aufgabe als „3 von 4“. Baustein, Lückenart und Thema sind aus Stichwörtern
+geschätzt (der zuerst genannte Baustein gewinnt); die Belege stehen deshalb in der Ausgabe.

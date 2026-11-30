@@ -25,18 +25,9 @@
 	},
 	{
 		"idea": "Profilseite einer Autorin: Porträt, Name, Funktion, neueste Artikel als Aufmacher und Raster, Themen, Blättern",
-		"start": "page",
-		"startAnyOf": ["page", "ressort"],
+		"start": "author",
 		"note": "Autorenseite gibt es nicht als Vorlage; Name ist hier Inhalt, kein Formularfeld",
 		"parts": [
-			{
-				"part": "Name",
-				"top": "teaser"
-			},
-			{
-				"part": "Funktion",
-				"top": "teaser"
-			},
 			{
 				"part": "neueste Artikel als Aufmacher und Raster",
 				"top": "teaser",
@@ -735,5 +726,40 @@
 				"topAnyOf": ["stepper", "order-form"]
 			}
 		]
+	},
+	{
+		"idea": "Autorenseite von Lena Hartmann mit Porträt, Schwerpunkten und ihren Artikeln",
+		"start": "author"
+	},
+	{
+		"idea": "Profilseite einer Autorin: Porträt, Name, Funktion, neueste Artikel, Themen, Blättern",
+		"start": "author"
+	},
+	{
+		"idea": "Serienseite der Kolumne „Zu Besuch“ mit allen Beiträgen",
+		"start": "series"
+	},
+	{
+		"idea": "Seite für unsere Artikelserie über Wohnen, der man folgen kann",
+		"start": "series",
+		"heldOut": true
+	},
+	{
+		"idea": "Seite „Gefolgte Inhalte verwalten“: Lieblingsautoren und Serien mit Folgen-Knopf, darunter Vorschläge",
+		"start": "following"
+	},
+	{
+		"idea": "Übersicht für Meine ZEIT, auf der ich sehe, wem ich folge, und das ändern kann",
+		"start": "following",
+		"heldOut": true
+	},
+	{
+		"idea": "Autorenverzeichnis: alle Autorinnen und Autoren nach Anfangsbuchstaben",
+		"start": "author-directory"
+	},
+	{
+		"idea": "Seite mit allen Autoren von A bis Z zum Durchblättern",
+		"start": "author-directory",
+		"heldOut": true
 	}
 ]
