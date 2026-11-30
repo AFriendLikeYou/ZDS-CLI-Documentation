@@ -23,6 +23,78 @@ export function defaults(def) {
 }
 
 /**
+ * Bedingung einer Eigenschaft (Feld onlyWith) als Liste von Alternativen; je Alternative müssen alle
+ * genannten Eigenschaften einen der Werte haben. Formen von onlyWith:
+ * - 'signedIn' — der Schalter muss an sein,
+ * - { layout: 'ranked' } oder { layout: ['poster', 'posterTiny'], image: true } — alle Angaben gelten,
+ * - eine Liste davon — eine der Alternativen genügt.
+ * @param {import('./types.js').PropDef} p
+ * @returns {Record<string, (string|boolean)[]>[] | null}
+ */
+export function conditionsOf(p) {
+	const raw = /** @type {any} */ (p).onlyWith;
+	if (!raw) return null;
+	const one = (/** @type {any} */ c) =>
+		typeof c === 'string'
+			? { [c]: [true] }
+			: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, Array.isArray(v) ? v : [v]]));
+	return (Array.isArray(raw) ? raw : [raw]).map(one);
+}
+
+/** true/„true“ → true, „false“ → false, sonst der Wert als Text. @param {unknown} v */
+const norm = (v) =>
+	v === true || v === 'true' ? true : v === false || v === 'false' ? false : String(v);
+
+/**
+ * Gilt die Bedingung (onlyWith) der Eigenschaft bei diesen Werten? Ohne Bedingung immer.
+ * @param {import('./types.js').ComponentDef} def @param {string} key @param {Values} [values]
+ */
+export function onlyWithMet(def, key, values = {}) {
+	const alternatives = conditionsOf(def.props[key]);
+	if (!alternatives) return true;
+	const v = { ...defaults(def), ...values };
+	return alternatives.some((alt) =>
+		Object.entries(alt).every(([name, allowed]) =>
+			// Ein Text als Bedingung (imageAlt braucht imageSrc) gilt, sobald er nicht leer ist.
+			def.props[name]?.type === 'text'
+				? String(v[name] ?? '').trim() !== ''
+				: allowed.map(norm).includes(norm(v[name]))
+		)
+	);
+}
+
+/**
+ * Bedingung lesbar: „layout=ranked“, „signedIn=true“, „layout=poster|posterTiny und image=true“,
+ * Alternativen mit „ oder “; eine Text-Eigenschaft als Bedingung „imageSrc gesetzt“.
+ * @param {import('./types.js').PropDef} p @param {import('./types.js').ComponentDef} [def]
+ */
+export function conditionText(p, def) {
+	const alternatives = conditionsOf(p);
+	if (!alternatives) return '';
+	return alternatives
+		.map((alt) =>
+			Object.entries(alt)
+				.map(([name, allowed]) =>
+					def?.props[name]?.type === 'text' ? `${name} gesetzt` : `${name}=${allowed.join('|')}`
+				)
+				.join(' und ')
+		)
+		.join(' oder ');
+}
+
+/**
+ * Gesetzte Werte, die wegen ihrer Bedingung (onlyWith) nicht im Markup erscheinen. Für den Hinweis
+ * nach dem Rendern: `zds render teaser --set rank=3` ohne layout=ranked verschluckte den Wert still.
+ * @param {import('./types.js').ComponentDef} def @param {Values} [values]
+ * @returns {{ key: string, value: string|number|boolean, condition: string }[]}
+ */
+export function ignoredValues(def, values = {}) {
+	return Object.entries(values)
+		.filter(([key]) => key in def.props && !onlyWithMet(def, key, values))
+		.map(([key, value]) => ({ key, value, condition: conditionText(def.props[key], def) }));
+}
+
+/**
  * @param {import('./types.js').ComponentDef} def
  * @param {Values} [values]
  */

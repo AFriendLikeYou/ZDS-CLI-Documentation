@@ -26,6 +26,7 @@ export default {
 		},
 		href: {
 			type: 'text',
+			onlyWith: { element: 'link' },
 			default: 'https://www.zeit.de/thema/beispiel',
 			description: 'Ziel, nur bei element=link.',
 			internal: true

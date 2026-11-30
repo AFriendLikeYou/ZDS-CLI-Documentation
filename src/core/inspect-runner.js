@@ -557,8 +557,9 @@ function layoutProbe() {
 }
 
 /**
- * Läuft in der Seite (wie layoutProbe), nur im Dunkelmodus: Textfarbe gegen die Fläche dahinter für
- * sichtbaren Text. Gemeldet wird nur, was sich sicher messen lässt und klar unter 3:1 liegt. Aus
+ * Läuft in der Seite (wie layoutProbe), hell und dunkel: Textfarbe gegen die Fläche dahinter für
+ * sichtbaren Text. Gemeldet wird nur, was sich sicher messen lässt und unter WCAG AA liegt (4,5:1,
+ * große Schrift ab 24 px oder ab 18,66 px fett 3:1). Aus
  * gelassen (gezählt in skipped): Text auf Bildern und Verläufen (background-image), auf Flächen ohne
  * deckende Farbe bis zur Wurzel, Text unter oder über fremden Elementen (absolut gesetzt, überdeckt),
  * Text mit Effekten (Deckkraft, Filter, Mischmodus, Schatten, Kontur), versteckter, deaktivierter
@@ -713,14 +714,35 @@ function contrastProbe() {
 		const fore = color.a < 1 ? over(color, back) : color;
 		const [hi, lo] = [lum(fore), lum(back)].sort((a, b) => b - a);
 		const ratio = (hi + 0.05) / (lo + 0.05);
-		if (ratio >= 3) continue;
+		const size = parseFloat(s.fontSize);
+		const large = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
+		const min = large ? 3 : 4.5;
+		if (ratio >= min) continue;
 		low.push({
 			element: name(el),
 			text: (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40),
 			color: hex(fore),
 			background: hex(back),
 			backgroundElement: name(/** @type {Element} */ (bgEl)),
-			ratio: Math.round(ratio * 100) / 100
+			ratio: Math.round(ratio * 100) / 100,
+			min,
+			large,
+			// Farbe aus einem Baustein des Pakets (kein eigenes style mit Farbe dazwischen): Die Seite kann
+			// daran nichts ändern, das ist ein Befund für das Designsystem.
+			component: (() => {
+				for (
+					let e = /** @type {Element | null} */ (el);
+					e && e !== document.body;
+					e = e.parentElement
+				) {
+					if (/color/i.test(e.getAttribute('style') ?? '')) return null;
+					const z = [...e.classList].find(
+						(c) => /^z-[a-z]/.test(c) && !/^z-(?:page|section|grid|stack)(?:__|$)/.test(c)
+					);
+					if (z) return z.split(/__|--/)[0];
+				}
+				return null;
+			})()
 		});
 	}
 	scrollTo(0, startY);
@@ -738,7 +760,7 @@ overflow:leaves.slice(0,6).map(e=>({element:name(e),width:Math.round(e.getBoundi
 start:wide.filter(e=>!wide.includes(e.parentElement)).slice(0,3).map(e=>({element:name(e),width:Math.round(e.getBoundingClientRect().width),parent:name(e.parentElement),display:getComputedStyle(e.parentElement).display})),
 fontsLoaded:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family).filter((v,i,a)=>a.indexOf(v)===i)};
 try{Object.assign(res,(${layoutProbe})())}catch(err){res.layoutError=String(err)}
-if(matchMedia('(prefers-color-scheme: dark)').matches){res.dark=true;try{res.contrast=(${contrastProbe})()}catch(err){res.contrastError=String(err)}}
+res.dark=matchMedia('(prefers-color-scheme: dark)').matches;try{res.contrast=(${contrastProbe})()}catch(err){res.contrastError=String(err)}
 const host=window.parent!==window?window.parent.document.body:document.body;host.setAttribute('data-probe',JSON.stringify(res));
 },400))</script>`;
 

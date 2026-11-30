@@ -63,7 +63,7 @@ export const RECIPES = [
 			{
 				name: 'Einleitung',
 				use: 'page-header',
-				rule: 'ein Satz, was passiert; höchstens ein notice-box darunter',
+				rule: 'ein Satz, was passiert. Höchstens eine notice-box: direkt darunter, wenn sie die ganze Seite betrifft, sonst am Anfang des Abschnitts, den sie betrifft (Vorlage subscription-order: „Das Abo ist monatlich kündbar.“ im Abschnitt „Bestellung“)',
 				mobile: 'verkleinern'
 			},
 			{
@@ -87,7 +87,7 @@ export const RECIPES = [
 			},
 			{
 				name: 'Auswahl',
-				use: 'fieldset mit legend, darin radio oder checkbox',
+				use: 'rohes <fieldset> mit <legend> (kein Baustein), darin radio oder checkbox',
 				rule: 'kurze legend, Erklärung in den Hinweis des Felds',
 				optional: true
 			},
@@ -115,7 +115,9 @@ export const RECIPES = [
 			'button/action-last',
 			'button/submit-disabled',
 			'input/label',
-			'zds/legend-hint'
+			'input/error-text',
+			'zds/legend-hint',
+			'page/one-surface'
 		],
 		why: 'Einspaltig übersieht man keine Felder und füllt in der richtigen Reihenfolge aus; die Aktion steht dort, wo man fertig ist.'
 	},
@@ -152,7 +154,7 @@ export const RECIPES = [
 			{
 				name: 'Angaben',
 				use: 'section mit input',
-				rule: 'Felder mit eigenem Speichern (button primary) am Ende der Section',
+				rule: 'Felder mit eigenem Speichern (button variant=primary) am Ende der Section',
 				optional: true
 			},
 			{
@@ -175,7 +177,9 @@ export const RECIPES = [
 			'toggle/label',
 			'toggle/no-save',
 			'button/one-primary',
+			'button/action-last',
 			'modal/title',
+			'input/error-text',
 			'page/one-surface'
 		],
 		why: 'Was sofort wirkt, braucht keinen Knopf; was sich nicht zurücknehmen lässt, steht zuletzt und fragt nach.'
@@ -184,9 +188,10 @@ export const RECIPES = [
 		name: 'list-with-filter',
 		title: 'Liste mit Filter',
 		status: 'ready',
-		templates: ['search', 'archive', 'empty-state'],
-		keywords: ['suche', 'suchen', 'archiv', 'treffer', 'filter', 'ergebnisse', 'durchsuchen'],
-		when: 'Viele gleiche Einträge, die man sucht oder eingrenzt: Suche, Archiv, alle Folgen.',
+		templates: ['search', 'empty-state'],
+		keywords: ['suche', 'suchen', 'treffer', 'filter', 'ergebnisse', 'durchsuchen'],
+		when: 'Viele gleiche Einträge, die man sucht oder eingrenzt: Suche, Trefferlisten.',
+		notWhen: 'Ausgaben eines Jahrgangs als Titelseiten → Rezept volume-archive.',
 		slots: [
 			{
 				name: 'Kopf',
@@ -228,33 +233,61 @@ export const RECIPES = [
 		why: 'Auf dem Handy stünde eine Filterspalte über oder unter den Treffern; also gleich darunter. Gleiche Einträge liest man als Liste schneller als als Raster.'
 	},
 	{
+		name: 'volume-archive',
+		title: 'Ausgaben eines Jahrgangs',
+		status: 'ready',
+		source: 'gespeicherte Seite „DIE ZEIT: Jahrgang 2026“ von zeit.de (Vorlage archive)',
+		templates: ['archive'],
+		keywords: ['archiv', 'jahrgang', 'heftarchiv', 'titelseiten', 'alle ausgaben'],
+		when: 'Alle Ausgaben eines Jahrgangs von DIE ZEIT oder ZEITmagazin als Titelseiten, mit Wahl des Jahrgangs.',
+		notWhen: 'Suche mit Treffern → Rezept list-with-filter.',
+		slots: [
+			{
+				name: 'Kopf',
+				use: 'page-header',
+				rule: 'nur der Titel mit dem Jahrgang',
+				mobile: 'verkleinern'
+			},
+			{
+				name: 'Jahrgang',
+				use: 'date-picker direkt in page (ohne section)',
+				rule: 'das gewählte Jahr markiert; die Auswahl zentriert sich selbst und bringt ihren Rand mit'
+			},
+			{
+				name: 'Ausgaben',
+				use: 'volume-overview in einer section headed=false',
+				rule: 'Titelseiten mit Datum und Nummer, neueste zuerst; DIE ZEIT quer, ZEITmagazin mit product=magazine hoch',
+				mobile: 'verkleinern'
+			},
+			{
+				name: 'Weiter',
+				use: 'pager layout=volume in einer section headed=false',
+				rule: 'kein Blättern in Seiten, nur der Weg zum vorigen Jahrgang'
+			}
+		],
+		never: ['Ausgaben als Teaser-Liste', 'Suchfeld oder Trefferzahl (das ist die Suche)'],
+		checks: [
+			'date-picker/one-active',
+			'date-picker/dialog',
+			'volume-overview/heading',
+			'volume-overview/link',
+			'page-header/one-h1'
+		],
+		why: 'Eine Ausgabe erkennt man an ihrer Titelseite; das Raster zeigt einen ganzen Jahrgang auf einen Blick.'
+	},
+	{
 		name: 'overview',
 		title: 'Übersicht mit Aufmacher',
 		status: 'ready',
 		templates: ['ressort'],
-		keywords: [
-			'ressort',
-			'thema',
-			'themenseite',
-			'übersicht',
-			'startseite',
-			'dossier',
-			'schwerpunkt'
-		],
-		when: 'Redaktionelle Auswahl: Ressort, Thema, Schwerpunkt.',
+		keywords: ['ressort', 'übersicht', 'startseite'],
+		when: 'Redaktionelle Auswahl mit Bereichen: Ressort, Startseite.',
 		notWhen:
-			'Eine Reihe gleichrangiger Beiträge ohne Bereiche (Serie, Kolumne) → Rezept collection.',
+			'Thema, Schwerpunkt oder Dossier → Rezept topic-page. Eine Reihe gleichrangiger Beiträge ohne Bereiche (Serie, Kolumne) → Rezept collection.',
 		slots: [
 			{
-				name: 'Einleitung',
-				use: 'page-header titleSize=large mit kicker („Schwerpunkt“, „Thema“) und introText',
-				rule: 'nur bei Thema und Schwerpunkt, nicht beim Ressort; mittig, Text höchstens 41.25rem breit, zwei bis vier Zeilen',
-				optional: true,
-				mobile: 'verkleinern'
-			},
-			{
 				name: 'Aufmacher',
-				use: 'section headed=false: teaser layout=wide titleSize=large, dann 2 bis 3 teaser standard',
+				use: 'section headed=false: teaser layout=wide titleSize=large, dann 2 bis 3 teaser (layout default, Standard-Teaser)',
 				rule: 'der erste Teaser der Seite ist der breite; nur auf Startseite und Medien-Übersicht mit lead=true (Bild 62,5 rem), im Ressort ohne (55,75 rem)',
 				mobile: 'randlos'
 			},
@@ -266,7 +299,7 @@ export const RECIPES = [
 			},
 			{
 				name: 'Rangliste',
-				use: 'block most-read (grid featured, genau 3)',
+				use: 'block most-read (grid columns=featured, genau 3)',
 				optional: true,
 				mobile: 'stapeln'
 			},
@@ -285,6 +318,7 @@ export const RECIPES = [
 		],
 		checks: [
 			'teaser/wide-placement',
+			'teaser/lead-once',
 			'grid/no-standard-teaser',
 			'grid/columns-fit',
 			'page/one-surface',
@@ -300,7 +334,7 @@ export const RECIPES = [
 		status: 'ready',
 		source: 'gespeicherte Themenseite und Schwerpunktseite von zeit.de (30.11.2026)',
 		templates: ['topic'],
-		keywords: ['themenseite', 'schwerpunktseite', 'dossier'],
+		keywords: ['themenseite', 'schwerpunktseite', 'schwerpunkt', 'dossier'],
 		when: 'Alles zu einem Thema oder Schwerpunkt: Kernpunkte oben, dann viele Beiträge.',
 		notWhen:
 			'Ressort mit Bereichen → Rezept overview. Beiträge einer Serie oder Kolumne → Rezept collection.',
@@ -313,20 +347,20 @@ export const RECIPES = [
 			},
 			{
 				name: 'Einleitung',
-				use: 'section headed=false: wrappable, darin text-block content=list align=left text="" items="…"',
-				rule: 'drei bis vier Kernpunkte als Liste, das Wichtigste fett; kein Fließtext. Der Wrappable klappt lange Listen auf rund sechs Zeilen zu („Mehr anzeigen“), kurze stehen ganz da',
+				use: 'wrappable direkt in page (ohne section), darin text-block content=list align=left text="" items="…"',
+				rule: 'drei bis vier Kernpunkte als Liste, das Wichtigste fett; kein Fließtext. Der Text Block bringt seinen Seitenrand selbst mit, in einer section stünde er auf dem Handy doppelt eingerückt. Der Wrappable klappt lange Listen auf rund sechs Zeilen zu („Mehr anzeigen“), kurze stehen ganz da',
 				mobile: 'stapeln'
 			},
 			{
 				name: 'Beiträge',
-				use: 'section headed=false: teaser standard und teaser layout=wide titleSize=large im Wechsel',
-				rule: 'nach je zwei Standard-Teasern ein breiter (Standard, Standard, breit, …), ohne Zwischenüberschriften; kein lead',
+				use: 'section headed=false: teaser (layout default) und teaser layout=wide titleSize=large im Wechsel',
+				rule: 'nach je zwei Standard-Teasern ein breiter (Standard, Standard, breit, …), ohne Zwischenüberschriften; kein lead. Mehr oder weniger Beiträge mit zds template topic --plan --repeat teaser=<Zahl>: der Wechsel bleibt',
 				mobile: 'stapeln'
 			},
 			{ name: 'Blättern', use: 'pager in einer section headed=false', rule: 'nach den Beiträgen' },
 			{
 				name: 'Ranglisten',
-				use: 'ranking-accordion direkt in page (ohne section), je Stelle „Rangliste1“ bis „Rangliste4“ drei teaser layout=ranked rank=1–3, Platz 1 mit image',
+				use: 'ranking-accordion direkt in page (ohne section), je Stelle „Rangliste1“ bis „Rangliste4“ drei teaser layout=ranked (rank 1 bis 3), Platz 1 mit image',
 				rule: 'nach dem Blättern; vier Abschnitte „Meistgelesen“, „Beliebt bei Abonnenten“, „Meistkommentiert“, „Weitere Themen“, der erste offen, immer nur einer offen',
 				optional: true,
 				mobile: 'stapeln'
@@ -348,7 +382,11 @@ export const RECIPES = [
 			'teaser/lead-once',
 			'teaser/wide-placement',
 			'grid/no-standard-teaser',
-			'pager/current'
+			'pager/current',
+			'image-header/h1',
+			'wrappable/label-for',
+			'ranking-accordion/three-ranked',
+			'news-list/news-teaser'
 		],
 		why: 'Die Kernpunkte ordnen das Thema in wenigen Sekunden ein; der breite Teaser alle drei Beiträge gibt der langen Liste einen Takt.'
 	},
@@ -360,9 +398,9 @@ export const RECIPES = [
 			'gespeicherte Serienseite von zeit.de (30.11.2026) und Figma „Center & Topic Pages“, Seiten Serie und Pagination',
 		templates: ['series'],
 		keywords: ['serie', 'serienseite', 'kolumne', 'alle folgen', 'alle teile'],
-		when: 'Gleichrangige Beiträge unter einem Titel: Serie, Kolumne, Schwerpunkt ohne Bereiche.',
+		when: 'Gleichrangige Beiträge unter einem Titel: Serie, Kolumne.',
 		notWhen:
-			'Mehrere Bereiche mit eigener Überschrift → Rezept overview. Suchen oder Eingrenzen → Rezept list-with-filter.',
+			'Mehrere Bereiche mit eigener Überschrift → Rezept overview. Thema oder Schwerpunkt → Rezept topic-page. Suchen oder Eingrenzen → Rezept list-with-filter.',
 		slots: [
 			{
 				name: 'Kopf',
@@ -379,7 +417,7 @@ export const RECIPES = [
 			},
 			{
 				name: 'Liste',
-				use: 'teaser standard direkt im Abschnitt (section headed=false)',
+				use: 'teaser (layout default, Standard-Teaser) direkt im Abschnitt (section headed=false)',
 				rule: 'alle gleich, Bild links und Text rechts, ohne Zwischenüberschriften, neueste zuerst',
 				mobile: 'stapeln'
 			},
@@ -405,7 +443,8 @@ export const RECIPES = [
 			'grid/no-standard-teaser',
 			'stack/no-teasers',
 			'pager/current',
-			'centerpage-header/one'
+			'centerpage-header/one',
+			'centerpage-header/follow-label'
 		],
 		why: 'Eine Reihe liest man von oben nach unten; gleiche Teaser zeigen, dass kein Beitrag wichtiger ist als der nächste.'
 	},
@@ -425,15 +464,22 @@ export const RECIPES = [
 				mobile: 'verkleinern'
 			},
 			{
+				name: 'Fragebogen',
+				use: 'author-questions direkt unter dem Kopf',
+				rule: 'die festen Fragen von zeit.de wörtlich als „Frage|Antwort“, nur beantwortete; auf zeit.de steht der Fragebogen im Profil des Kopfs unter der Biografie',
+				optional: true,
+				mobile: 'stapeln'
+			},
+			{
 				name: 'Wichtigste',
-				use: 'section „Meine wichtigsten Artikel“: teaser standard',
+				use: 'section „Meine wichtigsten Artikel“: teaser (layout default, Standard-Teaser)',
 				rule: 'von der Person gewählt, wenige; gibt es keine, entfällt der Bereich',
 				optional: true,
 				mobile: 'stapeln'
 			},
 			{
 				name: 'Weitere',
-				use: 'section „Weitere Artikel“: teaser standard',
+				use: 'section „Weitere Artikel“: teaser (layout default, Standard-Teaser)',
 				rule: 'neueste zuerst, alle gleich',
 				mobile: 'stapeln'
 			},
@@ -467,20 +513,27 @@ export const RECIPES = [
 		slots: [
 			{
 				name: 'Gefolgt',
-				use: 'section je Art („Ihre Lieblingsautoren“, „Ihre Lieblingspodcasts“, „Ihre Lieblingsserien und -kolumnen“), darin teaser layout=cellFollow (Bild, Name, Folgen-Knopf; subject=author rund, podcastSeries mit Radius)',
+				use: 'section je Art („Ihre Lieblingsautoren“, „Ihre Lieblingsserien und -kolumnen“), darin teaser layout=cellFollow (Bild, Name, Folgen-Knopf; subject=author rund, sonst eckig)',
 				rule: 'eine Zeile je Eintrag, Linie dazwischen; die ersten Einträge sichtbar, der Rest hinter einem text-button zum Aufklappen',
 				mobile: 'stapeln'
 			},
 			{
+				name: 'Gefolgte Podcasts',
+				use: 'section „Ihre Lieblingspodcasts“, darin teaser layout=tile je Podcast (Kicker, Titel, Anriss)',
+				rule: 'live zwischen Autoren und Serien, als Kacheln; die Vorlage following lässt den Bereich weg',
+				optional: true,
+				mobile: 'stapeln'
+			},
+			{
 				name: 'Leer',
-				use: 'teaser layout=list mit tile: Überschrift, ein Satz, was Folgen bringt',
+				use: 'teaser layout=tile: Überschrift, ein Satz, was Folgen bringt',
 				rule: 'nur in einer Art, der noch niemand folgt; an derselben Stelle wie die Zeilen',
 				optional: true
 			},
 			{
 				name: 'Vorschläge',
-				use: 'section je Art („Beliebte Serien und Kolumnen“), Titel verlinkt, darin teaser layout=cellFollow',
-				rule: 'vier bis fünf Einträge, danach ein text-button „Mehr …“ zur ganzen Liste',
+				use: 'section je Art („Bekannte Autorinnen und Autoren“, „Beliebte Podcasts“, „Beliebte Serien und Kolumnen“), darin teaser layout=cellFollow (Podcasts mit subject=podcastSeries)',
+				rule: 'vier bis fünf Einträge. Wo es eine ganze Liste gibt (Autorinnen und Autoren, Podcasts), ist der Titel verlinkt (section linked=true) und darunter steht text-button element=link size=large weight=bold „Alle …“; sonst beides nicht',
 				mobile: 'stapeln'
 			}
 		],
@@ -490,7 +543,7 @@ export const RECIPES = [
 				'nach dem Klick wechselt der Knopf auf „Gefolgt“ (aria-pressed), die Zeile bleibt stehen'
 		},
 		never: [
-			'Einträge als Kacheln oder im Karussell',
+			'Autorinnen, Autoren, Serien und Kolumnen als Kacheln oder im Karussell (Kacheln nur für gefolgte Podcasts, wie live)',
 			'Knopf ohne Namen daneben',
 			'Vorschläge über dem Gefolgten'
 		],
@@ -514,12 +567,12 @@ export const RECIPES = [
 			{
 				name: 'Themen',
 				use: 'section je Thema, Titel verlinkt, 2 bis 3 Themen-Links im Kopf',
-				rule: 'je Thema genau 3 teaser standard, danach ein text-button „Mehr zum Thema …“ mittig; Linie zwischen den Themen',
+				rule: 'je Thema genau 3 teaser (layout default, Standard-Teaser), danach ein text-button element=link „Mehr zum Thema …“ (mittig setzt die Seite, der Text Button hat dafür keine Eigenschaft); Linie zwischen den Themen',
 				mobile: 'stapeln'
 			},
 			{
 				name: 'Verzeichnis',
-				use: 'section „Themenglossar“: alphabet-pager, darunter grid columns=auto mit Link-Listen',
+				use: 'section „Themenglossar“: alphabet-pager, darunter grid columns=auto mit Link-Listen (rohes <ul> mit Links, kein Baustein)',
 				rule: 'je Spalte eine fette Überschrift und höchstens 6 Links',
 				mobile: 'stapeln'
 			}
@@ -537,10 +590,15 @@ export const RECIPES = [
 		keywords: ['autorenverzeichnis', 'namensverzeichnis', 'a bis z', 'a–z'],
 		when: 'Viele Namen nach Anfangsbuchstaben: Autorinnen und Autoren, Themen.',
 		slots: [
-			{ name: 'Kopf', use: 'page-header', rule: 'nur der Titel', mobile: 'verkleinern' },
+			{
+				name: 'Kopf',
+				use: 'page-header',
+				rule: 'nur der Titel. Live .centerpage-header, im Paket heißt genau dieser Kopf page-header; der Baustein centerpage-header ist der Kopf der Serienseite',
+				mobile: 'verkleinern'
+			},
 			{
 				name: 'Register',
-				use: 'alphabet-pager direkt unter dem Kopf',
+				use: 'alphabet-pager in einer section headed=false direkt unter dem Kopf',
 				rule: 'der gewählte Buchstabe über current; alle 26 Buchstaben bleiben sichtbar',
 				mobile: 'wischen'
 			},
@@ -562,7 +620,7 @@ export const RECIPES = [
 			'Platzhalter-Bild für Einträge ohne Bild',
 			'Register unter der Liste'
 		],
-		checks: ['author-list/links', 'pager/current'],
+		checks: ['author-list/links', 'alphabet-pager/current', 'page-header/one-h1', 'pager/current'],
 		why: 'Wer einen Namen sucht, springt über den Buchstaben; die Liste bleibt ruhig, weil nur wenige Einträge ein Bild tragen.'
 	},
 	{
@@ -575,7 +633,7 @@ export const RECIPES = [
 		slots: [
 			{
 				name: 'Aufmacher',
-				use: 'teaser layout=wide mit lead direkt in main',
+				use: 'teaser lead=true direkt in main, layout=wide (Video) oder layout=poster (Podcasts)',
 				rule: 'ohne section und ohne Linie',
 				mobile: 'randlos'
 			},
@@ -592,7 +650,14 @@ export const RECIPES = [
 			'Karussell mit weniger als 3 Einträgen',
 			'Autoplay'
 		],
-		checks: ['carousel/section-bleed', 'carousel/label', 'carousel/min-items', 'teaser/one-audio'],
+		checks: [
+			'carousel/section-bleed',
+			'carousel/label',
+			'carousel/min-items',
+			'teaser/one-audio',
+			'teaser/lead-once',
+			'zds/autoplay'
+		],
 		why: 'Bilder tragen die Seite; Reihen zum Wischen zeigen viel auf wenig Höhe, ohne dass das Handy eine Spalte voller Kacheln bekommt.'
 	},
 	{
@@ -629,7 +694,12 @@ export const RECIPES = [
 			'Kästen im Text (außer notice-box für einen echten Hinweis)',
 			'zweite h1'
 		],
-		checks: ['article-header/h1', 'article/wrapped-text', 'article-image/copyright'],
+		checks: [
+			'article-header/h1',
+			'article/wrapped-text',
+			'article-image/copyright',
+			'article-tags/topics'
+		],
 		why: 'Lesetext braucht eine Zeilenlänge unter rund 75 Zeichen; Einbettungen unterbrechen den Text nur so weit wie nötig.'
 	},
 	{
@@ -673,8 +743,11 @@ export const RECIPES = [
 		checks: [
 			'toast-message/action-length',
 			'toast-message/live-region',
+			'toast-message/message-wording',
 			'modal/title',
-			'modal/close-label'
+			'modal/close-label',
+			'notice-box/no-prefix',
+			'input/error-text'
 		],
 		why: 'Die Rückmeldung steht so nah an der Ursache wie möglich und unterbricht nur, wenn etwas nicht umkehrbar ist.'
 	},
@@ -690,7 +763,7 @@ export const RECIPES = [
 			{ name: 'Hauptspalte', use: 'links: was die Seite ausmacht' },
 			{
 				name: 'Seitenspalte',
-				use: 'rechts: teaser layout=list, Metadaten, Rangliste',
+				use: 'rechts: teaser layout=list, Angaben als text-block (Metadaten sind kein eigener Baustein), Rangliste',
 				rule: 'nichts, was man zum Verstehen braucht; steht auf dem Handy darunter'
 			}
 		],

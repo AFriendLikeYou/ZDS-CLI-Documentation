@@ -101,6 +101,7 @@ export default {
 		},
 		color: {
 			type: 'text',
+			example: true,
 			default: '#ffd025',
 			description:
 				'Farbe des Podcasts: die Fläche zu 40 % (im dunklen Modus 30 %), die Fläche hinter dem Cover voll. Auf zeit.de je Podcast eigen, „Alles gesagt?“ ist #ffd025.'
@@ -124,6 +125,7 @@ export default {
 		},
 		seriesHref: {
 			type: 'text',
+			example: true,
 			default: 'https://www.zeit.de/serie/alles-gesagt',
 			description: 'Adresse der Serienseite für „Alle Folgen“.'
 		},

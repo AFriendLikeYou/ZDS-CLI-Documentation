@@ -89,7 +89,8 @@ test('behavior: zds component zeigt die Bedienung in Text, JSON und knapper MCP-
 	assert.match(doc, /\| Leertaste auf dem Knopf \| wie Klick \| Leertaste \| Paket und zeit.de \|/);
 	assert.doesNotMatch(api.componentDoc('header', { detail: 'brief' }), /## Bedienung/);
 	assert.match(api.componentDoc('stepper'), /Nicht abgedeckt:\n\n- Kein Skript im Paket/);
-	assert.doesNotMatch(api.componentDoc('box'), /## Bedienung/);
+	assert.doesNotMatch(api.componentDoc('button'), /## Bedienung/);
+	assert.match(api.componentDoc('box'), /Schließknopf \(dismissible\) tut nichts/);
 
 	const data = /** @type {any} */ (api.component('accordion'));
 	assert.equal(data.behavior, COMPONENTS.get('accordion')?.def.behavior);

@@ -110,19 +110,16 @@ const CORE_RULES = [
 	'10. Bei 320 px läuft nichts seitlich über. Je Abschnitt höchstens ein Primary-Knopf; die Hauptaktion ist auf beiden Breiten sofort zu sehen.'
 ];
 
-/** Namen als Code, durch Komma getrennt. */
-const names = (/** @type {string[]} */ list) => list.map((n) => `\`${n}\``).join(', ');
-
-/** Der zweite Blick vor der Abgabe (Astryx: senkt Nachbauten etwa auf ein Viertel). */
+/** Der zweite Blick vor der Abgabe (Astryx: senkt Nachbauten etwa auf ein Viertel). Steht nur im Kern. */
 const SELF_CHECK = `Lies die Datei noch einmal ganz. Ersetze style-Attribute, feste Werte, eigene Layout-Hüllen, nachgebaute Elemente und erfundene z-Klassen durch Komponenten und Tokens. Danach \`check\` und \`inspect\` noch einmal.`;
 
 /**
  * Kern der Anleitung (`zds guide`, dist/AGENTS.md). Budget: 12 KB, ein Test hält es fest.
- * Seit 30.11.2026 (Entscheidung Sören) nennt der Kern Bausteine und Vorlagen nur beim Namen; den Zweck
- * je Baustein zeigen `zds list` und `zds template --list`. So wächst der Kern mit jedem neuen
- * Baustein nur um dessen Namen.
- * directory (`zds guide --detail full`): mit dem ganzen Verzeichnis, eine Zeile je Baustein.
- * brief (`zds guide --detail brief`): nur Ablauf, Regeln, Bericht und Befehle, ohne Verzeichnis.
+ * Seit 30.11.2026 eine Anleitung statt zwei: Die Namen der Bausteine stehen nur im Kurzverzeichnis
+ * (`zds index`, Block in der AGENTS.md des Projekts) und in `zds list`; der Kern verweist darauf.
+ * Regeln, Selbstkontrolle und Bericht stehen nur hier, nicht im Kurzverzeichnis.
+ * directory (`zds guide --detail full`): dazu das Verzeichnis, eine Zeile je Baustein.
+ * brief (`zds guide --detail brief`): ohne „Fragen und Vorschau“ und „Nachschlagen“, Einbinden in zwei Zeilen.
  * @param {GuideInput & { brief?: boolean, directory?: boolean }} input
  */
 export function guideText({
@@ -146,27 +143,43 @@ export function guideText({
 		'',
 		`${name} ${version}: ${components.length} Komponenten, ${pages} Seiten-Vorlagen und ${templates.length - pages} Blocks aus HTML und CSS (\`.z-…\`), ${tokenCount} Tokens (\`var(--z-ds-…)\`). Das Paket gilt vor Figma und alten Seiten: nachschlagen statt erinnern. Befehle beginnen mit \`${run}\` (immer ausschreiben; eine Shell-Funktion wie \`zds() { npx --no-install zds "$@"; }\` gilt nur innerhalb eines Aufrufs), \`--json\` gibt Daten aus. Als MCP-Werkzeuge (\`zds_build\` …): \`claude mcp add zds -- ${run} mcp\`.`,
 		'',
-		...only([
-			'## Einbinden',
-			'',
-			'- `<head>`: erst `dist/fonts.css`, dann `dist/tokens.css` und `dist/zds.css`, dazu `<script type="module" src=".../dist/behaviors.js">` (Verhalten). Ohne Bundler relativ zur Seite, etwa `node_modules/@zeitonline/zds/dist/zds.css`; `inspect` löst `@zeitonline/zds/dist/…` selbst auf.',
-			`- Das Icon-Sprite mit genau den Icons der Seite gehört in \`<body>\`, nach dem Skip Link oder ans Ende: \`${run} icon --sprite bookmark,comment\`. Sonst bleiben Icons leer. \`--document\` (Ablauf 2) liefert die ganze Seite mit \`<head>\`, Skript und Sprite.`,
-			'- Toast Message: in einem `<template>`, zeigen mit `showToastMessage` (`dist/components/toast-message/toast-message.js`).',
-			''
-		]),
+		directory
+			? 'Die Namen aller Bausteine mit Zweck stehen unten im Verzeichnis.'
+			: `Die Namen aller Bausteine mit Zweck stehen im Kurzverzeichnis der AGENTS.md (\`${run} index\`), sonst in \`${run} list\` und \`${run} template --list\`.`,
+		'',
+		'## Einbinden',
+		'',
+		...(brief
+			? [
+					`- \`<head>\`: \`dist/fonts.css\`, \`dist/tokens.css\`, \`dist/zds.css\` und \`dist/behaviors.js\` (als Modul); in \`<body>\` das Icon-Sprite (\`${run} icon --sprite a,b\`).`,
+					'- `render … --document` liefert die ganze Seite samt `<head>` und Sprite.'
+				]
+			: [
+					'- `<head>`: erst `dist/fonts.css`, dann `dist/tokens.css` und `dist/zds.css`, dazu `<script type="module" src=".../dist/behaviors.js">` (Verhalten). Ohne Bundler relativ zur Seite, etwa `node_modules/@zeitonline/zds/dist/zds.css`; `inspect` löst `@zeitonline/zds/dist/…` selbst auf.',
+					`- Das Icon-Sprite mit genau den Icons der Seite gehört in \`<body>\`, nach dem Skip Link oder ans Ende: \`${run} icon --sprite bookmark,comment\`. Sonst bleiben Icons leer. \`--document\` (Ablauf 2) liefert die ganze Seite mit \`<head>\`, Skript und Sprite.`,
+					'- Toast Message: in einem `<template>`, zeigen mit `showToastMessage` (`dist/components/toast-message/toast-message.js`).'
+				]),
+		'',
 		'## Ablauf',
 		'',
-		'Jede Seite beginnt mit einer Vorlage.',
+		`Eine neue Seite beginnt mit dem Startpunkt aus \`build\`: einer Vorlage oder, wenn keine passt, dem Seitenrahmen \`page\`. Eine bestehende Seite änderst du an Ort und Stelle (unten).`,
 		'',
 		`1. **Plan:** ganze Seite → zuerst \`${run} build "<was, Teile mit Komma>"\` (Startpunkt, Blocks, Lücken). Plan kurz nennen; bei Lücken oder mehreren Kandidaten fragen. Kannst du nicht fragen, hör nicht auf: entscheide selbst, setz Lücken als \`gap-marker\` und bau die Seite fertig; Annahmen und Alternativen in den Bericht. „Vorschläge“ nur als Frage.`,
-		`2. **Bauplan statt HTML:** \`${run} template <name> --plan --out plan.json\` (Seiten und Blocks). Darin Texte und \`values\` ändern, Bausteine in \`children\` einfügen oder löschen: \`{"slug":"section","values":{"title":"…"},"children":{"Inhalt":[{"slug":"teaser","values":{…}}]}}\`; \`page\` hat \`Kopf\`, \`Inhalt\`, \`Fuß\`; ohne Komponente rohes HTML als Text. Andere Anzahl: \`template <name> --plan --repeat teaser=6\` oder den Knoten im Array kopieren. Eine Angabe weglassen: Wert \`""\` (Zahlen über ihren Schalter, etwa \`comments=false\`). Platzhalter in eckigen Klammern zeigen die übliche Länge; alle ersetzen. Erlaubte Werte: \`component <slug> --props\`. Rahmen, Reihenfolge und Abstände behalten. Bauen: \`${run} render --from-plan plan.json --document --out seite.html --title "…"\`. Passt keine Vorlage: \`render page\`, je Abschnitt \`render section\`.`,
+		'2. **Bauplan statt HTML** (neue Seite):',
+		`   1. Holen: \`${run} template <name> --plan --out plan.json\` (Seiten und Blocks). Andere Anzahl: \`--repeat teaser=6\` dazu, oder den Knoten im Array kopieren.`,
+		`   2. Füllen: Texte und \`values\` ändern. Erlaubte Werte: \`${run} component <slug> --props\`. Platzhalter in eckigen Klammern zeigen die übliche Länge; alle ersetzen. Eine Angabe weglassen: Wert \`""\` (Zahlen über ihren Schalter, etwa \`comments=false\`).`,
+		'   3. Bausteine in `children` einfügen oder löschen (Form unten). Rahmen, Reihenfolge und Abstände behalten.',
+		`   4. Bauen: \`${run} render --from-plan plan.json --document --out seite.html --title "…"\`.`,
+		`   5. Kein Startpunkt aus einer Vorlage: Seitenrahmen \`render page\`, je Abschnitt \`render section\`, gefüllt mit \`--inner\`.`,
+		'',
+		'   Form: `{"slug":"section","values":{"title":"…"},"children":{"Inhalt":[{"slug":"teaser","values":{…}}]}}`. `page` hat `Kopf`, `Inhalt`, `Fuß`; ohne Komponente rohes HTML als Text.',
 		`3. **Einzelteile:** Zweck in einem Satz → \`${run} suggest "<Zweck>"\`, nur daraus wählen („mehrere“: Person wählen lassen, „unsicher“: fragen, „keine“: Lücke). Dann \`component <slug> --detail brief\`: „Wann verwenden“ und „Wann nicht“ prüfen.`,
-		`4. **Markup:** nur aus Plan, Vorlage oder \`${run} render <slug> --set key=value\`. Ändern im Plan und neu bauen, nicht im HTML; keine Teile weglassen.`,
-		`5. **Prüfen:** \`${run} check <datei>\`. Fehler beheben; Warnungen nur mit Grund: \`<!-- zds-ignore <regel> – Grund -->\` (Stelle egal, im Plan als Text; in CSS \`/* … */\`). check sieht das Markup, nicht ob die Komponente passt.`,
+		`4. **Markup:** nur aus Plan, Vorlage oder \`${run} render <slug> --set key=value\`. Bei einer neuen Seite im Plan ändern und neu bauen, nicht im HTML; keine Teile weglassen.`,
+		`5. **Prüfen:** \`${run} check <datei>\`. Fehler beheben; Warnungen nur mit Grund: \`<!-- zds-ignore <regel> – Grund -->\` (direkt vor dem Element, im Plan als Text; in CSS \`/* … */\` vor der Regel; Grund in Worten). check sieht das Markup, nicht ob die Komponente passt.`,
 		`6. **Ansehen:** \`${run} inspect <datei>\`: 320, 768, 1280 px und dunkel, Überlauf mit Ursache, Bilder in \`.zds/inspect/\`. Die Bilder ansehen: Ist etwas abgeschnitten?`,
 		'7. **Selbstkontrolle, dann Bericht.** Höchstens drei Runden aus 5 und 6, dann berichten, was offen ist.',
 		'',
-		`**Bestehende Seite ändern?** Aufbau, Vorlage, Komponenten und Texte behalten, die der Auftrag nicht nennt; nicht neu bauen. Vorher \`check\` auf die alte Fassung, um neue Befunde von alten zu trennen.`,
+		`**Bestehende Seite ändern?** Dazu gibt es keinen Plan; nicht neu bauen. Den neuen Teil mit \`${run} render <slug> --set …\` erzeugen und an der Stelle ins HTML einsetzen. Aufbau, Vorlage, Komponenten und Texte behalten, die der Auftrag nicht nennt. Vorher \`check\` auf die alte Fassung, um neue Befunde von alten zu trennen.`,
 		'',
 		'## Regeln',
 		'',
@@ -199,26 +212,10 @@ export function guideText({
 		`- \`tokens --purpose Abstand\`; \`icon <name>\` / \`--sprite a,b\`; \`docs <slug>\`; \`preview <slug>\`; \`gap\` und \`imagine\` (nur auf Wunsch); \`manifest\`; \`init\` richtet Assistenten im Projekt ein`,
 		`- \`agents install\`: \`zds-co-designer\` (Vorschläge) und \`zds-pruefer\` (Urteil je Bereich), nur lesend.`,
 		'',
-		...(brief
-			? [
-					`Verzeichnis aller Bausteine: \`${run} list\` und \`${run} template --list\`; ganze Anleitung: \`${run} guide\`.`,
-					''
-				]
+		...(brief ? [`Ganze Anleitung: \`${run} guide\`.`, ''] : []),
+		...(directory && !brief
+			? ['## Verzeichnis', '', ...components.map(componentShort), '', ...templateIndex(templates)]
 			: []),
-		...only(
-			directory
-				? ['## Komponenten', '', ...components.map(componentShort), '', ...templateIndex(templates)]
-				: [
-						'## Verzeichnis',
-						'',
-						`Nur die Namen. Zweck je Baustein: \`${run} list\`; Vorlagen und Blocks: \`${run} template --list\`; alles in einem: \`${run} guide --detail full\`.`,
-						'',
-						`- Komponenten: ${names(components.map((c) => c.slug))}`,
-						`- Seiten-Vorlagen: ${names(templates.filter((t) => (t.kind ?? 'page') === 'page').map((t) => t.name))}`,
-						`- Blocks: ${names(templates.filter((t) => t.kind === 'block').map((t) => t.name))}`,
-						''
-					]
-		),
 		...only([
 			'## Nachschlagen',
 			'',
@@ -347,7 +344,7 @@ export function skillText({ run }) {
 		'',
 		`Führe \`${run} guide\` aus und folge der Anleitung, die der Befehl ausgibt.`,
 		'',
-		'Die Anleitung kommt aus der installierten Fassung des Designsystems und ist damit immer aktuell. Sie nennt die Befehle zum Nachschlagen, Erzeugen und Prüfen sowie alle Komponenten und Leitfäden.',
+		'Die Anleitung kommt aus der installierten Fassung des Designsystems und ist damit immer aktuell. Sie nennt die Befehle zum Nachschlagen, Erzeugen und Prüfen und wo das Verzeichnis aller Bausteine steht.',
 		''
 	].join('\n');
 }
@@ -410,8 +407,8 @@ export const INDEX_END = '<!-- zds:end -->';
 
 /**
  * Kurzverzeichnis für die AGENTS.md eines Projekts: Agenten lesen diese Datei bei jedem Lauf.
- * Deshalb steht hier nur das Nötigste: wo die Anleitung steht, welche Bausteine es gibt und die
- * Regeln, die nie fehlen dürfen. Alles Weitere steht in `zds guide`.
+ * Seit 30.11.2026 die einzige Stelle mit den Namen aller Bausteine (mit Zweck), dazu der Ablauf in
+ * fünf Zeilen. Regeln, Selbstkontrolle und Bericht stehen nur in `zds guide`, nicht doppelt hier.
  * @param {{ run: string, components: GuideComponent[], templates: GuideTemplate[] }} input
  */
 export function indexText({ run, components, templates }) {
@@ -419,30 +416,22 @@ export function indexText({ run, components, templates }) {
 		INDEX_START,
 		'## ZEIT-Designsystem',
 		'',
-		`Bevor du eine Oberfläche baust oder änderst: \`${run} guide\` ausführen (oder den Skill „zds“ laden) und der Anleitung folgen. Details zu einem Baustein: \`${run} component <slug>\`.`,
+		`Verzeichnis der Bausteine. Bevor du eine Oberfläche baust oder änderst: \`${run} guide\` ausführen (oder den Skill „zds“ laden) und befolgen; dort stehen Regeln, Selbstkontrolle und Bericht. Einzelheiten zu einem Baustein: \`${run} component <slug>\`.`,
+		'',
+		'Ablauf kurz:',
+		'',
+		`1. Neue Seite: \`${run} build "<was, Teile mit Komma>"\` nennt den Startpunkt; Vorlage als Bauplan holen (\`template <name> --plan\`), füllen, mit \`render --from-plan\` bauen.`,
+		`2. Einzelnes Element: \`${run} suggest "<Zweck>"\`, dann \`render <slug> --set key=value\`.`,
+		'3. Bestehende Seite: nicht neu bauen; den neuen Teil mit `render` erzeugen und an der Stelle einsetzen.',
+		'4. Fehlt ein Baustein: nicht nachbauen, an die Stelle `render gap-marker`, im Bericht nennen.',
+		`5. Vor der Abgabe: \`${run} check <datei>\` und \`${run} inspect <datei>\`, die Bilder ansehen.`,
 		'',
 		'Komponenten:',
 		'',
 		...components.map(componentShort),
 		'',
 		// Vorlagen kurz: Name und Titel; die strukturelle Beschreibung liefert zds template --list.
-		...templateIndex(templates),
-		'Ablauf:',
-		'',
-		`1. Ganze Seite: zuerst \`${run} build "<was, Teile mit Komma>"\`. Er nennt Startpunkt, Blocks, Lücken und Vorschläge (Ergänzungen, die die Idee nicht nennt: der Person als Frage nennen, nicht einbauen). Einzelnes Element: \`${run} suggest "<Zweck>"\`, dann \`${run} component <slug> --detail brief\`. „keine“ heißt: nicht nachbauen, Lücke nennen. Den Plan vor dem Bauen in wenigen Zeilen nennen; bei Lücken oder mehreren Kandidaten fragen statt raten; geht das nicht, selbst entscheiden und Entscheidung samt Alternativen im Bericht nennen.`,
-		`2. Markup nur aus \`${run} template <name>\` (Seite, Block; am besten als Bauplan mit \`--plan\`, dann \`render --from-plan\`) oder \`${run} render <slug>\`, dann nur Texte und Eigenschaften ändern. Bestehende Seite: Aufbau und Komponenten behalten, nur das Verlangte ändern.`,
-		`3. Pflicht vor der Abgabe: \`${run} check <datei>\`, dann \`${run} inspect <datei>\` und die Bilder bei 320, 768 und 1280 px wirklich ansehen.`,
-		'',
-		'Regeln:',
-		'',
-		'- Werte nur aus Tokens (`var(--z-ds-…)`), keine festen Farben, Abstände, Radien oder Schriftgrößen.',
-		'- Komponenten platzieren, nicht umgestalten: Eigenes CSS ändert nur Abstand nach außen, Breite und Platz im Layout.',
-		'- Seitenrahmen aus `page`, `section`, `grid` und `stack`: kein eigenes Raster, kein eigener Container.',
-		'- Kein nachgebauter Knopf, kein eigenes Overlay, keine eigenen Dunkelmodus-Farben: dafür gibt es Komponenten und Tokens.',
-		'- Fehlt eine Komponente, eine Variante oder ein Token, nichts nachbauen: die Lücke nennen und im Entwurf an der Stelle einen Gap Marker setzen (`render gap-marker`, grau und gestrichelt, mit Verweis auf den Slack-Kanal #designsystem).',
-		'- Bericht: geprüft, ungeprüft, Lücken, Entwürfe. Was du nicht angesehen hast, heißt „ungeprüft“.',
-		'',
-		`Selbstkontrolle vor dem Abgeben: ${SELF_CHECK}`,
+		...templateIndex(templates).slice(0, -1),
 		INDEX_END
 	].join('\n');
 }

@@ -6,17 +6,7 @@ export default {
 	kind: 'page',
 	category: 'Audio',
 	status: 'draft',
-	keywords: [
-		'podcast',
-		'folge',
-		'episode',
-		'audio',
-		'player',
-		'abspielen',
-		'anhören',
-		'galerie',
-		'bildergalerie'
-	],
+	keywords: ['podcast', 'folge', 'episode', 'audio', 'player', 'abspielen', 'anhören'],
 	description:
 		'Seite einer Podcast-Folge wie auf zeit.de, nach der gespeicherten Seite podcast-artikel.html: Seitenkopf, Artikelkopf mit dem Podcast-Player (Kicker und Titel als h1, Abspielen, Abonnieren), darunter Einleitung, Autorzeile, Serie und Aktionen; im Text ein Bild, eine Bildergalerie zum Blättern und eine Newsletter-Anmeldung; am Ende Schlagwörter, im Seitenfuß die Brotkrumen.',
 	uses: [
@@ -90,7 +80,12 @@ export default {
 				p(2),
 				render('newsletter-signup', { context: 'article' }),
 				p(3),
-				render('article-footer')
+				// Schlagwörter als deutsche Platzhalter; ohne Wert stünde „[tagLinks 1]“ sichtbar auf der Seite.
+				render('article-footer', {
+					tagLinks: [1, 2, 3, 4, 5]
+						.map((n) => `[Schlagwort ${n}]|/thema/schlagwort-${n}`)
+						.join('; ')
+				})
 			]
 		);
 		const page = nest(render('page', { withFooter: true }), [article]);

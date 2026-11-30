@@ -69,6 +69,13 @@ const SUFFIXES = [
 
 const PARTICIPLE = new Set(['ende', 'enden', 'ender', 'endes']);
 
+/**
+ * Wörter eines Textes, angeglichen und auf den Stamm gebracht: für Vergleiche ganzer Wörter
+ * („Anmeldung“ ist nicht „Meldung“).
+ * @param {string} text
+ */
+export const stemsOf = (text) => words(text).map(stem);
+
 /** @param {string} w */
 function stem(w) {
 	for (const s of SUFFIXES)
@@ -210,6 +217,40 @@ const ARTICLE_ONLY = 0.4;
 const HEAD_NAME = 1.3;
 const WHEN_NOT = 0.8;
 
+/**
+ * Ist ein Treffer sicher genug für „eindeutig“ und „hoch“? Ein Wort allein reicht nur, wenn es
+ * der Name oder ein anderer Name ist (gleiches Wort oder gleicher Stamm, kein Tippfehler):
+ * „Wetter“ trifft „weiter“ im Artikel-Fuß nur über einen Buchstaben daneben (Gutachten 30.11.).
+ * Sonst müssen mindestens zwei aussagekräftige Wörter in Name, Zweck oder „Wann verwenden“ treffen.
+ * @param {string[]} telling  aussagekräftige Wörter der Anfrage
+ * @param {string[]} names  Name und andere Namen, in Wörtern
+ * @param {(t: string) => boolean} strong  trifft das Wort Name, Zweck oder „Wann verwenden“?
+ */
+const surely = (telling, names, strong) =>
+	telling.some((t) => grade(t, names, t.length >= SURE_TYPO) === 1) ||
+	telling.filter(strong).length >= 2;
+
+/** Ab dieser Länge gilt ein Buchstabe daneben noch als der Name („Akordeon“); kürzer nicht („Wetter“). */
+const SURE_TYPO = 7;
+
+/**
+ * Nennt die Anfrage einen zusammengesetzten Namen in zwei Wörtern? „Liste von Autoren“ ist die
+ * „Autorenliste“, „Liste der Autoren“ auch; Fugen-s und -n sind erlaubt.
+ * @param {string} name  ein Name, ein Wort @param {string[]} terms  Begriffe der Anfrage
+ */
+function compoundOf(name, terms) {
+	const [w, ...more] = words(name);
+	if (!w || more.length || w.length < 8) return false;
+	return terms.some((x) =>
+		terms.some(
+			(y) =>
+				x !== y &&
+				w.startsWith(x) &&
+				['', 's', 'n'].some((fuge) => w === `${x}${fuge}${y}` || w === `${x}${fuge}${stem(y)}`)
+		)
+	);
+}
+
 /** Sätze, mit denen die Redaktion eine fehlende Komponente benennt. */
 const KNOWN_GAP = /dafür gibt es (noch )?keine (eigene )?komponente|nicht teil des pakets/i;
 
@@ -228,9 +269,12 @@ const KNOWN_GAP = /dafür gibt es (noch )?keine (eigene )?komponente|nicht teil 
  *   cautions: string[],
  *   quality?: number,
  *   raw?: number,
- *   factor?: number
- * }} Candidate  quality, raw und factor nur intern: Güte der Treffer in Name, Zweck und „Wann
- *   verwenden“; Punkte ohne den Faktor der Vorlage; der Faktor selbst
+ *   factor?: number,
+ *   phrase?: boolean,
+ *   sure?: boolean
+ * }} Candidate  quality, raw, factor, phrase und sure nur intern: Güte der Treffer in Name, Zweck
+ *   und „Wann verwenden“; Punkte ohne den Faktor der Vorlage; der Faktor selbst; ein mehrteiliger
+ *   Name steht wörtlich in der Anfrage; sicher genug für „eindeutig“ (siehe surely)
  * @typedef {{ uses?: string[], common?: string[], describes?: string, form?: boolean, terms?: string[], topic?: string[] }} PartContext
  *   uses: Bausteine der Start-Vorlage; common: Bausteine fast jeder Seite (Seitenkopf, Fuß …), die
  *   nichts über die Vorlage sagen und neutral zählen; describes: ihre Beschreibung; form:
@@ -411,7 +455,7 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 		// Ein mehrteiliger anderer Name („Mehr zum Thema“), der wörtlich in der Anfrage steht, ist ein
 		// starker Treffer, auch wenn seine Wörter einzeln Füllwörter oder allgemein sind.
 		const phrase = aliasesOf(md).some(
-			(a) => /\s/.test(a.trim()) && phraseOf(text).includes(phraseOf(a))
+			(a) => (/\s/.test(a.trim()) && phraseOf(text).includes(phraseOf(a))) || compoundOf(a, terms)
 		);
 		const raw =
 			Math.round(terms.reduce((sum, t) => sum + weightOf(t), 0) * (0.5 + coverage / 2)) +
@@ -472,6 +516,8 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 		);
 		found.set(def.slug, {
 			exact,
+			phrase,
+			sure: exact || phrase || surely(telling, names, strong),
 			headInName,
 			kind: 'component',
 			slug: def.slug,
@@ -543,6 +589,8 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 			score,
 			raw,
 			quality: telling.reduce((sum, term) => sum + best(term), 0),
+			phrase: phraseHit,
+			sure: phraseHit || surely(strongTerms, head, (term) => best(term) >= 0.5),
 			confidence: 'niedrig',
 			matched,
 			reasons: [t.description, `Besteht aus: ${t.uses.join(', ')}`],
@@ -583,6 +631,7 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 					quality: 1,
 					confidence: 'niedrig',
 					matched: ['alle'],
+					sure: true,
 					reasons: [entry.def.summary],
 					cautions: []
 				});
@@ -590,10 +639,18 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 	}
 	const all = [...found.values()].sort((a, b) => b.score - a.score);
 	const top = all[0]?.score ?? 0;
-	const ranked = all.filter((c) => Math.max(c.score, c.raw ?? 0) >= 15 && c.score >= top / 2);
+	const near = all.filter((c) => Math.max(c.score, c.raw ?? 0) >= 15 && c.score >= top / 2);
+	// Steht ein mehrteiliger Name wörtlich in der Anfrage („Kasten Mehr zum Thema unter dem
+	// Artikel“), ist das der Baustein: Treffer über einzelne Wörter („Kasten“) treten zurück.
+	const literal = near.filter((c) => c.phrase);
+	const ranked = literal.length ? literal : near;
 	for (const c of ranked)
 		c.confidence =
-			ranked.length === 1 && c.score >= 30 ? 'hoch' : c.score >= 30 ? 'mittel' : 'niedrig';
+			ranked.length === 1 && c.score >= 30 && c.sure
+				? 'hoch'
+				: c.score >= 30
+					? 'mittel'
+					: 'niedrig';
 
 	// Eine bekannte Lücke, die mindestens so gut trifft wie der beste Kandidat, gewinnt: „Tabs“
 	// trifft den Satz „Tabs: dafür gibt es keine Komponente“ genauer als jede Komponente.
@@ -601,7 +658,9 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 	const topInside = (ranked[0]?.factor ?? 1) > 1;
 	const gapWins =
 		Boolean(bestGap) &&
-		!ranked.some((c) => c.exact) &&
+		// Ein Name, der wörtlich dasteht („Liste von Autoren“ = Autorenliste), schlägt jeden
+		// Lücken-Satz, der eins seiner Wörter nur erwähnt.
+		!ranked.some((c) => c.exact || c.phrase) &&
 		(topInside
 			? bestGap.score > (ranked[0]?.quality ?? 0)
 			: bestGap.score >= Math.max(0.5, ranked[0]?.quality ?? 0));
@@ -612,7 +671,7 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 			? 'keine'
 			: ranked.length > 1
 				? 'mehrere'
-				: top >= 30
+				: top >= 30 && ranked[0].sure
 					? 'eindeutig'
 					: 'unsicher';
 	const candidates =
@@ -627,11 +686,16 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 							factor: _factor,
 							exact: _exact,
 							headInName: _headInName,
+							phrase: _phrase,
+							sure: _sure,
 							...c
 						}) => c
 					);
+	// Hat ein Baustein getroffen, zählen nur Lücken-Sätze von Bausteinen, die selbst getroffen sind;
+	// sonst steht ein fremder Satz daneben („Warnungen, die die ganze Seite betreffen“ beim Formular).
 	const knownGaps = gaps
 		.filter((g) => g.score >= (bestGap?.score ?? 1))
+		.filter((g) => result === 'keine' || found.has(g.source))
 		.map(({ source, text }) => ({ source, text }));
 	const next = {
 		keine: knownGaps.length
@@ -680,6 +744,12 @@ const EDIT_VERB =
 const QUANTITY =
 	/^(?:\d+|zwei|drei|vier|funf|sechs|sieben|acht|neun|zehn|zwolf|mehrere|viele|einige|weitere|weiteren|alle|allen|neueste|neuesten|letzte|letzten)$/;
 
+/**
+ * Wörter eines Ablaufs, für den es keine Seiten-Vorlage gibt (angeglichen): kündigen, abbestellen,
+ * pausieren, abmelden, registrieren, widerrufen und Formulare aller Art („Kontaktformular“).
+ */
+const FLOW_WORD = /^(?:kundig|abbestell|pausier|abmeld|registrier|widerruf)|formular(?:e|en|s)?$/;
+
 /** Wörter, mit denen der Kopf nur noch näher bestimmt wird: „Seite einer Folge“, „Archiv der Ausgaben“. */
 const MODIFIER = new Set(
 	words(
@@ -709,7 +779,11 @@ const BODY = 0.4;
  * eine klare Wahl, der Start ist dann der Seitenrahmen; ab FIT_DIRECT gilt der Treffer als direkt.
  */
 const FIT_SCALE = 1.5;
-export const FIT_MIN = 0.25;
+// 0,4 statt 0,25 seit 30.11.2026, wie bei Astryx: Mit 0,34 begann „Newsletter kündigen“ auf der
+// Newsletter-Übersicht. Zwischen FIT_NEAR und FIT_MIN entscheiden die Teile (build: startByParts).
+export const FIT_MIN = 0.4;
+export const FIT_NEAR = 0.2;
+const NEAR_SHARE = 0.75;
 // 0,58 statt 0,6 seit 30.11.2026: Mit den Vorlagen author und series sank „Artikelseite mit Titel,
 // Autorin …“ durch die größere Sammlung auf 0,59, ohne dass eine andere Vorlage näher lag.
 const FIT_DIRECT = 0.58;
@@ -930,10 +1004,15 @@ export function parseIdea(text) {
  *   named: string[],
  *   namedWords: Record<string, string[]>,
  *   start: { name: string, basis: 'direct' | 'closest', fit: number, reason: string } | null,
+ *   near: { name: string, basis: 'closest', fit: number, reason: string }[],
+ *   flow: string[],
  *   fit: number,
  *   unknown: string[],
  *   frame: (string[] | null)[]
- * }} PagePlan  unknown: Wörter, mit denen die Idee eine Seite nennt, die keine Vorlage kennt
+ * }} PagePlan  unknown: Wörter, mit denen die Idee eine Seite nennt, die keine Vorlage kennt;
+ *   near: die nächsten Vorlagen unter FIT_MIN (die beste und, wer fast so gut trifft), nur Start,
+ *   wenn die Teile sie tragen; flow: Wörter
+ *   eines Ablaufs ohne eigene Vorlage („kündigen“), dann Seitenrahmen und Rezept form
  */
 
 /** Bausteine des Seitenrahmens: Sie stecken in jeder Seiten-Vorlage und in zds render page. */
@@ -1123,8 +1202,21 @@ export function rankPages(text, pages, { blocks = [], entries = [] } = {}) {
 			)
 		);
 	const namedOnlyFirst = Boolean(idea.pageNoun) && namedBy(first) && !namedBy(second);
+	// Ein Ablauf im Kopf („Abo kündigen“, „Newsletter abbestellen“, „Kontaktformular“), den keine
+	// Vorlage beim Schlüsselwort nennt, ist ein Formular im Seitenrahmen: Die Vorlage, die nur das
+	// Thema teilt (Abo, Newsletter), wäre der falsche Rahmen.
+	const flowTerms = idea.terms.filter((wt) => wt.position !== 'rest' && FLOW_WORD.test(wt.term));
+	const flow =
+		intent === 'page' &&
+		flowTerms.length > 0 &&
+		// Nur das ganze Wort: „abbestellen“ steckt in keiner Vorlage, auch wenn „bestellen“ es tut.
+		!flowTerms.some((wt) => docs.some((d) => grade(wt.term, d.head) === 1))
+			? flowTerms.map((wt) => wt.word)
+			: [];
 	/** @type {PagePlan['start']} */
 	let start = null;
+	/** @type {PagePlan['near']} */
+	let near = [];
 	if (intent !== 'page' && first)
 		start = {
 			name: first.name,
@@ -1136,13 +1228,25 @@ export function rankPages(text, pages, { blocks = [], entries = [] } = {}) {
 					: 'der Teil kommt in diese Seite.'
 			}`
 		};
-	else if (intent === 'page' && first && fit >= FIT_MIN)
+	else if (intent === 'page' && first && !flow.length && fit >= FIT_MIN)
 		start = {
 			name: first.name,
 			basis: fit >= FIT_DIRECT || namedOnlyFirst ? 'direct' : 'closest',
 			fit,
 			reason: `${first.title} passt wegen: ${because(first)}.`
 		};
+	// Unter FIT_MIN, aber nicht weit darunter: Die beste Vorlage und alle, die fast so gut treffen
+	// (ein knapper Gleichstand drückt die Passung), lässt build an den Teilen prüfen.
+	else if (intent === 'page' && first && !flow.length && !unknownKind && fit >= FIT_NEAR)
+		near = pool
+			.filter((h) => h.score >= first.score * NEAR_SHARE)
+			.slice(0, 3)
+			.map((h) => ({
+				name: h.name,
+				basis: /** @type {const} */ ('closest'),
+				fit,
+				reason: `${h.title} passt wegen: ${because(h)}.`
+			}));
 	// Nennt der Kopf eine Seite, ist er kein Teil: „Startseite mit Aufmacher“ → „Aufmacher“.
 	const parts =
 		intent === 'page' && idea.afterHead && (idea.pageNoun || coreTerms.some(namesPage))
@@ -1159,6 +1263,8 @@ export function rankPages(text, pages, { blocks = [], entries = [] } = {}) {
 		named,
 		namedWords,
 		start,
+		near,
+		flow,
 		fit,
 		unknown
 	};

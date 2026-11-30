@@ -48,16 +48,18 @@ export default {
 			[render('button-group', { element: 'link', label: 'Ansicht der Schlagzeilen' })],
 			'Navigation'
 		);
+		// Quellen: „DIE ZEIT“ ist die feste Angabe eigener Meldungen, Agenturen stehen als Platzhalter (live
+		// etwa dpa mit Landesdienst).
 		// Die Meldungen stehen wie auf zeit.de direkt untereinander, ohne Abschnitt: Jede bringt ihren
 		// Rand und ihre Breite (640 px, mittig) selbst mit.
 		const page = nest(render('page', { withFooter: true }), [
 			head,
 			news(1, 'DIE ZEIT'),
-			news(2, 'dpa Rheinland-Pfalz/Saarland'),
+			news(2, '[Agentur 1]'),
 			news(3, 'DIE ZEIT'),
-			news(4, 'dpa Thüringen'),
-			news(5, 'dpa Berlin/Brandenburg'),
-			news(6, 'Reuters')
+			news(4, '[Agentur 2]'),
+			news(5, '[Agentur 3]'),
+			news(6, '[Agentur 4]')
 		]);
 		return nest(
 			nest(page, [render('skip-link'), render('header', { logoHeading: false })], 'Kopf'),

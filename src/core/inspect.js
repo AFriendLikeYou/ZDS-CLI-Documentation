@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readIgnores } from './check.js';
 
 const RUNNER = fileURLToPath(new URL('./inspect-runner.js', import.meta.url));
 
@@ -103,7 +104,7 @@ export function darkLines({ contrast = [], checked = 0, skipped = {} }) {
 		.map(([k, n]) => `${n} ${SKIPPED[/** @type {keyof typeof SKIPPED} */ (k)] ?? k}`);
 	return [
 		...contrast.map((f) => `  Warnung  ${f.rule}  ${f.message}\n      → ${f.suggestion}`),
-		`  Kontrast: ${checked} Textstellen gemessen, ${contrast.length ? `${contrast.length} unter 3:1` : 'keine unter 3:1'}${left.length ? `; nicht gemessen: ${left.join(', ')}` : ''}`
+		`  Kontrast: ${checked} Textstellen gemessen, ${contrast.length ? `${contrast.length} unter 4,5:1 (große Schrift 3:1)` : 'keine unter 4,5:1 (große Schrift 3:1)'}${left.length ? `; nicht gemessen: ${left.join(', ')}` : ''}`
 	];
 }
 
@@ -131,18 +132,29 @@ export function layoutLines({ layout = [], outline = [] }) {
 }
 
 /**
- * Begründete Ausnahmen der Seite (`<!-- zds-ignore layout/long-line – Grund -->`), wie check sie
- * liest: nur in Kommentaren, nur mit Grund ab zehn Zeichen. check.js exportiert seine Fassung
- * nicht; hier nur das Nötige, damit inspect dieselben Kommentare achtet.
+ * Begründete Ausnahmen der Seite (`<!-- zds-ignore layout/long-line – Grund -->`), gelesen wie in
+ * check (readIgnores): nur in Kommentaren, nur mit Grund aus echten Wörtern. Die Befunde von inspect
+ * haben keine Zeile, deshalb gilt eine Ausnahme hier für die ganze Seite.
  * @param {string} html
  * @returns {Set<string>}
  */
 export function ignoredRules(html) {
-	const rules = new Set();
-	for (const m of String(html ?? '').matchAll(/<!--([\s\S]*?)-->|\/\*([\s\S]*?)\*\//g))
-		for (const x of (m[1] ?? m[2] ?? '').matchAll(/zds-ignore\s+([\w/-]+)(?:\s*[–—:-]\s*(.*))?/g))
-			if ((x[2] ?? '').replace(/\s*-*$/, '').trim().length >= 10) rules.add(x[1]);
-	return rules;
+	return new Set(
+		readIgnores(html)
+			.filter((i) => i.valid)
+			.map((i) => i.rule)
+	);
+}
+
+/**
+ * Ausnahmen, die inspect gelten lässt oder verwirft, für die Ausgabe (wie ignored bei check).
+ * @param {string} html
+ * @returns {{ rule: string, reason: string, line: number, valid: boolean }[]}
+ */
+export function inspectIgnores(html) {
+	return readIgnores(html)
+		.filter((i) => /^(?:layout|view)\//.test(i.rule))
+		.map(({ rule, reason, line, valid }) => ({ rule, reason, line, valid }));
 }
 
 /** Bilderordner: der angegebene (im Projekt), sonst ein neuer im Temp-Ordner. @param {string} [dir] */
@@ -179,7 +191,7 @@ export function inspectPage({
 				chrome
 			}),
 			encoding: 'utf8',
-			timeout: 120000,
+			timeout: Number(process.env.ZDS_INSPECT_TIMEOUT) || 300000,
 			maxBuffer: 10 * 1024 * 1024
 		});
 	} finally {
@@ -258,9 +270,13 @@ function toViews(raw, html) {
 			causes: probe?.overflow ?? [],
 			start: probe?.start ?? [],
 			fonts: probe?.fontsLoaded ?? [],
-			layout: (probe?.layout ?? []).filter(
-				(/** @type {LayoutFinding} */ f) => !ignored.has(f.rule)
-			),
+			// Kontrast im hellen Modus steht bei den Layout-Befunden: gleiche Ausgabe in CLI und MCP.
+			layout: [
+				...(probe?.layout ?? []),
+				...(ignored.has(LIGHT_CONTRAST_RULE)
+					? []
+					: contrastFindings(probe?.contrast?.low ?? [], LIGHT_CONTRAST_RULE))
+			].filter((/** @type {LayoutFinding} */ f) => !ignored.has(f.rule)),
 			outline: probe?.outline ?? []
 		}));
 	/** @type {DarkView[]} */
@@ -275,21 +291,25 @@ function toViews(raw, html) {
 				measured: Boolean(probe?.dark && c),
 				checked: c?.checked ?? 0,
 				skipped: c?.skipped ?? {},
-				contrast: ignored.has(CONTRAST_RULE) ? [] : contrastFindings(c?.low ?? [])
+				contrast: ignored.has(CONTRAST_RULE) ? [] : contrastFindings(c?.low ?? [], CONTRAST_RULE)
 			};
 		});
 	return { views, dark };
 }
 
 const CONTRAST_RULE = 'view/dark-contrast';
+const LIGHT_CONTRAST_RULE = 'view/contrast';
 
 /**
  * Zu schwacher Text, je Farbpaar ein Befund (dieselbe Farbe auf derselben Fläche ist meist eine
- * Ursache, etwa ein fester Farbwert), höchstens acht.
- * @param {{ element: string, text: string, color: string, background: string, backgroundElement: string, ratio: number }[]} low
+ * Ursache, etwa ein fester Farbwert), höchstens acht. Schwelle WCAG AA: 4,5:1, große Schrift 3:1.
+ * Warnungen, keine Fehler: Auch Farben von zeit.de selbst (Markenfarben, graue Nebentexte) können
+ * darunter liegen, und die sind gesetzt.
+ * @param {{ element: string, text: string, color: string, background: string, backgroundElement: string, ratio: number, min?: number, large?: boolean, component?: string | null }[]} low
+ * @param {string} rule  view/contrast (hell) oder view/dark-contrast
  * @returns {LayoutFinding[]}
  */
-function contrastFindings(low) {
+function contrastFindings(low, rule) {
 	/** @type {Map<string, typeof low>} */
 	const pairs = new Map();
 	for (const l of low) {
@@ -300,16 +320,20 @@ function contrastFindings(low) {
 		const f = group[0];
 		const more = group.length > 1 ? ` und ${group.length - 1} weitere Stellen` : '';
 		return {
-			rule: CONTRAST_RULE,
+			rule,
 			level: 'warn',
-			message: `Dunkel kaum lesbar: ${f.element} „${f.text}“${more}, Text ${f.color} auf ${f.background} (${f.backgroundElement}), Kontrast ${String(f.ratio).replace('.', ',')}:1 (unter 3:1).`,
+			message: `${rule === CONTRAST_RULE ? 'Dunkel' : 'Hell'} zu schwach: ${f.element} „${f.text}“${more}, Text ${f.color} auf ${f.background} (${f.backgroundElement}), Kontrast ${String(f.ratio).replace('.', ',')}:1 (unter ${String(f.min ?? 4.5).replace('.', ',')}:1${f.large ? ', große Schrift' : ''}).${f.component ? ` Die Farbe kommt aus .${f.component} (so auch auf zeit.de): an der Seite nichts ändern, im Bericht nennen.` : ''}`,
 			suggestion:
-				'Farben über die Tokens setzen (--z-ds-color-text-…, --z-ds-color-background-…), die im Dunkelmodus umschalten; feste Farbwerte und helle Flächen ohne dunkles Gegenstück ersetzen.',
+				rule === CONTRAST_RULE
+					? 'Farben über die Tokens setzen (--z-ds-color-text-…, --z-ds-color-background-…), die im Dunkelmodus umschalten; feste Farbwerte und helle Flächen ohne dunkles Gegenstück ersetzen.'
+					: 'Für Lesetext eine kräftigere Textrolle nehmen (--z-ds-color-text-70 oder -100 statt -40/-55), feste helle Grautöne ersetzen; graue Nebentexte nur für Beiwerk wie Zeitangaben. Ist es eine Farbe aus einem Baustein, die Stelle als Befund an das Designsystem melden.',
 			element: f.element,
 			measured: {
 				color: f.color,
 				background: f.background,
 				ratio: f.ratio,
+				min: f.min ?? 4.5,
+				...(f.component ? { component: f.component } : {}),
 				count: group.length
 			}
 		};

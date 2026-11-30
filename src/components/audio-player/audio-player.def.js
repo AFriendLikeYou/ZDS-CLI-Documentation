@@ -107,6 +107,7 @@ export default {
 		},
 		duration: {
 			type: 'text',
+			example: true,
 			default: '5 Min.',
 			description: 'Dauer auf dem Knopf, gerundet wie auf zeit.de („5 Min.“).'
 		},

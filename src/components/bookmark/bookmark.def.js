@@ -88,7 +88,7 @@ export default {
 		{
 			id: 'bookmark/text-button',
 			fix: '<button type="button" class="z-bookmark z-text-button" aria-label="Artikel merken" title="Artikel merken" aria-pressed="false">…</button>',
-			level: 'error',
+			level: 'warn',
 			text: 'z-bookmark sitzt auf einem <button class="z-text-button">; erst der Text Button bringt Größe, Hover und Fokus.',
 			check: ({ byClass, line }) =>
 				byClass('z-bookmark')

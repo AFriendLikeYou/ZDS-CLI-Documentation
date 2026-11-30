@@ -63,13 +63,14 @@ test('Cell Folgen: andere Layouts bleiben unverändert', () => {
 	assert.doesNotMatch(api.render('teaser', { layout: 'list' }), /z-follow-button/);
 });
 
-test('teaser/one-layout: zwei Layout-Klassen bleiben ein Fehler, auch mit cell-follow', () => {
+test('teaser/one-layout: zwei Layout-Klassen bleiben gemeldet (Warnung, einmal), auch mit cell-follow', () => {
 	const one = api.render('teaser', { layout: 'cellFollow' });
 	assert.ok(!errors(one).some((f) => f.rule === 'teaser/one-layout'));
 	for (const extra of ['z-teaser--cell', 'z-teaser--list', 'z-teaser--standard']) {
 		const two = one.replace('z-teaser--cell-follow', `z-teaser--cell-follow ${extra}`);
 		assert.ok(
-			errors(two).some((f) => f.rule === 'teaser/one-layout' && f.level === 'error'),
+			errors(two).some((f) => f.rule === 'teaser/one-layout' && f.level === 'warn') &&
+				!api.check(page(two)).findings.some((f) => f.rule === 'zds/variant-conflict'),
 			extra
 		);
 	}

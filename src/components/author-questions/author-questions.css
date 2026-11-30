@@ -1,0 +1,20 @@
+/* Nach zeit.de author.css (.author-questions, .author-header__profile > *, 30.11.2026). Umbenannt in
+   .z-author-questions. Auf zeit.de steht der Fragebogen im Profil des Autorenkopfs und erbt dessen
+   Schrift; hier steht er als eigener Block in derselben Breite wie die Bereichstitel der Autorenseite
+   (.author__subheadline). */
+.z-author-questions {
+	color: var(--z-ds-color-text-100);
+	font-family: TabletGothic, 'Helvetica Neue', Helvetica, Arial, FreeSans, sans-serif;
+	font-size: var(--z-ds-fontsize-16);
+	line-height: var(--z-ds-lineheight-15);
+	margin-inline: auto;
+	max-width: min(100% - 2 * var(--z-gap), var(--z-ds-content-width));
+}
+.z-author-questions__title {
+	color: var(--z-ds-color-text-70);
+	font-size: var(--z-ds-fontsize-16);
+	margin: 0;
+}
+.z-author-questions__text {
+	margin: 0;
+}

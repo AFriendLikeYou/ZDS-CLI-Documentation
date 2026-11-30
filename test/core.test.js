@@ -330,14 +330,18 @@ test('check meldet feste Werte im eigenen CSS als Warnung — mit passendem Toke
 });
 
 test('guide nennt jede Komponente und jeden Leitfaden, skill verweist nur darauf', () => {
-	// Kern: nur die Namen. Mit Verzeichnis (--detail full): eine Zeile je Baustein.
+	// Namen stehen an einer Stelle: im Kurzverzeichnis (index). Der Kern verweist darauf; mit
+	// Verzeichnis (--detail full) eine Zeile je Baustein.
 	const guide = api.guide({ run: 'npx zds' });
 	const full = api.guide({ run: 'npx zds', directory: true });
+	const index = api.index({ run: 'npx zds' });
 	for (const c of api.listComponents()) {
 		assert.equal(full.includes(`- \`${c.slug}\``), c.status !== 'test', c.slug);
-		assert.equal(guide.includes(`\`${c.slug}\``), c.status !== 'test', c.slug);
+		assert.equal(index.includes(`- \`${c.slug}\``), c.status !== 'test', c.slug);
 	}
-	for (const t of api.listTemplates()) assert.ok(guide.includes(`\`${t.name}\``), t.name);
+	for (const t of api.listTemplates()) assert.ok(index.includes(`\`${t.name}\``), t.name);
+	assert.match(guide, /Kurzverzeichnis der AGENTS\.md \(`npx zds index`\)/);
+	assert.ok(!guide.includes('`toast-message`'), 'keine zweite Namensliste im Kern');
 	// Lange Reihen (Accessibility) reißt die Anleitung seit 30.11. nur an und verweist auf docs --list.
 	for (const d of api.listDocs().filter((x) => !x.slug.startsWith('a11y-')))
 		assert.ok(guide.includes(`\`${d.slug}\``), d.slug);
@@ -684,9 +688,9 @@ test('Prüfregeln nach outtrue: nachgebaut, Icon ohne Namen, !important, Ausnahm
 	assert.ok(rules('<p style="margin: 0 !important">x</p>').includes('style/important'));
 	// Ausnahme gilt nur mit Grund.
 	assert.ok(
-		!rules('<button>X</button><!-- zds-ignore zds/rebuilt-element – Altformular -->').includes(
-			'zds/rebuilt-element'
-		)
+		!rules(
+			'<button>X</button><!-- zds-ignore zds/rebuilt-element – Altformular bleibt so -->'
+		).includes('zds/rebuilt-element')
 	);
 	assert.ok(
 		rules('<button>X</button><!-- zds-ignore zds/rebuilt-element -->').includes(
@@ -784,7 +788,7 @@ test('Icon-Sprite: jede id nur einmal, jeder Verweis hat ein Ziel', () => {
 	assert.equal(new Set(ids).size, ids.length);
 	const refs = [...sprite.matchAll(/url\(#([^)]+)\)|href="#([^"]+)"/g)].map((m) => m[1] ?? m[2]);
 	assert.ok(refs.every((r) => ids.includes(r)));
-	assert.ok(api.check(`<html><body>${sprite}</body></html>`).ok);
+	assert.ok(api.check(`<html lang="de"><body>${sprite}</body></html>`).ok);
 });
 
 test('Sprite nur mit den gebrauchten Icons; offene Behälter werden gemeldet', () => {

@@ -20,6 +20,7 @@
  * @property {string} default
  * @property {Record<string, EnumOption>} options
  * @property {string} description
+ * @property {OnlyWith} [onlyWith]  Bedingung, siehe OnlyWith
  * @property {string} [figma]   Name der Figma-Property
  */
 
@@ -31,6 +32,7 @@
  * @property {string} [class]   Klasse, wenn wahr
  * @property {string} [attr]    HTML-Attribut, wenn wahr
  * @property {Record<string, [string, string]>} [vars]  Platzhalter → [Wert bei falsch, Wert bei wahr]
+ * @property {OnlyWith} [onlyWith]  Bedingung, siehe OnlyWith
  * @property {string} [figma]
  */
 
@@ -42,9 +44,19 @@
  * @property {boolean} [internal]  Technischer Wert (z. B. id), kein Regler
  * @property {'number'} [format]   Nur Zahlen erlaubt (wird beim Erzeugen geprüft)
  * @property {{ typical: number, max: number }} [length]  Zeichen auf zeit.de: üblich (Median) und Obergrenze, gezählt mit evals/content-measures.mjs
- * @property {string} [onlyWith]  Name eines Schalters derselben Komponente: Ist er aus, zeigt das Markup diese Eigenschaft nicht, und Vorlagen setzen keinen Platzhalter dafür
+ * @property {OnlyWith} [onlyWith]  Bedingung, siehe OnlyWith
  * @property {boolean} [example]  Vorgabe ist Beispielinhalt (Name, Zeit, Zahl), kein Bedientext; check meldet ihn, wenn er auf einer ganzen Seite stehen bleibt
  * @property {string} [figma]
+ */
+
+/**
+ * Bedingung, unter der das Markup eine Eigenschaft zeigt (Feld onlyWith, bei allen drei Arten):
+ * Name eines Schalters derselben Komponente, der an sein muss (bei einer Text-Eigenschaft: nicht
+ * leer); `{ layout: 'ranked' }` oder `{ layout: ['poster', 'posterTiny'], image: true }` (alle
+ * Angaben gelten); oder eine Liste davon (eine Alternative genügt). Ist sie nicht erfüllt, meldet
+ * render den gesetzten Wert (ignoredValues), und Vorlagen setzen keinen Platzhalter dafür.
+ * test/only-with.test.js hält fest: Wer in der Vorgabe nichts bewirkt, braucht onlyWith.
+ * @typedef {string | Record<string, string | boolean | (string | boolean)[]> | (string | Record<string, string | boolean | (string | boolean)[]>)[]} OnlyWith
  */
 
 /** @typedef {EnumProp | BoolProp | TextProp} PropDef */

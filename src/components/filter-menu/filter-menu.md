@@ -20,7 +20,7 @@ Filter-Dropdown, Filter-Aufklapper, Eingrenzen, Datum eingrenzen, Typ eingrenzen
 
 ### Nicht verwechseln mit
 
-Ein Auswahlfeld (Select) im Formular: gibt es noch nicht, als Lücke nennen. [Popover](popover): ein Menü mit Zielen (Teilen, Abonnieren), keine Auswahl. [Filter Chips](filter-chips): Filter als Pillen, immer sichtbar. [Accordion](accordion): klappt Inhalt im Fluss auf, nicht schwebend.
+[Select](select): ein Auswahlfeld im Formular, eine Wahl aus vielen (Entwurf ohne Figma-Vorlage). [Popover](popover): ein Menü mit Zielen (Teilen, Abonnieren), keine Auswahl. [Filter Chips](filter-chips): Filter als Pillen, immer sichtbar. [Accordion](accordion): klappt Inhalt im Fluss auf, nicht schwebend.
 
 ## Wann verwenden
 

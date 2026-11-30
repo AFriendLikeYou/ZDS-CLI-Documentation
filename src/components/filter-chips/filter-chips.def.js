@@ -167,6 +167,24 @@ export default {
 					}))
 		}
 	],
+	behavior: {
+		entries: [
+			{
+				trigger: 'Wahl einer Pille (Radio, Klick oder Pfeiltasten)',
+				effect: 'z-filter-chips__chip--active wandert zur gewählten Pille',
+				source: 'paket'
+			},
+			{
+				trigger: 'Waagerecht scrollen',
+				effect:
+					'Ausblenden am rechten Rand (--fadeout) nur, solange die Reihe weiter scrollen kann',
+				source: 'paket'
+			}
+		],
+		notHandled: [
+			'Filtert nichts: Inhalte nach der Wahl ein- und ausblenden (Ereignis change am Radio) muss die Seite selbst'
+		]
+	},
 	related: ['radio', 'button-group', 'tag'],
 	anatomy: {
 		parts: [

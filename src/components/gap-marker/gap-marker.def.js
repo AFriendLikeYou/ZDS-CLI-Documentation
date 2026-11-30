@@ -67,6 +67,7 @@ export default {
 		},
 		description: {
 			type: 'text',
+			onlyWith: { layout: 'block' },
 			example: true,
 			default:
 				'Kursband mit DAX, Dow Jones, Euro/Dollar, Bitcoin und Öl: Kurs, Veränderung in Prozent, steigend oder fallend.',
@@ -74,6 +75,7 @@ export default {
 		},
 		contact: {
 			type: 'text',
+			onlyWith: { layout: 'block' },
 			example: false,
 			default: CONTACT,
 			description:

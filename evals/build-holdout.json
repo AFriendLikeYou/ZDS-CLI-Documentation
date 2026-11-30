@@ -1,0 +1,155 @@
+[
+	{
+		"idea": "Liveticker zur Bundestagswahl: Ergebnisse, Hochrechnung, Einträge mit Uhrzeit",
+		"start": "page",
+		"note": "Liveticker hat keine Vorlage"
+	},
+	{
+		"idea": "Wahlergebnis-Seite mit Balkendiagramm der Parteien und Sitzverteilung",
+		"start": "page",
+		"note": "Diagramme gibt es nicht"
+	},
+	{
+		"idea": "Quiz zum Jahresrückblick mit zehn Fragen und Auswertung am Ende",
+		"start": "page",
+		"note": "Quiz hat keine Vorlage"
+	},
+	{
+		"idea": "Paywall unter dem Anriss eines Artikels: Hinweis Z+ und Knopf Abo abschließen",
+		"start": "article",
+		"startAnyOf": ["article", "page"],
+		"note": "ein Teil im Artikel, keine Bestellseite"
+	},
+	{
+		"idea": "Kontaktformular: Name, E-Mail, Betreff, Nachricht, Absenden",
+		"start": "page",
+		"note": "Formular ohne Vorlage: Seitenrahmen und Rezept form"
+	},
+	{
+		"idea": "Leserbrief schreiben",
+		"start": "page",
+		"note": "Formular ohne Vorlage"
+	},
+	{
+		"idea": "Ich brauche eine Seite für unseren neuen Podcast mit allen Folgen",
+		"start": "podcast-series",
+		"note": "Übersicht einer Podcast-Serie"
+	},
+	{
+		"idea": "Startseite",
+		"start": "ressort",
+		"startAnyOf": ["ressort", "page"],
+		"note": "keine eigene Vorlage; die Ressortseite ist die nächste Übersicht"
+	},
+	{
+		"idea": "homepage with hero article, latest news list and most read",
+		"start": "ressort",
+		"startAnyOf": ["ressort", "page"],
+		"note": "englisch; nicht die Artikelseite"
+	},
+	{
+		"idea": "search results page with filters and pagination",
+		"start": "search",
+		"note": "englisch"
+	},
+	{
+		"idea": "Ressortseite Kultur mit Aufmacher, Literatur-Bereich, Film-Bereich und Meistgelesen",
+		"start": "ressort"
+	},
+	{
+		"idea": "Autorenseite für Anna Muster mit Biografie, Kontakt und ihren Artikeln",
+		"start": "author"
+	},
+	{
+		"idea": "Themensete Klimawandel mit Einletung und vielen Artiklen",
+		"start": "topic",
+		"note": "Tippfehler"
+	},
+	{
+		"idea": "Füge auf der Artikelseite unter dem Text eine Box mit verwandten Artikeln hinzu",
+		"start": "article",
+		"note": "Änderung"
+	},
+	{
+		"idea": "Auf der Podcast-Übersicht soll das Karussell weg und stattdessen eine Liste kommen",
+		"start": "podcasts",
+		"note": "Änderung"
+	},
+	{
+		"idea": "Merkliste mit gespeicherten Artikeln und Entfernen-Knopf",
+		"start": "page",
+		"note": "keine Vorlage für die Merkliste"
+	},
+	{
+		"idea": "Abo kündigen: Grund auswählen, Bestätigen, Hinweis wann das Abo endet",
+		"start": "page",
+		"startAnyOf": ["page", "account-settings"],
+		"note": "Ablauf ohne Vorlage, keine Bestellseite"
+	},
+	{
+		"idea": "Registrierung: E-Mail, Passwort, Passwort wiederholen, AGB akzeptieren, Konto anlegen",
+		"start": "page",
+		"note": "Formular ohne Vorlage"
+	},
+	{
+		"idea": "Newsletter abbestellen",
+		"start": "page",
+		"startAnyOf": ["page", "account-settings"],
+		"note": "Ablauf ohne Vorlage, nicht die Newsletter-Übersicht"
+	},
+	{
+		"idea": "Seite einer Kolumne mit allen Folgen von Harald Martenstein",
+		"start": "series"
+	},
+	{
+		"idea": "Bildergalerie zu einem Fotoprojekt mit 20 Bildern und Bildunterschriften",
+		"start": "page",
+		"startAnyOf": ["page", "article"],
+		"note": "keine Podcast-Folge"
+	},
+	{
+		"idea": "Veranstaltungskalender der ZEIT mit Terminen, Ort und Anmeldung",
+		"start": "page",
+		"note": "keine Vorlage"
+	},
+	{
+		"idea": "Rezept der Woche: Zutaten, Zubereitung, Foto",
+		"start": "page",
+		"startAnyOf": ["page", "article"]
+	},
+	{
+		"idea": "Video-Seite zu einem Dokumentarfilm mit Player und Beschreibung",
+		"start": "video",
+		"startAnyOf": ["video", "page"],
+		"note": "Einzelseite; video ist eine Übersicht"
+	},
+	{
+		"idea": "Wetter",
+		"start": "page",
+		"note": "keine Vorlage"
+	},
+	{
+		"idea": "Eine Seite, auf der Leserinnen und Leser ihre Rechnungen herunterladen und die Zahlungsart ändern können",
+		"start": "page",
+		"startAnyOf": ["page", "account-settings"]
+	},
+	{
+		"idea": "Spieleseite mit Sudoku, Kreuzworträtsel und Buchstabensalat als Kacheln",
+		"start": "page",
+		"note": "keine Vorlage"
+	},
+	{
+		"idea": "Archiv aller Ausgaben von 1946 bis heute mit Suche nach Jahrgang",
+		"start": "archive"
+	},
+	{
+		"idea": "Mache die Schlagzeilen-Seite kompakter und ergänze einen Filter nach Ressort",
+		"start": "headlines",
+		"note": "Änderung"
+	},
+	{
+		"idea": "Interview mit Fragen fett und Antworten, Porträtfoto, Zitat als Zwischenüberschrift",
+		"start": "article",
+		"note": "Artikel, kein Formular"
+	}
+]

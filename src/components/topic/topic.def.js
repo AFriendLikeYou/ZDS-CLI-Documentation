@@ -16,6 +16,7 @@ export default {
 		},
 		href: {
 			type: 'text',
+			example: true,
 			default: 'https://www.zeit.de/thema/kaschmir',
 			description: 'Adresse der Themenseite.'
 		}

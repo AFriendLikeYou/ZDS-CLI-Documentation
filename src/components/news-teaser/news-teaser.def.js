@@ -46,11 +46,13 @@ export default {
 		},
 		datetime: {
 			type: 'text',
+			example: true,
 			default: '2026-11-27T21:12:44+01:00',
 			description: 'Derselbe Zeitpunkt maschinenlesbar (ISO 8601).'
 		},
 		href: {
 			type: 'text',
+			example: true,
 			default:
 				'https://www.zeit.de/news/2026-11/27/schweitzer-sorgt-sich-um-jobchancen-junger-leute',
 			description: 'Adresse der Meldung.'

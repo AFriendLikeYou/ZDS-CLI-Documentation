@@ -715,6 +715,67 @@ export function formFields(part) {
 	return out;
 }
 
+/**
+ * Was ein kurzer Teil in einem Ablauf mit Formular meint („Grund auswählen“, „Anmerkung“, „Link zurück“):
+ * In einem Formular kommen nur Felder, Hinweis und Aktion vor. Die Wortsuche über alle Bausteine
+ * führte hier zu Ausgaben-Navigation und Newsletter-Anmeldung (Runde 6, Gutachten 30.11.2026).
+ * Reihenfolge zählt: der erste Treffer gilt. `slug: null` heißt: dafür gibt es keinen Baustein.
+ */
+const FLOW_CONTROLS = /** @type {[RegExp, string | null, string][]} */ ([
+	[
+		/datum|kalender|termin|\bab wann\b|\btag\b.*w(?:ä|ae)hl/i,
+		null,
+		'Für einen Kalendertag gibt es keinen Baustein (date-picker wählt nur Jahrgänge): als Lücke nennen'
+	],
+	[
+		/zur(?:ü|ue)ck|abbrechen|\blink\b/i,
+		'text-button',
+		'element=link mit href; neben der Aktion in der action-row'
+	],
+	[
+		/schalter|h(?:ä|ae)kchen|checkbox|einwillig|zustimm|datenschutz|abw(?:ä|ae)hl|mehrere\s+ausw/i,
+		'checkbox',
+		'je Eintrag eine, in einem rohen <fieldset> mit <legend>; toggle nur, wenn es sofort ohne Absenden wirkt'
+	],
+	[
+		/dauer|wie lange|h(?:ä|ae)ufigkeit|entweder|\bbis\b.*(?:wochen|monate|tage)|ja oder nein/i,
+		'radio',
+		'wenige feste Möglichkeiten: je eine, in einem rohen <fieldset> mit <legend>'
+	],
+	[
+		/grund|ausw(?:ä|ae)hl|auswahl|w(?:ä|ae)hlen|anrede|\bland\b/i,
+		'select',
+		'ab etwa fünf Möglichkeiten; bei weniger radio'
+	],
+	[
+		/anmerkung|nachricht|kommentar|begr(?:ü|ue)ndung|freitext|mitteilung|textfeld/i,
+		'textarea',
+		'Beschriftung über dem Feld'
+	],
+	[/hinweis|\binfo\b/i, 'notice-box', 'höchstens eine, am Anfang des Abschnitts, den sie betrifft'],
+	[
+		/vorname|nachname|(?<![a-zäöüß])name\b|e-?mail|telefon|stra(?:ß|ss)e|adresse|\bplz\b|postleitzahl|(?<![a-zäöüß])ort\b|betreff|passwort|kundennummer/i,
+		'input',
+		'Beschriftung über dem Feld, volle Breite'
+	],
+	[
+		/knopf|button|best(?:ä|ae)tig|absenden|abschicken|\bsenden\b|speichern/i,
+		'button',
+		'genau einer mit variant=primary type=submit, am Ende in der action-row'
+	]
+]);
+
+/**
+ * @param {string} part
+ * @returns {{ slug: string | null, note: string } | null}
+ */
+export function flowControl(part) {
+	// Lange Teile beschreiben mehr als ein Feld: Dort bleibt die Suche zuständig.
+	if (part.trim().split(/\s+/).length > 7) return null;
+	const hit = FLOW_CONTROLS.find(([re]) => re.test(part));
+	return hit ? { slug: hit[1], note: hit[2] } : null;
+}
+
 export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 	/** @type {{ part: string, note: string }[]} */
 	const notes = [];
@@ -778,6 +839,10 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 	};
 
 	let afterForm = false;
+	/** @type {SkeletonNode | null} */
+	let flowStack = null;
+	/** @type {SkeletonNode[]} */
+	const flowActions = [];
 	for (const p of parts) {
 		const n = countOf(p.part);
 		// Die Einleitung steht im Seitenkopf (withIntro), nicht in einem eigenen Abschnitt.
@@ -792,6 +857,25 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 		// Der Knopf direkt nach einem Formular gehört zu ihm („… und dem Knopf zum Absenden“).
 		if (afterForm && ACTION_ONLY.test(p.part) && p.part.trim().split(/\s+/).length <= 6) {
 			notes.push({ part: p.part, note: 'steht schon am Ende des Formulars' });
+			continue;
+		}
+		// Ablauf mit Formular: Alle Felder der Idee stehen in EINEM Abschnitt untereinander, Aktion und
+		// Abbrechen-Link gemeinsam am Ende (Rezept form), nicht je Feld ein Abschnitt.
+		if (p.control) {
+			if (!flowStack) {
+				flowStack = { slug: 'stack', vars: ['gap=medium'], children: [] };
+				main.push(section([], 'Formular', [flowStack]));
+			}
+			const labelled = p.slug && p.slug !== 'notice-box' ? [`label=[${p.part}]`] : [];
+			if (p.gap) flowStack.children.push({ gap: p.part });
+			else if (p.slug === 'button')
+				flowActions.unshift({ slug: 'button', vars: ['variant=primary', 'type=submit'] });
+			else if (p.slug === 'text-button')
+				flowActions.push({ slug: 'text-button', vars: ['element=link'] });
+			// Der Hinweis steht am Anfang des Abschnitts, den er betrifft (Rezept form).
+			else if (p.slug === 'notice-box') flowStack.children.unshift({ slug: p.slug, vars: [] });
+			else flowStack.children.push({ slug: p.slug, vars: labelled });
+			notes.push({ part: p.part, note: p.gap ? 'Lücke' : (p.note ?? '') });
 			continue;
 		}
 		afterForm = false;
@@ -912,6 +996,21 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 		const item = { slug: p.slug, vars: namedVariants(defs.get(p.slug), p.part) };
 		target.push(section(sectionVars(keyOf(item), p.slug), p.part, [item]));
 		notes.push({ part: p.part, note: '' });
+	}
+	// Die Aktion des Ablaufs: ein Hauptknopf, der Abbrechen-Link daneben (Block action-row). Ohne
+	// genannten Knopf gehört trotzdem einer ans Ende.
+	if (flowStack) {
+		if (!flowActions.some((a) => a.slug === 'button'))
+			flowActions.unshift({ slug: 'button', vars: ['variant=primary', 'type=submit'] });
+		flowStack.children?.push({
+			slug: 'stack',
+			vars: ['direction=horizontal'],
+			children: flowActions
+		});
+		notes.push({
+			part: 'Formular',
+			note: 'ein Abschnitt für alle Felder; im Bauplan mit den rohen Zeilen "<form>" und "</form>" in children umschließen'
+		});
 	}
 	const slot = (/** @type {string} */ s) => (/** @type {SkeletonNode} */ n) => ({ ...n, slot: s });
 	return {

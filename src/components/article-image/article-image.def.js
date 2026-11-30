@@ -108,6 +108,7 @@ export default {
 		},
 		caption: {
 			type: 'text',
+			onlyWith: 'withText',
 			example: true,
 			default: 'Olli Dittrich bei der Aufnahme von „Alles gesagt?“ in Hamburg.',
 			description: 'Bildunterschrift, nur mit withText. Ein, zwei Sätze, was das Bild zeigt.'
@@ -125,6 +126,7 @@ export default {
 		},
 		alt: {
 			type: 'text',
+			example: true,
 			default: 'Olli Dittrich sitzt lachend vor einem Mikrofon',
 			description:
 				'Was das Bild zeigt, für Screenreader. zeit.de setzt hier den Titel des Artikels; besser ist eine Beschreibung des Bildes.'
@@ -137,7 +139,7 @@ export default {
 		{
 			id: 'article-image/copyright',
 			fix: 'Das Copyright in die Bildunterschrift setzen: <span class="z-article-image__copyright">© …</span>.',
-			level: 'error',
+			level: 'warn',
 			text: 'Jedes Bild im Text nennt seinen Urheber.',
 			check: ({ byClass, line }) =>
 				byClass('z-article-image')

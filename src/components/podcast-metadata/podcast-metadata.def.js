@@ -3,10 +3,11 @@
 // Abweichungen des Pakets: Plattform-Icons aus dem Sprite, Abschnittstitel als h3 statt h4
 // (unter der h2 des Podcast-Kopfs folgt sonst eine Lücke in der Überschriftenfolge).
 
+// Adressen von „Alles gesagt?“ wie auf allen drei gespeicherten Podcast-Seiten (wie popover und podcast-player).
 const PLATFORMS = [
-	['Spotify', 'podcast-spotify', 'https://open.spotify.com/show/6YMJMAh8zJcCwHwkRJBPpC'],
-	['Apple Podcasts', 'podcast-itunes', 'https://podcasts.apple.com/podcast/id1374777077'],
-	['Deezer', 'podcast-deezer', 'https://www.deezer.com/show/56975'],
+	['Spotify', 'podcast-spotify', 'https://open.spotify.com/show/6YMJMAh8zJcCwHwe5kSmjT'],
+	['Apple Podcasts', 'podcast-itunes', 'https://podcasts.apple.com/podcast/id1374777021'],
+	['Deezer', 'podcast-deezer', 'https://www.deezer.com/us/show/56975'],
 	[
 		'Podcast als RSS-Feed',
 		'podcast-subscribe',

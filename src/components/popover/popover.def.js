@@ -117,6 +117,8 @@ export default {
 		},
 		shareUrl: {
 			type: 'text',
+			example: true,
+			onlyWith: { menu: 'share' },
 			default: 'https%3A%2F%2Fwww.zeit.de%2Fwirtschaft%2F2026-11%2Fgucci-preise-luxus',
 			description:
 				'Nur Teilen: Adresse des Artikels, URL-kodiert (encodeURIComponent), für die Teilen-Links.'

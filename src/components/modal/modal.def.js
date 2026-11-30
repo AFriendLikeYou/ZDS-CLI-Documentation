@@ -42,9 +42,9 @@ export default {
 	props: {
 		open: {
 			type: 'boolean',
-			default: true,
+			default: false,
 			description:
-				'Steht offen da (für Vorschau und Doku). Auf einer Seite false: Der Dialog öffnet sich erst mit showModal().',
+				'Steht offen da, nur für Vorschau und Doku (die Zustände setzen es selbst). Auf einer Seite false lassen: Der Dialog öffnet sich erst mit showModal().',
 			vars: { open: ['', ' open'] }
 		},
 		id: {
@@ -70,7 +70,7 @@ export default {
 			type: 'text',
 			example: true,
 			default:
-				'Alle heruntergeladenen Ausgaben werden gelöscht. Du kannst sie jederzeit erneut laden.',
+				'Alle heruntergeladenen Ausgaben werden gelöscht. Sie können sie jederzeit erneut laden.',
 			description: 'Inhalt des Fensters.'
 		},
 		action: {
@@ -88,16 +88,18 @@ export default {
 		},
 		cancelLabel: {
 			type: 'text',
+			onlyWith: 'cancel',
 			default: 'Abbrechen',
 			description:
 				'Beschriftung des zweiten Knopfs (nur mit cancel): meist „Abbrechen“, sonst ein Verb für den Ausweg („Behalten“, „Später“).'
 		}
 	},
 	states: {
-		default: { label: 'Ruhe', implemented: true },
+		default: { label: 'Ruhe', implemented: true, values: { open: true } },
 		closeFocus: {
 			label: 'Schließen Fokus',
 			implemented: true,
+			values: { open: true },
 			force: [':focus-visible'],
 			target: 'z-modal__close-button'
 		}
@@ -176,6 +178,7 @@ export default {
 		}
 	],
 	anatomy: {
+		values: { open: true },
 		parts: [
 			{
 				selector: '.z-modal',

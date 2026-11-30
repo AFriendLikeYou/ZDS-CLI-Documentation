@@ -27,9 +27,23 @@ export const GLOBAL_OPTIONS = [
 		default: DEFAULT_DETAIL,
 		description:
 			'Umfang der Komponenten-Doku: brief (passt sie?), compact (richtig einbauen), full (dazu Tokens, Anatomie, Herkunft).'
+	},
+	{
+		flag: '--help',
+		type: 'boolean',
+		default: false,
+		description: 'Hilfe zum Befehl: Zweck, Schalter, Beispiele (auch -h).'
 	}
 ];
 
+/** Teile, die init einrichtet und doctor prüft (für --skip). */
+export const SETUP_PARTS = ['index', 'skill', 'hook', 'agents', 'mcp'];
+
+/**
+ * Je Befehl gelten nur seine eigenen Schalter und die globalen; die CLI prüft das gegen diese Liste.
+ * `choices` nennt erlaubte Werte (bei `list: true` je Eintrag einer Komma-Liste), auch für Angaben
+ * ohne Schalter (`action`).
+ */
 export const COMMANDS = [
 	{
 		name: 'list',
@@ -86,6 +100,7 @@ export const COMMANDS = [
 				flag: '--dark',
 				type: 'string',
 				default: 'wide',
+				choices: ['wide', 'all', 'off'],
 				description:
 					'Dunkelmodus (prefers-color-scheme: dark): wide nur die breiteste Ansicht, all jede Breite, off keine. Bild ansicht-<breite>-dunkel.png, dazu Kontrast von Text gegen seine Fläche'
 			},
@@ -152,7 +167,7 @@ export const COMMANDS = [
 				repeatable: true,
 				description: 'key=value, mehrfach möglich'
 			},
-			{ flag: '--state', type: 'string', description: 'Zustand, z. B. disabled oder auf' },
+			{ flag: '--state', type: 'string', description: 'Zustand, z. B. disabled oder open' },
 			{
 				flag: '--inner',
 				type: 'string',
@@ -192,7 +207,7 @@ export const COMMANDS = [
 		examples: [
 			'zds render button --set variant=primary --set label="Abo abschließen"',
 			'zds render teaser --set layout=poster | zds render carousel --set label="Neue Videos" --inner -',
-			'zds render --from-plan plan.json --document --name Politik --out seite.html'
+			'zds render --from-plan plan.json --document --title Politik --out seite.html'
 		]
 	},
 	{
@@ -209,7 +224,7 @@ export const COMMANDS = [
 				repeatable: true,
 				description: 'key=value, mehrfach möglich'
 			},
-			{ flag: '--state', type: 'string', description: 'Zustand, z. B. disabled oder auf' },
+			{ flag: '--state', type: 'string', description: 'Zustand, z. B. disabled oder open' },
 			{
 				flag: '--and',
 				type: 'string',
@@ -221,7 +236,12 @@ export const COMMANDS = [
 				type: 'string',
 				description: 'Datei mit eigenem Markup aus ZDS-Bausteinen statt einer einzelnen Komponente'
 			},
-			{ flag: '--theme', type: 'string', description: 'light (Standard) oder dark' },
+			{
+				flag: '--theme',
+				type: 'string',
+				choices: ['light', 'dark'],
+				description: 'light (Standard) oder dark'
+			},
 			{ flag: '--out', type: 'string', description: 'Zieldatei; ohne Angabe im Temp-Ordner' },
 			{ flag: '--no-open', type: 'boolean', description: 'Datei nur schreiben, nicht öffnen' },
 			{
@@ -233,7 +253,7 @@ export const COMMANDS = [
 		responseType: 'preview',
 		examples: [
 			'zds preview button --set variant=primary --set label=Speichern --and "button label=Abbrechen"',
-			'zds preview accordion --state auf --theme dark',
+			'zds preview accordion --state open --theme dark',
 			'zds preview --html entwurf.html'
 		]
 	},
@@ -301,11 +321,21 @@ export const COMMANDS = [
 		args: [{ name: 'name', required: false }],
 		options: [
 			{ flag: '--list', type: 'boolean' },
-			{ flag: '--type', type: 'string', description: 'page oder block' },
+			{
+				flag: '--type',
+				type: 'string',
+				choices: ['page', 'block'],
+				description: 'Mit --list: nur Seiten (page) oder nur Blocks (block)'
+			},
 			{
 				flag: '--document',
 				type: 'boolean',
 				description: 'als ganzes HTML-Dokument mit <head>, Skript und Icon-Sprite'
+			},
+			{
+				flag: '--title',
+				type: 'string',
+				description: 'Mit --document: Text für <title>, sonst der Titel der Vorlage'
 			},
 			{
 				flag: '--skeleton',
@@ -322,8 +352,9 @@ export const COMMANDS = [
 			{
 				flag: '--repeat',
 				type: 'string',
+				repeatable: true,
 				description:
-					'Nur mit --plan: Anzahl gleicher Bausteine ändern, etwa --repeat teaser=6 (mehrfach erlaubt)'
+					'Nur mit --plan: Anzahl gleicher Bausteine ändern, etwa --repeat teaser=6 (mehrfach erlaubt); teaser@2=6 meint die zweite Liste, teaser@all=6 alle'
 			},
 			{
 				flag: '--out',
@@ -337,7 +368,7 @@ export const COMMANDS = [
 			'zds template --list --type block',
 			'zds template ressort --skeleton',
 			'zds template ressort --plan --out plan.json',
-			'zds template newsletter-signup'
+			'zds template newsletter-form'
 		]
 	},
 	{
@@ -408,7 +439,7 @@ export const COMMANDS = [
 		name: 'guide',
 		mcp: 'zds_guide',
 		summary:
-			'Anleitung für KI-Assistenten: Fragen beantworten, bauen, prüfen, mit den Namen aller Bausteine. --detail full: dazu der Zweck je Baustein. --detail brief: nur Ablauf, Regeln und Befehle.',
+			'Anleitung für KI-Assistenten: Fragen beantworten, bauen, prüfen, berichten. Die Namen der Bausteine stehen im Kurzverzeichnis (zds index). --detail full: dazu das Verzeichnis mit Zweck je Baustein. --detail brief: kürzer, ohne Nachschlagen.',
 		args: [],
 		options: [],
 		responseType: 'guide',
@@ -425,6 +456,8 @@ export const COMMANDS = [
 			{
 				flag: '--skip',
 				type: 'string',
+				choices: SETUP_PARTS,
+				list: true,
 				description: 'Teile weglassen, mit Komma: index, skill, hook, agents, mcp'
 			},
 			{
@@ -443,7 +476,15 @@ export const COMMANDS = [
 		summary:
 			'Zeigt für jede Stelle, die init einrichtet, ob sie aktuell ist, veraltet oder fehlt. Exit-Code 1, wenn etwas fehlt oder veraltet ist.',
 		args: [],
-		options: [{ flag: '--skip', type: 'string', description: 'Teile weglassen, wie bei init' }],
+		options: [
+			{
+				flag: '--skip',
+				type: 'string',
+				choices: SETUP_PARTS,
+				list: true,
+				description: 'Teile weglassen, wie bei init'
+			}
+		],
 		responseType: 'doctor',
 		examples: ['zds doctor', 'zds doctor --json']
 	},
@@ -453,14 +494,20 @@ export const COMMANDS = [
 		summary:
 			'Skill-Datei für KI-Assistenten ausgeben; mit „install“ nach ~/.claude/skills/zds schreiben.',
 		args: [
-			{ name: 'action', required: false, description: 'install: Datei schreiben statt ausgeben' }
+			{
+				name: 'action',
+				required: false,
+				choices: ['install'],
+				description: 'install: Datei schreiben statt ausgeben'
+			}
 		],
 		options: [
 			{
 				flag: '--to',
 				type: 'string',
 				description: 'Zielordner für install (Standard: ~/.claude/skills)'
-			}
+			},
+			{ flag: '--force', type: 'boolean', description: 'andere Fassung überschreiben' }
 		],
 		responseType: 'skill',
 		examples: ['zds skill', 'zds skill install', 'zds skill install --to .claude/skills']
@@ -474,6 +521,7 @@ export const COMMANDS = [
 			{
 				name: 'action',
 				required: false,
+				choices: ['install'],
 				description: 'install: in AGENTS.md einsetzen statt ausgeben'
 			}
 		],
@@ -490,6 +538,7 @@ export const COMMANDS = [
 			{
 				name: 'action',
 				required: false,
+				choices: ['install'],
 				description: 'install: in die Einstellungen schreiben statt ausgeben'
 			}
 		],
@@ -509,7 +558,12 @@ export const COMMANDS = [
 		summary:
 			'Mitgelieferte Agenten zeigen: Kontroll-Agent (zds-pruefer) und Vorschlags-Agent (zds-co-designer); mit „install“ nach .claude/agents/ schreiben.',
 		args: [
-			{ name: 'action', required: false, description: 'install: Dateien schreiben statt ausgeben' }
+			{
+				name: 'action',
+				required: false,
+				choices: ['install'],
+				description: 'install: Dateien schreiben statt ausgeben'
+			}
 		],
 		options: [{ flag: '--to', type: 'string', default: '.claude/agents' }],
 		responseType: 'agents',
@@ -540,7 +594,12 @@ export const COMMANDS = [
 					'Art: component, variant, layout, tokens, accessibility oder documentation (ohne Angabe geschätzt)'
 			},
 			{ flag: '--page', type: 'string', description: 'Seite, auf der die Lücke auffiel' },
-			{ flag: '--reporter', type: 'string', description: 'agent (Vorgabe) oder person' },
+			{
+				flag: '--reporter',
+				type: 'string',
+				choices: ['agent', 'person'],
+				description: 'agent (Vorgabe) oder person'
+			},
 			{
 				flag: '--summary',
 				type: 'boolean',
@@ -619,5 +678,6 @@ export const ERROR_CODES = {
 	ERR_COMPONENT_EXISTS: 'Die Komponente gibt es schon.',
 	ERR_NOT_BUILT: 'Das Paket ist noch nicht gebaut (dist/ fehlt).',
 	ERR_NOT_IN_PACKAGE: 'Nur im Repo des Pakets möglich, nicht in einem installierten Paket.',
-	ERR_INVALID_SETTINGS: 'Die Einstellungsdatei ist kein gültiges JSON.'
+	ERR_INVALID_SETTINGS: 'Die Einstellungsdatei ist kein gültiges JSON.',
+	ERR_INTERNAL: 'Unerwarteter Fehler im Paket; bitte mit dem Aufruf melden.'
 };

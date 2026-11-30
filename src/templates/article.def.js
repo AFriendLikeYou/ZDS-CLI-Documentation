@@ -79,7 +79,12 @@ export default {
 				h2(3),
 				p(9),
 				p(10),
-				render('article-footer')
+				// Schlagwörter als deutsche Platzhalter; ohne Wert stünde „[tagLinks 1]“ sichtbar auf der Seite.
+				render('article-footer', {
+					tagLinks: [1, 2, 3, 4, 5]
+						.map((n) => `[Schlagwort ${n}]|/thema/schlagwort-${n}`)
+						.join('; ')
+				})
 			]
 		);
 		const page = nest(render('page', { withFooter: true }), [article]);

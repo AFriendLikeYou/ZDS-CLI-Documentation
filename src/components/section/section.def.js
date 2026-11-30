@@ -62,6 +62,7 @@ export default {
 		},
 		href: {
 			type: 'text',
+			onlyWith: 'linked',
 			default: '/wissen/index',
 			description: 'Ziel der verlinkten Überschrift (nur mit linked).',
 			internal: true

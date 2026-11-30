@@ -24,19 +24,29 @@ import {
 import { STYLE_RULES } from './style-check.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { FIT_MIN, queryTerms, rankPages, suggestFor } from './suggest.js';
+import { FIT_MIN, queryTerms, rankPages, stemsOf, suggestFor } from './suggest.js';
 import {
 	componentIndex,
 	layoutFacts,
 	outline,
 	proposeSkeleton,
 	skeletonLines,
-	formFields as formSkeleton
+	formFields as formSkeleton,
+	flowControl
 } from './skeleton.js';
 import { DEFAULT_WIDTHS, findChrome, inspectPage, inspectPageAsync } from './inspect.js';
 import { agentFile, agentSpecs } from './agents.js';
 import { ZdsError, similar } from './errors.js';
-import { examples, instantiate, instantiateState, matrix, nest } from './instantiate.js';
+import {
+	conditionText,
+	examples,
+	ignoredValues,
+	instantiate,
+	instantiateState,
+	matrix,
+	nest,
+	onlyWithMet
+} from './instantiate.js';
 import {
 	aliasesOf,
 	componentMarkdown,
@@ -142,6 +152,9 @@ export function component(slug, { detail = DEFAULT_DETAIL } = {}) {
 		},
 		provenance: def.provenance
 	};
+	// Bedienung in einer Zeile auf jeder Stufe: ob ein Knopf etwas tut, steht so schon in brief.
+	const note = behaviorNote(def.slug);
+	if (note) data.behaviorNote = note;
 	const { decide, guide } = editorialSections(e.md);
 	const sections = level === 'brief' ? decide : [...decide, ...guide];
 	data.guidance = sections.map((s) => ({
@@ -385,12 +398,17 @@ export function behaviorDoc(slug) {
 
 /**
  * Anzahl gleicher Bausteine in einem Bauplan ändern: In der ersten Liste, die den Baustein mehrfach
- * enthält, werden Einträge am Ende gestrichen oder der letzte kopiert, bis es `count` sind. Zahlen
- * in den Platzhaltern der Kopien zählen weiter („[Titel 5]“ → „[Titel 6]“).
- * @param {any} plan @param {string} slug @param {number} count
+ * enthält, werden Einträge am Ende gestrichen oder kopiert, bis es `count` sind. Ziel wählbar:
+ * `teaser@2` meint die zweite solche Liste, `teaser@all` alle. Kopiert wird im Muster der Liste:
+ * Wechseln sich Formen ab (Themenseite: zwei Standard, ein breiter), setzt die Kopie den Wechsel fort,
+ * sonst wird der letzte Eintrag kopiert. Zahlen in den Platzhaltern der Kopien zählen weiter
+ * („[Titel 5]“ → „[Titel 6]“).
+ * @param {any} plan @param {string} target  Slug, wahlweise mit `@<n>` oder `@all`
+ * @param {number} count
  * @returns {boolean}  ob eine Liste gefunden und angepasst wurde
  */
-export function repeatInPlan(plan, slug, count) {
+export function repeatInPlan(plan, target, count) {
+	const [slug, which = '1'] = String(target).split('@');
 	const lists = /** @type {any[][]} */ ([]);
 	const walk = (/** @type {any} */ node) => {
 		if (!node || typeof node !== 'object') return;
@@ -403,22 +421,140 @@ export function repeatInPlan(plan, slug, count) {
 		if (Array.isArray(node.nodes)) walk(node.nodes);
 	};
 	walk(plan);
-	const list = lists.find((l) => l.filter((n) => n?.slug === slug).length >= 2);
-	if (!list || !(count >= 1)) return false;
+	const matching = lists.filter((l) => l.filter((n) => n?.slug === slug).length >= 2);
+	const chosen = which === 'all' ? matching : [matching[Number(which) - 1]];
+	if (!chosen.length || chosen.some((l) => !l) || !(count >= 1)) return false;
+	for (const list of chosen) resizeList(list, slug, count);
+	return true;
+}
+
+/** Letzte Zahl in einem Platzhalter „[…]“: Gruppe 1 davor, Gruppe 2 die Zahl. */
+const LAST_NUMBER = /(\[[^\]"]*?)(\d+)(?=[^\]\d"]*\])/g;
+
+/** Form eines Eintrags ohne Platzhalter-Zahlen: „[Titel 3]“ und „[Titel 4]“ gelten als gleich. */
+const entryShape = (/** @type {any} */ node) =>
+	JSON.stringify(node).replace(/(\[[^\]"]*?)\d+(?:\.\d+)?/g, '$1#');
+
+/**
+ * Eine Liste auf `count` Einträge eines Slugs bringen (siehe repeatInPlan).
+ * @param {any[]} list @param {string} slug @param {number} count
+ */
+function resizeList(list, slug, count) {
 	const at = () => list.map((n, i) => (n?.slug === slug ? i : -1)).filter((i) => i >= 0);
+	// Kürzeste Periode der Formen: 1 bei gleichen Einträgen, 3 bei „Standard, Standard, Breit“.
+	const shapes = at().map((i) => entryShape(list[i]));
+	const period =
+		[...Array(shapes.length).keys()]
+			.map((p) => p + 1)
+			.find((p) => p < shapes.length && shapes.every((s, i) => i < p || s === shapes[i - p])) ?? 1;
 	while (at().length > count) list.splice(/** @type {number} */ (at().pop()), 1);
 	while (at().length < count) {
-		const index = /** @type {number} */ (at().pop());
-		const number = at().length;
+		const positions = at();
+		const length = positions.length;
+		// Vorbild ist der Eintrag eine Periode zurück; seine Zahlen rücken um die Periode weiter.
+		const source = list[positions[Math.max(0, length - period)]];
+		const last = list[positions[length - 1]];
+		// Gezählt wird die letzte Zahl in einem Platzhalter („[Titel von Video 2.5 …]“ → 5). Beim letzten
+		// Eintrag ist sie meist seine Position, bei „[Name 6]“ als viertem Eintrag versetzt; die des
+		// Vorbilds liegt eine Periode darunter.
+		const numbers = [...JSON.stringify(last).matchAll(LAST_NUMBER)].map((m) => Number(m[2]));
+		const lastNumber = numbers.includes(length) ? length : Math.max(length, ...numbers);
+		const from = lastNumber - Math.min(period, length) + 1;
 		const copy = JSON.parse(
-			JSON.stringify(list[index]).replace(
-				new RegExp(`(\\[[^\\]"]*?)\\b${number}\\b`, 'g'),
-				`$1${number + 1}`
+			JSON.stringify(source).replace(LAST_NUMBER, (m, head, n) =>
+				Number(n) === from ? `${head}${lastNumber + 1}` : m
 			)
 		);
-		list.splice(index + 1, 0, copy);
+		list.splice(positions[length - 1] + 1, 0, copy);
 	}
-	return true;
+}
+
+/** Bausteine mit eigenem Skript (Wurzelklasse → Definition), für eingebettete Bausteine. */
+const scriptedRoots = () =>
+	[...COMPONENTS.values()].filter((c) => c.def.files.js).map((c) => c.def);
+
+/**
+ * Bedienung in einer Zeile, für brief und --props: ob ein Skript dabei ist und was die Seite selbst
+ * verdrahten muss. null, wenn der Baustein nichts zu bedienen hat (nur Links und Felder des Browsers).
+ * @param {string} slug
+ * @returns {string | null}
+ */
+export function behaviorNote(slug) {
+	const { def } = entry(slug);
+	const own = (def.behavior?.entries ?? []).filter((b) => b.source !== 'zeit.de');
+	const open = (def.behavior?.notHandled ?? []).map((n) =>
+		n.replace(/^Kein Skript im Paket:\s*/i, '')
+	);
+	// Bausteine mit Skript im Markup (teaser enthält follow-button, podcast-player den Audio Player).
+	const html = render(slug);
+	const inner = scriptedRoots()
+		.filter((d) => d.slug !== slug && new RegExp(`class="${d.root}[ "]`).test(html))
+		.map((d) => d.name);
+	const more = (/** @type {string[]} */ list) =>
+		list.length > 1 ? ` (dazu ${list.length - 1} weitere: zds component ${slug} --behavior)` : '';
+	if (def.files.js || own.length) {
+		const first = own[0] ? `${own[0].trigger} → ${own[0].effect}` : 'siehe --behavior';
+		return `Skript dabei (dist/behaviors.js): ${first}${more(own)}.${open.length ? ` Selbst verdrahten: ${open[0]}${more(open)}.` : ''}`;
+	}
+	if (open.length)
+		return `Kein Skript: ${open[0]}${more(open)}.${inner.length ? ` Skript dabei für ${inner.join(', ')}.` : ''}`;
+	if (inner.length) return `Skript dabei für ${inner.join(', ')} (dist/behaviors.js).`;
+	return null;
+}
+
+/** Erster Satz einer Beschreibung, höchstens 80 Zeichen. „z. B.“ und „etwa“ beenden keinen Satz. */
+function firstSentence(/** @type {string} */ text) {
+	const m = /^.*?[^A-Zz]\.(?=\s+[A-ZÄÖÜ„(])|^.*?[!?](?=\s)/.exec(text);
+	const s = (m ? m[0] : text).trim();
+	return s.length > 80 ? `${s.slice(0, 78).replace(/\s+\S*$/, '')} …` : s;
+}
+
+/**
+ * Werte für einen Bauplan, je Eigenschaft eine Zeile: Name, erlaubte Werte (Auswahl mit ihrem
+ * Etikett), Vorgabe, Bedingung (onlyWith), Beispielhinweis und der erste Satz der Beschreibung.
+ * Dazu die Bedienung in einer Zeile. Quelle für `zds component <slug> --props` und MCP detail props.
+ * @param {string} slug
+ */
+export function propsDoc(slug) {
+	const { def } = entry(slug);
+	const short = (/** @type {unknown} */ v) => {
+		const t = String(v ?? '');
+		return t.length > 48 ? `${t.slice(0, 45)} …` : t;
+	};
+	const props = Object.entries(def.props)
+		.filter(([, p]) => !(/** @type {any} */ (p).internal))
+		.map(([name, p]) => {
+			const condition = conditionText(p, def);
+			const values =
+				p.type === 'enum'
+					? Object.entries(p.options)
+							.map(
+								([o, opt]) =>
+									`${o}${o === p.default ? '*' : ''}${opt.label && opt.label !== o ? ` (${opt.label})` : ''}`
+							)
+							.join(' | ')
+					: p.type === 'boolean'
+						? `true | false (Vorgabe ${p.default})`
+						: `Text${p.length ? `, bis ${p.length.max} Zeichen` : ''}${p.default ? `, z. B. „${short(p.default)}“` : ''}${p.example ? ' (Beispiel, ersetzen)' : ''}`;
+			const line = `${name}: ${values}${condition ? ` (nur mit ${condition})` : ''} — ${firstSentence(p.description)}`;
+			return {
+				name,
+				type: p.type,
+				default: p.default,
+				...(p.type === 'enum' ? { values: Object.keys(p.options) } : {}),
+				...(condition ? { onlyWith: condition } : {}),
+				...(p.type === 'text' && p.example ? { example: true } : {}),
+				summary: firstSentence(p.description),
+				line
+			};
+		});
+	const behavior = behaviorNote(slug);
+	const text = [
+		`${def.slug} — Werte für values (* = Vorgabe):`,
+		...props.map((p) => p.line),
+		...(behavior ? [`Bedienung: ${behavior}`] : [])
+	].join('\n');
+	return { slug: def.slug, behavior, props, text };
 }
 
 export function componentDoc(slug, { detail = DEFAULT_DETAIL } = {}) {
@@ -426,7 +562,13 @@ export function componentDoc(slug, { detail = DEFAULT_DETAIL } = {}) {
 	const level = assertDetail(detail);
 	const md = componentMarkdown(e, level);
 	const behavior = e.def.behavior;
-	if (!behavior || level === 'brief') return md;
+	// brief: Bedienung als eine Zeile unter dem Status, damit vor dem Bauen klar ist, ob ein Knopf
+	// etwas tut (Gutachten 30.11.: bookmark, stepper, modal, box sahen nur nach Bedienung aus).
+	if (level === 'brief') {
+		const note = behaviorNote(slug);
+		return note ? md.replace(/^(Status: .*)$/m, (line) => `${line}\n\nBedienung: ${note}`) : md;
+	}
+	if (!behavior) return md;
 	// Bedienung vor der Barrierefreiheit: welche Taste was tut und was die Seite selbst verdrahten muss.
 	const source = { paket: 'Paket', 'zeit.de': 'nur zeit.de', beides: 'Paket und zeit.de' };
 	const lines = ['## Bedienung', ''];
@@ -550,9 +692,58 @@ export const slotNames = (html) =>
  * @returns {{ key: string, value: string }[]}
  */
 export function keptDefaults(slug, values = {}) {
-	return Object.entries(entry(slug).def.props)
-		.filter(([key, p]) => p.type === 'text' && !(key in values) && String(p.default ?? '') !== '')
+	const { def } = entry(slug);
+	// Nur, was im Markup steht: rank ohne layout=ranked oder frequency ohne Podcast-Serie zeigt es nicht.
+	return Object.entries(def.props)
+		.filter(
+			([key, p]) =>
+				p.type === 'text' &&
+				!(key in values) &&
+				String(p.default ?? '') !== '' &&
+				onlyWithMet(def, key, /** @type {any} */ (values))
+		)
 		.map(([key, p]) => ({ key, value: String(p.default) }));
+}
+
+/**
+ * Gesetzte Werte, die wegen ihrer Bedingung (onlyWith) nicht im Markup erscheinen, mit Hinweis.
+ * Kein Abbruch: Der Wert ist gültig, wirkt aber erst mit der Bedingung (teaser.rank nur mit
+ * layout=ranked). `zds render teaser --set rank=3` verschluckte ihn sonst still.
+ * @param {string} slug @param {Record<string, unknown>} [values]
+ * @param {Children} [children]  Inhalt wie bei render; eingesetzte Bausteine werden mitgeprüft
+ * @returns {{ slug: string, key: string, value: unknown, condition: string, message: string }[]}
+ */
+export function renderWarnings(slug, values = {}, children) {
+	/** @type {{ slug: string, key: string, value: unknown, condition: string, message: string }[]} */
+	const out = [];
+	const walk = (/** @type {any} */ item) => {
+		if (!item || typeof item !== 'object') return;
+		if (typeof item.slug === 'string' && COMPONENTS.has(item.slug))
+			for (const w of ignoredValues(entry(item.slug).def, item.values ?? {}))
+				out.push({
+					slug: item.slug,
+					...w,
+					message: `${item.slug}.${w.key}="${w.value}" erscheint nicht: wirkt nur mit ${w.condition}.`
+				});
+		const kids = item.children;
+		for (const list of Array.isArray(kids) ? [kids] : Object.values(kids ?? {}))
+			if (Array.isArray(list)) list.forEach(walk);
+	};
+	entry(slug);
+	walk({ slug, values, children });
+	return out;
+}
+
+/**
+ * Dasselbe für einen ganzen Bauplan (Gegenstück zu renderPlan).
+ * @param {unknown} plan
+ */
+export function planWarnings(plan) {
+	return planNodes(plan).flatMap((item) =>
+		typeof item === 'string' || !COMPONENTS.has(item?.slug)
+			? []
+			: renderWarnings(item.slug, item.values ?? {}, item.children)
+	);
 }
 
 /** @param {string} slug @param {object} [values] Werte für alle Zellen, etwa die Beschriftung */
@@ -951,6 +1142,8 @@ function fallbackReason(plan) {
 		return 'Ein Teil, keine ganze Seite: im Seitenrahmen bauen oder in die Seite setzen, auf der er stehen soll.';
 	if (plan.intent === 'edit')
 		return 'Eine Änderung ohne genannte Seite: die bestehende Seite behalten und nur den Teil ergänzen.';
+	if (plan.flow.length)
+		return `Ein Ablauf („${plan.flow.join(' ')}“), für den es keine Seiten-Vorlage gibt: Start ist der Seitenrahmen, darin das Formular nach dem Rezept form.`;
 	if (plan.unknown.length)
 		return `Keine Seiten-Vorlage kennt eine Seite „${plan.unknown.join(' ')}“ (Passung ${plan.fit}): Start ist der leere Seitenrahmen, die Abschnitte kommen aus Blocks und Komponenten.`;
 	return best
@@ -1160,6 +1353,8 @@ function kitSkeleton({ intent, head, query = '', start, perPart }) {
 				slug: top(p)?.slug,
 				kind: top(p)?.kind,
 				gap: p.result === 'keine',
+				control: Boolean(/** @type {any} */ (p).flowNote),
+				note: /** @type {any} */ (p).flowNote,
 				lead: Boolean(lead) && p.part.toLowerCase().includes(lead)
 			})),
 		facts,
@@ -1550,6 +1745,47 @@ function startByParts(plan, parts, pages) {
 }
 
 /**
+ * Startpunkt unter FIT_MIN: Die Wörter allein reichen nicht, die nächste Vorlage (`plan.near`) ist
+ * nur Start, wenn die Teile sie tragen. Die Teile werden dafür im Zusammenhang dieser Vorlage
+ * gesucht (wie nach der Wahl); mindestens drei müssen etwas finden, davon mindestens PART_SHARE
+ * und mindestens zwei in der Vorlage. So kommt ein Interview mit Bild und Schlagwörtern in den
+ * Artikel, ein Kontaktformular aber nicht auf die Newsletter-Übersicht, nur weil beide „E-Mail“ sagen.
+ * @param {import('./suggest.js').PagePlan} plan
+ * @param {{ pages: any[], blocks: any[], entries: any[] }} catalog
+ * @returns {import('./suggest.js').PagePlan['start']}
+ */
+function startByNear(plan, catalog) {
+	const common = new Set(commonSlugs(catalog.pages));
+	const tried = plan.near
+		.map((n) => {
+			const t = catalog.pages.find((p) => p.name === n.name);
+			if (!t) return null;
+			const found = resolveParts(plan, t, catalog)
+				.filter(
+					(p) => !['keine', 'rahmen', 'vorlage'].includes(p.result) && p.candidates[0] && !p.field
+				)
+				.map((p) => slugsOf(p.candidates[0], catalog.blocks, common))
+				.filter((slugs) => slugs.length);
+			const inside = found.filter((slugs) => slugs.every((slug) => t.uses.includes(slug)));
+			return { n, t, found, inside };
+		})
+		.filter(
+			(x) =>
+				x !== null &&
+				x.found.length >= 3 &&
+				x.inside.length >= 2 &&
+				x.inside.length >= x.found.length * PART_SHARE
+		);
+	// Bei Gleichstand bleibt die Reihenfolge nach den Wörtern.
+	const best = tried.sort((a, b) => (b?.inside.length ?? 0) - (a?.inside.length ?? 0))[0];
+	if (!best) return null;
+	return {
+		...best.n,
+		reason: `${best.t.title} passt nach den Wörtern nur knapp (Passung ${plan.fit} unter ${FIT_MIN}), aber die Teile tragen sie: ${best.inside.length} von ${best.found.length} stecken in der Vorlage (${[...new Set(best.inside.flat())].join(', ')}).`
+	};
+}
+
+/**
  * Bausatz für eine Seite (wie Astryx' build): genau ein Startpunkt, bis zu zwei Alternativen, bis
  * zu fünf Blocks und sechs Komponenten, je Teil der Idee das Ergebnis der Vorauswahl. Ohne Idee
  * der Ablauf mit den Regeln. Fest und ohne KI, aus denselben Daten wie suggest.
@@ -1579,7 +1815,9 @@ export function build(idea) {
 	const byParts =
 		plan.intent === 'page' && plan.start?.basis === 'closest'
 			? startByParts(plan, resolveParts(plan, undefined, { pages, blocks, entries }), pages)
-			: null;
+			: plan.intent === 'page' && !plan.start && plan.near.length
+				? startByNear(plan, { pages, blocks, entries })
+				: null;
 	const chosen = byParts ?? plan.start;
 	const startTemplate = chosen ? pages.find((p) => p.name === chosen.name) : undefined;
 	const start = chosen
@@ -1620,6 +1858,46 @@ export function build(idea) {
 		);
 		if (host) Object.assign(p, { result: 'vorlage', candidates: [], knownGaps: [], host });
 	}
+	// Ablauf ohne Vorlage (Rezept form): Kurze Teile meinen Felder, Hinweis oder Aktion. Der Baustein
+	// kommt aus dem Wortschatz der Formulare und steht vorn; was die Suche sonst fand, bleibt dahinter,
+	// soweit es ein Formular-Baustein ist.
+	if (start.name === 'page' && plan.flow.length)
+		for (const p of perPart) {
+			const control = p.result === 'rahmen' ? null : flowControl(p.part);
+			if (!control) continue;
+			if (!control.slug) {
+				Object.assign(p, {
+					result: 'keine',
+					candidates: [],
+					knownGaps: [{ source: 'form', text: control.note }],
+					flowNote: control.note
+				});
+				continue;
+			}
+			const entry = COMPONENTS.get(control.slug);
+			if (!entry) continue;
+			const rest = p.candidates.filter(
+				(c) =>
+					c.slug !== control.slug &&
+					c.kind === 'component' &&
+					COMPONENTS.get(c.slug)?.def.category === entry.def.category
+			);
+			const same = p.candidates.find((c) => c.slug === control.slug);
+			Object.assign(p, {
+				result: 'formular',
+				candidates: [
+					same ?? {
+						kind: 'component',
+						slug: control.slug,
+						name: entry.def.name,
+						status: entry.def.status,
+						score: 1
+					},
+					...rest
+				],
+				flowNote: control.note
+			});
+		}
 	/** @param {(c: any) => boolean} pick @param {number} max */
 	const collect = (pick, max) => {
 		/** @type {Map<string, any>} */
@@ -1688,6 +1966,7 @@ export function build(idea) {
 			// Nennt der Teil Felder, ist er ein Formular: Die Felder stehen fertig geordnet dabei, damit
 			// niemand aus dem einen Kandidaten („input“) den Rest erraten muss (Runde 6, 30.11.2026).
 			...(formSkeleton(p.part).length ? { form: formLine(formSkeleton(p.part)) } : {}),
+			.../** @type {any} */ (p.flowNote ? { note: /** @type {any} */ (p).flowNote } : {}),
 			result: p.result,
 			top: p.candidates[0]
 				? `${p.candidates[0].kind === 'component' ? '' : `${p.candidates[0].kind} `}${p.candidates[0].slug}`
@@ -1706,16 +1985,14 @@ export function build(idea) {
 			start,
 			perPart
 		}),
-		...(recipesOn() && (recipeForTemplate(start.name) ?? recipeForIdea(text))
+		...(recipesOn() && recipeForKit(start.name, plan, text)
 			? {
-					recipe: recipeBrief(
-						/** @type {any} */ (recipeForTemplate(start.name) ?? recipeForIdea(text))
-					)
+					recipe: recipeBrief(/** @type {any} */ (recipeForKit(start.name, plan, text)))
 				}
 			: {}),
 		next:
-			recipesOn() && (recipeForTemplate(start.name) ?? recipeForIdea(text))
-				? 'Mit dem Startpunkt beginnen und das Rezept einhalten (Stellen in dieser Reihenfolge, never meiden), Blocks in Abschnitte setzen, Lücken nennen statt nachbauen; dann zds check und zds inspect.'
+			recipesOn() && recipeForKit(start.name, plan, text)
+				? 'Mit dem Startpunkt beginnen und das Rezept einhalten (Stellen in dieser Reihenfolge, Bausteine unter „never“ nicht verwenden), Blocks in Abschnitte setzen, Lücken nennen statt nachbauen; dann zds check und zds inspect.'
 				: 'Mit dem Startpunkt beginnen, Blocks in Abschnitte setzen, Lücken nennen statt nachbauen; dann zds check und zds inspect.'
 	};
 }
@@ -1764,15 +2041,50 @@ export function recipe(name) {
  * wenn ihr Schlüsselwort ausdrücklich fällt.
  * @param {string} text
  */
-function recipeForIdea(text) {
-	const words = text.toLowerCase();
+function recipeForIdea(text, head = text) {
+	// Nur ganze Wörter (gleicher Stamm), keine Wortteile: „Anmeldung“ ist keine „Meldung“, die
+	// „Merkliste“ kein „Artikel“. Ein Treffer im Kopf der Idee zählt voll, einer dahinter halb, denn
+	// dort stehen Teile („Liveticker: Ergebnisse …“ ist keine Suche). Ein Wort, das mehrere Rezepte
+	// beanspruchen („themenseite“, „dossier“), zählt für jedes nur anteilig.
+	// Ein Wort zählt auch als Bestimmungswort vor „Seite“ oder „Formular“ („Kontaktseite“,
+	// „Kontaktformular“), nie als Grundwort hinten („Anmeldung“ ist keine „Meldung“).
+	const compound = (/** @type {string} */ s) =>
+		s.replace(/(\S{4,}?)(?:s)?(?:seite|seit|formular|ubersicht)\b/g, '$1');
+	const all = stemsOf(text).join(' ');
+	const lead = stemsOf(head).join(' ');
+	const has = (/** @type {string} */ s, /** @type {string} */ k) =>
+		[s, compound(s)].some((v) => ` ${v} `.includes(` ${stemsOf(k).join(' ')} `));
+	/** @type {Map<string, number>} */
+	const claims = new Map();
+	for (const r of RECIPES)
+		for (const k of new Set(r.keywords.map((k) => stemsOf(k).join(' '))))
+			claims.set(k, (claims.get(k) ?? 0) + 1);
 	const ranked = RECIPES.map((r) => ({
 		r,
-		hits: r.keywords.filter((k) => words.includes(k)).length
+		hits: r.keywords
+			.filter((k) => has(all, k))
+			.reduce(
+				(sum, k) => sum + (has(lead, k) ? 1 : 0.5) / (claims.get(stemsOf(k).join(' ')) ?? 1),
+				0
+			)
 	}))
-		.filter((x) => x.hits > 0)
+		.filter((x) => x.hits >= 1 || (x.hits > 0 && x.r.keywords.some((k) => has(lead, k))))
 		.sort((a, b) => b.hits - a.hits);
+	// Gleichstand zwischen Rezepten heißt: Die Idee sagt nicht, welches. Dann keins.
+	if (ranked[1] && ranked[1].hits === ranked[0].hits) return undefined;
 	return ranked[0]?.r;
+}
+
+/**
+ * Rezept zum Bausatz: das der Start-Vorlage; ohne Vorlage bei einem Ablauf („kündigen“) form,
+ * sonst nach den Wörtern der Idee.
+ * @param {string} start @param {import('./suggest.js').PagePlan} plan @param {string} text
+ */
+function recipeForKit(start, plan, text) {
+	const own = recipeForTemplate(start);
+	if (own) return own;
+	if (start === 'page' && plan.flow.length) return RECIPES.find((r) => r.name === 'form');
+	return recipeForIdea(text, plan.idea.head);
 }
 
 /**
@@ -1982,8 +2294,19 @@ const PLACEHOLDER_WORDS = {
 	info: 'Angaben',
 	current: 'Aktuelle Seite',
 	subtitle: 'Untertitel',
-	magazinTitle: 'Titel des Magazins'
+	magazinTitle: 'Titel des Magazins',
+	alt: 'Bildbeschreibung',
+	imageAlt: 'Bildbeschreibung',
+	duration: 'Dauer',
+	section: 'Ressort',
+	topic: 'Thema',
+	issue: 'Ausgabe',
+	hits: 'Anzahl',
+	query: 'Suchbegriff'
 };
+
+/** Vorgaben, die in Attributen landen: Adresse, URL-kodierte Adresse, Farbe, Datum (ISO). */
+const ATTRIBUTE_VALUE = /^(?:https?:|https?%3A|\/|#[0-9a-f]{3,8}$|\d{4}-\d\d-\d\d)/i;
 
 /**
  * In Vorlagen stehen Beispiel-Vorgaben (example: true) als eckige Platzhalter: „[Autorin]“ statt
@@ -1997,9 +2320,11 @@ function withPlaceholders(slug, values = {}) {
 	const out = { ...values };
 	for (const [key, p] of Object.entries(def.props))
 		if (p.type === 'text' && p.example && !(key in out)) {
-			// Hängt die Eigenschaft an einem Schalter, der aus ist, zeigt das Markup sie nicht: kein Platzhalter.
-			const gate = p.onlyWith;
-			if (gate && (out[gate] ?? def.props[gate]?.default) === false) continue;
+			// Ist die Bedingung (onlyWith) nicht erfüllt, zeigt das Markup die Eigenschaft nicht: kein Platzhalter.
+			if (!onlyWithMet(def, key, /** @type {any} */ (out))) continue;
+			// Adressen, Farben und Zeitstempel stehen in Attributen (href, style, datetime): „[href]“ wäre
+			// dort ein kaputter Wert, und check sieht Attribute ohnehin nicht. Sie bleiben wie die Vorgabe.
+			if (ATTRIBUTE_VALUE.test(String(p.default))) continue;
 			const word = PLACEHOLDER_WORDS[/** @type {keyof typeof PLACEHOLDER_WORDS} */ (key)] ?? key;
 			// Listen „Name|Adresse; …“ (Themenleiste im Seitenkopf): je Eintrag ein Platzhalter mit Anker.
 			// Sonst blieben echte Themen von zeit.de (Liveblog, Personen) auf jeder Seite aus einer Vorlage
@@ -2111,18 +2436,17 @@ export function check(html, { type, file } = {}) {
 	// Regeln, aber kein Tag enthält.
 	const css = type ? type === 'css' : !text.includes('<') && text.includes('{');
 	const input = css ? `<style>${text}</style>` : text;
-	const result = checkMarkup(
+	// Fehlende Dateien laufen durch dieselben Ausnahmen wie alle Befunde (mit Grund, sichtbar in ignored).
+	const assetsChecked = Boolean(file && !css);
+	return checkMarkup(
 		input,
 		[...COMPONENTS.values()].map((e) => e.def),
 		TOKENS,
 		privateVars(),
 		new Map(listIcons().map((i) => [i.name, i.kind])),
-		iconPaths()
+		iconPaths(),
+		{ extra: assetsChecked ? missingAssets(text, String(file)) : [], assetsChecked }
 	);
-	if (!file || css) return result;
-	const ignored = new Set([...text.matchAll(/<!--\s*zds-ignore\s+([\w/-]+)/g)].map((m) => m[1]));
-	const missing = ignored.has('zds/asset-missing') ? [] : missingAssets(text, file);
-	return missing.length ? { ...result, findings: [...result.findings, ...missing] } : result;
 }
 
 /**

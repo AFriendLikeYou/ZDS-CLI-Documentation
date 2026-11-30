@@ -1,6 +1,7 @@
 // @ts-check
 // Nach der gespeicherten Serienseite von zeit.de (30.11.2026): Kopf mit Titel und Folgen-Knopf, darunter
-// die Beiträge als Standard-Teaser ohne Zwischenüberschriften.
+// die Beiträge als Standard-Teaser ohne Zwischenüberschriften. Wie live ohne Brotkrumen und ohne
+// Erscheinungsrhythmus im Kopf.
 /** @type {import('../core/types.js').TemplateDef} */
 export default {
 	name: 'series',
@@ -25,8 +26,7 @@ export default {
 		'bookmark',
 		'text-button',
 		'icon',
-		'button',
-		'breadcrumbs'
+		'button'
 	],
 	build: ({ render, nest }) => {
 		const article = (/** @type {number} */ n) =>
@@ -37,7 +37,7 @@ export default {
 				author: '[Autorin]'
 			});
 		const page = nest(render('page', { withFooter: true }), [
-			render('centerpage-header', { title: 'Serie: [Name der Serie]' }),
+			render('centerpage-header', { title: 'Serie: [Name der Serie]', frequency: '' }),
 			nest(render('section', { headed: false }), [1, 2, 3, 4, 5].map(article))
 		]);
 		return nest(
@@ -47,7 +47,7 @@ export default {
 				[render('skip-link'), render('header', { logoHeading: false, topics: false })],
 				'Kopf'
 			),
-			[render('breadcrumbs', { levels: 'two', current: '[Name der Serie]' }), render('footer')],
+			[render('footer')],
 			'Fuß'
 		);
 	}

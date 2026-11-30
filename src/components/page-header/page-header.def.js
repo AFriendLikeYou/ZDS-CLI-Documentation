@@ -62,6 +62,7 @@ export default {
 		},
 		introText: {
 			type: 'text',
+			onlyWith: 'withIntro',
 			example: true,
 			default: 'Was wir wissen und wie wir es herausfinden.',
 			description: 'Ein Satz, worum es auf der Seite geht. Erscheint nur mit withIntro=true.'

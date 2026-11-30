@@ -100,6 +100,11 @@ export default {
 	category: 'Navigation',
 	level: 'organism',
 	root: 'z-volume-navbar',
+	// Fest im Markup, ohne Eigenschaft: weitere Ausgaben und Artikel aus ZEIT 51/2026. check meldet sie auf fertigen Seiten.
+	exampleTexts: [
+		...VOLUMES.map(([label]) => label),
+		...TOC.flatMap((r) => r.teasers.flatMap(([info, title]) => [info, title]))
+	],
 	extraClasses: [
 		'z-volume-navbar--sticky',
 		'z-volume-navbar__content',
@@ -154,9 +159,15 @@ export default {
 				'Klebt beim Scrollen oben (zeit.de --sticky), auf der Seite einer Ausgabe unter dem Kopf.',
 			class: 'z-volume-navbar--sticky'
 		},
-		issue: { type: 'text', default: '51/2026', description: 'Aktuelle Ausgabe, Nummer und Jahr.' },
+		issue: {
+			type: 'text',
+			example: true,
+			default: '51/2026',
+			description: 'Aktuelle Ausgabe, Nummer und Jahr.'
+		},
 		currentHref: {
 			type: 'text',
+			example: true,
 			default: 'https://www.zeit.de/2026/51/index',
 			description: 'Seite der aktuellen Ausgabe.'
 		},
@@ -171,6 +182,30 @@ export default {
 		default: { label: 'Ruhe', implemented: true }
 	},
 	rules: [],
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf „Ausgabe“ oder „Inhalt“',
+				effect:
+					'Popover öffnet (popovertarget, Browser) direkt unter der Leiste; aria-expanded am Knopf folgt',
+				source: 'paket'
+			},
+			{
+				trigger: 'Klick auf einen Link im offenen Menü',
+				effect: 'Menü schließt (etwa beim Sprung zu einem Ressort)',
+				source: 'paket'
+			},
+			{
+				trigger: 'Taste Escape oder Klick daneben',
+				effect: 'Menü schließt (Browser, popover="auto")',
+				source: 'paket',
+				keys: ['Escape']
+			}
+		],
+		notHandled: [
+			'Das Skript von zeit.de lag nicht vor; Ausgaben und Inhaltsverzeichnis stehen fest im Markup'
+		]
+	},
 	related: ['volume-header', 'volume-overview', 'popover'],
 	anatomy: {
 		parts: [

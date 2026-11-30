@@ -56,7 +56,7 @@ export default {
 		// Wie auf zeit.de: Die Serienseite ist schmaler (Inhaltsbreite 46,25rem).
 		const page = nest(render('page', { withFooter: true, contentWidth: 'narrow' }), [
 			// Wie auf zeit.de: Der Kopf steht direkt in main (bis 55,75rem, auf dem Handy randlos), danach keine Linie.
-			render('podcast-header'),
+			render('podcast-header', { frequency: '[Erscheinungsrhythmus]' }),
 			nest(render('section', { title: 'Episoden', headingId: 'episoden' }), [
 				episode(1),
 				episode(2),
@@ -69,7 +69,12 @@ export default {
 					title: 'Informationen zum Podcast',
 					headingId: 'informationen'
 				}),
-				[render('podcast-metadata')]
+				[
+					render('podcast-metadata', {
+						frequency: '[Erscheinungsrhythmus]',
+						contact: '[Kontaktadresse]'
+					})
+				]
 			)
 		]);
 		return nest(

@@ -122,6 +122,7 @@ export default {
 		},
 		imageAlt: {
 			type: 'text',
+			onlyWith: 'imageSrc',
 			default: '',
 			description: 'Beschreibung des Bilds; leer, wenn es nur schmückt.'
 		}

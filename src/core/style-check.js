@@ -4,7 +4,9 @@
  * feste Farben, Abstände und Radien, wo es einen Token gibt. Pur — die Tokens
  * kommen als Liste herein, gelesen wird hier nichts.
  *
- * Alles Warnungen: Ein fester Wert kann richtig sein, er braucht nur einen Grund.
+ * Fast alles Warnungen: Ein fester Wert kann richtig sein, er braucht nur einen Grund. Fehler sind nur
+ * fremde Schriften (style/foreign-font) und ein entfernter Fokusrahmen ohne Ersatz (style/outline-none,
+ * WCAG 2.4.7).
  */
 import postcss from 'postcss';
 import { similar } from './errors.js';
@@ -17,7 +19,7 @@ import { HOUSE_FAMILIES } from './fonts.js';
 export const STYLE_RULES = [
 	{
 		id: 'style/restyle-component',
-		level: /** @type {const} */ ('error'),
+		level: /** @type {const} */ ('warn'),
 		text: 'Eigenes CSS platziert Komponenten, es gestaltet sie nicht um. An Selektoren mit z-Klassen nur Abstand nach außen, Breite und Platz im Layout ändern; alles andere über Varianten und Eigenschaften.',
 		exceptions: [
 			'Erlaubt an Komponenten: margin, width, min-width, max-width, Position (position, inset, top, right, bottom, left, z-index) und der Platz in Flex und Grid (flex, order, align-self, justify-self, grid-area, grid-column, grid-row).'
@@ -63,7 +65,10 @@ export const STYLE_RULES = [
 	{
 		id: 'style/tabular-nums',
 		level: /** @type {const} */ ('warn'),
-		text: 'Kein font-variant-numeric: tabular-nums (oder tnum) mit Tablet Gothic: Die Webschrift setzt dann ein falsches Prozentzeichen. Zahlen rechtsbündig ausrichten.'
+		text: 'Kein font-variant-numeric: tabular-nums (oder tnum) an Prozentwerten: Tablet Gothic setzt damit ein falsches Prozentzeichen. Prozentspalten rechtsbündig ausrichten.',
+		exceptions: [
+			'Zeiten, Kurse und Zähler ohne Prozent (12:34, 1/5): Dafür setzt zeit.de selbst tabular-nums (Audioplayer, Transkript, Karussell). Gemeldet wird nur, wo das Ziel im Markup Prozent zeigt oder nicht zu sehen ist (CSS-Datei).'
+		]
 	},
 	{
 		id: 'style/theme-override',
@@ -86,9 +91,10 @@ export const STYLE_RULES = [
 	{
 		id: 'style/breakpoint',
 		level: /** @type {const} */ ('warn'),
-		text: 'Eigene Medienbedingungen nur an den Stufen von zeit.de: 32,5em (phablet), 48em (tablet) und 61,25em (desktop), für max-width die Werte knapp darunter (47.999em). Sonst springt eigenes CSS an anderer Stelle um als die Bausteine daneben.',
+		text: 'Hausregel für neue Seiten: eigene Medienbedingungen an den Stufen, an denen zeit.de und die Bausteine umbrechen: 32,5em (phablet), 48em (tablet), 61,25em (desktop) und 62,5em (breite Navigation), für max-width die Werte knapp darunter (47.999em). Sonst springt eigenes CSS an anderer Stelle um als die Bausteine daneben.',
 		exceptions: [
-			'Bedingungen ohne Breite (hover, prefers-reduced-motion, prefers-color-scheme, print).'
+			'Bedingungen ohne Breite (hover, prefers-reduced-motion, prefers-color-scheme, print).',
+			'zeit.de nutzt vereinzelt weitere Stufen (26,25em, 65em, 80em) für einzelne Bausteine; für eigenes Seiten-CSS gelten die vier oben.'
 		]
 	},
 	{
@@ -111,7 +117,10 @@ export const STYLE_RULES = [
 	{
 		id: 'style/caps',
 		level: /** @type {const} */ ('warn'),
-		text: 'Keine Versalien und kein Sperrsatz (text-transform: uppercase, letter-spacing): zeit.de setzt normale Schreibung, auch für Etiketten und Kicker.'
+		text: 'Hausregel für neue Seiten: keine Versalien und kein Sperrsatz (text-transform: uppercase, letter-spacing). Kicker, Etiketten und Überschriften stehen in normaler Schreibung; Hierarchie kommt aus Größe und Stärke.',
+		exceptions: [
+			'zeit.de setzt Versalien nur an wenigen alten Stellen (Ressort-Überschriften der Printausgabe, Navigationsüberschriften, Spiele-Status); neue Seiten übernehmen das nicht.'
+		]
 	},
 	{
 		id: 'style/reorder',
@@ -148,8 +157,8 @@ export const STYLE_RULES = [
 	},
 	{
 		id: 'style/outline-none',
-		level: /** @type {const} */ ('warn'),
-		text: 'Den Fokusrahmen nicht ohne Ersatz entfernen (outline: none): Wer mit der Tastatur bedient, sieht sonst nicht, wo er ist. Nur für die Maus ausblenden (:focus:not(:focus-visible)) oder unter :focus-visible einen eigenen Rahmen setzen.',
+		level: /** @type {const} */ ('error'),
+		text: 'Den Fokusrahmen nicht ohne Ersatz entfernen (outline: none): Wer mit der Tastatur bedient, sieht sonst nicht, wo er ist (WCAG 2.4.7). Nur für die Maus ausblenden (:focus:not(:focus-visible)) oder unter :focus-visible einen eigenen Rahmen setzen.',
 		exceptions: [
 			'Still, wenn dieselbe Fokus-Regel einen anderen sichtbaren Fokus setzt (box-shadow, border, background) oder es für denselben Selektor eine :focus-visible-Regel mit Rahmen, Schatten oder Fläche gibt.',
 			'Selektoren, die nicht erkennbar auf etwas Fokussierbares zielen (nur Klassen), bleiben unbewertet.'
@@ -261,7 +270,7 @@ const COLOR_PROP =
 	/^(?:color|background(?:-color)?|border(?:-\w+)*-color|border|outline(?:-color)?|fill|stroke|box-shadow)$/i;
 
 /** Stufen von zeit.de in em (und px bei 16 px Grundgröße), min und max. */
-const BREAKPOINTS_EM = [32.5, 48, 61.25];
+const BREAKPOINTS_EM = [32.5, 48, 61.25, 62.5];
 /** @param {number} n @param {string} unit */
 function breakpointOk(n, unit) {
 	const em = unit === 'px' ? n / 16 : n;
@@ -496,6 +505,8 @@ function lengthSuggestion(hit, aliases = new Map()) {
  * @param {(el: import('node-html-parser').HTMLElement) => number | undefined} line
  * @param {{ name: string, light: string }[]} tokens
  * @param {Set<string>} [componentClasses]  Klassen der Komponenten; Regeln daran prüft restyle-component
+ * @param {Map<string, string>} [privateVars]  interne Variablen der Komponenten
+ * @param {Set<string>} [draftRoots]  Wurzelklassen der Entwürfe auf der Seite (z-<name>)
  * @returns {import('./types.js').Finding[]}
  */
 export function checkStyles(
@@ -503,8 +514,13 @@ export function checkStyles(
 	line,
 	tokens,
 	componentClasses = new Set(),
-	privateVars = new Map()
+	privateVars = new Map(),
+	draftRoots = new Set()
 ) {
+	// Entwürfe (data-zds-draft) dürfen gestalten und eigene Raster haben: style/own-layout schweigt dort.
+	const draftList = [...draftRoots];
+	const draftSelector = (/** @type {string} */ selector) =>
+		draftList.some((r) => new RegExp(`\\.${r}(?:$|[^\\w-]|__|--)`).test(selector));
 	const table = tables(tokens);
 	const { spaces, radii, fontSizes, names: tokenNames } = table;
 	// Selbst festgelegte --z-ds-Variablen gelten als bekannt (Ausnahme zu unknown-token).
@@ -525,7 +541,7 @@ export function checkStyles(
 	 * @param {string[]} [owner]  Komponenten-Klassen des Elements (bei style-Attributen)
 	 */
 	let proposalSeen = false;
-	const scan = (ast, firstLine, owner) => {
+	const scan = (ast, firstLine, owner, inDraft = false, el = undefined) => {
 		// Medienbedingungen nur an den Stufen von zeit.de (Seiten bauen, Abschnitt 4).
 		ast.walkAtRules?.('media', (/** @type {any} */ media) => {
 			const off = [
@@ -539,7 +555,7 @@ export function checkStyles(
 					firstLine === undefined ? undefined : firstLine + (media.source?.start?.line ?? 1) - 1,
 				message: `Medienbedingung an eigener Stufe: ${off.map((m) => m[0]).join(', ')}.`,
 				suggestion:
-					'Die Stufen von zeit.de nehmen: min-width 32.5em, 48em oder 61.25em (max-width 32.499em, 47.999em, 61.249em). Oft reicht ein Baustein, der selbst umbricht (grid, stack).'
+					'Die Stufen von zeit.de nehmen: min-width 32.5em, 48em, 61.25em oder 62.5em (max-width 32.499em, 47.999em, 61.249em, 62.499em). Oft reicht ein Baustein, der selbst umbricht (grid, stack).'
 			});
 		});
 		ast.walkDecls((decl) => {
@@ -584,17 +600,20 @@ export function checkStyles(
 				});
 			// Eigene Variablen dürfen feste Werte tragen — dort wird ein Wert benannt, nicht benutzt.
 			if (decl.prop.startsWith('--')) return;
+			// zeit.de setzt tabular-nums für Zeiten und Zähler (Audioplayer, Transkript, Karussell); falsch
+			// wird es nur bei Prozentwerten. Gemeldet wird, wo das Ziel Prozent zeigt oder nicht zu sehen ist.
 			if (
-				(decl.prop === 'font-variant-numeric' && /tabular-nums/.test(decl.value)) ||
-				(decl.prop === 'font-feature-settings' && /tnum/.test(decl.value))
+				((decl.prop === 'font-variant-numeric' && /tabular-nums/.test(decl.value)) ||
+					(decl.prop === 'font-feature-settings' && /tnum/.test(decl.value))) &&
+				showsPercent(root, el ?? null, String(decl.parent?.selector ?? ''))
 			)
 				findings.push({
 					rule: 'style/tabular-nums',
 					level: 'warn',
 					line: at,
-					message: `${decl.prop}: ${decl.value}: Tablet Gothic setzt damit ein falsches Prozentzeichen.`,
+					message: `${decl.prop}: ${decl.value}: Bei Prozentwerten setzt Tablet Gothic damit ein falsches Prozentzeichen.`,
 					suggestion:
-						'Bei Werten mit Prozent entfernen und die Zahlen rechtsbündig setzen (text-align: end). Für Zeiten und Zähler ohne Prozent (12:34, 1/5) ist es in Ordnung: <!-- zds-ignore style/tabular-nums – Grund -->.'
+						'Bei Werten mit Prozent entfernen und die Zahlen rechtsbündig setzen (text-align: end). Für Zeiten, Kurse und Zähler ohne Prozent (12:34, 1/5) ist es richtig, so macht es auch zeit.de; zeigt das Ziel im Markup kein Prozent, bleibt check still.'
 				});
 			const fallback = /var\(\s*(--z-ds-[\w-]+)\s*,\s*([^)]+)\)/.exec(decl.value);
 			if (fallback)
@@ -630,8 +649,10 @@ export function checkStyles(
 					suggestion:
 						'Entfernen: Die Tokens wechseln hell und dunkel selbst. Passt die Farbe im Dunkeln nicht, ist das ein Fall für das Designsystem (Lücke nennen).'
 				});
-			// Eigene Seitenraster: Spalten und Inhaltsbreite kommen aus Grid und Section.
-			if (decl.prop === 'grid-template-columns' && /\d|repeat|minmax/.test(decl.value))
+			// Eigene Seitenraster: Spalten und Inhaltsbreite kommen aus Grid und Section. Nicht im CSS
+			// von Entwürfen: Die dürfen ihr Inneres selbst anordnen.
+			const draftCss = inDraft || draftSelector(String(decl.parent?.selector ?? ''));
+			if (!draftCss && decl.prop === 'grid-template-columns' && /\d|repeat|minmax/.test(decl.value))
 				findings.push({
 					rule: 'style/own-layout',
 					level: 'warn',
@@ -640,7 +661,12 @@ export function checkStyles(
 					suggestion:
 						'Für Bausteine nebeneinander zds render grid (halves, narrow-wide, wide-narrow, auto); siehe zds docs seiten-bauen.'
 				});
-			if (decl.prop === 'flex-direction' && decl.value.trim() === 'column' && hasGap(decl))
+			if (
+				!draftCss &&
+				decl.prop === 'flex-direction' &&
+				decl.value.trim() === 'column' &&
+				hasGap(decl)
+			)
 				findings.push({
 					rule: 'style/own-layout',
 					level: 'warn',
@@ -649,7 +675,7 @@ export function checkStyles(
 					suggestion:
 						'Für Bausteine untereinander zds render stack (gap small, medium, large; stretch für volle Breite), für eine Reihe direction=horizontal.'
 				});
-			if (decl.prop === 'max-width' && centersItself(decl))
+			if (!draftCss && decl.prop === 'max-width' && centersItself(decl))
 				findings.push({
 					rule: 'style/own-layout',
 					level: 'warn',
@@ -732,7 +758,7 @@ export function checkStyles(
 			if (targets.length && !LAYOUT.test(prop))
 				findings.push({
 					rule: 'style/restyle-component',
-					level: 'error',
+					level: 'warn',
 					line: at,
 					message: `Eigenes CSS ändert .${targets[0]} (${prop}).`,
 					suggestion:
@@ -809,7 +835,9 @@ export function checkStyles(
 		scan(
 			ast,
 			line(el),
-			(el.getAttribute('class') ?? '').split(/\s+/).filter((c) => componentClasses.has(c))
+			(el.getAttribute('class') ?? '').split(/\s+/).filter((c) => componentClasses.has(c)),
+			el.hasAttribute('data-zds-draft') || Boolean(el.closest?.('[data-zds-draft]')),
+			el
 		);
 	}
 	const scripts = root
@@ -826,6 +854,25 @@ export function checkStyles(
 	findings.push(...motionAndFocus(sheets, inline, scripts, wholePage));
 	findings.push(...aiHabits(root, sheets, inline, tokens, componentClasses));
 	return findings;
+}
+
+/**
+ * Zeigt das Ziel einer Regel Prozentwerte? Mit Element (style-Attribut) dessen Text, sonst die
+ * Elemente, auf die der Selektor (ohne Zustände) im Markup zeigt. Ohne Treffer im Markup (CSS-Datei,
+ * Selektor nicht lesbar) gilt es als möglich.
+ * @param {any} root @param {any} el @param {string} selector
+ */
+function showsPercent(root, el, selector) {
+	if (el) return /%/.test(el.text);
+	/** @type {any[]} */
+	let targets = [];
+	try {
+		const plain = selector.replace(/::?[\w-]+(?:\([^)]*\))?/g, '').trim();
+		targets = plain ? root.querySelectorAll(plain) : [];
+	} catch {
+		targets = [];
+	}
+	return !targets.length || targets.some((t) => /%/.test(t.text));
 }
 
 /** Inline-Elemente und Medien: keine Fläche, auch wenn sie Farbe tragen. */
@@ -1555,7 +1602,7 @@ function motionAndFocus(sheets, inline, scripts, wholePage) {
 				const target = baseOf(offenders[0]) || '*';
 				findings.push({
 					rule: 'style/outline-none',
-					level: 'warn',
+					level: 'error',
 					line: at(decl),
 					message: `outline: ${decl.value} an ${offenders.join(', ')} nimmt den Fokusrahmen, ohne Ersatz unter :focus-visible.`,
 					suggestion: `Nur für Maus und Touch ausblenden: ${target}:focus:not(:focus-visible) { outline: none }. Oder einen eigenen Rahmen setzen: ${target}:focus-visible { outline: 2px solid var(--z-ds-color-focus-100); outline-offset: 2px }.`

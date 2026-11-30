@@ -48,15 +48,21 @@ export default {
 			});
 		const page = nest(render('page', { withFooter: true }), [
 			render('image-header', { kicker: '[Thema]', title: '[Titel der Seite]' }),
-			nest(render('section', { headed: false }), [
-				nest(render('wrappable', { id: 'topic-intro' }), [
-					render('text-block', {
-						content: 'list',
-						align: 'left',
-						text: '',
-						items: '[Kernpunkt 1]; [Kernpunkt 2]; [Kernpunkt 3]; [Kernpunkt 4]'
-					})
-				])
+			// Ohne Section wie live (.markup direkt im Bereich): Der Text Block bringt seinen Seitenrand selbst
+			// mit, in einer Section stünde er auf dem Handy doppelt eingerückt (296 statt 328 px bei 360 px).
+			nest(render('wrappable', { id: 'topic-intro' }), [
+				render('text-block', {
+					content: 'list',
+					align: 'left',
+					text: '',
+					// So lang wie live (zwei bis vier Zeilen je Punkt), sonst zeigt die Vorlage eine schmale Spalte.
+					items: [1, 2, 3, 4]
+						.map(
+							(n) =>
+								`[Kernpunkt ${n}: ein bis zwei Sätze mit dem, was man zum Thema wissen muss, das Wichtigste fett]`
+						)
+						.join('; ')
+				})
 			]),
 			// Rhythmus wie auf zeit.de: zwei Standard, ein breiter, zwei Standard, ein breiter …
 			nest(render('section', { headed: false }), [

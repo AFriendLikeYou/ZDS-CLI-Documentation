@@ -120,6 +120,19 @@ export default {
 			}
 		]
 	},
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf den Knopf in <zon-copy-link>',
+				effect:
+					'Adresse aus dem Attribut url (sonst die der Seite) in die Zwischenablage, Hinweis 2 s sichtbar und per role="status" angesagt, Ereignis zon-copy',
+				source: 'paket'
+			}
+		],
+		notHandled: [
+			'Ohne Zwischenablage-Recht (etwa eingebettet) passiert nichts, auch kein Fehlerhinweis'
+		]
+	},
 	related: ['button', 'toast-message'],
 	provenance: { source: 'Proof of Concept, neu im Paket (2026-10-13)' }
 };

@@ -70,6 +70,16 @@ export default {
 		default: { label: 'Ruhe', implemented: true }
 	},
 	rules: [],
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf „Nach oben“',
+				effect:
+					'Sprung an den Seitenanfang ohne Animation, Fokus auf <main> (tabindex="-1" wird gesetzt)',
+				source: 'paket'
+			}
+		]
+	},
 	related: ['page', 'breadcrumbs', 'header'],
 	anatomy: {
 		parts: [

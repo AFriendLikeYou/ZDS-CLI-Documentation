@@ -4,8 +4,13 @@
 // jede fremde Adresse ist per Host-Regel gesperrt.
 //
 //   ZEITDE_MATERIAL=~/Downloads/zeit.de\ material node evals/zeitde-abgleich.mjs [vorlage] [seite.html]
+//     [--allow-missing-css]
 //
 // Vorgabe: Vorlage ressort gegen „Politik - aktuelle Nachrichten und Reportagen | DIE ZEIT.html“.
+// Eine unbekannte Vorlage oder Seite bricht mit Fehler ab (früher fiel sie still auf Politik zurück).
+// Fehlt ein Stylesheet von zeit.web, das die gespeicherte Seite lädt, bricht das Skript ab und nennt
+// Datei und Adresse zum Nachspeichern: Ohne das CSS misst es nur Scheinabweichungen. Mit
+// --allow-missing-css misst es trotzdem (Ergebnis nicht belastbar).
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -18,7 +23,9 @@ import { findChrome } from '../src/core/inspect.js';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const MAT = process.env.ZEITDE_MATERIAL ?? join(homedir(), 'Downloads', 'zeit.de material');
 // Erstes Argument: Name einer Vorlage oder Pfad einer fertigen Seite (etwa page.html eines Agenten).
-const [templateName = 'ressort', pageArg] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const allowMissingCss = argv.includes('--allow-missing-css');
+const [templateName = 'ressort', pageArg] = argv.filter((a) => !a.startsWith('--'));
 const agentFile = templateName.endsWith('.html') && existsSync(templateName) ? templateName : null;
 const WIDTHS = [360, 768, 1000, 1280];
 const FONTS = join(ROOT, 'site', 'static', 'fonts');
@@ -190,6 +197,92 @@ const VOLUME_ROLES = {
 	lead: { label: 'Aufmacher', zeit: '.zon-teaser--wide', zds: '.z-teaser--wide' }
 };
 
+// Autorenseite: Der erste Standard-Teaser („Meine wichtigsten Artikel“) hat live oft kein Bild, deshalb
+// zählt der erste mit Bild. Die Bereichstitel sind live h4.author__subheadline, im Paket der Titel der Section.
+const AUTHOR_ROLES = {
+	nameHeading: { label: 'Name (h1)', zeit: '.author-header__name', zds: '.z-author-header__name' },
+	header: { label: 'Autorenkopf', zeit: '.author-header', zds: '.z-author-header' },
+	questionHeading: {
+		label: 'Fragebogen-Frage',
+		zeit: '.author-questions__title',
+		zds: '.z-author-questions__title'
+	},
+	subheading: {
+		label: 'Bereichs-Überschrift',
+		zeit: '.author__subheadline',
+		zds: '.z-section__title'
+	},
+	standard: {
+		label: 'Standard-Teaser',
+		zeit: '.zon-teaser--standard:has(.zon-teaser__media)',
+		zds: '.z-teaser--standard:has(.z-teaser__media)'
+	},
+	pager: { label: 'Seitenzahlen', zeit: '.pager', zds: '.z-pager' }
+};
+// Serienseite: Kopf aus centerpage-header-rebrush.css (im Paket: centerpage-header).
+const SERIES_PAGE_ROLES = {
+	titleHeading: {
+		label: 'Titel der Serie',
+		zeit: '.centerpage-header-rebrush__title',
+		zds: '.z-centerpage-header__title'
+	},
+	standard: { label: 'Standard-Teaser', zeit: '.zon-teaser--standard', zds: '.z-teaser--standard' }
+};
+const TOPIC_ROLES = {
+	titleHeading: {
+		label: 'Bildkopf-Titel',
+		zeit: '.header-image__title',
+		zds: '.z-image-header__title'
+	},
+	// Live umschließt .markup die aufklappbare Einleitung, im Paket steckt der Text Block in der Wrappable:
+	// verglichen wird die Textspalte, nicht die Hülle.
+	intro: {
+		label: 'Einleitung',
+		zeit: '.wrappable .markup__text',
+		zds: '.z-wrappable .z-text-block__text'
+	},
+	introText: {
+		label: 'Kernpunkt der Einleitung',
+		zeit: '.wrappable li',
+		zds: '.z-wrappable li'
+	},
+	standard: { label: 'Standard-Teaser', zeit: '.zon-teaser--standard', zds: '.z-teaser--standard' },
+	lead: { label: 'Breiter Teaser', zeit: '.zon-teaser--wide', zds: '.z-teaser--wide' },
+	pager: { label: 'Seitenzahlen', zeit: '.pager', zds: '.z-pager' },
+	rankingHeading: {
+		label: 'Ranglisten-Überschrift',
+		zeit: '.kpi-area__title',
+		zds: '.z-ranking-accordion__title'
+	},
+	ranked: { label: 'Rangliste', zeit: '.zon-teaser--kpi-accordion', zds: '.z-teaser--ranked' },
+	news: { label: 'Meldung', zeit: '.zon-newsteaser', zds: '.z-news-teaser' }
+};
+// Autorenverzeichnis: Der Kopf ist live .centerpage-header. Im Paket heißt genau dieser Kopf page-header
+// (page-header.css stammt aus .centerpage-header); centerpage-header des Pakets ist der Rebrush-Kopf der Serie.
+const DIRECTORY_ROLES = {
+	titleHeading: {
+		label: 'Seitentitel',
+		zeit: '.centerpage-header__title',
+		zds: '.z-page-header__title'
+	},
+	alphabet: { label: 'Leiste A bis Z', zeit: '.alphabetpager', zds: '.z-alphabet-pager' },
+	entry: { label: 'Eintrag', zeit: '.author-list__item', zds: '.z-author-list__item' },
+	pager: { label: 'Seitenzahlen', zeit: '.pager', zds: '.z-pager' }
+};
+const FOLLOWING_ROLES = {
+	heading: {
+		label: 'Bereichs-Überschrift',
+		zeit: '.headed-meta__headline',
+		zds: '.z-section__title'
+	},
+	row: { label: 'Folgen-Zeile', zeit: '.zon-teaser--cell-follow', zds: '.z-teaser--cell-follow' },
+	more: {
+		label: 'Link zur ganzen Liste',
+		zeit: '.headed-readmore a',
+		zds: '.z-section .z-text-button'
+	}
+};
+
 const PAGES = [
 	{
 		template: 'ressort',
@@ -209,17 +302,82 @@ const PAGES = [
 		roles: VOLUME_ROLES
 	},
 	{ template: 'search', page: 'Suche | DIE ZEIT.html', roles: SEARCH_ROLES },
-	{ template: 'archive', page: 'DIE ZEIT: Jahrgang 2026 | DIE ZEIT.html', roles: ARCHIVE_ROLES }
+	{ template: 'archive', page: 'DIE ZEIT: Jahrgang 2026 | DIE ZEIT.html', roles: ARCHIVE_ROLES },
+	{ template: 'author', page: 'autorenseite.html', roles: AUTHOR_ROLES },
+	{ template: 'series', page: 'serienseite.html', roles: SERIES_PAGE_ROLES },
+	// Themen- und Schwerpunktseite zeigen dieselbe Seite. Zu themenseite.html fehlen im Material base.css
+	// und centerpage.css in der dort geladenen Fassung; schwerpunktseite.html lädt die vorhandenen.
+	{ template: 'topic', page: 'schwerpunktseite.html', roles: TOPIC_ROLES },
+	{ template: 'topic', page: 'themenseite.html', roles: TOPIC_ROLES },
+	{ template: 'author-directory', page: 'autorein-übersichtsseite.html', roles: DIRECTORY_ROLES },
+	{ template: 'following', page: 'verwalten-seite.html', roles: FOLLOWING_ROLES }
 ];
 // Gilt für alle Seitenarten: Brotkrumen im Seitenfuß.
 for (const { roles } of PAGES)
 	roles.breadcrumbs = { label: 'Brotkrumen', zeit: '.breadcrumbs', zds: '.z-breadcrumbs' };
-const match =
-	PAGES.find((p) => p.template === templateName) ??
-	PAGES.find((p) => p.page === pageArg) ??
-	PAGES[0];
+/** Abbruch mit Meldung auf stderr; Code 2 = falscher Aufruf, 3 = Material fehlt. */
+const fail = (/** @type {string} */ message, code = 2) => {
+	console.error(message);
+	process.exit(code);
+};
+const knownPages = [...new Set(PAGES.map((p) => p.page))];
+if (!agentFile && templateName.endsWith('.html')) fail(`Datei „${templateName}“ gibt es nicht.`);
+if (!agentFile && !PAGES.some((p) => p.template === templateName))
+	fail(
+		`Vorlage „${templateName}“ hat keinen Abgleich. Gemessen werden: ${[...new Set(PAGES.map((p) => p.template))].join(', ')}.\n` +
+			'Neue Vorlage: Eintrag in PAGES mit gespeicherter Seite und Rollen ergänzen.'
+	);
+if (pageArg && !existsSync(join(MAT, 'html', pageArg)))
+	fail(
+		`Seite „${pageArg}“ liegt nicht in ${join(MAT, 'html')}. Bekannt: ${knownPages.join(', ')}.`
+	);
+if (agentFile && !pageArg)
+	console.error(
+		`Hinweis: keine Seite angegeben, ${agentFile} wird gegen „${PAGES[0].page}“ gemessen.`
+	);
+const match = agentFile
+	? (PAGES.find((p) => p.page === pageArg) ?? PAGES[0])
+	: /** @type {(typeof PAGES)[number]} */ (PAGES.find((p) => p.template === templateName));
 const page = pageArg ?? match.page;
-const ROLES = (PAGES.find((p) => p.page === page) ?? match).roles;
+const ROLES = (PAGES.find((p) => p.page === page && p.template === match.template) ?? match).roles;
+if (pageArg && !PAGES.some((p) => p.page === pageArg))
+	console.error(
+		`Hinweis: Zu „${pageArg}“ gibt es keine eigenen Rollen, gemessen wird mit denen von ${match.template}.`
+	);
+
+// Stylesheets, die die gespeicherte Seite lädt und die im Material fehlen. Pflicht sind die von zeit.web
+// (Grundlage, Übersichten, Teaser). Fehlende Stylesheets eingebetteter Grafiken (interactive.zeit.de,
+// kickerticker) betreffen die gemessenen Rollen nicht und werden nur genannt; print.css zählt nicht.
+const missingCss = (() => {
+	const have = new Set(readdirSync(MAT).filter((f) => f.endsWith('.css')));
+	const html = readFileSync(join(MAT, 'html', page), 'utf8');
+	const missing = new Map();
+	for (const tag of html.match(/<link\b[^>]*rel="stylesheet"[^>]*>/g) ?? []) {
+		if (/media="print"/.test(tag)) continue;
+		const href = /href="([^"]+)"/.exec(tag)?.[1] ?? '';
+		const file = basename(href.split('?')[0]);
+		if (file && !have.has(file)) missing.set(file, href);
+	}
+	return [...missing].map(([file, href]) => ({
+		file,
+		href,
+		required: /\/zeit\.web\/css\//.test(href)
+	}));
+})();
+if (missingCss.length) {
+	const list = missingCss
+		.map((m) => `  ${m.file}${m.required ? '' : ' (nur Einbettung)'}\n    ${m.href}`)
+		.join('\n');
+	const text = `Im Material fehlen Stylesheets, die „${page}“ lädt. Im Browser speichern und unter diesem Dateinamen nach ${MAT} legen:\n${list}`;
+	const others = PAGES.filter((p) => p.template === match.template && p.page !== page);
+	if (missingCss.some((m) => m.required) && !allowMissingCss)
+		fail(
+			`${text}\nOhne sie misst der Abgleich Scheinabweichungen. Trotzdem messen: --allow-missing-css.` +
+				(others.length ? `\nIm Material messbar: ${others.map((p) => p.page).join(', ')}.` : ''),
+			3
+		);
+	console.error(`Hinweis: ${text}`);
+}
 
 // Läuft im Browser: misst je Rolle Box, Bild, Kicker, Titel und den Abstand zum nächsten Teaser.
 const probe = (

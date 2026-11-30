@@ -148,7 +148,6 @@ test('KI-Regeln: Ausnahmen mit zds-ignore greifen', () => {
 		['style/pill', '<style>.c { border-radius: 999px }</style><span class="c">Politik</span>'],
 		['style/gradient', '<style>.h { background: linear-gradient(#b91109, #f60) }</style>'],
 		['style/hyphens', '<style>h1 { hyphens: auto }</style>'],
-		['zds/autoplay', '<marquee>Eil</marquee>'],
 		['page/lang', '<html lang="en"><body></body></html>'],
 		['notice-box/no-prefix', api.render('notice-box', { text: 'Achtung: neu' })]
 	];

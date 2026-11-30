@@ -94,11 +94,13 @@ export default {
 		},
 		topic: {
 			type: 'text',
+			example: true,
 			default: 'Gucci',
 			description: 'Das Thema; zugleich Titel und Link auf die Themenseite.'
 		},
 		href: {
 			type: 'text',
+			example: true,
 			default: 'https://www.zeit.de/thema/gucci',
 			description: 'Adresse der Themenseite.'
 		}

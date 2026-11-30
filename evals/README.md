@@ -134,6 +134,11 @@ Vorlage `ressort` gegen die Politik-Seite.
 - Stand 28.11.2026: `ressort` gegen Politik ohne Abweichung. Unterwegs gefunden und behoben:
   Bereichs-Überschrift erst ab 61,25em 22 px, Wide-Teaser randlos bis Inhaltsbreite + 2 × gap,
   Rangzahl ab 64,375em im Rand, Ranglisten-Überschrift immer 22 px.
+- Seit 30.11.2026 auch author, series, topic, author-directory und following (16 Vorlagen). topic misst
+  gegen `schwerpunktseite.html` (dieselbe Seite wie `themenseite.html`, deren base.css und centerpage.css
+  im Material fehlen). Eine unbekannte Vorlage oder Seite bricht ab (Code 2); fehlt ein Stylesheet von
+  zeit.web, nennt das Skript Datei und Adresse zum Nachspeichern und bricht ab (Code 3, messen trotzdem
+  mit `--allow-missing-css`).
 
 ## Runden 19 und 20: Geschmack (29.11.)
 

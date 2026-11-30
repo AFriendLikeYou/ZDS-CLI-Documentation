@@ -61,11 +61,13 @@ export default {
 		},
 		hits: {
 			type: 'text',
+			example: true,
 			default: '25',
 			description: 'Zahl der Treffer, mit Tausenderpunkt (26.461).'
 		},
 		query: {
 			type: 'text',
+			example: true,
 			default: 'Atomkraft',
 			description: 'Der gesuchte Begriff.'
 		},

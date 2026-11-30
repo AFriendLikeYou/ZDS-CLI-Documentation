@@ -30,7 +30,7 @@ test('inspect: Kontrastzeilen nennen Befunde und was ausgelassen wurde', () => {
 		skipped: { image: 2, transparent: 0, covered: 1, effect: 0 },
 		contrast: []
 	}).join('\n');
-	assert.match(lines, /12 Textstellen gemessen, keine unter 3:1/);
+	assert.match(lines, /12 Textstellen gemessen, keine unter 4,5:1 \(große Schrift 3:1\)/);
 	assert.match(lines, /2 auf Bild oder Verlauf, 1 überdeckt/);
 	assert.doesNotMatch(lines, /ohne deckende Fläche/);
 });

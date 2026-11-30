@@ -111,3 +111,106 @@ test('Themenseite: Vorlage topic gehört zum Rezept topic-page, breite Teaser im
 		[]
 	);
 });
+
+/**
+ * Baustein-Nennungen in Rezepttexten: „slug prop=wert …“ und „slug mit eigenschaft (und eigenschaft)“.
+ * Ein Wert, den es nicht gibt („teaser standard“, „layout=list mit tile“), lässt Agenten scheitern,
+ * die das Rezept wörtlich nehmen.
+ */
+const recipeTexts = (/** @type {any} */ r) => [
+	...r.slots.flatMap((/** @type {any} */ s) => [s.use, s.rule ?? '']),
+	...Object.values(r.states ?? {}),
+	...(r.never ?? [])
+];
+
+test('Rezepte: jeder genannte Baustein-Wert ist renderbar', () => {
+	const slugs = api
+		.listComponents()
+		.map((c) => c.slug)
+		.sort((a, b) => b.length - a.length);
+	const templates = new Set(api.listTemplates().map((t) => t.name));
+	const problems = [];
+	for (const r of api.listRecipes())
+		for (const text of recipeTexts(r)) {
+			for (const [, name] of text.matchAll(/(?<![\w-])block ([a-z-]+)/g))
+				if (!templates.has(name))
+					problems.push(`${r.name}: Block ${name} gibt es nicht („${text}“)`);
+			for (const slug of slugs) {
+				const at = new RegExp(
+					`(?<![\\w-])${slug}(?![\\w-])((?:\\s+[a-zA-Z]+=(?:"[^"]*"|[^\\s,;:)]+))*)(\\s+mit\\s+([a-zA-Z]+)(?:\\s+und\\s+([a-zA-Z]+))?)?(\\s+[a-zA-Z]+)?`,
+					'g'
+				);
+				for (const m of text.matchAll(at)) {
+					const def = api.component(slug);
+					const props = def.props ?? {};
+					const values = Object.fromEntries(
+						[...m[1].matchAll(/([a-zA-Z]+)=("[^"]*"|[^\s,;:)]+)/g)].map(([, k, v]) => [
+							k,
+							v.replace(/^"|"$/g, '')
+						])
+					);
+					try {
+						api.render(slug, values);
+					} catch (e) {
+						problems.push(
+							`${r.name}: ${slug} ${m[1].trim()} → ${/** @type {Error} */ (e).message}`
+						);
+					}
+					// „mit X“: X ist eine Eigenschaft des Bausteins, kein Auswahlwert.
+					for (const word of [m[3], m[4]].filter(Boolean))
+						if (!(word in props) && /^[a-z][a-zA-Z]+$/.test(word) && optionKeys(props).has(word))
+							problems.push(
+								`${r.name}: „${slug} … mit ${word}“: ${word} ist ein Auswahlwert, keine Eigenschaft`
+							);
+					// Ein Auswahlwert ohne Eigenschaft („teaser standard“) gilt nicht.
+					const bare = m[5]?.trim().toLowerCase();
+					if (!m[1] && !m[2] && bare && optionWords(props).has(bare))
+						problems.push(
+							`${r.name}: „${slug} ${bare}“: Wert ohne Eigenschaft, so nicht renderbar`
+						);
+				}
+			}
+		}
+	assert.deepEqual(problems, []);
+});
+
+/** Schlüssel aller Auswahlwerte. @param {Record<string, any>} props */
+const optionKeys = (props) =>
+	new Set(Object.values(props).flatMap((p) => Object.keys(p.options ?? {})));
+/** Schlüssel und Beschriftungen aller Auswahlwerte, klein. @param {Record<string, any>} props */
+const optionWords = (props) =>
+	new Set(
+		Object.values(props).flatMap((p) =>
+			Object.entries(p.options ?? {}).flatMap(([k, o]) => [
+				k.toLowerCase(),
+				String(o.label ?? '').toLowerCase()
+			])
+		)
+	);
+
+test('Rezepte: jedes Stichwort gehört genau einem Rezept, Schwerpunkt und Themenseite der Themenseite', () => {
+	const owner = new Map();
+	for (const r of api.listRecipes())
+		for (const k of r.keywords) {
+			assert.ok(!owner.has(k), `„${k}“ in ${owner.get(k)} und ${r.name}`);
+			owner.set(k, r.name);
+		}
+	for (const k of ['schwerpunkt', 'themenseite', 'dossier'])
+		assert.equal(owner.get(k), 'topic-page', k);
+	assert.equal(owner.get('archiv'), 'volume-archive');
+	// Kein Rezept nennt in when ein Stichwort eines anderen (früher „Schwerpunkt ohne Bereiche“ in collection).
+	assert.doesNotMatch(api.recipe('collection').when, /Schwerpunkt/);
+	assert.doesNotMatch(api.recipe('overview').when, /Schwerpunkt|Thema/);
+});
+
+test('Rezepte widersprechen Vorlage und Live-Seite nicht mehr', () => {
+	assert.equal(api.template('archive').recipe?.recipe, 'volume-archive');
+	assert.ok(!api.recipe('list-with-filter').templates.includes('archive'));
+	const follow = api.recipe('follow-dashboard');
+	// Live stehen die gefolgten Podcasts als Kacheln: Das Rezept verbietet Kacheln nur für die anderen Arten.
+	assert.ok(follow.slots.some((s) => /layout=tile/.test(s.use)));
+	assert.ok(follow.never?.every((n) => !/^Einträge als Kacheln/.test(n)));
+	assert.match(api.recipe('media').slots[0].use, /layout=poster/);
+	assert.match(api.recipe('directory').slots[0].rule ?? '', /centerpage-header/);
+	assert.ok(api.recipe('author-page').slots.some((s) => s.use.startsWith('author-questions')));
+});

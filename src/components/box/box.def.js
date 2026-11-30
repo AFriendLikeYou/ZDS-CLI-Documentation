@@ -100,6 +100,12 @@ export default {
 			}
 		]
 	},
+	behavior: {
+		entries: [],
+		notHandled: [
+			'Kein Skript im Paket: Der Schließknopf (dismissible) tut nichts; Ausblenden (und sich merken, dass er zu ist) muss die Seite selbst'
+		]
+	},
 	related: ['notice-box', 'toast-message'],
 	provenance: {
 		source:

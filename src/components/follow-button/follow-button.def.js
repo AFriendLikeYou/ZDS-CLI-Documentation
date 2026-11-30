@@ -58,6 +58,7 @@ export default {
 		},
 		followingLabel: {
 			type: 'text',
+			onlyWith: 'following',
 			default: 'Gefolgt',
 			description: 'Text nach dem Folgen.'
 		}

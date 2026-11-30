@@ -52,6 +52,8 @@ export default {
 	category: 'Inhalt',
 	level: 'organism',
 	root: 'z-volume-overview',
+	// Fest im Markup, ohne Eigenschaft: die Erscheinungstage der acht Ausgaben. check meldet sie auf fertigen Seiten.
+	exampleTexts: DATES,
 	extraClasses: [
 		'z-volume-overview__teaser',
 		'z-volume-overview__link',

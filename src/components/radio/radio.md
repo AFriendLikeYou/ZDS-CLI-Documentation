@@ -30,7 +30,7 @@ Optionsfeld, Radiobutton, Einfachauswahl
 
 - Wenn mehrere gleichzeitig gelten dürfen: dafür die [Checkbox](checkbox).
 - Für eine Einstellung, die sofort wirkt: dafür den [Toggle](toggle) oder die [Button Group](button-group).
-- Für viele Möglichkeiten (mehr als sechs): dafür gibt es noch keine Komponente (Auswahlliste).
+- Für viele Möglichkeiten (mehr als sechs): [Select](select), ein Auswahlfeld (Entwurf ohne Figma-Vorlage).
 
 ## Entscheidungen und Verlauf
 

@@ -101,14 +101,17 @@ test('Anleitung: Bauplan zuerst, selbst entscheiden ohne Rückfrage, Shell-Tipp;
 		brief.length < withDirectory.length * 0.55,
 		`brief ${brief.length}, mit Verzeichnis ${withDirectory.length}`
 	);
-	assert.match(withDirectory, /^## Komponenten$/m);
-	assert.match(full, /^## Verzeichnis$/m);
-	assert.doesNotMatch(brief, /^## Komponenten$/m);
+	// Namen nur an einer Stelle (30.11.): im Kern ein Verweis, das Verzeichnis nur mit --detail full.
+	assert.match(withDirectory, /^## Verzeichnis$/m);
+	assert.doesNotMatch(full, /^## Verzeichnis$/m);
+	assert.doesNotMatch(brief, /^## Verzeichnis$/m);
+	assert.match(brief, /^## Einbinden$/m, 'brief behält Einbinden, sonst fehlen Stylesheets');
 	assert.match(brief, /^## Ablauf$/m);
 	assert.match(brief, /^## Regeln$/m);
-	assert.match(brief.trimEnd().split('\n').at(-1) ?? '', /npx zds list/);
+	assert.match(brief.trimEnd().split('\n').at(-1) ?? '', /npx zds guide/);
+	assert.match(brief, /npx zds list/);
 	const cli = run(tmpdir(), ['guide', '--detail', 'brief']);
-	assert.doesNotMatch(cli.stdout, /^## Komponenten$/m);
+	assert.doesNotMatch(cli.stdout, /^## Verzeichnis$/m);
 });
 
 test('init richtet alles ein, ergänzt vorhandene Dateien und überschreibt nichts; doctor zeigt den Stand', () => {

@@ -232,6 +232,7 @@ export default {
 		},
 		period: {
 			type: 'enum',
+			onlyWith: { layout: 'open' },
 			default: 'ranges',
 			description:
 				'Nur bei layout=open: Zeitraum als Auswahl (Heute bis 1 Jahr, wie auf zeit.de) oder als zwei Jahresfelder „von“ und „bis“ nebeneinander, für das Archiv.',
@@ -239,17 +240,20 @@ export default {
 		},
 		groupLabel: {
 			type: 'text',
+			onlyWith: { layout: 'open' },
 			default: 'Typ',
 			description: 'Nur bei layout=open: Überschrift der zweiten Filtergruppe, etwa „Ressort“.'
 		},
 		groupItems: {
 			type: 'text',
+			onlyWith: { layout: 'open' },
 			default: GROUP_ITEMS,
 			description:
 				'Nur bei layout=open: Häkchen der zweiten Gruppe, durch Semikolon getrennt, etwa „Politik; Wirtschaft; Kultur; Wissen“.'
 		},
 		query: {
 			type: 'text',
+			example: true,
 			default: 'Atomkraft',
 			description: 'Der eingegebene Suchbegriff (value). Leer lassen für ein leeres Feld.'
 		},

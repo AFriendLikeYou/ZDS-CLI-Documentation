@@ -6,7 +6,7 @@
  * (Herkunft, Figma, Anatomie). Markup, Leitfäden und Anleitung bleiben roher Text: null heißt „wie
  * bisher“.
  *
- * Eingeschaltet mit ZDS_MCP_FORMAT=json (siehe server.js); ohne Schalter ändert sich nichts.
+ * Seit 29.11. die Vorgabe (server.js, toolReply); ZDS_MCP_FORMAT=markdown schickt nur den Text, =full alles.
  */
 
 import * as api from '../core/api.js';
@@ -26,6 +26,7 @@ function props(/** @type {Record<string, any>} */ all = {}) {
 					type: p.type,
 					default: p.default,
 					...(p.options ? { values: Object.keys(p.options) } : {}),
+					...(p.onlyWith ? { onlyWith: p.onlyWith } : {}),
 					text: p.description
 				}
 			])
@@ -34,13 +35,15 @@ function props(/** @type {Record<string, any>} */ all = {}) {
 
 /** @type {Record<string, (data: any, args: any) => unknown>} */
 const LEAN = {
+	// Slug → Zweck, Status nur, wenn nicht ready. Mit Feldnamen und anderen Namen je Eintrag war die
+	// Liste größer als in Markdown (30.11.: 22,8 gegen 18,0 KB); andere Namen findet zds_search.
 	zds_list: (d) =>
-		d.components.map((/** @type {any} */ c) => ({
-			slug: c.slug,
-			status: c.status,
-			summary: c.summary,
-			...(c.aliases?.length ? { aliases: c.aliases } : {})
-		})),
+		Object.fromEntries(
+			d.components.map((/** @type {any} */ c) => [
+				c.slug,
+				c.status === 'ready' ? c.summary : `${c.status}: ${c.summary}`
+			])
+		),
 	zds_suggest: (d) => ({
 		result: d.result,
 		candidates: d.candidates.map((/** @type {any} */ c) => ({
@@ -68,24 +71,15 @@ const LEAN = {
 	zds_component: (d, args) => {
 		const detail = args?.detail ?? 'compact';
 		// props: nur die erlaubten Werte für values im Bauplan, je Eigenschaft eine kurze Angabe (* = Vorgabe).
-		if (detail === 'props')
+		// Dieselben Zeilen wie zds component --props (api.propsDoc): Werte, Bedingung, erster Satz.
+		if (detail === 'props') {
+			const doc = api.propsDoc(d.slug);
 			return {
 				slug: d.slug,
-				values: Object.fromEntries(
-					Object.entries(/** @type {Record<string, any>} */ (d.props))
-						.filter(([, p]) => !p.internal)
-						.map(([key, p]) => [
-							key,
-							p.type === 'enum'
-								? Object.keys(p.options)
-										.map((o) => (o === p.default ? `${o}*` : o))
-										.join(' | ')
-								: p.type === 'boolean'
-									? `true | false (${p.default}*)`
-									: `Text${p.length ? `, bis ${p.length.max} Zeichen` : ''}${p.example ? ' (Beispiel ersetzen)' : ''}`
-						])
-				)
+				values: Object.fromEntries(doc.props.map((p) => [p.name, p.line.slice(p.name.length + 2)])),
+				...(doc.behavior ? { behavior: doc.behavior } : {})
 			};
+		}
 		return {
 			slug: d.slug,
 			status: d.status,
@@ -93,6 +87,7 @@ const LEAN = {
 			...(d.proposal ? { proposal: d.proposal } : {}),
 			summary: d.summary,
 			props: props(d.props),
+			...(d.behaviorNote ? { behaviorNote: d.behaviorNote } : {}),
 			use: section(d, 'Wann verwenden'),
 			whenNot: section(d, 'Wann nicht'),
 			...(detail === 'brief'

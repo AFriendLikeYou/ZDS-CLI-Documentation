@@ -29,7 +29,7 @@ export default {
 	proposal: {
 		figma: 'nach Input 477:3021 als eigene Komponente „Textarea“ (mehrzeilig, Höhe nach Zeilen)',
 		reason:
-			'Agenten brauchten in Runde 21 und 22 dreimal ein mehrzeiliges Feld (Brieftext) und setzten eine Lücke.'
+			'In Testläufen brauchten Agenten mehrfach ein mehrzeiliges Feld (Brieftext) und setzten eine Lücke.'
 	},
 	template: [
 		'<div class="z-textarea{classes}">',

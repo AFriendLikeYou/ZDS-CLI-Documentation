@@ -61,6 +61,7 @@ export default {
 		},
 		checkedAll: {
 			type: 'boolean',
+			onlyWith: { kind: 'checkbox' },
 			default: false,
 			description:
 				'Alle Einträge gesetzt, wie die Typen auf zeit.de („Artikel, Fotostrecke, Video …“). Nur mit kind=checkbox.'

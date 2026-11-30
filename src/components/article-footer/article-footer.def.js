@@ -57,6 +57,7 @@ export default {
 		},
 		tagLinks: {
 			type: 'text',
+			onlyWith: 'tags',
 			example: true,
 			default: String(articleTags.props.tags.default),
 			description:
@@ -75,17 +76,20 @@ export default {
 		},
 		commentsHref: {
 			type: 'text',
+			example: true,
 			default: 'https://www.zeit.de/wirtschaft/2026-11/gucci-preise-luxus#comments',
 			description:
 				'Adresse des Kommentarbereichs, meist die Seite selbst mit #comments; nur so, wenn der Kommentarbereich auf der Seite steht.'
 		},
 		articleUrl: {
 			type: 'text',
+			example: true,
 			default: 'https://www.zeit.de/wirtschaft/2026-11/gucci-preise-luxus',
 			description: 'Adresse des Artikels, die „Link kopieren“ in die Zwischenablage legt.'
 		},
 		shareUrl: {
 			type: 'text',
+			example: true,
 			default: 'https%3A%2F%2Fwww.zeit.de%2Fwirtschaft%2F2026-11%2Fgucci-preise-luxus',
 			description: 'Adresse des Artikels für Teilen, URL-kodiert (encodeURIComponent).'
 		}
@@ -100,6 +104,30 @@ export default {
 		default: { label: 'Ruhe', implemented: true }
 	},
 	rules: [],
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf „Drucken“',
+				effect: 'Druckdialog des Browsers (window.print)',
+				source: 'paket'
+			},
+			{
+				trigger: 'Klick auf „Link kopieren“',
+				effect:
+					'Adresse aus data-url (sonst die der Seite) in die Zwischenablage; Knopf und Status daneben zeigen 2 s lang „Link kopiert“',
+				source: 'paket'
+			},
+			{
+				trigger: 'Klick auf „Teilen“',
+				effect: 'Skript des Popovers: Liste der Plattformen öffnet (alles unter popover)',
+				source: 'paket'
+			}
+		],
+		notHandled: [
+			'Das Skript von zeit.de (js-print-menu, js-copy-inline) lag nicht vor; Verhalten nach dem Markup',
+			'Merken und Kommentieren: Die Seite verdrahtet Kommentarbereich und Merkliste selbst'
+		]
+	},
 	related: ['article', 'article-header', 'article-tags', 'popover'],
 	anatomy: {
 		parts: [

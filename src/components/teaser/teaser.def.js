@@ -451,12 +451,14 @@ export default {
 		},
 		readAloudDuration: {
 			type: 'text',
+			onlyWith: 'readAloud',
 			example: true,
 			default: '9 Min.',
 			description: 'Länge der Vorlesefassung, nur mit readAloud; steckt im Namen des Knopfs.'
 		},
 		audioDuration: {
 			type: 'text',
+			onlyWith: 'audio',
 			example: true,
 			default: '45 Min.',
 			description: 'Dauer auf dem Abspielknopf (nur mit audio).'
@@ -477,12 +479,14 @@ export default {
 		},
 		rank: {
 			type: 'text',
+			onlyWith: { layout: 'ranked' },
 			default: '1',
 			description:
 				'Platz in der Rangliste, nur beim Layout Rang: die Zahl ohne Punkt („1“). Den Punkt setzt das CSS.'
 		},
 		video: {
 			type: 'boolean',
+			onlyWith: { layout: ['wide', 'poster', 'posterTiny'] },
 			default: false,
 			description:
 				'Video-Plakette: auf dem Poster über dem Titel (Icon und „Video“), auf dem Wide-Teaser unten links im Bild mit der Dauer (videoDuration). Andere Layouts zeigen sie nicht.',
@@ -499,6 +503,7 @@ export default {
 		},
 		podcastCover: {
 			type: 'boolean',
+			onlyWith: { layout: ['poster', 'posterTiny'] },
 			default: false,
 			description:
 				'Nur Poster und Poster klein: das Cover der Podcast-Serie (quadratisch, 72 bis 88 px) über Kicker und Titel. Der Text rückt dann ins Bild, statt darunter Platz zu nehmen. Das Cover schmückt nur (alt=""), den Namen der Serie trägt der Kicker.',
@@ -506,6 +511,7 @@ export default {
 		},
 		videoDuration: {
 			type: 'text',
+			onlyWith: { layout: 'wide', video: true },
 			example: true,
 			default: '23 Min.',
 			description: 'Dauer des Videos auf der Plakette im Bild des Wide-Teasers.'
@@ -564,6 +570,7 @@ export default {
 		},
 		source: {
 			type: 'text',
+			onlyWith: { layout: 'news' },
 			default: 'DIE ZEIT',
 			description:
 				'Quelle in der Zeile unter einer Schlagzeile (layout=news), etwa „DIE ZEIT“ oder „dpa Sachsen“.'
@@ -577,6 +584,7 @@ export default {
 		},
 		frequency: {
 			type: 'text',
+			onlyWith: { layout: 'cell', subject: 'podcastSeries' },
 			default: 'Jeden Donnerstag',
 			description:
 				'Nur subject=podcastSeries: wann neue Folgen erscheinen („Jeden Donnerstag“, „Alle zwei Wochen“), unter dem Titel der Serien-Kachel. Auf zeit.de in der Klasse der Autorenzeile.'
@@ -605,6 +613,7 @@ export default {
 		},
 		datetime: {
 			type: 'text',
+			example: true,
 			default: '2026-11-27T19:01:21+01:00',
 			description: 'Dasselbe Datum maschinenlesbar (ISO 8601) für das datetime-Attribut.'
 		},
@@ -622,6 +631,7 @@ export default {
 		},
 		commentCount: {
 			type: 'text',
+			onlyWith: 'comments',
 			example: true,
 			format: 'number',
 			default: '9',
@@ -645,18 +655,21 @@ export default {
 		},
 		followLabel: {
 			type: 'text',
+			onlyWith: { layout: 'cellFollow' },
 			default: 'Folgen',
 			description:
 				'Nur layout=cellFollow: Text des Follow Buttons rechts in der Zeile. Auf zeit.de „Folgen“, der Name steht ja daneben.'
 		},
 		following: {
 			type: 'boolean',
+			onlyWith: { layout: 'cellFollow' },
 			default: false,
 			description:
 				'Nur layout=cellFollow: Man folgt schon. Der Follow Button ist gedrückt (aria-pressed="true") und heißt „Gefolgt“; so unterscheiden sich gefolgte Zeilen von Vorschlägen.'
 		},
 		podcastCoverSrc: {
 			type: 'text',
+			onlyWith: { layout: ['poster', 'posterTiny'], podcastCover: true },
 			default: '',
 			description:
 				'Nur mit podcastCover: Adresse des Serien-Covers auf dem Poster, erlaubt wie bei imageSrc (https://…, Pfad, data:image/…). Bis sie gesetzt ist, steht der graue Platzhalter da.'
@@ -669,6 +682,7 @@ export default {
 		},
 		href: {
 			type: 'text',
+			example: true,
 			default: 'https://www.zeit.de/2026/51/jugendarbeitslosigkeit-grossbritannien',
 			description: 'Adresse des Artikels (bei der Printbox: der Ausgabe).'
 		}
@@ -858,7 +872,7 @@ export default {
 		{
 			id: 'teaser/one-layout',
 			fix: 'Genau eine Layout-Klasse, am besten per zds render teaser --set layout=…: --standard, --list, --wide, --ranked, --news, --poster (klein zusätzlich --poster-tiny), --cell oder --cell-follow; Kachel und Printbox sind Zusätze ("--tile --list", "--printbox --standard").',
-			level: 'error',
+			level: 'warn',
 			text: 'Ein Teaser hat genau ein Layout (standard, list, wide, ranked, news, poster, cell, cell-follow); die Kachel (tile) gehört zu list, die Printbox zu standard, das kleine Poster zu poster.',
 			check: ({ byClass, line }) =>
 				byClass('z-teaser')
@@ -891,6 +905,13 @@ export default {
 					}))
 		}
 	],
+	behavior: {
+		entries: [],
+		notHandled: [
+			'Merken (Bookmark) ohne Skript: aria-pressed beim Klick umschalten (und speichern) muss die Seite selbst',
+			'Folgen (layout=cellFollow) und Abspielen (audio, readAloud) übernehmen die Skripte von Follow Button und Audio Player, wenn dist/behaviors.js eingebunden ist'
+		]
+	},
 	related: ['bookmark', 'button', 'text-button', 'follow-button'],
 	anatomy: {
 		parts: [

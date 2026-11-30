@@ -59,6 +59,7 @@ export default {
 		},
 		color: {
 			type: 'text',
+			example: true,
 			default: '#ffd025',
 			description:
 				'Farbe des Podcasts; die Fläche zeigt sie zu 30 % (color-mix). Auf zeit.de je Podcast eigen, „Alles gesagt?“ ist #ffd025.'

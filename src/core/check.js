@@ -7,7 +7,7 @@
 import { parse } from 'node-html-parser';
 import { similar } from './errors.js';
 import { instantiate } from './instantiate.js';
-import { checkStyles, colorTokenFor } from './style-check.js';
+import { checkStyles, colorTokenFor, STYLE_RULES } from './style-check.js';
 import { FORMATS } from '../foundations/layout.js';
 
 /** Klassen der Grundlagen (src/foundations), die zu keiner Komponente gehören: die Bildformate. */
@@ -27,7 +27,7 @@ export const MARKUP_RULES = [
 	},
 	{
 		id: 'zds/fake-control',
-		level: /** @type {const} */ ('warn'),
+		level: /** @type {const} */ ('error'),
 		text: 'Bedienelemente nicht aus <div> oder <span> bauen (role="button", onclick) und keine Links ohne Ziel (href="#"): Tastatur und Screenreader gehen sonst leer aus. Für Handlungen <button>, für Wege <a href>.'
 	},
 	{
@@ -58,7 +58,7 @@ export const MARKUP_RULES = [
 	{
 		id: 'zds/replaced',
 		level: /** @type {const} */ ('warn'),
-		text: 'Veraltete Bausteine (status deprecated) nicht neu einsetzen; der Befund nennt den Nachfolger (replacedBy).'
+		text: 'Veraltete Bausteine (status deprecated) nicht neu einsetzen; der Befund nennt den Nachfolger, wenn es einen gibt (replacedBy).'
 	},
 	{
 		id: 'zds/draft-exists',
@@ -67,8 +67,9 @@ export const MARKUP_RULES = [
 	},
 	{
 		id: 'zds/variant-conflict',
-		level: /** @type {const} */ ('error'),
-		text: 'Je Auswahl (Variante, Größe, Typ …) genau ein Wert: nie zwei Modifier derselben Achse an einem Element.'
+		level: /** @type {const} */ ('warn'),
+		text: 'Je Auswahl (Variante, Größe, Typ …) genau ein Wert: nie zwei Modifier derselben Achse an einem Element.',
+		exceptions: ['Teaser mit mehreren Layouts meldet nur teaser/one-layout, nicht beide Regeln.']
 	},
 	{
 		id: 'zds/tokens-missing',
@@ -83,7 +84,16 @@ export const MARKUP_RULES = [
 	{
 		id: 'zds/placeholder-text',
 		level: /** @type {const} */ ('warn'),
-		text: 'Keine Platzhalter in eckigen Klammern ([TITEL], [Anriss der Redaktion]) im fertigen Markup.'
+		text: 'Keine Platzhalter in eckigen Klammern ([TITEL], [Anriss der Redaktion]) im fertigen Markup.',
+		exceptions: [
+			'Redaktionelle Klammern ([Anm. d. Red.: …], [sic], […]) und Text in <script>, <style> und <template> zählen nicht. Ein Platzhalter im versteckten Flächenlink des Teasers, der sichtbar daneben steht, wird einmal gemeldet.'
+		]
+	},
+	{
+		id: 'zds/foreign-content',
+		level: /** @type {const} */ ('warn'),
+		text: 'Kein Füll- und Fremdinhalt: kein „Lorem ipsum“, keine „Mustermann“-Namen, keine Adressen bei example.com, kein „TODO“, keine Bilder von Platzhalter-Diensten (picsum, placehold …) und kein CSS-Baukasten vom CDN (Tailwind).',
+		exceptions: ['Text in <code>, <pre>, <script>, <style> und <template>.']
 	},
 	{
 		id: 'zds/default-text',
@@ -132,7 +142,31 @@ export const MARKUP_RULES = [
 	{
 		id: 'zds/ignore-without-reason',
 		level: /** @type {const} */ ('warn'),
-		text: 'Eine Ausnahme (zds-ignore <regel> – Grund) gilt nur mit Grund ab zehn Zeichen und nur für Warnungen; Fehler lassen sich nicht abschalten.'
+		text: 'Eine Ausnahme (<!-- zds-ignore <regel> – Grund -->) gilt nur mit einem Grund aus echten Wörtern (mindestens zwei, zusammen ab zehn Zeichen) und nur für Warnungen; Fehler lassen sich nicht abschalten. Sie gilt für das nächste Element (in CSS: die nächste Regel); für die ganze Datei: zds-ignore-file.'
+	},
+	{
+		id: 'zds/ignore-not-allowed',
+		level: /** @type {const} */ ('warn'),
+		text: 'Eine Ausnahme für einen Fehler gilt nicht: Fehler (kaputt oder nicht barrierefrei) werden behoben, nicht abgeschaltet.'
+	},
+	{
+		id: 'zds/ignore-unknown-rule',
+		level: /** @type {const} */ ('warn'),
+		text: 'Eine Ausnahme nennt eine Regel, die es gibt (die ID aus dem Befund). Vertippt gilt sie nirgends.'
+	},
+	{
+		id: 'zds/ignore-unused',
+		level: /** @type {const} */ ('warn'),
+		text: 'Eine Ausnahme, die nichts unterdrückt, wird entfernt: Die Regel feuert dort nicht (mehr).',
+		exceptions: ['Ausnahmen für Regeln von zds inspect (layout/…, view/…): Die sieht check nicht.']
+	},
+	{
+		id: 'zds/ignore-scope',
+		level: /** @type {const} */ ('warn'),
+		text: 'Eine Ausnahme steht direkt vor dem Element (in CSS vor der Regel), das sie meint. Die alte Form irgendwo in der Datei gilt noch für die ganze Datei, wird aber gemeldet; für die ganze Datei ausdrücklich zds-ignore-file schreiben.',
+		exceptions: [
+			'Seitenregeln (page/site-header, page/site-footer, page/house-fonts, page/lang, zds/asset-missing, zds/tokens-missing, zds/icon-sprite) gelten für die Seite; ihre Ausnahme darf irgendwo stehen.'
+		]
 	},
 	{
 		id: 'style/important',
@@ -188,16 +222,51 @@ export const MARKUP_RULES = [
 		text: 'Keine Schriften oder Icons von fremden Diensten laden (Google Fonts, Typekit, Font Awesome, Icon-Pakete über CDN).'
 	},
 	{
-		id: 'zds/autoplay',
+		id: 'zds/accessible-name',
+		level: /** @type {const} */ ('error'),
+		text: 'Jeder Link und jeder Knopf hat einen Namen: sichtbaren Text, aria-label, aria-labelledby oder ein Bild mit alt. Ein leeres <a href> oder <button> sagt der Screenreader nur als „Link“ oder „Schalter“ an (WCAG 2.4.4, 4.1.2).',
+		exceptions: [
+			'Versteckte Doppel (aria-hidden="true" mit tabindex="-1", etwa der Flächenlink des Teasers). Knöpfe nur mit Icon meldet zds/icon-button-label bzw. text-button/icon-label.'
+		]
+	},
+	{
+		id: 'zds/heading-order',
 		level: /** @type {const} */ ('warn'),
+		text: 'Überschriften steigen nur um eine Stufe ab (h2 → h3, nicht h2 → h4): Screenreader springen über die Überschriften durch die Seite, eine fehlende Stufe wirkt wie ein fehlender Abschnitt.',
+		exceptions: [
+			'h1 → h3 in Teasern und anderen Bausteinen (Karten, Ausgaben): So steht es auf zeit.de (Seitentitel h1, Teaser-Überschriften h3), das bleibt.',
+			'Aufwärts darf jede Stufe folgen.'
+		]
+	},
+	{
+		id: 'zds/iframe-title',
+		level: /** @type {const} */ ('error'),
+		text: 'Jedes <iframe> hat ein title, das den Inhalt nennt („Karte der Wahlkreise“): Screenreader sagen sonst nur „Rahmen“ (WCAG 4.1.2).',
+		exceptions: ['Rahmen mit aria-hidden="true" und tabindex="-1".']
+	},
+	{
+		id: 'zds/dialog-name',
+		level: /** @type {const} */ ('error'),
+		text: 'Jeder Dialog (<dialog>, role="dialog" oder "alertdialog") hat einen Namen: aria-labelledby auf seine Überschrift oder aria-label. Beim Öffnen sagt der Screenreader sonst nur „Dialog“ (WCAG 4.1.2). Das Modal aus zds render setzt ihn.'
+	},
+	{
+		id: 'zds/img-alt-filename',
+		level: /** @type {const} */ ('error'),
+		text: 'Der alt-Text beschreibt das Bild und ist kein Dateiname (alt="IMG_1234.jpg"): Screenreader lesen ihn sonst als Buchstabensalat vor (WCAG 1.1.1).'
+	},
+	{
+		id: 'zds/autoplay',
+		level: /** @type {const} */ ('error'),
 		text: 'Nichts startet von selbst ohne Halt: kein <audio autoplay>, kein <video autoplay> ohne Bedienelemente (controls), kein <marquee>. Wer liest, muss Ton und Bewegung anhalten können (WCAG 1.4.2, 2.2.2).',
 		exceptions: ['<video autoplay controls>: Dort lässt es sich anhalten.']
 	},
 	{
 		id: 'page/lang',
-		level: /** @type {const} */ ('warn'),
-		text: 'Eine ganze Seite trägt <html lang="de">: Sonst lesen Screenreader mit falscher Aussprache vor und die Silbentrennung greift nicht.',
-		exceptions: ['Seiten in anderer Sprache: mit zds-ignore und Grund.']
+		level: /** @type {const} */ ('error'),
+		text: 'Eine ganze Seite trägt <html lang="de">: Sonst lesen Screenreader mit falscher Aussprache vor und die Silbentrennung greift nicht (WCAG 3.1.1).',
+		exceptions: [
+			'Fehlt lang, ist es ein Fehler. Eine andere Sprache (lang="en") ist nur eine Warnung: Seiten in anderer Sprache mit zds-ignore und Grund.'
+		]
 	},
 	{
 		id: 'page/house-fonts',
@@ -216,6 +285,46 @@ export const MARKUP_RULES = [
 		]
 	}
 ];
+
+/**
+ * Stufen nach einer Regel: Fehler heißt kaputt oder WCAG A/AA verletzt, alles Gestalterische ist
+ * eine Warnung. Regeln aus den Komponenten, deren Stufe in ihrer Definition noch anders steht,
+ * stuft check hier um, bis die Definition nachzieht (dann ist der Eintrag ohne Wirkung).
+ * @type {Record<string, 'error' | 'warn'>}
+ */
+export const LEVEL_OVERRIDES = {
+	'article-image/copyright': 'warn',
+	'gallery-image/copyright': 'warn',
+	'teaser/one-layout': 'warn',
+	'bookmark/text-button': 'warn'
+};
+
+/** Umbenannte Regeln: alte ID → neue. Ausnahmen mit der alten ID gelten weiter. */
+export const RULE_ALIASES = {
+	'tag/keine-aktion': 'tag/no-action'
+};
+
+/**
+ * Regeln, die in einer anderen aufgehen: Ihre Befunde fallen weg, weil die andere dieselbe Stelle
+ * meldet (teaser/img-alt → zds/img-alt prüft jedes <img>).
+ */
+export const MERGED_RULES = {
+	'teaser/img-alt': 'zds/img-alt'
+};
+
+/**
+ * Regeln, die eine ganze Seite betreffen: Ihre Ausnahme darf irgendwo stehen und gilt für die Datei.
+ */
+const PAGE_RULES = new Set([
+	'page/site-header',
+	'page/site-footer',
+	'page/house-fonts',
+	'page/lang',
+	'zds/asset-missing',
+	'zds/tokens-missing',
+	'zds/icon-sprite',
+	'zds/proposal'
+]);
 
 /**
  * @typedef {import('node-html-parser').HTMLElement} El
@@ -361,7 +470,8 @@ export function checkMarkup(
 	tokens = [],
 	privateVars = new Map(),
 	iconKinds = new Map(),
-	iconPaths = new Set()
+	iconPaths = new Set(),
+	/** @type {{ extra?: import('./types.js').Finding[], assetsChecked?: boolean }} */ opts = {}
 ) {
 	const root = parse(html, { comment: false });
 	const lineStarts = [0];
@@ -473,9 +583,72 @@ export function checkMarkup(
 	findings.push(...iconColors(root, line, tokens));
 	findings.push(...autoplay(root, line));
 	findings.push(...pageLang(root, line));
-	findings.push(...checkStyles(root, line, tokens, known, privateVars));
-	findings.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
-	return applyIgnores(html, findings);
+	findings.push(...accessibleNames(root, line));
+	findings.push(...headingOrder(root, line));
+	findings.push(...framesAndDialogs(root, line));
+	findings.push(...foreignContent(root, line));
+	findings.push(...checkStyles(root, line, tokens, known, privateVars, new Set(draftRoots)));
+	findings.push(...(opts.extra ?? []));
+	const ruleIds = knownRules(defs);
+	return applyIgnores(html, normalize(findings), {
+		root,
+		known: ruleIds,
+		assetsChecked: Boolean(opts.assetsChecked)
+	});
+}
+
+/**
+ * Stufen umstellen, umbenannte Regeln auf die neue ID heben, Doppelmeldungen streichen.
+ * @param {import('./types.js').Finding[]} findings
+ */
+function normalize(findings) {
+	const merged = /** @type {Record<string, string>} */ (MERGED_RULES);
+	const aliases = /** @type {Record<string, string>} */ (RULE_ALIASES);
+	const out = findings
+		.filter((f) => !merged[f.rule])
+		.map((f) => {
+			const rule = aliases[f.rule] ?? f.rule;
+			const level = LEVEL_OVERRIDES[rule] ?? f.level;
+			return rule === f.rule && level === f.level ? f : { ...f, rule, level };
+		});
+	// Teaser mit mehreren Layouts: teaser/one-layout sagt es genauer als zds/variant-conflict.
+	const layoutLines = new Set(out.filter((f) => f.rule === 'teaser/one-layout').map((f) => f.line));
+	return out
+		.filter(
+			(f) =>
+				!(
+					f.rule === 'zds/variant-conflict' &&
+					layoutLines.has(f.line) &&
+					/^Teaser: layout\b/.test(f.message)
+				)
+		)
+		.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
+}
+
+/** @type {WeakMap<object, Set<string>>} */
+const knownCache = new WeakMap();
+/**
+ * Alle Regel-IDs, die check melden kann (für Ausnahmen mit vertippter ID).
+ * @param {import('./types.js').ComponentDef[]} defs
+ */
+export function knownRules(defs) {
+	const hit = knownCache.get(defs);
+	if (hit) return hit;
+	const ids = new Set([
+		...MARKUP_RULES.map((r) => r.id),
+		...STYLE_RULES.map((r) => r.id),
+		...Object.keys(RULE_ALIASES),
+		...Object.values(RULE_ALIASES),
+		...Object.keys(MERGED_RULES),
+		'zds/ignore-without-reason',
+		...defs.flatMap((d) => [
+			...d.rules.map((r) => r.id),
+			`${d.slug}/unknown-class`,
+			`${d.slug}/missing-part`
+		])
+	]);
+	knownCache.set(defs, ids);
+	return ids;
 }
 
 /**
@@ -485,18 +658,20 @@ export function checkMarkup(
  * @returns {import('./types.js').Finding[]}
  */
 function marked(root, line, defs) {
+	// Veraltet heißt status deprecated; replacedBy nennt nur den Nachfolger und kann fehlen.
 	return defs
-		.filter((d) => d.proposal || d.replacedBy)
+		.filter((d) => d.proposal || d.status === 'deprecated' || d.replacedBy)
 		.flatMap((d) => {
 			const el = root.querySelector(`.${d.root}`);
 			if (!el) return [];
-			return d.proposal
+			return d.proposal && d.status !== 'deprecated'
 				? [
 						{
 							rule: 'zds/proposal',
 							level: /** @type {const} */ ('warn'),
 							line: line(el),
-							message: `${d.name} ist ein Entwurf ohne Figma-Vorlage: ${d.proposal.reason}`,
+							// Der Anlass (proposal.reason) ist Paketgeschichte; Lesende brauchen nur den Stand.
+							message: `${d.name} ist ein Entwurf ohne Figma-Vorlage: einsetzbar, aber noch nicht vom Team freigegeben.`,
 							suggestion: `Vor dem Livegang in Figma bauen (${d.proposal.figma}) und vom Team freigeben lassen; im Bericht als Entwurf nennen.`
 						}
 					]
@@ -505,8 +680,10 @@ function marked(root, line, defs) {
 							rule: 'zds/replaced',
 							level: /** @type {const} */ ('warn'),
 							line: line(el),
-							message: `${d.name} ist veraltet.`,
-							suggestion: `Stattdessen ${d.replacedBy} nehmen (zds component ${d.replacedBy}).`
+							message: `${d.name} ist veraltet und wird abgelöst.`,
+							suggestion: d.replacedBy
+								? `Stattdessen ${d.replacedBy} nehmen (zds component ${d.replacedBy}).`
+								: 'Nicht neu einsetzen; mit zds search nach dem passenden Baustein suchen.'
 						}
 					];
 		});
@@ -555,50 +732,209 @@ function drafts(root, line, roots) {
 }
 
 /**
- * Begründete Ausnahmen: nur in Kommentaren, nur für Warnungen, nur mit Grund (ab 10 Zeichen):
- * <!-- zds-ignore regel – Grund --> bzw. in CSS /* zds-ignore regel – Grund *\/. Sie gelten für
- * die ganze Datei und stehen im Ergebnis (ignored), damit Prüfer sie sehen. Fehler lassen sich
- * nicht abschalten: Die Meldung bleibt, dazu ein Hinweis.
+ * Ein Grund aus echten Wörtern: mindestens zwei verschiedene Wörter mit drei Buchstaben, zusammen ab
+ * zehn Zeichen. „xxxxxxxxxx“ oder „– – – – – –“ reichen nicht; geprüft wird nur, dass sich der Grund
+ * lesen lässt, nicht ob er stimmt.
+ * @param {string} reason
+ */
+export function validReason(reason) {
+	if (reason.trim().length < 10) return false;
+	const words = [...reason.matchAll(/\p{L}{3,}/gu)]
+		.map((m) => m[0].toLowerCase())
+		.filter((w) => !/^(.)\1+$/u.test(w) && /[aeiouäöüy]/.test(w));
+	return new Set(words).size >= 2;
+}
+
+/**
+ * @typedef {{
+ *   rule: string,
+ *   reason: string,
+ *   line: number,
+ *   start: number,
+ *   end: number,
+ *   css: boolean,
+ *   file: boolean,
+ *   valid: boolean
+ * }} IgnoreComment
+ */
+
+/**
+ * Ausnahmen aus den Kommentaren lesen: <!-- zds-ignore regel – Grund --> und in CSS
+ * /* zds-ignore regel – Grund *\/; zds-ignore-file statt zds-ignore gilt für die ganze Datei.
+ * @param {string} html
+ * @returns {IgnoreComment[]}
+ */
+export function readIgnores(html) {
+	const text = String(html ?? '');
+	const lineOf = (/** @type {number} */ offset) => text.slice(0, offset).split('\n').length;
+	/** @type {IgnoreComment[]} */
+	const out = [];
+	for (const m of text.matchAll(/<!--([\s\S]*?)-->|\/\*([\s\S]*?)\*\//g)) {
+		const body = m[1] ?? m[2] ?? '';
+		for (const x of body.matchAll(/zds-ignore(-file)?\s+([\w/-]+)(?:\s*[–—:-]\s*(.*))?/g)) {
+			const reason = (x[3] ?? '').replace(/\s*-*$/, '').trim();
+			const start = m.index ?? 0;
+			out.push({
+				rule: x[2],
+				reason,
+				line: lineOf(start),
+				start,
+				end: start + m[0].length,
+				css: m[2] !== undefined,
+				file: Boolean(x[1]),
+				valid: validReason(reason)
+			});
+		}
+	}
+	return out;
+}
+
+/**
+ * Bis wohin eine CSS-Ausnahme reicht: bis zum Ende der nächsten Regel (steht der Kommentar vor
+ * einer Regel oder @media) bzw. bis zum Ende der Regel, in der er steht.
+ * @param {string} html @param {number} from  Offset hinter dem Kommentar
+ * @returns {number}  Offset der schließenden Klammer
+ */
+function cssScopeEnd(html, from) {
+	let depth = 0;
+	for (let i = from; i < html.length; i++) {
+		const c = html[i];
+		if (c === '/' && html[i + 1] === '*') {
+			const close = html.indexOf('*/', i + 2);
+			if (close < 0) break;
+			i = close + 1;
+		} else if (c === '{') depth++;
+		else if (c === '}') {
+			if (depth === 0) return i;
+			depth--;
+			if (depth === 0) return i;
+		} else if (c === '<' && html.startsWith('</style', i)) return i;
+	}
+	return from;
+}
+
+/**
+ * Begründete Ausnahmen anwenden: nur für Warnungen, nur mit Grund aus echten Wörtern. Eine Ausnahme
+ * gilt für das nächste Element (in CSS: die nächste Regel), zds-ignore-file und Ausnahmen für
+ * Seitenregeln für die ganze Datei. Die alte Form, die irgendwo stand und für die ganze Datei galt,
+ * wirkt weiter, wenn sie an ihrer Stelle nichts trifft, wird aber gemeldet (zds/ignore-scope).
+ * Jede Ausnahme steht im Ergebnis (ignored), damit Prüfer sie sehen. Fehler lassen sich nicht
+ * abschalten: Die Meldung bleibt, dazu ein Hinweis.
  * @param {string} html
  * @param {import('./types.js').Finding[]} findings
+ * @param {{ root: any, known: Set<string>, assetsChecked: boolean }} ctx
  */
-function applyIgnores(html, findings) {
+function applyIgnores(html, findings, { root, known, assetsChecked }) {
 	const lineOf = (/** @type {number} */ offset) => html.slice(0, offset).split('\n').length;
-	/** @type {{ rule: string, reason: string, line: number }[]} */
+	const aliases = /** @type {Record<string, string>} */ (RULE_ALIASES);
+	/**
+	 * @type {{ rule: string, reason: string, line: number, scope: 'element' | 'rule' | 'file',
+	 *   lines?: [number, number], suppressed: number }[]}
+	 */
 	const ignored = [];
 	/** @type {import('./types.js').Finding[]} */
 	const notes = [];
-	for (const m of html.matchAll(/<!--([\s\S]*?)-->|\/\*([\s\S]*?)\*\//g)) {
-		const body = m[1] ?? m[2] ?? '';
-		for (const x of body.matchAll(/zds-ignore\s+([\w/-]+)(?:\s*[–—:-]\s*(.*))?/g)) {
-			const rule = x[1];
-			const reason = (x[2] ?? '').replace(/\s*-*$/, '').trim();
-			const at = lineOf(m.index ?? 0);
-			if (reason.length < 10)
-				notes.push({
-					rule: 'zds/ignore-without-reason',
-					level: 'warn',
-					line: at,
-					message: `Ausnahme für ${rule} ohne ausreichenden Grund, sie gilt nicht.`,
-					suggestion: `Grund nennen: <!-- zds-ignore ${rule} – warum es hier richtig ist -->`
-				});
-			else ignored.push({ rule, reason, line: at });
+	/** @type {Set<import('./types.js').Finding>} */
+	const dropped = new Set();
+	const elements = /** @type {any[]} */ (root.querySelectorAll('*'));
+
+	for (const ig of readIgnores(html)) {
+		const rule = aliases[ig.rule] ?? ig.rule;
+		const inspectRule = /^(?:layout|view)\//.test(rule);
+		if (!ig.valid) {
+			notes.push({
+				rule: 'zds/ignore-without-reason',
+				level: 'warn',
+				line: ig.line,
+				message: `Ausnahme für ${ig.rule} ohne ausreichenden Grund, sie gilt nicht.`,
+				suggestion: `Grund in Worten nennen: <!-- zds-ignore ${ig.rule} – warum es hier richtig ist -->`
+			});
+			continue;
 		}
-	}
-	const rules = new Set(ignored.map((i) => i.rule));
-	for (const rule of rules)
-		if (findings.some((f) => f.rule === rule && f.level === 'error'))
+		if (!inspectRule && !known.has(rule)) {
+			notes.push({
+				rule: 'zds/ignore-unknown-rule',
+				level: 'warn',
+				line: ig.line,
+				message: `Ausnahme für ${ig.rule}: Diese Regel gibt es nicht, die Ausnahme gilt nirgends.`,
+				suggestion: `Die ID aus dem Befund übernehmen (zds check --json zeigt sie)${(() => {
+					const [hint] = similar(ig.rule, [...known]);
+					return hint ? `; gemeint: ${hint.name}?` : '';
+				})()}.`
+			});
+			continue;
+		}
+		// Reichweite: das nächste Element bzw. die nächste CSS-Regel; ganze Datei bei zds-ignore-file,
+		// Seitenregeln und wenn danach nur noch <html>/<body> kommt.
+		/** @type {[number, number] | null} */
+		let lines = null;
+		/** @type {'element' | 'rule' | 'file'} */
+		let scope = 'file';
+		if (!ig.file && !PAGE_RULES.has(rule) && !inspectRule) {
+			if (ig.css) {
+				lines = [ig.line, lineOf(cssScopeEnd(html, ig.end))];
+				scope = 'rule';
+			} else {
+				const next = elements.find((el) => (el.range?.[0] ?? -1) >= ig.end);
+				if (next && !/^(?:html|head|body)$/i.test(next.tagName)) {
+					lines = [ig.line, lineOf(next.range[1])];
+					scope = 'element';
+				}
+			}
+		}
+		const matches = (/** @type {import('./types.js').Finding} */ f) =>
+			f.rule === rule &&
+			(!lines || (f.line !== undefined && f.line >= lines[0] && f.line <= lines[1]));
+		let hits = findings.filter((f) => matches(f) && f.level === 'warn');
+		const errors = findings.filter((f) => matches(f) && f.level === 'error');
+		// Alte Form (stand irgendwo, galt für die Datei): trifft sie an ihrer Stelle nichts oder steht sie
+		// vor <html>/<body>, gilt sie noch für die ganze Datei — mit Hinweis.
+		const legacy = !ig.file && !PAGE_RULES.has(rule) && !inspectRule;
+		if (legacy && lines && !hits.length) {
+			const elsewhere = findings.filter((f) => f.rule === rule && f.level === 'warn');
+			if (elsewhere.length) {
+				hits = elsewhere;
+				scope = 'file';
+				lines = null;
+			}
+		}
+		if (legacy && scope === 'file' && hits.length)
+			notes.push({
+				rule: 'zds/ignore-scope',
+				level: 'warn',
+				line: ig.line,
+				message: `Ausnahme für ${rule} steht nicht vor der Stelle, die sie meint; sie gilt deshalb noch für die ganze Datei (Zeile ${[...new Set(hits.map((f) => f.line))].join(', ')}).`,
+				suggestion: `Den Kommentar direkt vor das Element (in CSS vor die Regel) setzen, das gemeint ist. Soll er für die ganze Datei gelten: <!-- zds-ignore-file ${rule} – Grund -->.`
+			});
+		for (const f of hits) dropped.add(f);
+		if (errors.length)
 			notes.push({
 				rule: 'zds/ignore-not-allowed',
 				level: 'warn',
-				line: ignored.find((i) => i.rule === rule)?.line,
+				line: ig.line,
 				message: `${rule} ist ein Fehler und lässt sich nicht abschalten.`,
 				suggestion: 'Den Fehler beheben; bei einer echten Lücke im Designsystem die Lücke nennen.'
 			});
-	const kept = [
-		...findings.filter((f) => !(rules.has(f.rule) && f.level === 'warn')),
-		...notes
-	].sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
+		else if (!hits.length && !inspectRule && !(rule === 'zds/asset-missing' && !assetsChecked))
+			notes.push({
+				rule: 'zds/ignore-unused',
+				level: 'warn',
+				line: ig.line,
+				message: `Ausnahme für ${rule} unterdrückt nichts: Die Regel meldet ${lines ? 'an dieser Stelle' : 'in der Datei'} nichts.`,
+				suggestion: 'Den Kommentar entfernen.'
+			});
+		ignored.push({
+			rule,
+			reason: ig.reason,
+			line: ig.line,
+			scope,
+			...(lines ? { lines } : {}),
+			suppressed: hits.length
+		});
+	}
+	const kept = [...findings.filter((f) => !dropped.has(f)), ...notes].sort(
+		(a, b) => (a.line ?? 0) - (b.line ?? 0)
+	);
 	return { ok: !kept.some((f) => f.level === 'error'), findings: kept, ignored };
 }
 
@@ -742,6 +1078,20 @@ function stylesheets(root, line) {
 	];
 }
 
+/** Redaktionelle Klammern, die zum Text gehören: [Anm. d. Red.: …], [sic], […], [...]. */
+const EDITORIAL_BRACKET = /^\[(?:\s*(?:Anm\.|Anmerkung|d\. Red\.|sic\b|\.\.\.|…)|[\s.…]*\])/i;
+
+/**
+ * Erster Platzhalter in eckigen Klammern im Text, ohne redaktionelle Klammern.
+ * @param {string} text
+ * @returns {string | null}
+ */
+function placeholderIn(text) {
+	for (const m of text.matchAll(/\[[^\[\]<>\n]{3,60}\]/g))
+		if (!EDITORIAL_BRACKET.test(m[0])) return m[0];
+	return null;
+}
+
 /**
  * Stehen gebliebene Platzhalter aus Vorlagen ([TITEL 1], [ANTWORT DER REDAKTION]): Sie sind
  * absichtlich auffällig, damit sie ersetzt werden.
@@ -750,21 +1100,45 @@ function stylesheets(root, line) {
 function placeholders(root, line) {
 	/** @type {import('./types.js').Finding[]} */
 	const out = [];
+	/** @type {{ el: any, token: string }[]} */
+	const hiddenCopies = [];
 	for (const el of root.querySelectorAll('body *, h1, h2, h3, h4, p, a, span, li, button, label')) {
+		// Code und Daten: [less, more] in einem Skript ist kein Platzhalter.
+		if (/^(?:script|style|template|code|pre)$/i.test(el.tagName)) continue;
+		if (ancestor(el, (n) => /^(?:script|style|template|code|pre)$/i.test(n.tagName))) continue;
 		const own = el.childNodes
 			.filter((/** @type {any} */ n) => n.nodeType === 3)
 			.map((/** @type {any} */ n) => n.rawText)
 			.join(' ');
-		const m = /\[[^\[\]<>\n]{3,60}\]/.exec(own);
-		if (m && !out.some((f) => f.line === line(el)))
+		const m = placeholderIn(own);
+		if (!m) continue;
+		// Versteckte Kopie (Flächenlink des Teasers, aria-hidden): erst am Ende, nur wenn der Platzhalter
+		// nicht auch sichtbar dasteht.
+		if (
+			el.getAttribute('aria-hidden') === 'true' ||
+			ancestor(el, (n) => n.getAttribute('aria-hidden') === 'true')
+		) {
+			hiddenCopies.push({ el, token: m });
+			continue;
+		}
+		if (!out.some((f) => f.line === line(el)))
 			out.push({
 				rule: 'zds/placeholder-text',
 				level: 'warn',
 				line: line(el),
-				message: `Platzhalter aus der Vorlage steht noch da: ${m[0]}`,
+				message: `Platzhalter aus der Vorlage steht noch da: ${m}`,
 				suggestion: 'Durch echten Text ersetzen; fehlt er noch, im Bericht als offen nennen.'
 			});
 	}
+	for (const { el, token } of hiddenCopies)
+		if (!out.some((f) => f.message.endsWith(token) || f.line === line(el)))
+			out.push({
+				rule: 'zds/placeholder-text',
+				level: 'warn',
+				line: line(el),
+				message: `Platzhalter aus der Vorlage steht noch da: ${token}`,
+				suggestion: 'Durch echten Text ersetzen; fehlt er noch, im Bericht als offen nennen.'
+			});
 	// Auch dort, wo man sie auf der Seite nicht sieht: Seitentitel und Texte in Attributen
 	// (Screenreader lesen aria-label und alt vor, der Titel steht im Tab und in Suchtreffern).
 	const hidden = (
@@ -772,13 +1146,13 @@ function placeholders(root, line) {
 		/** @type {string} */ text,
 		/** @type {string} */ where
 	) => {
-		const m = /\[[^\[\]<>\n]{3,60}\]/.exec(text);
-		if (m && !out.some((f) => f.line === line(el) && f.message.includes(m[0])))
+		const m = placeholderIn(text);
+		if (m && !out.some((f) => f.line === line(el) && f.message.includes(m)))
 			out.push({
 				rule: 'zds/placeholder-text',
 				level: 'warn',
 				line: line(el),
-				message: `Platzhalter aus der Vorlage steht noch in ${where}: ${m[0]}`,
+				message: `Platzhalter aus der Vorlage steht noch in ${where}: ${m}`,
 				suggestion: 'Durch echten Text ersetzen; fehlt er noch, im Bericht als offen nennen.'
 			});
 	};
@@ -1088,6 +1462,10 @@ function unclosed(html) {
 	return out;
 }
 
+/** alt-Text, der ein Dateiname ist: „IMG_1234.jpg“, „foto-2.png“, „DSC01234“. */
+const FILE_NAME =
+	/^(?:[\w.-]+\.(?:jpe?g|png|gif|webp|avif|svg|heic|tiff?|bmp)|(?:IMG|DSC|DSCN|DCIM|PXL|Screenshot)[_ -]?[\w-]*\d{3,}[\w-]*)$/i;
+
 /**
  * Bilder ohne alt; Icons, deren Sprite auf einer ganzen Seite fehlt (in Ausschnitten kann es
  * woanders eingebunden sein, dort wird nicht gewarnt).
@@ -1104,6 +1482,15 @@ function imagesAndIcons(root, line) {
 				line: line(el),
 				message: 'Bild ohne alt-Attribut: Screenreader lesen sonst den Dateinamen vor.',
 				suggestion: 'alt="was zu sehen ist" setzen, oder alt="" wenn das Bild nur schmückt.'
+			});
+		else if (FILE_NAME.test((el.getAttribute('alt') ?? '').trim()))
+			out.push({
+				rule: 'zds/img-alt-filename',
+				level: 'error',
+				line: line(el),
+				message: `alt="${el.getAttribute('alt')}" ist ein Dateiname, keine Beschreibung.`,
+				suggestion:
+					'Beschreiben, was zu sehen ist („Demonstrierende vor dem Reichstag“), oder alt="" wenn das Bild nur schmückt.'
 			});
 	const wholePage = Boolean(root.querySelector('html, body'));
 	const uses = root
@@ -1244,7 +1631,7 @@ function fakeControls(root, line) {
 		/** @type {any} */ el,
 		/** @type {string} */ message,
 		/** @type {string} */ suggestion
-	) => out.push({ rule: 'zds/fake-control', level: 'warn', line: line(el), message, suggestion });
+	) => out.push({ rule: 'zds/fake-control', level: 'error', line: line(el), message, suggestion });
 	for (const el of root.querySelectorAll('div, span, li, p, img, td'))
 		if (el.getAttribute('role') === 'button' || el.hasAttribute('onclick'))
 			push(
@@ -1311,7 +1698,7 @@ function autoplay(root, line) {
 			const tag = el.tagName.toLowerCase();
 			return {
 				rule: 'zds/autoplay',
-				level: /** @type {const} */ ('warn'),
+				level: /** @type {const} */ ('error'),
 				line: line(el),
 				message:
 					tag === 'marquee'
@@ -1340,7 +1727,8 @@ function pageLang(root, line) {
 	return [
 		{
 			rule: 'page/lang',
-			level: /** @type {const} */ ('warn'),
+			// Fehlt lang, verletzt das WCAG 3.1.1; eine andere Sprache kann richtig sein.
+			level: /** @type {const} */ (lang ? 'warn' : 'error'),
 			line: line(html),
 			message: lang
 				? `Die Seite ist als „${lang}“ ausgezeichnet.`
@@ -1646,5 +2034,263 @@ function iconColors(root, line, tokens) {
 			suggestion: `fill="currentColor" (bzw. stroke="currentColor") setzen; die Farbe kommt dann über color am Element${token ? ` (${color} ist var(${token}))` : ''}. Gibt es das Icon im Paket, das nehmen: zds icon <name>.`
 		});
 	}
+	return out;
+}
+
+/** Hat das Element einen zugänglichen Namen (Text, aria-label, aria-labelledby, title, Bild mit alt)? */
+function hasName(/** @type {any} */ el, /** @type {Set<string>} */ labelled) {
+	for (const attr of ['aria-label', 'aria-labelledby', 'title'])
+		if ((el.getAttribute(attr) ?? '').trim()) return true;
+	// Felder mit role="button" (Aufklapper aus Checkbox) heißen nach ihrem <label>.
+	if (/^(?:input|select|textarea)$/i.test(el.tagName))
+		return (
+			labelled.has(el.getAttribute('id') ?? '') ||
+			Boolean(ancestor(el, (n) => n.tagName === 'LABEL')) ||
+			Boolean((el.getAttribute('value') ?? '').trim())
+		);
+	if (el.textContent.replace(/\s+/g, '')) return true;
+	if (el.querySelectorAll('img[alt]').some((/** @type {any} */ i) => i.getAttribute('alt').trim()))
+		return true;
+	return el
+		.querySelectorAll('svg')
+		.some(
+			(/** @type {any} */ s) =>
+				(s.getAttribute('aria-label') ?? '').trim() || s.querySelector('title')?.text.trim()
+		);
+}
+
+/**
+ * Links und Knöpfe ohne Namen: leeres <a href>, leeres <button>. Knöpfe nur mit Icon an Button und
+ * Text Button melden eigene Regeln (zds/icon-button-label, text-button/icon-label).
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @returns {import('./types.js').Finding[]}
+ */
+function accessibleNames(root, line) {
+	const labelled = new Set(
+		root
+			.querySelectorAll('label[for]')
+			.map((/** @type {any} */ l) => l.getAttribute('for'))
+			.filter((/** @type {any} */ id) => id)
+	);
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const el of root.querySelectorAll('a[href], button, [role="button"], [role="link"]')) {
+		if (unreachable(el)) continue;
+		// Versteckte Doppel (aria-hidden) meldet zds/aria-hidden-focusable, wenn sie erreichbar sind.
+		if (
+			el.getAttribute('aria-hidden') === 'true' ||
+			ancestor(el, (n) => n.getAttribute('aria-hidden') === 'true')
+		)
+			continue;
+		const classes = (el.getAttribute('class') ?? '').split(/\s+/);
+		if (
+			classes.some((c) => c === 'z-button' || c === 'z-text-button') &&
+			el.querySelector('svg, img')
+		)
+			continue;
+		if (hasName(el, labelled)) continue;
+		const tag = el.tagName.toLowerCase();
+		const what = tag === 'a' || el.getAttribute('role') === 'link' ? 'Link' : 'Knopf';
+		out.push({
+			rule: 'zds/accessible-name',
+			level: 'error',
+			line: line(el),
+			message: `${what} ohne Namen (<${tag}> ohne Text, aria-label oder Bild mit alt): Der Screenreader sagt nur „${what === 'Link' ? 'Link' : 'Schalter'}“.`,
+			suggestion:
+				what === 'Link'
+					? 'Sichtbaren Linktext setzen, der das Ziel nennt; bei einem Link nur mit Bild alt am Bild oder aria-label am Link. Ein leerer Anker ohne Ziel braucht kein href.'
+					: 'Sichtbare Beschriftung setzen (zds render button --set label=…); nur mit Icon: aria-label, das die Aktion nennt.'
+		});
+	}
+	return out;
+}
+
+/**
+ * Gehört die Überschrift zu einem Baustein (Teaser, Karte, Ausgabe)? zeit.de setzt unter den
+ * Seitentitel (h1) die Überschriften von Teasern und Karten als h3; das bleibt so.
+ */
+const inComponent = (/** @type {any} */ el) =>
+	[el, ...ancestorsOf(el)].some((n) => /(?:^|\s)z-[a-z]/.test(n.getAttribute?.('class') ?? ''));
+/** @param {any} el */
+function ancestorsOf(el) {
+	const out = [];
+	for (let n = el.parentNode; n && n.tagName; n = n.parentNode) out.push(n);
+	return out;
+}
+
+/**
+ * Überschriften, die abwärts eine Stufe überspringen (h2 → h4). h1 → h3 in Teasern und anderen
+ * Bausteinen bleibt still: So steht es auf zeit.de, und so bauen es die Vorlagen.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @returns {import('./types.js').Finding[]}
+ */
+function headingOrder(root, line) {
+	const heads = root
+		.querySelectorAll('h1, h2, h3, h4, h5, h6')
+		.filter(
+			(/** @type {any} */ h) =>
+				!unreachable(h) &&
+				!ancestor(
+					h,
+					(n) =>
+						/^(?:dialog|template)$/i.test(n.tagName) || n.getAttribute('aria-hidden') === 'true'
+				)
+		);
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	let prev = 0;
+	for (const h of heads) {
+		const level = Number(h.tagName[1]);
+		if (prev && level > prev + 1 && !(prev === 1 && level === 3 && inComponent(h)))
+			out.push({
+				rule: 'zds/heading-order',
+				level: 'warn',
+				line: line(h),
+				message: `Überschrift springt von h${prev} auf h${level}: „${h.text.replace(/\s+/g, ' ').trim().slice(0, 50)}“.`,
+				suggestion: `h${prev + 1} nehmen (bei Bausteinen über headingLevel, zds component <slug>); die Größe kommt aus dem Baustein, nicht aus der Stufe.`
+			});
+		prev = level;
+	}
+	return out.slice(0, 5);
+}
+
+/**
+ * Rahmen ohne title und Dialoge ohne Namen: Screenreader sagen nur „Rahmen“ bzw. „Dialog“.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @returns {import('./types.js').Finding[]}
+ */
+function framesAndDialogs(root, line) {
+	const named = (/** @type {any} */ el) =>
+		['title', 'aria-label', 'aria-labelledby'].some((a) => (el.getAttribute(a) ?? '').trim());
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const el of root.querySelectorAll('iframe')) {
+		if (named(el)) continue;
+		if (el.getAttribute('aria-hidden') === 'true' && el.getAttribute('tabindex') === '-1') continue;
+		out.push({
+			rule: 'zds/iframe-title',
+			level: 'error',
+			line: line(el),
+			message: '<iframe> ohne title: Der Screenreader sagt nur „Rahmen“.',
+			suggestion:
+				'title setzen, das den Inhalt nennt, etwa title="Karte: Ergebnisse nach Wahlkreis" oder title="Video: Interview mit …".'
+		});
+	}
+	for (const el of root.querySelectorAll('dialog, [role="dialog"], [role="alertdialog"]')) {
+		if (named(el)) continue;
+		out.push({
+			rule: 'zds/dialog-name',
+			level: 'error',
+			line: line(el),
+			message: `Dialog ohne Namen (<${el.tagName.toLowerCase()}> ohne aria-labelledby oder aria-label).`,
+			suggestion:
+				'aria-labelledby auf die Überschrift des Dialogs setzen (<h2 id="…">); das Modal aus zds render modal macht das selbst.'
+		});
+	}
+	return out;
+}
+
+/** Füll- und Fremdinhalt: Name, Muster und was stattdessen hingehört. */
+const FOREIGN_CONTENT = [
+	{
+		what: 'Blindtext',
+		text: /\blorem ipsum\b/i,
+		fix: 'Echten Text setzen; fehlt er noch, einen Platzhalter in eckigen Klammern ([Anriss]) und im Bericht als offen nennen.'
+	},
+	{
+		what: 'Mustername',
+		text: /\bMuster(?:mann|frau)\b/,
+		fix: 'Echte oder vom Auftrag genannte Namen setzen; fehlen sie, einen Platzhalter in eckigen Klammern ([Name]).'
+	},
+	{
+		what: 'Beispieladresse example.com',
+		text: /\b(?:[\w-]+@)?(?:[\w-]+\.)*example\.(?:com|org|net)\b/i,
+		attr: /\bexample\.(?:com|org|net)\b/i,
+		fix: 'Echte Adresse eintragen (zeit.de-Pfad, Kontaktadresse aus dem Auftrag) oder einen Platzhalter in eckigen Klammern.'
+	},
+	{
+		what: 'Arbeitsnotiz',
+		text: /\b(?:TODO|FIXME|TBD)\b/,
+		fix: 'Fertigen Text setzen; Offenes gehört in den Bericht, nicht auf die Seite.'
+	},
+	{
+		what: 'Bild von einem Platzhalter-Dienst',
+		attr: /\b(?:picsum\.photos|placehold\.(?:co|it|jp)|(?:via\.)?placeholder\.com|placekitten\.com|dummyimage\.com|loremflickr\.com|fakeimg\.pl|placeimg\.com)\b/i,
+		media: true,
+		fix: 'Eigenes Bild einsetzen (imageSrc); bis dahin den Bildplatzhalter aus zds render lassen, der lädt nichts von außen.'
+	}
+];
+/** CSS-Baukästen vom CDN: setzen eigene Grundstile über das Designsystem. */
+const CSS_FRAMEWORK_CDN =
+	/cdn\.tailwindcss\.com|\/npm\/tailwindcss|unpkg\.com\/tailwindcss|tailwindcss@|bootstrap(?:\.min)?\.css|cdn\.jsdelivr\.net\/npm\/bootstrap@|bulma(?:\.min)?\.css/i;
+
+/**
+ * Füll- und Fremdinhalt: Blindtext, Musternamen, example.com, Arbeitsnotizen, Bilder von
+ * Platzhalter-Diensten und CSS-Baukästen vom CDN. Je Art ein Befund an der ersten Stelle.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @returns {import('./types.js').Finding[]}
+ */
+function foreignContent(root, line) {
+	const skip = (/** @type {any} */ el) =>
+		/^(?:script|style|template|code|pre|kbd|samp)$/i.test(el.tagName) ||
+		Boolean(ancestor(el, (n) => /^(?:script|style|template|code|pre|kbd|samp)$/i.test(n.tagName)));
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const kind of FOREIGN_CONTENT) {
+		/** @type {{ el: any, sample: string }[]} */
+		const hits = [];
+		for (const el of root.querySelectorAll('*')) {
+			if (skip(el)) continue;
+			if (kind.text) {
+				const own = el.childNodes
+					.filter((/** @type {any} */ n) => n.nodeType === 3)
+					.map((/** @type {any} */ n) => n.text)
+					.join(' ');
+				const m = kind.text.exec(own);
+				if (m) {
+					hits.push({ el, sample: m[0] });
+					continue;
+				}
+			}
+			if (kind.attr)
+				for (const attr of kind.media
+					? ['src', 'srcset', 'poster', 'style']
+					: ['href', 'src', 'action', 'value', 'content']) {
+					const value = el.getAttribute(attr) ?? '';
+					const m = kind.attr.exec(value);
+					if (m) {
+						hits.push({ el, sample: m[0] });
+						break;
+					}
+				}
+		}
+		if (kind.media)
+			for (const el of root.querySelectorAll('style')) {
+				const m = kind.attr?.exec(el.text);
+				if (m) hits.push({ el, sample: m[0] });
+			}
+		if (!hits.length) continue;
+		out.push({
+			rule: 'zds/foreign-content',
+			level: 'warn',
+			line: line(hits[0].el),
+			message: `${kind.what}: „${hits[0].sample}“${hits.length > 1 ? `, insgesamt ${hits.length}-mal` : ''}.`,
+			suggestion: kind.fix
+		});
+	}
+	const framework = root
+		.querySelectorAll('script[src], link[href]')
+		.find((/** @type {any} */ el) =>
+			CSS_FRAMEWORK_CDN.test(el.getAttribute('src') ?? el.getAttribute('href') ?? '')
+		);
+	if (framework)
+		out.push({
+			rule: 'zds/foreign-content',
+			level: 'warn',
+			line: line(framework),
+			message: `Fremder CSS-Baukasten geladen: ${framework.getAttribute('src') ?? framework.getAttribute('href')}.`,
+			suggestion:
+				'Entfernen: Er setzt eigene Grundstile über das Designsystem. Aufbau mit page, section, grid und stack (zds render …), Aussehen über die Bausteine und Tokens.'
+		});
 	return out;
 }

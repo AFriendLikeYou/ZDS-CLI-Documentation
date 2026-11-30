@@ -37,9 +37,15 @@ export default {
 		mediaSrc: imageSrc(values.imageSrc, placeholder(196, 245), placeholder(196, 245))
 	}),
 	props: {
-		title: { type: 'text', default: 'ZEIT GESCHICHTE', description: 'Name des Hefts.' },
+		title: {
+			type: 'text',
+			example: true,
+			default: 'ZEIT GESCHICHTE',
+			description: 'Name des Hefts.'
+		},
 		href: {
 			type: 'text',
+			example: true,
 			default: 'https://abo.zeit.de/zg-testen',
 			description: 'Ziel: Shop oder Abo des Hefts.'
 		},

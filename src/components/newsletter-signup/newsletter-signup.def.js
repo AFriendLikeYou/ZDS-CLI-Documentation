@@ -88,6 +88,7 @@ export default {
 		},
 		action: {
 			type: 'text',
+			example: true,
 			default: 'https://newsletter.zeit.de/subscribe/was-jetzt-america',
 			description: 'Adresse, an die das Formular die Anmeldung schickt.'
 		},

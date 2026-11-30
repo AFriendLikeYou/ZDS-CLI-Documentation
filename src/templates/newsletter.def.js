@@ -6,7 +6,7 @@ export default {
 	kind: 'page',
 	category: 'Übersicht',
 	status: 'draft',
-	keywords: ['newsletter', 'newsletter-übersicht', 'abonnieren', 'abo', 'e-mail', 'anmelden'],
+	keywords: ['newsletter', 'newsletter-übersicht', 'abonnieren'],
 	description:
 		'Newsletter-Seite wie auf zeit.de, nach der gespeicherten Seite newsletter-seite.html: Seitenkopf, Bildkopf mit dem Titel „Newsletter“ (h1), ein zentrierter Satz, darunter die Newsletter untereinander, je mit Name, Beschreibung, rundem Bild und dem Knopf „Abonnieren“ (abonnierte mit Häkchen), getrennt durch Linien; im Seitenfuß die Brotkrumen.',
 	uses: [

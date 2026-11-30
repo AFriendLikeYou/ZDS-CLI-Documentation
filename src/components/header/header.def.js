@@ -316,6 +316,7 @@ export default {
 		},
 		promoTitle: {
 			type: 'text',
+			onlyWith: 'signedIn',
 			example: false,
 			default: 'Danke, dass Sie DIE ZEIT nutzen.',
 			description: 'Nur mit signedIn: Überschrift des Danks im Nutzermenü.'

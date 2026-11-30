@@ -45,7 +45,12 @@ export default {
 		mediaSrc: imageSrc(values.imageSrc, placeholder(320, 213), placeholder(320, 213))
 	}),
 	props: {
-		title: { type: 'text', default: 'ZEIT Buch-Editionen', description: 'Name des Angebots.' },
+		title: {
+			type: 'text',
+			example: true,
+			default: 'ZEIT Buch-Editionen',
+			description: 'Name des Angebots.'
+		},
 		text: {
 			type: 'text',
 			example: true,
@@ -59,6 +64,7 @@ export default {
 		},
 		href: {
 			type: 'text',
+			example: true,
 			default: 'https://shop.zeit.de/',
 			description: 'Seite des Angebots im Shop.'
 		},

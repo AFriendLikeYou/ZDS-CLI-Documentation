@@ -110,7 +110,10 @@ test('Anleitung: zsh-Hinweis ganz oben, children-Syntax, Stellen von page, --tit
 		assert.match(guide, /"children":\{"Inhalt":\[\{"slug":"teaser"/);
 		assert.match(guide, /`page` hat `Kopf`, `Inhalt`, `Fuß`/);
 		assert.match(guide, /render --from-plan plan\.json --document --out seite\.html --title/);
-		assert.match(guide, /zds-ignore <regel> – Grund -->` \(Stelle egal, im Plan als Text/);
+		assert.match(
+			guide,
+			/zds-ignore <regel> – Grund -->` \(direkt vor dem Element, im Plan als Text/
+		);
 	}
 	const slots = Object.keys(/** @type {any} */ (api.templatePlan('ressort')[0]).children);
 	assert.deepEqual(slots.sort(), ['Fuß', 'Inhalt', 'Kopf']);

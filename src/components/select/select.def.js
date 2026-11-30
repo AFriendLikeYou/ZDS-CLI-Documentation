@@ -40,7 +40,7 @@ export default {
 	proposal: {
 		figma: 'Input 477:3021, Ausprägung Dropdown, als eigene Komponente „Select“',
 		reason:
-			'Agenten brauchten in Runde 21 und 22 dreimal ein Auswahlfeld (Ressort im Leserbrief) und setzten eine Lücke.'
+			'In Testläufen brauchten Agenten mehrfach ein Auswahlfeld (Ressort im Leserbrief) und setzten eine Lücke.'
 	},
 	template: [
 		'<div class="z-select{classes}">',

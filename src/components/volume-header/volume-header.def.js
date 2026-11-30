@@ -90,6 +90,7 @@ export default {
 		},
 		magazineImageSrc: {
 			type: 'text',
+			onlyWith: 'magazin',
 			default: '',
 			description:
 				'Adresse des Titels des ZEITmagazins, Hochformat 130 : 175; erscheint neben der Titelseite und klein in der Leiste darunter. Nur mit magazin=true. Leer oder unsicher: grauer Platzhalter.'
@@ -110,11 +111,17 @@ export default {
 		},
 		color: {
 			type: 'text',
+			example: true,
 			default: '#d7afff',
 			description:
 				'Farbe der Ausgabe (zeit.de --volume-bg-color, je Ausgabe aus der Titelseite); darüber liegt ein Verlauf nach Schwarz. Weiße Schrift: dunkel genug wählen oder auf den Verlauf vertrauen.'
 		},
-		issue: { type: 'text', default: '51/2026', description: 'Nummer und Jahr der Ausgabe.' },
+		issue: {
+			type: 'text',
+			example: true,
+			default: '51/2026',
+			description: 'Nummer und Jahr der Ausgabe.'
+		},
 		title: {
 			type: 'text',
 			example: true,
@@ -130,29 +137,40 @@ export default {
 		},
 		href: {
 			type: 'text',
+			example: true,
 			default:
 				'https://www.zeit.de/2026/51/frauen-nationalsozialismus-frauenschaft-deutsches-frauenwerk',
 			description: 'Artikel zum Titelthema; die ganze Fläche verlinkt darauf.'
 		},
-		date: { type: 'text', default: '25. November 2026', description: 'Erscheinungstag.' },
+		date: {
+			type: 'text',
+			example: true,
+			default: '25. November 2026',
+			description: 'Erscheinungstag.'
+		},
 		datetime: {
 			type: 'text',
+			example: true,
 			default: '2026-11-25',
 			description: 'Erscheinungstag maschinenlesbar (ISO 8601).'
 		},
 		epaperHref: {
 			type: 'text',
+			example: true,
 			default: 'https://premium.zeit.de/abo/diezeit/2026/51',
 			description: 'Link zum E-Paper der Ausgabe.'
 		},
 		magazinTitle: {
 			type: 'text',
+			onlyWith: 'magazin',
 			example: true,
 			default: '»Ihr könnt euch ruhig in mich verlieben«',
 			description: 'Nur mit magazin: Titelthema des ZEITmagazins.'
 		},
 		magazinHref: {
 			type: 'text',
+			example: true,
+			onlyWith: 'magazin',
 			default: 'https://www.zeit.de/2026/51/index#ZEITmagazin',
 			description: 'Nur mit magazin: Sprungziel zum ZEITmagazin, meist der Bereich weiter unten.'
 		}
@@ -161,6 +179,12 @@ export default {
 		default: { label: 'Ruhe', implemented: true }
 	},
 	rules: [],
+	behavior: {
+		entries: [],
+		notHandled: [
+			'Merken (Bookmark) ohne Skript: aria-pressed beim Klick umschalten (und speichern) muss die Seite selbst'
+		]
+	},
 	related: ['volume-overview', 'date-picker', 'image-header'],
 	anatomy: {
 		parts: [

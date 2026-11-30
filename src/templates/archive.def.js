@@ -53,7 +53,7 @@ export default {
 					// stehen gebliebenen Beispieltext. Als Platzhalter fallen sie auf (zds/placeholder-text).
 					render('header', {
 						logoHeading: false,
-						liveblog: '[Liveblog]|https://www.zeit.de/politik/ausland/ukraine-liveblog',
+						liveblog: '[Liveblog]|https://www.zeit.de/thema/index',
 						topicLinks:
 							'[Thema 1]|https://www.zeit.de/thema/index; [Thema 2]|https://www.zeit.de/thema/index; [Thema 3]|https://www.zeit.de/thema/index; Alle Themen|https://www.zeit.de/thema/index'
 					})

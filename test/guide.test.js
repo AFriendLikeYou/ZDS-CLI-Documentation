@@ -69,14 +69,30 @@ test('Kern nennt nur Befehle, Werkzeuge und Prüfregeln, die es gibt', () => {
 
 test('Kern: Ablauf, Änderungsregel, Selbstkontrolle, ehrlicher Bericht, Verweis aufs Nachschlagen', () => {
 	const guide = api.guide({ run: 'npx zds' });
-	assert.match(guide, /Jede Seite beginnt mit einer Vorlage/);
-	assert.match(guide, /\*\*Bestehende Seite ändern\?\*\*/);
+	// Kein Widerspruch mehr (30.11.): Startpunkt ist Vorlage oder Seitenrahmen; bestehende Seiten an Ort und Stelle.
+	assert.match(
+		guide,
+		/Eine neue Seite beginnt mit dem Startpunkt aus `build`: einer Vorlage oder, wenn keine passt, dem Seitenrahmen/
+	);
+	assert.doesNotMatch(guide, /Jede Seite beginnt mit einer Vorlage/);
+	assert.match(
+		guide,
+		/\*\*Bestehende Seite ändern\?\*\*[^\n]*nicht neu bauen\. Den neuen Teil mit `npx zds render/
+	);
+	// Schritt 2 als nummerierte Unterliste, je eine Anweisung.
+	assert.match(guide, /^2\. \*\*Bauplan statt HTML\*\* \(neue Seite\):\n {3}1\. Holen:/m);
 	assert.match(guide, /^## Selbstkontrolle vor der Abgabe$/m);
 	for (const word of ['Geprüft', 'Ungeprüft', 'Benutzt und erfunden'])
 		assert.match(guide, new RegExp(`\\*\\*${word}:\\*\\*`));
 	assert.ok(guide.includes(REFERENCE_FILE));
-	// Der Kern nennt Vorlagen beim Namen; die Zeile je Vorlage steht in der Fassung mit Verzeichnis.
-	for (const t of api.listTemplates()) assert.ok(guide.includes(`\`${t.name}\``), t.name);
+	// Eine Anleitung statt zwei: Selbstkontrolle und Regeln nur im Kern, Namen nur im Kurzverzeichnis.
+	const index = api.index({ run: 'npx zds' });
+	assert.doesNotMatch(index, /Selbstkontrolle vor dem Abgeben|Lies die Datei noch einmal ganz/);
+	assert.doesNotMatch(index, /^Regeln:$/m);
+	for (const t of api.listTemplates()) {
+		assert.ok(index.includes(`\`${t.name}\``), t.name);
+		assert.ok(!guide.includes(`- \`${t.name}\``), `${t.name} nicht doppelt im Kern`);
+	}
 });
 
 test('Nachschlagen: Was der Kern nur kurz nennt, steht im Paket in voller Länge', () => {

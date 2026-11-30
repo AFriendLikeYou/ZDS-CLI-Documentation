@@ -281,6 +281,7 @@ export default {
 		},
 		authorHref: {
 			type: 'text',
+			example: true,
 			default: 'https://www.zeit.de/autoren/S/Anja_Stehle/index',
 			description: 'Adresse der Autorenseite.'
 		},
@@ -304,6 +305,7 @@ export default {
 		},
 		published: {
 			type: 'text',
+			onlyWith: 'updated',
 			example: true,
 			default: '27. November 2026, 6:00 Uhr',
 			description: 'Nur mit updated: wann der Artikel zuerst erschien.'
@@ -324,34 +326,42 @@ export default {
 		},
 		series: {
 			type: 'text',
+			onlyWith: { layout: 'podcast' },
 			default: 'Alles gesagt?',
 			description:
 				'Nur Podcast-Folge: Name der Serie in der Datumszeile („Aus der Serie“), verlinkt.'
 		},
 		seriesHref: {
 			type: 'text',
+			example: true,
+			onlyWith: { layout: 'podcast' },
 			default: 'https://www.zeit.de/serie/alles-gesagt',
 			description: 'Nur Podcast-Folge: Adresse der Serienseite.'
 		},
 		caption: {
 			type: 'text',
+			onlyWith: [{ layout: 'fullwidth' }, { image: true }],
 			example: true,
 			default: 'Gucci senkt die Preise – und riskiert seine Glaubwürdigkeit.',
 			description: 'Bildunterschrift.'
 		},
 		copyright: {
 			type: 'text',
+			onlyWith: [{ layout: 'fullwidth' }, { image: true }],
 			example: true,
 			default: 'Raimonda Kulikauskiene/Getty Images',
 			description: 'Bildnachweis ohne „©“, das setzt die Komponente.'
 		},
 		imageSrc: {
 			type: 'text',
+			onlyWith: [{ layout: 'fullwidth' }, { image: true }],
 			default: '',
 			description: `${IMAGE_SRC_DESCRIPTION} Gilt für das Aufmacherbild (image=true) und für den Bildkopf (layout=fullwidth).`
 		},
 		imageAlt: {
 			type: 'text',
+			example: true,
+			onlyWith: [{ layout: 'fullwidth' }, { image: true }],
 			default: 'Eine Gucci-Filiale von außen',
 			description: 'Alternativtext des Bildes: was zu sehen ist.'
 		}
@@ -402,6 +412,25 @@ export default {
 					}))
 		}
 	],
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf „Zusammenfassen“ oder den Info-Knopf am Datum',
+				effect:
+					'Kasten (aria-controls) klappt auf oder zu: aria-hidden am Kasten, aria-expanded am Knopf',
+				source: 'paket'
+			},
+			{
+				trigger: 'Klick auf das Kreuz im Kasten',
+				effect: 'Kasten schließt, Fokus zurück auf den Knopf',
+				source: 'paket'
+			}
+		],
+		notHandled: [
+			'Merken (Bookmark) ohne Skript: aria-pressed beim Klick umschalten muss die Seite selbst',
+			'Den Text der Zusammenfassung liefert die Seite; das Skript schaltet nur die Sichtbarkeit'
+		]
+	},
 	related: ['text-button', 'bookmark', 'header', 'article-tags'],
 	anatomy: {
 		parts: [

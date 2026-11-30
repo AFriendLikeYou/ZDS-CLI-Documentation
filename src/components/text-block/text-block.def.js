@@ -78,6 +78,7 @@ export default {
 		},
 		title: {
 			type: 'text',
+			onlyWith: { content: 'titled' },
 			default: 'Newsletter der ZEIT',
 			description: 'Fette Zeile über dem Text (nur bei content=titled).'
 		},
@@ -88,6 +89,7 @@ export default {
 		},
 		items: {
 			type: 'text',
+			onlyWith: { content: 'list' },
 			default: '',
 			description:
 				'Nur content=list: die Listenpunkte, durch Semikolon getrennt („Erster Punkt; Zweiter Punkt“), als reiner Text. Leer: die Beispiel-Liste der Newsletter-Seite. Mit items und leerem text steht die Liste allein, wie die Kernpunkte auf einer Themenseite.'

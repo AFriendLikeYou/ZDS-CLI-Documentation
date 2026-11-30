@@ -53,11 +53,14 @@ export default {
 		},
 		section: {
 			type: 'text',
+			example: true,
+			onlyWith: { levels: 'three' },
 			default: 'Wirtschaft',
 			description: 'Die mittlere Stufe: Ressort oder Bereich. Nur bei drei Stufen.'
 		},
 		sectionHref: {
 			type: 'text',
+			example: true,
 			default: 'https://www.zeit.de/wirtschaft',
 			description: 'Adresse der mittleren Stufe.'
 		},

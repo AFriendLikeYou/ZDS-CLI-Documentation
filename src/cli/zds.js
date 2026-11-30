@@ -26,7 +26,7 @@ import { darkLines, layoutLines } from '../core/inspect.js';
 import { writeTopImage } from '../core/png-crop.js';
 import { COMPONENTS_DIR } from '../core/registry.js';
 import { parseItemSpec, previewPage, SNAPSHOT_SCRIPT } from '../core/preview.js';
-import { COMMANDS, DEFAULT_DETAIL, DETAILS } from './commands.js';
+import { COMMANDS, DEFAULT_DETAIL, DETAILS, GLOBAL_OPTIONS } from './commands.js';
 
 const OPTIONS = /** @type {const} */ ({
 	json: { type: 'boolean', default: false },
@@ -84,16 +84,16 @@ const OPTIONS = /** @type {const} */ ({
  */
 function parseCommandLine() {
 	try {
-		return parseArgs({ allowPositionals: true, options: OPTIONS });
+		return parseArgs({ allowPositionals: true, options: OPTIONS, tokens: true });
 	} catch (err) {
 		const flag = /'(-[^']+)'/.exec(String(/** @type {Error} */ (err).message))?.[1] ?? '';
+		// Vorschläge nur aus den Schaltern des Befehls, nicht aus allen (list --foo → --to war irreführend).
+		const spec = COMMANDS.find((c) => process.argv.slice(2).includes(c.name));
+		const flags = commandFlags(spec);
 		const e = new api.ZdsError(
 			'ERR_UNKNOWN_ARGUMENT',
-			`Unbekannte oder unvollständige Angabe ${flag}. Werte ohne Schalter stehen als Wort dahinter, z. B. zds tokens 24px; alle Schalter: zds manifest.`,
-			similar(flag.replace(/^-+/, ''), Object.keys(OPTIONS)).map((s) => ({
-				...s,
-				name: `--${s.name}`
-			}))
+			`Unbekannte oder unvollständige Angabe ${flag}${spec ? ` bei zds ${spec.name}` : ''}. Erlaubt: ${flags.join(', ')}. Werte ohne Schalter stehen als Wort dahinter, z. B. zds tokens 24px.`,
+			similar(flag, flags)
 		);
 		if (process.argv.includes('--json'))
 			process.stdout.write(
@@ -107,7 +107,15 @@ function parseCommandLine() {
 	}
 }
 
-const { values: opts, positionals } = parseCommandLine();
+/**
+ * Schalter, die ein Befehl kennt: seine eigenen und die globalen (commands.js).
+ * @param {(typeof COMMANDS)[number] | undefined} spec
+ */
+function commandFlags(spec) {
+	return [...GLOBAL_OPTIONS, ...(spec?.options ?? [])].map((o) => o.flag);
+}
+
+const { values: opts, positionals, tokens } = parseCommandLine();
 
 const [command, ...args] = positionals;
 
@@ -237,6 +245,92 @@ function parseSet(pairs) {
 }
 
 /**
+ * Schalter, Werte und Angaben gegen den Befehl prüfen (commands.js). Bis 30.11. teilten alle Befehle
+ * einen Katalog: `render --name x` oder `skill installieren` liefen mit Exit 0 durch, und der Agent
+ * glaubte, es habe gewirkt.
+ * @param {(typeof COMMANDS)[number]} spec
+ */
+function checkCommandLine(spec) {
+	/** @type {{ flag: string, type: string, choices?: readonly string[], list?: boolean }[]} */
+	const allowed = [...GLOBAL_OPTIONS, ...(spec.options ?? [])];
+	const flags = allowed.map((o) => o.flag);
+	for (const t of tokens ?? []) {
+		if (t.kind !== 'option') continue;
+		const o = allowed.find((x) => x.flag === `--${t.name}`);
+		if (!o)
+			throw new api.ZdsError(
+				'ERR_UNKNOWN_ARGUMENT',
+				`zds ${spec.name} kennt ${t.rawName} nicht. Erlaubt: ${flags.join(', ')}.`,
+				similar(`--${t.name}`, flags)
+			);
+		const value = t.value ?? '';
+		if (o.choices) {
+			const given = o.list ? value.split(',').map((v) => v.trim()) : [value];
+			const bad = given.find((v) => !o.choices?.includes(v));
+			if (bad !== undefined)
+				throw new api.ZdsError(
+					'ERR_INVALID_VALUE',
+					`${o.flag} kennt „${bad}“ nicht (erlaubt: ${o.choices.join(', ')}${o.list ? '; mehrere mit Komma' : ''}).`,
+					similar(bad, [...o.choices])
+				);
+		}
+		if (o.type === 'number' && !(Number(value) > 0))
+			throw new api.ZdsError(
+				'ERR_INVALID_VALUE',
+				`${o.flag} erwartet eine Zahl, bekam „${value}“.`
+			);
+	}
+	const specArgs = spec.args ?? [];
+	if (!specArgs.length && args.length)
+		throw new api.ZdsError(
+			'ERR_UNKNOWN_ARGUMENT',
+			`zds ${spec.name} nimmt keine Angabe ohne Schalter (bekam „${args[0]}“).${flags.length ? ` Schalter: ${flags.join(', ')}.` : ''}`
+		);
+	for (const [i, a] of specArgs.entries()) {
+		const choices = /** @type {{ choices?: string[] }} */ (a).choices;
+		if (choices && args[i] !== undefined && !choices.includes(args[i]))
+			throw new api.ZdsError(
+				'ERR_UNKNOWN_ARGUMENT',
+				`zds ${spec.name} kennt „${args[i]}“ nicht. Erlaubt: ${choices.map((c) => `zds ${spec.name} ${c}`).join(', ')} oder zds ${spec.name} ohne Angabe (nur ausgeben, schreibt nichts).`,
+				choices.map((c) => ({ name: `zds ${spec.name} ${c}`, reason: a.description ?? '' }))
+			);
+	}
+}
+
+/**
+ * Datei lesen, - für stdin. Fehlt sie, ERR_FILE_NOT_FOUND wie bei check, statt eines Rohfehlers mit
+ * Stapel (bis 30.11. bei render --from-plan, --inner und usage).
+ * @param {string} path
+ */
+function readInput(path) {
+	if (path === '-') return readFileSync(0, 'utf8');
+	const file = resolve(path);
+	if (!existsSync(file) || statSync(file).isDirectory())
+		throw new api.ZdsError('ERR_FILE_NOT_FOUND', `Nicht gefunden: ${path}`);
+	return readFileSync(file, 'utf8');
+}
+
+/** Bauplan aus JSON; kaputtes JSON als ERR_INVALID_VALUE mit der Stelle. @param {string} text @param {string} source */
+function parsePlan(text, source) {
+	try {
+		return JSON.parse(text);
+	} catch (err) {
+		throw new api.ZdsError(
+			'ERR_INVALID_VALUE',
+			`${source === '-' ? 'stdin' : source} ist kein gültiger Bauplan (JSON): ${/** @type {Error} */ (err).message}`,
+			[{ name: 'zds template <name> --plan --out plan.json', reason: 'gültigen Plan holen' }]
+		);
+	}
+}
+
+/**
+ * Aufruf im Skill. Der Skill liegt global (~/.claude/skills) und gilt für jedes Projekt; ein fester
+ * Pfad zu einer Fassung des Pakets bräche die anderen (doctor meldete „veraltet“, --force bräche das
+ * andere Projekt). npx --no-install nimmt die Fassung des Projekts, in dem der Assistent arbeitet.
+ */
+const SKILL_RUN = 'npx --no-install zds';
+
+/**
  * So ruft ein Assistent diese CLI auf: im Projekt, das das Paket nutzt, über npx; im Repo des
  * Pakets selbst (noch nicht veröffentlicht) über den Pfad dieser Datei.
  */
@@ -264,17 +358,23 @@ function filesIn(path) {
 	);
 }
 
-/** @param {{ file: string, findings: import('../core/types.js').Finding[] }[]} files */
+/** @param {{ file: string, findings: import('../core/types.js').Finding[], ignored?: any[] }[]} files */
 function findingsText(files) {
+	// Ausnahmen stehen mit in der Ausgabe: Was abgeschaltet ist, soll man sehen, nicht suchen müssen.
+	/** @type {Record<string, string>} */
+	const scope = { file: 'ganze Datei', rule: 'nächste CSS-Regel', element: 'nächstes Element' };
 	return files
-		.flatMap((f) =>
-			f.findings.length
-				? f.findings.map(
-						(x) =>
-							`${f.file}:${x.line ?? '?'}  ${x.level === 'error' ? 'Fehler ' : 'Warnung'}  ${x.rule}  ${x.message}${x.suggestion ? `\n    → ${x.suggestion}` : ''}`
-					)
-				: [`${f.file}: ok`]
-		)
+		.flatMap((f) => {
+			const exceptions = (f.ignored ?? []).map(
+				(i) =>
+					`${f.file}:${i.line ?? '?'}  Ausnahme  ${i.rule}  (${scope[i.scope] ?? i.scope}, ${i.suppressed ?? 0} unterdrückt): ${i.reason}`
+			);
+			const findings = f.findings.map(
+				(x) =>
+					`${f.file}:${x.line ?? '?'}  ${x.level === 'error' ? 'Fehler ' : 'Warnung'}  ${x.rule}  ${x.message}${x.suggestion ? `\n    → ${x.suggestion}` : ''}`
+			);
+			return [...(findings.length ? findings : [`${f.file}: ok`]), ...exceptions];
+		})
 		.join('\n');
 }
 
@@ -316,7 +416,7 @@ function indexTarget(file) {
 /** @param {string} root  Ordner der Skills, darin zds/SKILL.md @returns {Target} */
 function skillTarget(root) {
 	const file = join(root, 'zds', 'SKILL.md');
-	return { part: 'skill', file, before: readOrNull(file), after: api.skill({ run: cliCall() }) };
+	return { part: 'skill', file, before: readOrNull(file), after: api.skill({ run: SKILL_RUN }) };
 }
 
 /** @param {string} file @param {string | null} text */
@@ -624,35 +724,19 @@ const commands = {
 		}
 		// --props: nur die Werte für einen Bauplan, je Eigenschaft eine Zeile.
 		if (opts.props) {
-			const short = (/** @type {unknown} */ v) => {
-				const t = String(v ?? '');
-				return t.length > 48 ? `${t.slice(0, 45)} …` : t;
-			};
-			// Mehrere Slugs in einem Aufruf: Für einen Bauplan braucht man meist die Werte von vier, fünf Bausteinen.
-			const list = args.map((slug) => api.component(slug, { detail: 'brief' }));
-			const linesOf = (/** @type {any} */ data) =>
-				Object.entries(/** @type {Record<string, any>} */ (data.props))
-					.filter(([, p]) => !p.internal)
-					.map(([key, p]) =>
-						p.type === 'enum'
-							? `${key}: ${Object.keys(p.options)
-									.map((o) => (o === p.default ? `${o}*` : o))
-									.join(' | ')}`
-							: p.type === 'boolean'
-								? `${key}: true | false (Vorgabe ${p.default})`
-								: `${key}: Text${p.length ? `, bis ${p.length.max} Zeichen` : ''}${p.default ? `, z. B. „${short(p.default)}“` : ''}${p.example ? ' (Beispiel, ersetzen)' : ''}`
-					);
-			const text = list
-				.map((data) =>
-					[`${data.slug} — Werte für values (* = Vorgabe):`, ...linesOf(data)].join('\n')
-				)
-				.join('\n\n');
+			// Mehrere Slugs in einem Aufruf: Für einen Bauplan braucht man meist die Werte von vier, fünf
+			// Bausteinen. Je Zeile Werte, Bedingung (nur mit …) und erster Satz; am Ende die Bedienung.
+			const list = args.map((slug) => api.propsDoc(slug));
+			const data = list.map((d) => ({
+				slug: d.slug,
+				props: api.component(d.slug, { detail: 'brief' }).props,
+				lines: d.props,
+				behavior: d.behavior
+			}));
 			return out(
 				'component-props',
-				list.length === 1
-					? { slug: list[0].slug, props: list[0].props }
-					: list.map((data) => ({ slug: data.slug, props: data.props })),
-				text
+				data.length === 1 ? data[0] : data,
+				list.map((d) => d.text).join('\n\n')
 			);
 		}
 		out(
@@ -665,27 +749,37 @@ const commands = {
 		// --from-plan: einen Bauplan (zds template --plan) bauen statt einer einzelnen Komponente.
 		if (opts['from-plan']) {
 			const source = opts['from-plan'];
-			const plan = JSON.parse(readFileSync(source === '-' ? 0 : resolve(source), 'utf8'));
+			const plan = parsePlan(readInput(source), source);
 			const part = api.renderPlan(plan);
-			const title = opts.title ?? opts.name ?? api.planTitle(plan);
+			const title = opts.title ?? api.planTitle(plan);
 			const html = opts.document ? api.pageDocument(part, { title, base: assetBase() }) : part;
-			return emit('markup', { html }, html);
+			// Werte, die wegen einer Bedingung nicht erscheinen (rank ohne layout=ranked): Hinweis, kein Abbruch.
+			const warnings = api.planWarnings(plan);
+			emit('markup', { html, warnings }, html);
+			if (warnings.length && !opts.json)
+				process.stderr.write(
+					`\nOhne Wirkung:\n${warnings.map((w) => `  ${w.message}`).join('\n')}\n`
+				);
+			return;
 		}
 		const values = parseSet(opts.set ?? []);
 		// --inner: Markup aus einer Datei oder von stdin (-) in die Stelle des Behälters setzen.
-		const inner = opts.inner
-			? readFileSync(opts.inner === '-' ? 0 : resolve(opts.inner), 'utf8').trimEnd()
-			: '';
+		const inner = opts.inner ? readInput(opts.inner).trimEnd() : '';
 		const part = api.render(args[0], values, {
 			state: opts.state,
 			children: inner ? { [opts.slot ?? 'Inhalt']: [inner] } : undefined
 		});
 		// --document: ganze Seite mit <head> und Icon-Sprite, wie zds_render mit document im MCP.
 		const html = opts.document
-			? api.pageDocument(part, { title: opts.title ?? opts.name, base: assetBase() })
+			? api.pageDocument(part, { title: opts.title, base: assetBase() })
 			: part;
 		const kept = api.keptDefaults(args[0], values);
-		emit('markup', { slug: args[0], html, keptDefaults: kept }, html);
+		const warnings = api.renderWarnings(args[0], values);
+		emit('markup', { slug: args[0], html, keptDefaults: kept, warnings }, html);
+		if (warnings.length && !opts.json)
+			process.stderr.write(
+				`\nOhne Wirkung:\n${warnings.map((w) => `  ${w.message}`).join('\n')}\n`
+			);
 		// Hinweis auf stderr: Das Markup auf stdout bleibt sauber zum Weiterleiten.
 		if (kept.length && !opts.json)
 			process.stderr.write(
@@ -1010,8 +1104,7 @@ const commands = {
 	},
 	usage() {
 		if (!args[0]) throw new api.ZdsError('ERR_NO_INPUT', 'Datei angeben (oder - für stdin).');
-		const html = args[0] === '-' ? readFileSync(0, 'utf8') : readFileSync(resolve(args[0]), 'utf8');
-		const u = api.usage(html);
+		const u = api.usage(readInput(args[0]));
 		out('usage', u, u.text);
 	},
 	index() {
@@ -1023,7 +1116,7 @@ const commands = {
 		const t = indexTarget(target);
 		const before = t.before ?? '';
 		const after = t.after;
-		writeFileSync(target, after);
+		writeTarget(t);
 		// Claude Code liest CLAUDE.md, nicht AGENTS.md: Fehlt der Verweis, sagen, was zu tun ist.
 		const claude = join(dirname(target), 'CLAUDE.md');
 		const hint =
@@ -1200,7 +1293,7 @@ const commands = {
 		out('guide', { markdown: text }, text);
 	},
 	skill() {
-		const text = api.skill({ run: cliCall() });
+		const text = api.skill({ run: SKILL_RUN });
 		if (args[0] !== 'install') return out('skill', { markdown: text }, text);
 		const t = skillTarget(resolve(opts.to ?? join(homedir(), '.claude', 'skills')));
 		const file = t.file;
@@ -1318,6 +1411,8 @@ try {
 		if (opts.json) out('manifest', api.manifest(), '');
 		else process.stdout.write(`${command && opts.help ? commandHelp(command) : help()}\n`);
 	} else if (command in commands) {
+		const spec = COMMANDS.find((c) => c.name === command);
+		if (spec) checkCommandLine(spec);
 		await commands[/** @type {keyof typeof commands} */ (command)]();
 	} else {
 		// Wörter aus anderen Kommandozeilen führen zum passenden Befehl (nach Astryx, other-cli-words.mjs):

@@ -284,7 +284,7 @@ test('MCP über HTTP: dieselben Werkzeuge, nur POST, fremde Herkunft abgewiesen'
 	}
 });
 
-test('MCP: Anleitung mit Kurzverzeichnis, Resources, Prompts, Version in Ergebnissen', () => {
+test('MCP: Anleitung ohne Namensliste, Resources, Prompts, Version in Ergebnissen', () => {
 	const init = handle({
 		jsonrpc: '2.0',
 		id: 1,
@@ -294,13 +294,18 @@ test('MCP: Anleitung mit Kurzverzeichnis, Resources, Prompts, Version in Ergebni
 	// Unbekannte Version: der Server antwortet mit seiner neuesten.
 	assert.equal(init.result.protocolVersion, '2025-11-25');
 	assert.match(init.result.instructions, /Nichts erfinden/);
-	assert.match(init.result.instructions, /toast-message/);
+	// Seit 30.11. ohne Namensliste und ohne Zuordnung CLI → Werkzeug: beides liefern zds_list und zds_guide.
+	assert.doesNotMatch(init.result.instructions, /toast-message|`zds list` →|Nur in der CLI/);
+	assert.match(init.result.instructions, /zds_list/);
 	assert.ok(init.result.capabilities.prompts && init.result.capabilities.resources);
 	const tools = handle({ jsonrpc: '2.0', id: 2, method: 'tools/list' }).result.tools;
-	// Nur render und template schreiben (mit file eine .html-Datei im Projekt); alle anderen lesen nur.
+	// render und template schreiben (mit file eine .html-Datei im Projekt), inspect startet Chrome und
+	// schreibt Bilder, preview zeigt eine Oberfläche; alle anderen lesen nur.
+	const acting = ['zds_render', 'zds_template', 'zds_inspect', 'zds_preview'];
+	assert.ok(tools.every((t) => t.annotations.readOnlyHint === !acting.includes(t.name)));
 	assert.ok(
 		tools.every(
-			(t) => t.annotations.readOnlyHint === !['zds_render', 'zds_template'].includes(t.name)
+			(t) => t.annotations.destructiveHint === ['zds_render', 'zds_template'].includes(t.name)
 		)
 	);
 	const res = handle({ jsonrpc: '2.0', id: 3, method: 'resources/list' }).result.resources;
