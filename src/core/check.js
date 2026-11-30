@@ -278,11 +278,23 @@ export function requiredParts(def) {
 	for (const [key, p] of Object.entries(def.props)) {
 		if (p.type === 'boolean') variants.push({ [key]: !p.default });
 		if (p.type === 'enum') for (const v of Object.keys(p.options)) variants.push({ [key]: v });
+		// Leere Texte und Listen: Lässt ein Baustein die Zeile dann weg (Autorenkopf ohne Funktion,
+		// Biografie oder Plattformen), ist der Teil kein Pflichtteil.
+		if (p.type === 'text' && p.default !== '' && p.format !== 'number' && !p.internal)
+			variants.push({ [key]: '' });
 	}
 	/** @type {Set<string> | null} */
 	let common = null;
 	for (const values of variants) {
-		const root = parse(instantiate(def, values)).querySelector(`.${def.root}`);
+		/** @type {any} */
+		let root = null;
+		try {
+			root = parse(instantiate(def, values)).querySelector(`.${def.root}`);
+		} catch {
+			// Ein leerer Wert, den der Baustein nicht annimmt, zählt nicht als Variante.
+			continue;
+		}
+		if (!root) continue;
 		const found = new Set(
 			(root?.querySelectorAll('[class]') ?? [])
 				.flatMap((el) => (el.getAttribute('class') ?? '').split(/\s+/))
