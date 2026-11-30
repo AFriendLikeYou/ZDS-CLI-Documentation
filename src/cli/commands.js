@@ -123,7 +123,7 @@ export const COMMANDS = [
 				flag: '--props',
 				type: 'boolean',
 				description:
-					'Nur die Eigenschaften mit erlaubten Werten, je eine Zeile: für values im Bauplan'
+					'Nur die Eigenschaften mit erlaubten Werten, je eine Zeile: für values im Bauplan. Mehrere Slugs möglich'
 			},
 			{
 				flag: '--behavior',

@@ -941,6 +941,16 @@ function defaultTexts(root, line, defs) {
 	const hits = [];
 	for (const el of root.querySelectorAll('*')) {
 		if (/^(?:script|style|template)$/i.test(el.tagName)) continue;
+		// Beispiel im Feld (placeholder="Zum Beispiel Hamburg"): steht im Attribut, nicht im Text. In Runde 5
+		// und 6 blieb es zweimal in fremden Feldern stehen und fiel erst im Bild auf.
+		const hint = el.getAttribute?.('placeholder')?.replace(/\s+/g, ' ').trim();
+		const hintOwner = hint
+			? (texts.get(hint) ?? []).find((o) => o.prop === 'placeholder')
+			: undefined;
+		if (hint && hintOwner) {
+			const instance = ancestor(el, (n) => hasClass(n, hintOwner.def.root));
+			if (instance) hits.push({ el, value: hint, owner: hintOwner, instance });
+		}
 		const text = own(el);
 		if (!text) continue;
 		// Je Element nur die längste Vorgabe: Der Newsletter-Name steckt auch in seinem Anriss.

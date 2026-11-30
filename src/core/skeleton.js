@@ -672,7 +672,7 @@ const FORM_FIELDS = /** @type {[RegExp, string, string[]][]} */ ([
 	[/auswahl|auswählen|wählen/i, 'select', []],
 	[/betreff/i, 'input', ['label=Betreff']],
 	[
-		/nachricht|textfeld|gro(?:ß|ss)e[snm]?\s+feld|freitext|mehrzeilig/i,
+		/nachricht|textfeld|gro(?:ß|ss)e[snm]?\s+feld|freitext|mehrzeilig|kurze[nrm]?\s+text|anmerkung|kommentar/i,
 		'textarea',
 		['label=Nachricht']
 	],
@@ -802,7 +802,7 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 			main.push(section([], p.part, [{ slug: 'stack', vars: ['gap=medium'], children: fields }]));
 			notes.push({
 				part: p.part,
-				note: 'Formular (Rezept form): Felder untereinander in einem <form>, Paare im grid, Aktion am Ende'
+				note: 'Formular (Rezept form): Felder untereinander, Paare im grid, Aktion am Ende; im Bauplan mit den rohen Zeilen "<form>" und "</form>" in children umschließen'
 			});
 			continue;
 		}

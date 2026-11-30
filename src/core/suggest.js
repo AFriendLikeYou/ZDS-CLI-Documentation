@@ -885,7 +885,11 @@ export function parseIdea(text) {
 	// Gilt nur, wenn ein Teil mit „mit <Feld>“ beginnt aufzuzählen; die folgenden kurzen Teile mit
 	// Feldwort gehören dazu.
 	for (let i = 0; i < parts.length; i++) {
-		const tail = /\smit\s+(.+)$/i.exec(parts[i])?.[1];
+		// „… mit Name, E-Mail“ oder ein Nebensatz, der Felder aufzählt („Bereich, in dem Leserinnen Name,
+		// E-Mail und einen Text schicken können“).
+		const tail =
+			/\smit\s+(.+)$/i.exec(parts[i])?.[1] ??
+			/^(?:in dem|in der|wo|worin|über den|über das)\s+(.+)$/i.exec(parts[i])?.[1];
 		if (!tail || !FIELD_WORD.test(tail)) continue;
 		while (
 			i + 1 < parts.length &&

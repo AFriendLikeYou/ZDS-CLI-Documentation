@@ -30,7 +30,8 @@ import {
 	layoutFacts,
 	outline,
 	proposeSkeleton,
-	skeletonLines
+	skeletonLines,
+	formFields as formSkeleton
 } from './skeleton.js';
 import { DEFAULT_WIDTHS, findChrome, inspectPage, inspectPageAsync } from './inspect.js';
 import { agentFile, agentSpecs } from './agents.js';
@@ -1044,6 +1045,23 @@ function withOverviewBlock(p, blocks, entries, pages) {
 		: p;
 }
 
+/**
+ * Felder eines Formulars als eine Zeile: „grid halves (input Vorname, input Nachname), input E-Mail, …“.
+ * @param {import('./skeleton.js').SkeletonNode[]} fields
+ */
+const formLine = (fields) =>
+	`${fields
+		.map((f) => {
+			const name = (/** @type {import('./skeleton.js').SkeletonNode} */ n) =>
+				`${n.slug}${(n.vars ?? []).find((v) => v.startsWith('label='))?.replace('label=', ' ') ?? ''}`;
+			return f.slug === 'grid'
+				? `grid halves (${(f.children ?? []).map(name).join(', ')})`
+				: name(f);
+		})
+		.join(
+			', '
+		)}; alles in einem stack, im Bauplan von den rohen Zeilen "<form>" und "</form>" umschlossen (Rezept form)`;
+
 /** Wort, mit dem ein Teil den Aufmacher nennt: das erste Wort der Eigenschaft lead des Teasers. */
 const leadWord = () =>
 	(COMPONENTS.get('teaser')?.def.props.lead?.description ?? '').split(/\s/)[0].toLowerCase();
@@ -1667,6 +1685,9 @@ export function build(idea) {
 		components,
 		parts: perPart.map((p) => ({
 			part: p.part,
+			// Nennt der Teil Felder, ist er ein Formular: Die Felder stehen fertig geordnet dabei, damit
+			// niemand aus dem einen Kandidaten („input“) den Rest erraten muss (Runde 6, 30.11.2026).
+			...(formSkeleton(p.part).length ? { form: formLine(formSkeleton(p.part)) } : {}),
 			result: p.result,
 			top: p.candidates[0]
 				? `${p.candidates[0].kind === 'component' ? '' : `${p.candidates[0].kind} `}${p.candidates[0].slug}`

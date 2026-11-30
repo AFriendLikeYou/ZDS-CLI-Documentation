@@ -69,7 +69,7 @@ export const RECIPES = [
 			{
 				name: 'Gruppen',
 				use: 'section je Gruppe, darin stack gap=medium',
-				rule: 'Felder untereinander in voller Breite, Beschriftung über dem Feld',
+				rule: 'Felder untereinander in voller Breite, Beschriftung über dem Feld. Alle Felder und die Aktion stehen in einem <form>: im Bauplan als rohe Zeilen "<form action=…>" vor dem ersten und "</form>" nach dem letzten Baustein in children',
 				mobile: 'stapeln'
 			},
 			{

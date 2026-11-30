@@ -154,13 +154,14 @@ const shortPath = (file) => {
  * Ohne --out oder ohne installiertes Paket im Arbeitsordner bleibt die Vorgabe.
  */
 function assetBase() {
-	const dist = resolve('node_modules/@zeitonline/zds/dist');
-	if (!opts.out || !existsSync(dist)) return undefined;
-	return (
-		relative(dirname(resolve(opts.out)), dist)
-			.split(sep)
-			.join('/') || '.'
-	);
+	// Das installierte Paket: im Arbeitsordner, sonst das, aus dem dieser Befehl läuft (wer in einem
+	// Unterordner arbeitet, hat node_modules eine Ebene höher). Aus dem Quell-Repo heraus bleibt die Vorgabe.
+	const local = resolve('node_modules/@zeitonline/zds/dist');
+	const own = fileURLToPath(new URL('../../dist', import.meta.url));
+	const dist = existsSync(local) ? local : own.split(sep).includes('node_modules') ? own : null;
+	if (!dist) return undefined;
+	const from = opts.out ? dirname(resolve(opts.out)) : process.cwd();
+	return relative(from, dist).split(sep).join('/') || '.';
 }
 
 function emit(type, data, text) {
@@ -623,26 +624,35 @@ const commands = {
 		}
 		// --props: nur die Werte für einen Bauplan, je Eigenschaft eine Zeile.
 		if (opts.props) {
-			const data = api.component(args[0], { detail: 'brief' });
 			const short = (/** @type {unknown} */ v) => {
 				const t = String(v ?? '');
 				return t.length > 48 ? `${t.slice(0, 45)} …` : t;
 			};
-			const lines = Object.entries(/** @type {Record<string, any>} */ (data.props))
-				.filter(([, p]) => !p.internal)
-				.map(([key, p]) =>
-					p.type === 'enum'
-						? `${key}: ${Object.keys(p.options)
-								.map((o) => (o === p.default ? `${o}*` : o))
-								.join(' | ')}`
-						: p.type === 'boolean'
-							? `${key}: true | false (Vorgabe ${p.default})`
-							: `${key}: Text${p.length ? `, bis ${p.length.max} Zeichen` : ''}${p.default ? `, z. B. „${short(p.default)}“` : ''}${p.example ? ' (Beispiel, ersetzen)' : ''}`
-				);
+			// Mehrere Slugs in einem Aufruf: Für einen Bauplan braucht man meist die Werte von vier, fünf Bausteinen.
+			const list = args.map((slug) => api.component(slug, { detail: 'brief' }));
+			const linesOf = (/** @type {any} */ data) =>
+				Object.entries(/** @type {Record<string, any>} */ (data.props))
+					.filter(([, p]) => !p.internal)
+					.map(([key, p]) =>
+						p.type === 'enum'
+							? `${key}: ${Object.keys(p.options)
+									.map((o) => (o === p.default ? `${o}*` : o))
+									.join(' | ')}`
+							: p.type === 'boolean'
+								? `${key}: true | false (Vorgabe ${p.default})`
+								: `${key}: Text${p.length ? `, bis ${p.length.max} Zeichen` : ''}${p.default ? `, z. B. „${short(p.default)}“` : ''}${p.example ? ' (Beispiel, ersetzen)' : ''}`
+					);
+			const text = list
+				.map((data) =>
+					[`${data.slug} — Werte für values (* = Vorgabe):`, ...linesOf(data)].join('\n')
+				)
+				.join('\n\n');
 			return out(
 				'component-props',
-				{ slug: data.slug, props: data.props },
-				[`${data.slug} — Werte für values (* = Vorgabe):`, ...lines].join('\n')
+				list.length === 1
+					? { slug: list[0].slug, props: list[0].props }
+					: list.map((data) => ({ slug: data.slug, props: data.props })),
+				text
 			);
 		}
 		out(
@@ -920,7 +930,7 @@ const commands = {
 									? 'Lücke'
 									: p.result;
 					const gap = known.get(p.part);
-					return `- ${p.part}: ${result}${p.top ? ` → ${p.top}` : ''}${note && !result.startsWith(note) ? `; ${note}` : ''}${gap ? ` (${gap})` : ''}`;
+					return `- ${p.part}: ${result}${p.top ? ` → ${p.top}` : ''}${note && !result.startsWith(note) ? `; ${note}` : ''}${gap ? ` (${gap})` : ''}${p.form ? `\n  Formular: ${p.form}` : ''}`;
 				}),
 				read.length ? `Nachlesen: ${read.join('; ')}` : '',
 				kit.ideas.length

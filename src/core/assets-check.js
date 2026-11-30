@@ -41,7 +41,7 @@ export function missingAssets(html, file) {
 			line,
 			message: `Eingebundene Datei fehlt neben der Seite: ${path}`,
 			suggestion: path.includes('@zeitonline/zds')
-				? 'Das Paket im Ordner der Seite installieren oder den Pfad an den Ablageort anpassen; sonst bleibt die Seite ungestylt. Im Bericht nennen, wo die Seite liegen muss.'
+				? 'Die Seite neu schreiben lassen (zds render … --document --out ordner/seite.html): zds rechnet den Pfad zum Paket dann vom Ordner der Datei aus. Sonst den Pfad im <head> an den Ablageort anpassen; ohne die Dateien bleibt die Seite ungestylt.'
 				: 'Datei ablegen oder den Pfad korrigieren.'
 		}));
 }

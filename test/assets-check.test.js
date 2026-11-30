@@ -58,3 +58,18 @@ test('shortenPath: gleiche Anzahl Zahlen, höchstens ein halbes Hundertstel Abwe
 		}
 	assert.ok(count > 5000, 'das ZEIT-Logo wurde geprüft');
 });
+
+// Runde 5 und 6: „Zum Beispiel Hamburg“ blieb zweimal im Feld „Name“ stehen und fiel erst im Bild auf.
+test('zds/default-text: Beispiel im Feld (placeholder) wird gemeldet, ein leeres oder eigenes nicht', () => {
+	const page = (/** @type {Record<string, unknown>} */ values) =>
+		api.pageDocument(
+			`<main class="z-page__main">${api.render('input', { label: 'Name', id: 'n', hintText: 'Ihr Name', errorText: 'Bitte Namen eingeben.', ...values })}</main>`,
+			{ title: 'Kontakt' }
+		);
+	const found = (/** @type {string} */ html) =>
+		api.check(html).findings.filter((f) => f.rule === 'zds/default-text');
+	assert.equal(found(page({})).length, 1);
+	assert.match(found(page({}))[0].message, /Zum Beispiel Hamburg/);
+	assert.equal(found(page({ placeholder: '' })).length, 0);
+	assert.equal(found(page({ placeholder: 'Zum Beispiel Maren Okafor' })).length, 0);
+});
