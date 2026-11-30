@@ -101,7 +101,11 @@ test('Anleitung: zsh-Hinweis ganz oben, children-Syntax, Stellen von page, --tit
 	for (const run of ['npx zds', 'npx --no-install zds']) {
 		const guide = api.guide({ run });
 		const head = guide.split('\n## ')[0];
-		assert.match(head, /zsh/, 'Hinweis beim Aufruf, nicht unter „Befehle“');
+		assert.match(
+			head,
+			/immer ausschreiben; eine Shell-Funktion/,
+			'Hinweis beim Aufruf, nicht unter „Befehle“'
+		);
 		assert.doesNotMatch(guide.split('## Befehle')[1] ?? '', /zsh/);
 		assert.match(guide, /"children":\{"Inhalt":\[\{"slug":"teaser"/);
 		assert.match(guide, /`page` hat `Kopf`, `Inhalt`, `Fuß`/);

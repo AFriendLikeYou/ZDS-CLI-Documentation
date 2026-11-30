@@ -351,6 +351,75 @@ export function figma(slug) {
  * @param {string} slug
  * @param {{ detail?: string }} [opts]
  */
+/**
+ * Nur die Bedienung eines Bausteins, kurz: was Klick und Taste im Paket bewirken, was fehlt.
+ * Für Berichte („Bedienung“) und zum schnellen Nachsehen, ohne die ganze Doku zu laden.
+ * @param {string} slug
+ */
+export function behaviorDoc(slug) {
+	const data = component(slug, { detail: 'compact' });
+	const behavior = /** @type {any} */ (data).behavior;
+	if (!behavior)
+		return `${data.slug}: keine Bedienung beschrieben (kein Skript im Paket; es gilt das Verhalten des Browsers für Links, Knöpfe und Felder).`;
+	const own = behavior.entries.filter((/** @type {any} */ e) => e.source !== 'zeit.de');
+	const missing = behavior.entries.filter((/** @type {any} */ e) => e.source === 'zeit.de');
+	return [
+		`${data.slug}: Bedienung`,
+		...own.map(
+			(/** @type {any} */ e) =>
+				`- ${e.trigger} → ${e.effect}${e.keys?.length ? ` (Tasten: ${e.keys.map((/** @type {string} */ k) => (k === ' ' ? 'Leertaste' : k)).join(', ')})` : ''}`
+		),
+		...(own.length ? [] : ['- Das Paket bringt kein Skript mit.']),
+		...(missing.length
+			? [
+					'Nur auf zeit.de, im Paket nicht:',
+					...missing.map((/** @type {any} */ e) => `- ${e.trigger} → ${e.effect}`)
+				]
+			: []),
+		...(behavior.notHandled?.length
+			? ['Nicht abgedeckt:', ...behavior.notHandled.map((/** @type {string} */ n) => `- ${n}`)]
+			: [])
+	].join('\n');
+}
+
+/**
+ * Anzahl gleicher Bausteine in einem Bauplan ändern: In der ersten Liste, die den Baustein mehrfach
+ * enthält, werden Einträge am Ende gestrichen oder der letzte kopiert, bis es `count` sind. Zahlen
+ * in den Platzhaltern der Kopien zählen weiter („[Titel 5]“ → „[Titel 6]“).
+ * @param {any} plan @param {string} slug @param {number} count
+ * @returns {boolean}  ob eine Liste gefunden und angepasst wurde
+ */
+export function repeatInPlan(plan, slug, count) {
+	const lists = /** @type {any[][]} */ ([]);
+	const walk = (/** @type {any} */ node) => {
+		if (!node || typeof node !== 'object') return;
+		if (Array.isArray(node)) {
+			lists.push(node);
+			node.forEach(walk);
+			return;
+		}
+		for (const list of Object.values(node.children ?? {})) walk(list);
+		if (Array.isArray(node.nodes)) walk(node.nodes);
+	};
+	walk(plan);
+	const list = lists.find((l) => l.filter((n) => n?.slug === slug).length >= 2);
+	if (!list || !(count >= 1)) return false;
+	const at = () => list.map((n, i) => (n?.slug === slug ? i : -1)).filter((i) => i >= 0);
+	while (at().length > count) list.splice(/** @type {number} */ (at().pop()), 1);
+	while (at().length < count) {
+		const index = /** @type {number} */ (at().pop());
+		const number = at().length;
+		const copy = JSON.parse(
+			JSON.stringify(list[index]).replace(
+				new RegExp(`(\\[[^\\]"]*?)\\b${number}\\b`, 'g'),
+				`$1${number + 1}`
+			)
+		);
+		list.splice(index + 1, 0, copy);
+	}
+	return true;
+}
+
 export function componentDoc(slug, { detail = DEFAULT_DETAIL } = {}) {
 	const e = entry(slug);
 	const level = assertDetail(detail);

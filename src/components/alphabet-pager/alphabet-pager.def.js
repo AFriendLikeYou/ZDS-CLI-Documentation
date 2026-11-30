@@ -39,10 +39,13 @@ export default {
 			default: 'k',
 			description:
 				'Der Buchstabe der gerade gezeigten Liste: volle Textfarbe, die übrigen gedämpft.',
-			options: {
-				k: { label: 'K', vars: { letters: letters('K') } },
-				a: { label: 'A', vars: { letters: letters('A') } }
-			}
+			// Alle 26 Buchstaben; K ist die Vorgabe der gespeicherten Seite und steht deshalb vorn.
+			options: Object.fromEntries(
+				['K', ...LETTERS.filter((l) => l !== 'K')].map((l) => [
+					l.toLowerCase(),
+					{ label: l, vars: { letters: letters(l) } }
+				])
+			)
 		},
 		label: {
 			type: 'text',

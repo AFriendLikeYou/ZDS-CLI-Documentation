@@ -600,3 +600,31 @@ test(
 		assert.deepEqual(r.toast.assertive, { live: 'assertive', role: 'alert', polite: 'polite' });
 	}
 );
+
+test('Bedienung kurz: zds component --behavior nennt Paket, nur zeit.de und Lücken; Bausteine ohne Skript bekommen einen Satz', async () => {
+	const api = await import('../src/core/api.js');
+	const text = api.behaviorDoc('accordion');
+	assert.match(text, /^accordion: Bedienung/);
+	assert.match(text, /Tasten: Enter, Leertaste/);
+	assert.match(text, /Nur auf zeit\.de, im Paket nicht:/);
+	assert.match(api.behaviorDoc('pager'), /keine Bedienung beschrieben/);
+});
+
+test('Bauplan: --repeat ändert die Anzahl gleicher Bausteine und zählt die Platzhalter weiter', async () => {
+	const api = await import('../src/core/api.js');
+	const count = (/** @type {any} */ plan) =>
+		(JSON.stringify(plan).match(/"slug":"teaser"/g) ?? []).length;
+	const more = api.templatePlan('series');
+	assert.equal(count(more), 5);
+	assert.equal(api.repeatInPlan(more, 'teaser', 7), true);
+	assert.equal(count(more), 7);
+	assert.match(JSON.stringify(more), /\[Titel 7[:\]]/);
+	const fewer = api.templatePlan('series');
+	api.repeatInPlan(fewer, 'teaser', 3);
+	assert.equal(count(fewer), 3);
+	assert.equal(api.repeatInPlan(api.templatePlan('series'), 'pager', 2), false);
+	assert.deepEqual(
+		api.check(api.renderPlan(more)).findings.filter((f) => f.level === 'error'),
+		[]
+	);
+});

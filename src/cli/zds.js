@@ -31,6 +31,8 @@ import { COMMANDS, DEFAULT_DETAIL, DETAILS } from './commands.js';
 const OPTIONS = /** @type {const} */ ({
 	json: { type: 'boolean', default: false },
 	detail: { type: 'string', default: DEFAULT_DETAIL },
+	behavior: { type: 'boolean', default: false },
+	repeat: { type: 'string', multiple: true },
 	limit: { type: 'string' },
 	set: { type: 'string', multiple: true },
 	and: { type: 'string', multiple: true },
@@ -605,6 +607,20 @@ const commands = {
 		);
 	},
 	component() {
+		// --behavior: nur die Bedienung, für einen oder mehrere Bausteine.
+		if (opts.behavior) {
+			if (!args.length)
+				throw new api.ZdsError(
+					'ERR_NO_INPUT',
+					'Baustein nennen: zds component accordion --behavior'
+				);
+			const texts = args.map((slug) => api.behaviorDoc(slug));
+			return out(
+				'component-behavior',
+				args.map((slug) => ({ slug, behavior: api.component(slug).behavior ?? null })),
+				texts.join('\n\n')
+			);
+		}
 		// --props: nur die Werte für einen Bauplan, je Eigenschaft eine Zeile.
 		if (opts.props) {
 			const data = api.component(args[0], { detail: 'brief' });
@@ -934,6 +950,16 @@ const commands = {
 		}
 		if (opts.plan) {
 			const plan = api.templatePlan(args[0]);
+			// --repeat teaser=9: Anzahl gleicher Bausteine anpassen, statt den Plan von Hand zu kopieren.
+			for (const entry of [opts.repeat ?? []].flat()) {
+				const [slug, n] = String(entry).split('=');
+				if (!api.repeatInPlan(plan, slug, Number(n)))
+					throw new api.ZdsError(
+						'ERR_INVALID_VALUE',
+						`--repeat ${entry}: In der Vorlage ${args[0]} steht ${slug} nicht mehrfach in einer Liste, oder die Zahl fehlt.`,
+						[{ name: '--repeat teaser=6', reason: 'Form: <slug>=<Anzahl>' }]
+					);
+			}
 			return emit('template-plan', { name: args[0], plan }, JSON.stringify(plan, null, 1));
 		}
 		const t = api.template(args[0], {

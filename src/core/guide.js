@@ -144,7 +144,7 @@ export function guideText({
 	return [
 		'# ZEIT-Designsystem — Anleitung für KI-Assistenten',
 		'',
-		`${name} ${version}: ${components.length} Komponenten, ${pages} Seiten-Vorlagen und ${templates.length - pages} Blocks aus HTML und CSS (\`.z-…\`), ${tokenCount} Tokens (\`var(--z-ds-…)\`). Das Paket gilt vor Figma und alten Seiten: nachschlagen statt erinnern. Befehle beginnen mit \`${run}\` (zsh: ausschreiben oder \`zds() { npx --no-install zds "$@"; }\` voranstellen), \`--json\` gibt Daten aus. Als MCP-Werkzeuge (\`zds_build\` …): \`claude mcp add zds -- ${run} mcp\`.`,
+		`${name} ${version}: ${components.length} Komponenten, ${pages} Seiten-Vorlagen und ${templates.length - pages} Blocks aus HTML und CSS (\`.z-…\`), ${tokenCount} Tokens (\`var(--z-ds-…)\`). Das Paket gilt vor Figma und alten Seiten: nachschlagen statt erinnern. Befehle beginnen mit \`${run}\` (immer ausschreiben; eine Shell-Funktion wie \`zds() { npx --no-install zds "$@"; }\` gilt nur innerhalb eines Aufrufs), \`--json\` gibt Daten aus. Als MCP-Werkzeuge (\`zds_build\` …): \`claude mcp add zds -- ${run} mcp\`.`,
 		'',
 		...only([
 			'## Einbinden',
@@ -159,7 +159,7 @@ export function guideText({
 		'Jede Seite beginnt mit einer Vorlage.',
 		'',
 		`1. **Plan:** ganze Seite → zuerst \`${run} build "<was, Teile mit Komma>"\` (Startpunkt, Blocks, Lücken). Plan kurz nennen; bei Lücken oder mehreren Kandidaten fragen. Kannst du nicht fragen, hör nicht auf: entscheide selbst, setz Lücken als \`gap-marker\` und bau die Seite fertig; Annahmen und Alternativen in den Bericht. „Vorschläge“ nur als Frage.`,
-		`2. **Bauplan statt HTML:** \`${run} template <name> --plan --out plan.json\` (Seiten und Blocks). Darin Texte und \`values\` ändern, Bausteine in \`children\` einfügen oder löschen: \`{"slug":"section","values":{"title":"…"},"children":{"Inhalt":[{"slug":"teaser","values":{…}}]}}\`; \`page\` hat \`Kopf\`, \`Inhalt\`, \`Fuß\`; ohne Komponente rohes HTML als Text. Mehr Einträge (sechs Teaser statt fünf): den Knoten im Array kopieren. Eine Angabe weglassen: Wert \`""\`. Platzhalter in eckigen Klammern zeigen die übliche Länge; alle ersetzen. Erlaubte Werte: \`component <slug> --props\`. Rahmen, Reihenfolge und Abstände behalten. Bauen: \`${run} render --from-plan plan.json --document --out seite.html --title "…"\`. Passt keine Vorlage: \`render page\`, je Abschnitt \`render section\`.`,
+		`2. **Bauplan statt HTML:** \`${run} template <name> --plan --out plan.json\` (Seiten und Blocks). Darin Texte und \`values\` ändern, Bausteine in \`children\` einfügen oder löschen: \`{"slug":"section","values":{"title":"…"},"children":{"Inhalt":[{"slug":"teaser","values":{…}}]}}\`; \`page\` hat \`Kopf\`, \`Inhalt\`, \`Fuß\`; ohne Komponente rohes HTML als Text. Andere Anzahl: \`template <name> --plan --repeat teaser=6\` oder den Knoten im Array kopieren. Eine Angabe weglassen: Wert \`""\` (Zahlen über ihren Schalter, etwa \`comments=false\`). Platzhalter in eckigen Klammern zeigen die übliche Länge; alle ersetzen. Erlaubte Werte: \`component <slug> --props\`. Rahmen, Reihenfolge und Abstände behalten. Bauen: \`${run} render --from-plan plan.json --document --out seite.html --title "…"\`. Passt keine Vorlage: \`render page\`, je Abschnitt \`render section\`.`,
 		`3. **Einzelteile:** Zweck in einem Satz → \`${run} suggest "<Zweck>"\`, nur daraus wählen („mehrere“: Person wählen lassen, „unsicher“: fragen, „keine“: Lücke). Dann \`component <slug> --detail brief\`: „Wann verwenden“ und „Wann nicht“ prüfen.`,
 		`4. **Markup:** nur aus Plan, Vorlage oder \`${run} render <slug> --set key=value\`. Ändern im Plan und neu bauen, nicht im HTML; keine Teile weglassen.`,
 		`5. **Prüfen:** \`${run} check <datei>\`. Fehler beheben; Warnungen nur mit Grund: \`<!-- zds-ignore <regel> – Grund -->\` (Stelle egal, im Plan als Text; in CSS \`/* … */\`). check sieht das Markup, nicht ob die Komponente passt.`,
@@ -194,7 +194,7 @@ export function guideText({
 		'## Befehle',
 		'',
 		`- \`build\` Seite planen (zuerst); \`template <name>\` / \`--list\`; \`suggest "<Zweck>"\`; \`search <wort>\` (auch andere Namen); \`list\``,
-		`- \`component <slug>\`: \`--detail brief\` zum Vergleichen, \`--detail full\` ergänzt Tokens, Anatomie und Herkunft`,
+		`- \`component <slug>\`: \`--detail brief\` zum Vergleichen, \`--props\` nur die Werte, \`--behavior\` nur die Bedienung (Klick, Tasten; mehrere Slugs möglich), \`--detail full\` ergänzt Tokens, Anatomie und Herkunft`,
 		`- \`render <slug> --set key=value --state <name>\`; \`check <datei>\` und \`inspect <datei>\` (Pflicht vor der Abgabe)`,
 		`- \`tokens --purpose Abstand\`; \`icon <name>\` / \`--sprite a,b\`; \`docs <slug>\`; \`preview <slug>\`; \`gap\` und \`imagine\` (nur auf Wunsch); \`manifest\`; \`init\` richtet Assistenten im Projekt ein`,
 		`- \`agents install\`: \`zds-co-designer\` (Vorschläge) und \`zds-pruefer\` (Urteil je Bereich), nur lesend.`,

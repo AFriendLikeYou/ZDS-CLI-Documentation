@@ -91,6 +91,9 @@ test('Anleitung: Bauplan zuerst, selbst entscheiden ohne Rückfrage, Shell-Tipp;
 		/Kannst du nicht fragen, hör nicht auf: entscheide selbst, setz Lücken als `gap-marker`/
 	);
 	assert.match(full, /zds\(\) \{ npx --no-install zds "\$@"; \}/);
+	assert.match(full, /gilt nur innerhalb eines Aufrufs/);
+	assert.match(full, /--repeat teaser=6/);
+	assert.match(full, /--behavior/);
 	const brief = api.guideBrief({ run: 'npx zds' });
 	// Kurzfassung gegen die Fassung mit Verzeichnis: höchstens gut die Hälfte.
 	const withDirectory = api.guide({ run: 'npx zds', directory: true });

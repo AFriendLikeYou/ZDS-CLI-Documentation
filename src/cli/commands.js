@@ -124,10 +124,20 @@ export const COMMANDS = [
 				type: 'boolean',
 				description:
 					'Nur die Eigenschaften mit erlaubten Werten, je eine Zeile: für values im Bauplan'
+			},
+			{
+				flag: '--behavior',
+				type: 'boolean',
+				description:
+					'Nur die Bedienung: was Klick und Tasten bewirken, was nur zeit.de kann, was fehlt. Mehrere Slugs möglich'
 			}
 		],
 		responseType: 'component',
-		examples: ['zds component button', 'zds component accordion --detail brief --json']
+		examples: [
+			'zds component button',
+			'zds component accordion --detail brief --json',
+			'zds component accordion carousel --behavior'
+		]
 	},
 	{
 		name: 'render',
@@ -308,6 +318,12 @@ export const COMMANDS = [
 				type: 'boolean',
 				description:
 					'Bauplan als JSON statt HTML: Bausteine mit Werten, rund ein Zehntel so lang. Ändern und mit zds render --from-plan bauen.'
+			},
+			{
+				flag: '--repeat',
+				type: 'string',
+				description:
+					'Nur mit --plan: Anzahl gleicher Bausteine ändern, etwa --repeat teaser=6 (mehrfach erlaubt)'
 			},
 			{
 				flag: '--out',
