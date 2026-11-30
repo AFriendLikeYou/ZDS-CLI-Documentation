@@ -322,6 +322,7 @@ export default {
 		},
 		promoText: {
 			type: 'text',
+			onlyWith: 'signedIn',
 			example: true,
 			default:
 				'Mit Ihrem Digital-Abonnement steht Ihnen das gesamte Angebot auf zeit.de offen. Eine Auswahl exklusiver Inhalte haben wir für Sie zusammengestellt.',
@@ -352,6 +353,7 @@ export default {
 		liveblog: {
 			type: 'text',
 			example: true,
+			onlyWith: 'topics',
 			default: LIVEBLOG,
 			description:
 				'Nur mit topics: ein Liveblog vorn in der Leiste, mit rotem Punkt, als „Name|Adresse“. Leer lassen, wenn es keinen gibt.'
@@ -366,6 +368,7 @@ export default {
 		topicLinks: {
 			type: 'text',
 			example: true,
+			onlyWith: 'topics',
 			default: TOPICS,
 			description:
 				'Nur mit topics: die Themen der Leiste als „Name|Adresse“, durch Semikolon getrennt, etwa „Klima|https://www.zeit.de/thema/klima; Alle Themen|https://www.zeit.de/thema/index“. Die Vorgabe sind Beispielthemen von zeit.de; für eine echte Seite die eigenen setzen oder topics=false.'

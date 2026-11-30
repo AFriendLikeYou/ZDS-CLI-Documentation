@@ -42,6 +42,7 @@
  * @property {boolean} [internal]  Technischer Wert (z. B. id), kein Regler
  * @property {'number'} [format]   Nur Zahlen erlaubt (wird beim Erzeugen geprüft)
  * @property {{ typical: number, max: number }} [length]  Zeichen auf zeit.de: üblich (Median) und Obergrenze, gezählt mit evals/content-measures.mjs
+ * @property {string} [onlyWith]  Name eines Schalters derselben Komponente: Ist er aus, zeigt das Markup diese Eigenschaft nicht, und Vorlagen setzen keinen Platzhalter dafür
  * @property {boolean} [example]  Vorgabe ist Beispielinhalt (Name, Zeit, Zahl), kein Bedientext; check meldet ihn, wenn er auf einer ganzen Seite stehen bleibt
  * @property {string} [figma]
  */

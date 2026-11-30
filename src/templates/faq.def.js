@@ -8,8 +8,8 @@ export default {
 	status: 'draft',
 	keywords: ['faq', 'häufige fragen', 'fragen und antworten', 'hilfe', 'aufklappen', 'support'],
 	description:
-		'Abschnitt mit Überschrift „Häufige Fragen“, darunter Fragen als Aufklapper untereinander (Überschriftenebene h3) und am Ende eine leise Aktion zum Weiterfragen. Fragen und Antworten sind Platzhalter, die die Redaktion füllt.',
-	uses: ['section', 'accordion', 'button'],
+		'Abschnitt mit Überschrift „Häufige Fragen“, darunter Fragen als Aufklapper untereinander (Überschriftenebene h3). Fragen und Antworten sind Platzhalter, die die Redaktion füllt.',
+	uses: ['section', 'accordion'],
 	build: ({ render, nest }) =>
 		nest(render('section', { title: 'Häufige Fragen', headingId: 'faq-titel' }), [
 			render('accordion', {
@@ -24,6 +24,11 @@ export default {
 				id: 'faq-panel-2',
 				headingLevel: 'h3'
 			}),
-			render('button', { label: 'Weitere Frage stellen' })
+			render('accordion', {
+				title: '[Frage 3]',
+				content: '[Antwort der Redaktion]',
+				id: 'faq-panel-3',
+				headingLevel: 'h3'
+			})
 		])
 };

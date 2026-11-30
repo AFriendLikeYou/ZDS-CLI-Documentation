@@ -1976,6 +1976,9 @@ function withPlaceholders(slug, values = {}) {
 	const out = { ...values };
 	for (const [key, p] of Object.entries(def.props))
 		if (p.type === 'text' && p.example && !(key in out)) {
+			// Hängt die Eigenschaft an einem Schalter, der aus ist, zeigt das Markup sie nicht: kein Platzhalter.
+			const gate = p.onlyWith;
+			if (gate && (out[gate] ?? def.props[gate]?.default) === false) continue;
 			const word = PLACEHOLDER_WORDS[/** @type {keyof typeof PLACEHOLDER_WORDS} */ (key)] ?? key;
 			// Listen „Name|Adresse; …“ (Themenleiste im Seitenkopf): je Eintrag ein Platzhalter mit Anker.
 			// Sonst blieben echte Themen von zeit.de (Liveblog, Personen) auf jeder Seite aus einer Vorlage
