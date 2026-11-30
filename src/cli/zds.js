@@ -810,12 +810,21 @@ const commands = {
 			const warnings = api.planWarnings(plan);
 			// Ungefüllter Plan gebaut (Runde 7 und 8: das Füllskript lief nicht, die Seite entstand trotzdem):
 			// gleich sagen, nicht erst in check.
-			const open = opts.document
-				? api.check(html).findings.filter((f) => f.rule === 'zds/placeholder-text').length
-				: 0;
+			const found = opts.document ? api.check(html).findings : [];
+			const open = found.filter((f) => f.rule === 'zds/placeholder-text').length;
 			if (open && !opts.json)
 				process.stderr.write(
 					`\nNoch ${open} Platzhalter in eckigen Klammern: im Plan füllen und neu bauen.\n`
+				);
+			// Beispielwerte, die ein Schalter mitbringt (audio=true zeigt die Vorgabe „45 Min.“), stehen in
+			// keinem Platzhalter: gleich nennen, mit der Eigenschaft (Runde 10).
+			const kept = open ? [] : found.filter((f) => f.rule === 'zds/default-text');
+			if (kept.length && !opts.json)
+				process.stderr.write(
+					`\nNoch ${kept.length} Beispielwerte aus dem Paket, im Plan setzen:\n${kept
+						.slice(0, 6)
+						.map((f) => `  ${f.message}`)
+						.join('\n')}${kept.length > 6 ? '\n  …' : ''}\n`
 				);
 			emit('markup', { html, warnings }, html);
 			if (warnings.length && !opts.json)

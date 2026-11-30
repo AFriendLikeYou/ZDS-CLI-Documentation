@@ -193,9 +193,12 @@ export function inspectPage({
 	outDir: dir
 }) {
 	const outDir = makeOutDir(dir);
-	let raw;
-	try {
-		raw = execFileSync(process.execPath, [RUNNER], {
+	// Chrome bleibt gelegentlich beim Start hängen (einmal in einigen Dutzend Läufen, unter Last öfter);
+	// ein Lauf dauert sonst 5 bis 25 Sekunden. Deshalb ein knappes Zeitlimit und EIN zweiter Versuch,
+	// statt fünf Minuten zu warten und dann abzubrechen.
+	const timeout = Number(process.env.ZDS_INSPECT_TIMEOUT) || 120000;
+	const run = () =>
+		execFileSync(process.execPath, [RUNNER], {
 			input: JSON.stringify({
 				html,
 				baseDir,
@@ -207,9 +210,18 @@ export function inspectPage({
 				chrome
 			}),
 			encoding: 'utf8',
-			timeout: Number(process.env.ZDS_INSPECT_TIMEOUT) || 300000,
+			timeout,
 			maxBuffer: 10 * 1024 * 1024
 		});
+	let raw;
+	try {
+		try {
+			raw = run();
+		} catch (err) {
+			if (/** @type {any} */ (err)?.code !== 'ETIMEDOUT') throw err;
+			rmSync(join(outDir, '.chrome'), { recursive: true, force: true, maxRetries: 3 });
+			raw = run();
+		}
 	} finally {
 		// Der Runner löscht das Chrome-Profil selbst; bricht er ab (Zeitlimit), räumt es hier auf.
 		rmSync(join(outDir, '.chrome'), { recursive: true, force: true, maxRetries: 3 });

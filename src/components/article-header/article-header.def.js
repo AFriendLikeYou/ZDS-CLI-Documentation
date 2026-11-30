@@ -104,8 +104,8 @@ const ACTIONS = [
 		.split('\n')
 		.map((l) => `\t\t${l}`)
 		.join('\n'),
-	COMMENTS,
-	`\t\t<button type="button" class="z-text-button z-article-header__gift-button" aria-label="Verschenken">${icon('gift')}<span>Verschenken</span></button>`,
+	// Der Kommentar-Link hängt am Schalter comments ({commentsLink} bringt seinen Zeilenumbruch mit).
+	`{commentsLink}\t\t<button type="button" class="z-text-button z-article-header__gift-button" aria-label="Verschenken">${icon('gift')}<span>Verschenken</span></button>`,
 	SUMMARIZE,
 	BOOKMARK,
 	'\t</div>',
@@ -115,8 +115,7 @@ const ACTIONS = [
 /** Podcast-Folge (zeit.de .article-header--podcast): ohne Vorlesen und Verschenken. */
 const PODCAST_ACTIONS = [
 	'\t<div class="z-article-header__actions z-article-header__item">',
-	COMMENTS,
-	SUMMARIZE,
+	`{commentsLink}${SUMMARIZE}`,
 	BOOKMARK,
 	'\t</div>',
 	SUMMARY_PANEL
@@ -348,8 +347,16 @@ export default {
 				'Nur Podcast-Folge: Name der Serie in der Datumszeile („Aus der Serie“), verlinkt.'
 		},
 		platformLinks: { ...platformLinksProp(), onlyWith: { layout: 'podcast' } },
+		comments: {
+			type: 'boolean',
+			default: true,
+			description:
+				'Kommentar-Link mit Anzahl in der Leiste unter dem Kopf. false: ohne, etwa wenn der Artikel keine Kommentare hat.',
+			vars: { commentsLink: ['', `${COMMENTS}\n`] }
+		},
 		commentsHref: {
 			type: 'text',
+			onlyWith: 'comments',
 			example: true,
 			default: 'https://www.zeit.de/wirtschaft/2026-11/gucci-preise-luxus#comments',
 			description:
@@ -357,6 +364,7 @@ export default {
 		},
 		commentCount: {
 			type: 'text',
+			onlyWith: 'comments',
 			example: true,
 			format: 'number',
 			default: '46',
