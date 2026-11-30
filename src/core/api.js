@@ -158,6 +158,8 @@ export function component(slug, { detail = DEFAULT_DETAIL } = {}) {
 	}));
 	data.a11y = def.a11y;
 	data.states = def.states;
+	// Was Klick und Tasten bewirken (source: paket, zeit.de oder beides), belegt im Skript.
+	if (def.behavior) data.behavior = def.behavior;
 	if (level === 'compact') return data;
 	return {
 		...data,
@@ -350,7 +352,29 @@ export function figma(slug) {
  * @param {{ detail?: string }} [opts]
  */
 export function componentDoc(slug, { detail = DEFAULT_DETAIL } = {}) {
-	return componentMarkdown(entry(slug), assertDetail(detail));
+	const e = entry(slug);
+	const level = assertDetail(detail);
+	const md = componentMarkdown(e, level);
+	const behavior = e.def.behavior;
+	if (!behavior || level === 'brief') return md;
+	// Bedienung vor der Barrierefreiheit: welche Taste was tut und was die Seite selbst verdrahten muss.
+	const source = { paket: 'Paket', 'zeit.de': 'nur zeit.de', beides: 'Paket und zeit.de' };
+	const lines = ['## Bedienung', ''];
+	if (behavior.entries.length)
+		lines.push(
+			'Quelle „Paket“: tut das Skript des Pakets (dist/behaviors.js). „nur zeit.de“: fehlt im Paket.',
+			'',
+			'| Auslöser | Wirkung | Tasten | Quelle |',
+			'|---|---|---|---|',
+			...behavior.entries.map(
+				(b) =>
+					`| ${b.trigger} | ${b.effect} | ${(b.keys ?? []).map((k) => (k === ' ' ? 'Leertaste' : k)).join(', ')} | ${source[b.source]} |`
+			),
+			''
+		);
+	if (behavior.notHandled?.length)
+		lines.push('Nicht abgedeckt:', '', ...behavior.notHandled.map((n) => `- ${n}`), '');
+	return md.replace(/^## Barrierefreiheit$/m, () => `${lines.join('\n')}\n## Barrierefreiheit`);
 }
 
 /**

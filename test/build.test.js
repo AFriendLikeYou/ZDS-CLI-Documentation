@@ -102,7 +102,7 @@ test('build: die vier bekannten Fehlgriffe sind behoben', () => {
 	const topic = /** @type {any} */ (
 		api.build('Themenseite Landtagswahl: Hinweis, Ergebnisse, Analysen, Fragen zum Aufklappen')
 	);
-	assert.ok(['ressort', 'page'].includes(topic.start.name), `nicht ${topic.start.name}`);
+	assert.ok(['ressort', 'page', 'topic'].includes(topic.start.name), `nicht ${topic.start.name}`);
 });
 
 test('build: Passung, Begründung und Absicht', () => {

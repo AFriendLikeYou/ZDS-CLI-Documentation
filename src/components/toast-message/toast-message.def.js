@@ -291,6 +291,53 @@ export default {
 			}
 		]
 	},
+	behavior: {
+		entries: [
+			{
+				trigger: 'showToastMessage(element) aufrufen',
+				effect:
+					'Meldung als Popover gezeigt (showPopover) und über die Live-Region .z-notification-live-region (aria-live="polite") angesagt',
+				source: 'beides'
+			},
+			{
+				trigger: 'Meldung mit Countdown-Knopf gezeigt',
+				effect: 'schließt nach --z-notification-duration (sonst 4 s)',
+				source: 'beides'
+			},
+			{
+				trigger: 'Klick auf das Kreuz .z-notification__close-btn',
+				effect:
+					'Meldung schließt und wird entfernt; lag der Fokus darin, geht er zurück an das Element davor',
+				source: 'beides'
+			},
+			{
+				trigger: 'Zeiger auf der Meldung',
+				effect: 'Countdown hält an (Klasse z-notification--paused), danach läuft die Restzeit',
+				source: 'beides'
+			},
+			{
+				trigger: 'Fokus in der Meldung',
+				effect: 'Countdown hält an, wie beim Zeiger',
+				source: 'paket'
+			},
+			{
+				trigger: 'Vierte Meldung',
+				effect: 'die älteste wird entfernt (höchstens drei)',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Fehlermeldung',
+				effect: 'Ansage über role="alert" und aria-live="assertive"',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Erste Meldung ohne gespeicherte Dauer',
+				effect: 'zweiter Hinweis „Automatisch ausblenden?“ mit Knopf „Konfigurieren“',
+				source: 'zeit.de'
+			}
+		],
+		notHandled: ['kein Escape zum Schließen']
+	},
 	related: ['button', 'icon'],
 	provenance: {
 		source:

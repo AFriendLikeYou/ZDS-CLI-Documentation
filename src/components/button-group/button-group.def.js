@@ -156,6 +156,33 @@ export default {
 					}))
 		}
 	],
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf einen Knopf im Umschalter „Erscheinungsbild“',
+				effect:
+					'Klasse color-scheme-light oder color-scheme-dark am <html> (leer = System), gespeichert in localStorage',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Klick auf einen Knopf im Umschalter „Erscheinungsbild“',
+				effect:
+					'das Listenelement des Knopfs bekommt buttongroup-item--active, die anderen verlieren es',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Seite geladen',
+				effect:
+					'gespeichertes Farbschema wird gesetzt; ohne localStorage verschwindet der Umschalter',
+				source: 'zeit.de'
+			}
+		],
+		notHandled: [
+			'Kein Skript im Paket: aria-pressed und z-button-group__item--active umsetzen muss die Seite selbst',
+			'auch zeit.de setzt kein aria-pressed, nur die Klasse',
+			'keine Pfeiltasten'
+		]
+	},
 	related: ['button', 'text-button'],
 	anatomy: {
 		parts: [

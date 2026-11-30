@@ -191,6 +191,57 @@ export default {
 			}
 		]
 	},
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf den Knopf .z-accordion__button',
+				effect:
+					'Klasse is-active an der Wurzel wechselt, aria-expanded am Knopf folgt ("true" offen, "false" zu)',
+				source: 'beides'
+			},
+			{
+				trigger: 'Taste Enter oder Leertaste auf dem Knopf',
+				effect: 'wie Klick (der Knopf ist ein <button>, der Browser löst click aus)',
+				source: 'beides',
+				keys: ['Enter', ' ']
+			},
+			{
+				trigger: 'Erster Klick, Markup ohne aria-controls',
+				effect: 'Inhalt bekommt eine id, der Knopf aria-controls darauf',
+				source: 'paket'
+			},
+			{
+				trigger: 'Skript geladen',
+				effect: 'Klasse js am <html>; erst damit klappt das CSS den Inhalt zu',
+				source: 'paket'
+			},
+			{
+				trigger: 'Umschalten',
+				effect: 'aria-hidden am Inhalt (entfernt offen, "true" zu)',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Ein Inhalt öffnet sich, mehrere im selben Wrapper',
+				effect: 'die anderen schließen (immer nur einer offen)',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Wrapper mit Klasse restore-state',
+				effect: 'Zustand je Inhalt in localStorage, beim Laden wiederhergestellt',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Laden mit data-expand-first-on-desktop="true"',
+				effect: 'erster Inhalt offen, nur ab Tablet',
+				source: 'zeit.de'
+			}
+		],
+		notHandled: [
+			'kein Escape zum Schließen',
+			'keine Pfeiltasten, Pos1/Ende zwischen den Köpfen',
+			'kein Fokuswechsel beim Öffnen oder Schließen'
+		]
+	},
 	related: ['button'],
 	provenance: { source: 'zeit.de-Stylesheet (base.css), wörtlich übernommen am 2026-10-02' }
 };

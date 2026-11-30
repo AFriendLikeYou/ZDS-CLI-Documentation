@@ -367,6 +367,34 @@ export default {
 			}
 		}
 	],
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf „Datum eingrenzen“ oder „Typ eingrenzen“',
+				effect:
+					'Skript des Filter Menu: Liste auf oder zu, aria-expanded am Knopf (alles unter filter-menu)',
+				source: 'beides'
+			},
+			{
+				trigger: 'Taste Escape oder Klick außerhalb',
+				effect: 'offene Filterliste schließt (Skript des Filter Menu)',
+				source: 'beides',
+				keys: ['Escape']
+			},
+			{
+				trigger: 'Häkchen oder Radio geändert',
+				effect:
+					'Zähler am Filterknopf, Knopf zum Aktualisieren erscheint, „Zurücksetzen“ erscheint bei mindestens einer Wahl',
+				source: 'zeit.de'
+			},
+			{
+				trigger: '„Zurücksetzen“ (reset)',
+				effect: 'alle Häkchen weg, Listen zu, das Formular wird abgeschickt',
+				source: 'zeit.de'
+			}
+		],
+		notHandled: ['Absenden ist das des Browsers; kein eigenes Skript für das Suchfeld']
+	},
 	related: ['input', 'filter-menu', 'button', 'radio', 'checkbox', 'search-counter'],
 	anatomy: {
 		parts: [

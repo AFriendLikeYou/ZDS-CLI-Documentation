@@ -138,6 +138,12 @@ export default {
 			}
 		]
 	},
+	behavior: {
+		entries: [],
+		notHandled: [
+			'Kein Skript im Paket: „Weniger“ und „Mehr“ ändern die Zahl nicht, und an min und max werden sie nicht gesperrt; das muss die Seite selbst'
+		]
+	},
 	related: ['button', 'input', 'icon'],
 	figma: {
 		url: 'https://www.figma.com/design/noSbKhOFRaqQh8eyCEqgim/%E2%9D%96-ZDS?node-id=4153-1351',

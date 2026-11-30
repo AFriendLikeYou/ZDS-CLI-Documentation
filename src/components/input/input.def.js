@@ -291,6 +291,12 @@ export default {
 			}
 		]
 	},
+	behavior: {
+		entries: [],
+		notHandled: [
+			'Kein Skript im Paket: Fehlerzustand (aria-invalid, Fehlertext ohne hidden) setzt und entfernt die Seite selbst'
+		]
+	},
 	related: ['button', 'icon'],
 	figma: {
 		url: 'https://www.figma.com/design/noSbKhOFRaqQh8eyCEqgim/%E2%9D%96-ZDS?node-id=477-3021',

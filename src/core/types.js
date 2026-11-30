@@ -103,6 +103,21 @@
  * @property {{ values?: Record<string, string|number|boolean>, parts: AnatomyPart[] }} [anatomy]
  * @property {{ source: string, measured?: string }} provenance
  * @property {string[]} [exampleTexts]  Beispieltexte, die fest im Markup stehen; check meldet sie auf fertigen Seiten
+ * @property {BehaviorDef} [behavior]  Was Klick und Tasten bewirken, belegt im Skript des Pakets (source paket/beides) oder im Live-Skript von zeit.de (source zeit.de); test/behavior.test.js führt Fälle davon in Chrome aus
+ */
+
+/**
+ * @typedef {object} BehaviorEntry
+ * @property {string} trigger   Auslöser, z. B. 'Klick auf den Knopf' oder 'Taste Escape'
+ * @property {string} effect    Wirkung, möglichst mit Klasse oder Attribut, z. B. 'aria-expanded="true" am Knopf'
+ * @property {'paket'|'zeit.de'|'beides'} source  paket: nur das Skript des Pakets; zeit.de: nur das Live-Skript (fehlt im Paket); beides: beide
+ * @property {string[]} [keys]  KeyboardEvent.key der Tasten, die den Auslöser bilden (' ' = Leertaste)
+ */
+
+/**
+ * @typedef {object} BehaviorDef
+ * @property {BehaviorEntry[]} entries
+ * @property {string[]} [notHandled]  Was weder das Paket noch zeit.de tun (oder was die Seite selbst verdrahten muss)
  */
 
 /**

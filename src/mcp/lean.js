@@ -109,7 +109,24 @@ const LEAN = {
 							title: e.title,
 							values: e.values
 						})),
-						states: Object.keys(d.states ?? {})
+						states: Object.keys(d.states ?? {}),
+						// Bedienung: compact je Eintrag eine Zeile „Auslöser → Wirkung“, full die ganzen Einträge.
+						...(d.behavior
+							? {
+									behavior:
+										detail === 'full'
+											? d.behavior
+											: {
+													entries: d.behavior.entries.map(
+														(/** @type {any} */ b) =>
+															`${b.source === 'zeit.de' ? '(nur zeit.de) ' : ''}${b.trigger} → ${b.effect}`
+													),
+													...(d.behavior.notHandled?.length
+														? { notHandled: d.behavior.notHandled }
+														: {})
+												}
+								}
+							: {})
 					})
 		};
 	},

@@ -434,6 +434,80 @@ export default {
 					}))
 		}
 	],
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf „Menü“ oder das Konto (.z-header__button mit aria-controls)',
+				effect:
+					'Menü öffnet oder schließt: aria-expanded am Knopf, aria-hidden am Menü, data-open am Kopf; der Sprung zum Anker unterbleibt',
+				source: 'beides'
+			},
+			{
+				trigger: 'Ein Menü öffnet, das andere ist offen',
+				effect: 'das andere schließt (immer nur eins offen)',
+				source: 'beides'
+			},
+			{
+				trigger: 'Taste Enter auf dem Knopf',
+				effect: 'wie Klick (der Knopf ist ein Link mit role="button", der Browser löst click aus)',
+				source: 'beides',
+				keys: ['Enter']
+			},
+			{
+				trigger: 'Taste Escape, ein Menü offen',
+				effect: 'alle Menüs schließen, Fokus auf den Knopf des offenen Menüs',
+				source: 'beides',
+				keys: ['Escape']
+			},
+			{
+				trigger: 'Klick außerhalb von .z-header__content',
+				effect: 'alle Menüs schließen',
+				source: 'beides'
+			},
+			{
+				trigger: 'Öffnen',
+				effect: '--nav-height am Kopf = Unterkante des Kopfs (Höhe des Menüs auf dem Handy)',
+				source: 'beides'
+			},
+			{
+				trigger: 'Leertaste auf dem Knopf',
+				effect: 'wie Klick',
+				source: 'zeit.de',
+				keys: [' ']
+			},
+			{
+				trigger: 'Fokus verlässt das offene Menü (Tab)',
+				effect: 'Menü schließt',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Öffnen',
+				effect: 'Klasse no-scroll am <html>, prevent-click am Hauptinhalt, Hintergrund abgedunkelt',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Seite mit #<Menü-id> in der Adresse geladen',
+				effect: 'Menü öffnet, Knopf bekommt den Fokus, die Raute verschwindet aus der Adresse',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Scrollen (klebender Kopf)',
+				effect:
+					'unterhalb des Kopfs data-sticky="true"; hochscrollen blendet ihn ein (data-go="in"), runterscrollen aus (data-go="out")',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Klick auf den Umschalter „Erscheinungsbild“',
+				effect: 'siehe button-group: Farbschema am <html>, gespeichert in localStorage',
+				source: 'zeit.de'
+			}
+		],
+		notHandled: [
+			'keine Pfeiltasten im Menü',
+			'keine Fokusfalle; das Menü wird nicht inert, nur aria-hidden',
+			'der ausgeblendete klebende Kopf erscheint nicht, wenn ein Element darin den Fokus bekommt'
+		]
+	},
 	related: ['button', 'button-group', 'search-form', 'page'],
 	anatomy: {
 		parts: [

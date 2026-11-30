@@ -69,7 +69,7 @@
 	{
 		"idea": "Themenseite Landtagswahl: Hinweis, Ergebnisse, Analysen, Fragen zum Aufklappen",
 		"start": "ressort",
-		"startAnyOf": ["ressort", "page"],
+		"startAnyOf": ["ressort", "topic"],
 		"parts": [
 			{
 				"part": "Hinweis",
@@ -686,7 +686,7 @@
 	{
 		"idea": "Themenseite Klimawandel: Aufmacher, Analysen, Videos, Fragen und Antworten",
 		"start": "ressort",
-		"startAnyOf": ["ressort", "page"],
+		"startAnyOf": ["ressort", "topic"],
 		"note": "„Videos“ ist keine Lücke (es gibt die Vorlage video); „Fragen und Antworten“ bleibt ein Teil",
 		"parts": [
 			{
@@ -760,6 +760,15 @@
 	{
 		"idea": "Seite mit allen Autoren von A bis Z zum Durchblättern",
 		"start": "author-directory",
+		"heldOut": true
+	},
+	{
+		"idea": "Themenseite Spanien mit Kernpunkten und Beiträgen",
+		"start": "topic"
+	},
+	{
+		"idea": "Schwerpunkt „Wohnen in der Krise“ mit Einleitung, Beiträgen und Blättern",
+		"start": "topic",
 		"heldOut": true
 	}
 ]

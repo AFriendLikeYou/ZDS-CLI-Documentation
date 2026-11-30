@@ -85,6 +85,30 @@ export default {
 					}))
 		}
 	],
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick, angemeldet',
+				effect:
+					'nach Antwort des Servers: Klasse followed, aria-pressed="true", Text „Gefolgt“; beim Entfolgen zurück auf den Text aus aria-label',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Klick, nicht angemeldet',
+				effect: 'Hinweis zum Anmelden erscheint, der Zustand bleibt',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Folgen gelungen',
+				effect: 'Toast „In Ihren gefolgten Inhalten“ mit Link „Ansehen“',
+				source: 'zeit.de'
+			}
+		],
+		notHandled: [
+			'Kein Skript im Paket: aria-pressed und den Text umschalten muss die Seite selbst',
+			'keine Ladeanzeige und keine Fehlermeldung, wenn die Anfrage scheitert (auch auf zeit.de nicht)'
+		]
+	},
 	related: ['button', 'section', 'podcast-header'],
 	anatomy: {
 		parts: [

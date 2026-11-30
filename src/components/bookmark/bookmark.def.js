@@ -105,6 +105,12 @@ export default {
 					}))
 		}
 	],
+	behavior: {
+		entries: [],
+		notHandled: [
+			'Kein Skript im Paket: aria-pressed beim Klick umschalten (und speichern) muss die Seite selbst'
+		]
+	},
 	related: ['text-button', 'icon'],
 	anatomy: {
 		values: { bookmarked: true },

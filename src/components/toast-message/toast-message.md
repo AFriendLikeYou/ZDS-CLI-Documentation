@@ -127,7 +127,7 @@ Das Icon zeigt, was passiert ist, möglichst dasselbe Icon wie am Auslöser im Z
 
 ## Verhalten
 
-In Figma beschrieben; was der Code davon noch nicht kann, steht unter „Noch nicht umgesetzt“.
+In Figma beschrieben; was der Code davon noch nicht kann, steht unter „Noch nicht umgesetzt“. Was das Skript des Pakets wirklich tut (Klick, Zeiger, Fokus), steht als Daten im Feld `behavior` der Definition und unter „Bedienung“.
 
 - Eine Handlung, eine Meldung, höchstens drei Meldungen gleichzeitig. Eine vierte ersetzt die erste, die fünfte die zweite. Neue Meldungen docken unterhalb der vorherigen an; das Ersetzen wird sichtbar animiert.
 - Dauer: standardmäßig 6 Sekunden. Nutzer:innen können 12 oder 24 Sekunden oder „nie automatisch“ einstellen. Beim ersten Mal erscheint einmalig eine zweite Meldung, die dorthin führt; sie bleibt stehen, bis man sie schließt. Sie ist die einzige Ausnahme von „Eine Handlung, eine Meldung“.

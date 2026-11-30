@@ -46,7 +46,8 @@ const noteOf = (kit, start) =>
 
 test('Themenseite: Kopf und Fuß sind der Seitenrahmen, Balkengrafik eine Lücke', () => {
 	const kit = kitOf(WAHL);
-	assert.equal(kit.start.name, 'ressort');
+	// Seit 30.11. gibt es die Vorlage topic (Themen- und Schwerpunktseite nach zeit.de).
+	assert.equal(kit.start.name, 'topic');
 	const frame = part(kit, 'Mit Kopf und Fuß');
 	assert.equal(frame.result, 'rahmen');
 	assert.match(noteOf(kit, 'Mit Kopf und Fuß'), /Seitenrahmen/);

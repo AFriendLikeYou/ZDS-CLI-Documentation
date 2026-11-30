@@ -1,6 +1,15 @@
 // @ts-check
 // Markup nach der gespeicherten Newsletter-Seite von zeit.de (28.11.2026): .markup mit .markup__text.
 
+/** Zeichen für HTML kodieren und Klammern schützen, damit instantiate darin nichts mehr füllt. */
+const text = (/** @type {string} */ s) =>
+	s
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('"', '&quot;')
+		.replaceAll('{', '&#123;')
+		.replaceAll('}', '&#125;');
+
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
 	slug: 'text-block',
@@ -16,6 +25,18 @@ export default {
 	],
 	files: { css: 'text-block.css' },
 	preview: 'fill',
+	// Eigene Listenpunkte (items) ersetzen die Beispiel-Liste; ohne text entfällt der Absatz davor.
+	derive: (values) => {
+		const items = String(values.items ?? '')
+			.split(';')
+			.map((x) => x.trim())
+			.filter(Boolean);
+		if (values.content !== 'list' || !items.length) return {};
+		const lead = String(values.text ?? '').trim() ? '\t\t<p>{text}</p>\n' : '';
+		return {
+			body: `${lead}\t\t<ul>\n${items.map((i) => `\t\t\t<li>${text(i)}</li>`).join('\n')}\n\t\t</ul>\n`
+		};
+	},
 	template: [
 		'<div class="z-text-block{classes}">',
 		'\t<div class="z-text-block__text">',
@@ -64,6 +85,12 @@ export default {
 			type: 'text',
 			default: 'Abonnieren Sie hier die Newsletter der ZEIT.',
 			description: 'Der Text, ein oder wenige Sätze.'
+		},
+		items: {
+			type: 'text',
+			default: '',
+			description:
+				'Nur content=list: die Listenpunkte, durch Semikolon getrennt („Erster Punkt; Zweiter Punkt“), als reiner Text. Leer: die Beispiel-Liste der Newsletter-Seite. Mit items und leerem text steht die Liste allein, wie die Kernpunkte auf einer Themenseite.'
 		}
 	},
 	states: {

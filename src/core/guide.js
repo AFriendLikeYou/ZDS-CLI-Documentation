@@ -78,7 +78,7 @@ const componentShort = (c) =>
  */
 const templateIndex = (templates) =>
 	[
-		['Seiten-Vorlagen (Start einer ganzen Seite):', 'page'],
+		['Seiten-Vorlagen (ganze Seite):', 'page'],
 		['Blocks (Aufbau übernehmen):', 'block']
 	].flatMap(([label, kind]) => {
 		const list = templates.filter((t) => (t.kind ?? 'page') === kind);

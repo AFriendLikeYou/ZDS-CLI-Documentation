@@ -155,6 +155,21 @@ export default {
 					}))
 		}
 	],
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf den Abspielknopf',
+				effect:
+					'Skript des Audio Players: Bedienung erscheint, Wiedergabe startet (alles unter audio-player)',
+				source: 'beides'
+			},
+			{
+				trigger: 'Klick auf „Abonnieren“',
+				effect: 'Skript des Popovers: Liste der Plattformen öffnet (alles unter popover)',
+				source: 'beides'
+			}
+		]
+	},
 	related: ['audio-player', 'popover', 'podcast-header', 'article-header'],
 	anatomy: {
 		parts: [

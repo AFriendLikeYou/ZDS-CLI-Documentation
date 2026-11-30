@@ -189,6 +189,76 @@ export default {
 					})
 		}
 	],
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf den Auslöser „Jahrgang …“',
+				effect: 'Dialog öffnet modal (showModal), der Block mit dem gewählten Jahr ist sichtbar',
+				source: 'beides'
+			},
+			{
+				trigger: 'Klick auf den Auslöser',
+				effect: 'aria-expanded="true" am Auslöser',
+				source: 'paket'
+			},
+			{
+				trigger: 'Taste Enter oder Leertaste auf dem Auslöser',
+				effect: 'wie Klick (ein <button>, das Skript hört auf click)',
+				source: 'paket',
+				keys: ['Enter', ' ']
+			},
+			{
+				trigger: 'Klick auf ein Jahr',
+				effect:
+					'Jahr vorgemerkt: Klassen z-text-button--active und z-date-picker__year--active, aria-pressed="true"; die anderen verlieren sie',
+				source: 'beides'
+			},
+			{
+				trigger: 'Klick auf einen Pfeil (.z-date-picker__go)',
+				effect:
+					'blättert einen Block weiter oder zurück (ohne Animation bei prefers-reduced-motion)',
+				source: 'beides'
+			},
+			{
+				trigger: 'Blättern',
+				effect: 'Pfeil am ersten bzw. letzten Block disabled',
+				source: 'beides'
+			},
+			{
+				trigger: 'Klick auf „Jahrgang übernehmen“',
+				effect: 'Dialog schließt, der Auslöser zeigt „Jahrgang <Jahr>“ und trägt es in value',
+				source: 'beides'
+			},
+			{
+				trigger: 'Klick auf „Jahrgang übernehmen“',
+				effect:
+					'Ereignis z-date-picker-change mit detail.year an der Wurzel; wohin es geht, entscheidet die Seite',
+				source: 'paket'
+			},
+			{
+				trigger: 'Taste Escape oder Klick auf den Kopf im Dialog',
+				effect: 'Dialog schließt (Escape über den Browser, showModal)',
+				source: 'beides',
+				keys: ['Escape']
+			},
+			{
+				trigger: 'Schließen ohne Übernehmen',
+				effect: 'vorgemerktes Jahr verworfen, aria-expanded="false", Fokus zurück an den Auslöser',
+				source: 'paket'
+			},
+			{
+				trigger: 'Klick auf „Jahrgang übernehmen“',
+				effect: 'die Seite geht zu /<Jahr>/index',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Klick auf den Hintergrund des Dialogs',
+				effect: 'Dialog schließt',
+				source: 'zeit.de'
+			}
+		],
+		notHandled: ['keine Pfeiltasten zwischen den Jahren']
+	},
 	related: ['text-button', 'pager'],
 	anatomy: {
 		parts: [

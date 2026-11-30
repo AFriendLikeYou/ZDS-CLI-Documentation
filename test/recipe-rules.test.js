@@ -7,8 +7,6 @@ import { COMPONENTS } from '../src/core/registry.js';
 const NEW = [
 	'button/action-last',
 	'search-form/filter-place',
-	'teaser/lead-first',
-	'teaser/one-wide',
 	'toggle/no-save',
 	'carousel/min-items'
 ];
@@ -76,24 +74,9 @@ test('search-form/filter-place: Filter über den Treffern, nicht daneben oder da
 	);
 });
 
-test('teaser/lead-first und teaser/one-wide: ein Aufmacher je Abschnitt, oben', () => {
-	const wide = teaser('wide');
-	const std = teaser('default');
-	assert.deepEqual(rules(section(wide + std + std)), []);
-	assert.deepEqual(rules(section(std + wide + std)), ['teaser/lead-first']);
-	assert.deepEqual(rules(section(wide + std + wide)), ['teaser/one-wide']);
-	assert.deepEqual(
-		rules(`<main>${section(wide + std)}${section(wide + std)}</main>`),
-		[],
-		'je Bereich ein breiter Teaser (ressort-area)'
-	);
-	assert.deepEqual(rules(`<main>${wide}${std}${std}</main>`), [], 'direkt in main (media)');
-	assert.deepEqual(
-		rules(section(`${std}<div class="z-grid z-grid--halves"><div>${wide}</div><div></div></div>`)),
-		[],
-		'im grid meldet teaser/wide-placement'
-	);
-});
+// teaser/lead-first und teaser/one-wide gab es am 30.11.2026 für wenige Stunden. Entfernt, weil zeit.de selbst
+// anders baut: Themen- und Schwerpunktseite setzen nach je zwei Standard-Teasern einen breiten (ssWssW…), das
+// Ressort mehrere breite in einem Bereich (WsWssWss…).
 
 test('toggle/no-save: kein Speichern-Knopf in einem Abschnitt nur mit Schaltern', () => {
 	const toggles =

@@ -148,6 +148,58 @@ export default {
 			}
 		]
 	},
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf den Knopf .z-filter-menu__button',
+				effect:
+					'Liste klappt auf oder zu: Klasse z-filter-menu--open an der Wurzel, aria-expanded am Knopf',
+				source: 'beides'
+			},
+			{
+				trigger: 'Taste Enter oder Leertaste auf dem Knopf',
+				effect: 'wie Klick (ein <button>, das Skript hört auf click)',
+				source: 'beides',
+				keys: ['Enter', ' ']
+			},
+			{
+				trigger: 'Eine Liste öffnet, eine andere ist offen',
+				effect: 'die andere schließt (immer nur eine offen)',
+				source: 'beides'
+			},
+			{
+				trigger: 'Taste Escape',
+				effect: 'alle Listen schließen',
+				source: 'beides',
+				keys: ['Escape']
+			},
+			{
+				trigger: 'Taste Escape',
+				effect: 'Fokus zurück an den Knopf der offenen Liste',
+				source: 'paket',
+				keys: ['Escape']
+			},
+			{
+				trigger: 'Klick außerhalb des Filter Menu',
+				effect: 'alle Listen schließen',
+				source: 'beides'
+			},
+			{
+				trigger: 'Skript geladen',
+				effect: 'Klasse js am <html>; erst damit ist die Liste zu, ohne Skript bleibt sie sichtbar',
+				source: 'paket'
+			},
+			{
+				trigger: 'Häkchen oder Radio geändert',
+				effect: 'Zähler am Knopf zeigt, wie viele gewählt sind; bei 0 ausgeblendet',
+				source: 'zeit.de'
+			}
+		],
+		notHandled: [
+			'kein Schließen bei Fokusverlust: Tab aus der Liste lässt sie offen',
+			'keine Pfeiltasten zwischen Knöpfen (in der Liste nur die des Browsers für Radios)'
+		]
+	},
 	related: ['search-form', 'radio', 'checkbox', 'popover'],
 	provenance: {
 		source:

@@ -152,6 +152,92 @@ export default {
 					}))
 		}
 	],
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf den Abspielknopf .z-audio-player__trigger',
+				effect:
+					'Quelle aus data-src, der Knopf wird durch die Bedienung .z-audio-player__controls ersetzt, data-state="loading", Wiedergabe startet',
+				source: 'beides'
+			},
+			{
+				trigger: 'Klick auf den Abspielknopf',
+				effect: 'Fokus auf .z-audio-player__button (zeit.de nur, wenn der Abspielknopf ihn hatte)',
+				source: 'beides'
+			},
+			{
+				trigger: 'Klick auf .z-audio-player__button',
+				effect: 'Wiedergabe oder Pause',
+				source: 'beides'
+			},
+			{
+				trigger: 'Audio spielt, pausiert oder endet',
+				effect:
+					'data-state="playing", "paused" oder "ended" an der Wurzel; aria-label des Knopfs "Pausieren" bzw. "Wiedergabe"',
+				source: 'beides'
+			},
+			{
+				trigger: 'Zeit läuft (timeupdate)',
+				effect:
+					'Breite von .z-audio-player__progress-bar und Restzeit „-m:ss“ in .z-audio-player__timestamp',
+				source: 'beides'
+			},
+			{
+				trigger: 'Zeit läuft (timeupdate)',
+				effect:
+					'Fortschritt (role="slider") bekommt aria-valuenow in Prozent und aria-valuetext „1:23 von 4:05“',
+				source: 'paket'
+			},
+			{
+				trigger: 'Klick auf den Fortschritt',
+				effect: 'springt an diese Stelle',
+				source: 'beides'
+			},
+			{
+				trigger: 'Pfeiltasten auf dem Fortschritt',
+				effect: '10 Sekunden zurück (links, runter) oder vor (rechts, hoch)',
+				source: 'paket',
+				keys: ['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp']
+			},
+			{
+				trigger: 'Bild auf, Bild ab auf dem Fortschritt',
+				effect: '60 Sekunden vor bzw. zurück',
+				source: 'paket',
+				keys: ['PageUp', 'PageDown']
+			},
+			{
+				trigger: 'Pos1, Ende auf dem Fortschritt',
+				effect: 'an den Anfang bzw. ans Ende',
+				source: 'paket',
+				keys: ['Home', 'End']
+			},
+			{
+				trigger: 'Klick auf .z-audio-player__playbackrate',
+				effect:
+					'Tempo 1× → 1,25× → 1,5× → 2× → 0,75×, Text und aria-label „Geschwindigkeit …“ folgen',
+				source: 'paket'
+			},
+			{
+				trigger: 'Tempo im Auswahlmenü geändert',
+				effect: 'gilt für alle Player und wird in localStorage (audioPlaybackRate) gespeichert',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Fortschritt mit dem Zeiger ziehen',
+				effect: 'pausiert beim Drücken, springt beim Loslassen und spielt weiter',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Ein zweiter Player startet',
+				effect: 'der erste pausiert, es spielt immer nur einer',
+				source: 'zeit.de'
+			}
+		],
+		notHandled: [
+			'keine Ansage von Zeit oder Zustand über aria-live',
+			'keine Media Session (Steuerung über Sperrbildschirm)'
+		]
+	},
 	related: ['teaser', 'article-header', 'text-button'],
 	anatomy: {
 		parts: [

@@ -86,3 +86,17 @@ test('Centerpage Header: Knopf nennt die Art der Seite, Rezept „Folgen verwalt
 	assert.equal(api.recipe('follow-dashboard').status, 'ready');
 	assert.equal(api.template('following').recipe?.recipe, 'follow-dashboard');
 });
+
+test('Themenseite: Vorlage topic gehört zum Rezept topic-page, breite Teaser im Wechsel ohne lead', () => {
+	const t = api.template('topic');
+	assert.equal(t.recipe?.recipe, 'topic-page');
+	const order = [...t.html.matchAll(/class="z-teaser(?: ([^"]*))?"/g)]
+		.map((m) => (/--wide/.test(m[1] ?? '') ? 'W' : /--news/.test(m[1] ?? '') ? 'n' : 's'))
+		.join('');
+	assert.equal(order, 'ssWssWss');
+	assert.doesNotMatch(t.html, /z-teaser--is-lead/);
+	assert.deepEqual(
+		api.check(t.html).findings.filter((f) => f.level === 'error'),
+		[]
+	);
+});

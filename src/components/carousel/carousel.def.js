@@ -142,6 +142,53 @@ export default {
 				})
 		}
 	],
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf „Weiter“ oder „Zurück“ (.z-carousel__direction-button)',
+				effect: 'die Reihe scrollt um eine Folienbreite samt Abstand',
+				source: 'beides'
+			},
+			{
+				trigger: 'Laden, Scrollen, Wischen, Fenstergröße',
+				effect:
+					'am Anfang Klasse z-carousel--at-start und „Zurück“ disabled, am Ende z-carousel--at-end und „Weiter“ disabled',
+				source: 'beides'
+			},
+			{
+				trigger: 'Scrollen in der Galerie',
+				effect: 'Zähler .z-carousel__meter zeigt „n/N“ der Folie, die am meisten Platz hat',
+				source: 'beides'
+			},
+			{
+				trigger: 'Folie zu weniger als einem Drittel sichtbar',
+				effect: 'inert und aria-hidden="true" an der Folie (nicht erreichbar)',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Alle Folien sichtbar',
+				effect: 'die Knöpfe werden ausgeblendet (hidden)',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Attribut wrapping, am Ende „Weiter“',
+				effect: 'springt zur ersten Folie',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Punkte unter dem Karussell (Radios, role="tab")',
+				effect: 'Wahl eines Punkts scrollt zur Folie; aktiver Punkt aria-selected="true"',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Attribut autoplay',
+				effect:
+					'Folien wechseln alle 7 s; Pause bei Fokus oder Zeiger, Knopf zum Stoppen, aus bei prefers-reduced-motion',
+				source: 'zeit.de'
+			}
+		],
+		notHandled: ['Fokus bleibt nach „Weiter“ und „Zurück“ auf dem Knopf', 'kein Pos1/Ende']
+	},
 	related: ['section', 'grid', 'teaser'],
 	provenance: {
 		source:

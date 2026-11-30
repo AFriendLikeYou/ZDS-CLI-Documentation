@@ -183,6 +183,69 @@ export default {
 					}))
 		}
 	],
+	behavior: {
+		entries: [
+			{
+				trigger: 'Klick auf den Auslöser .z-popover__trigger (zu)',
+				effect:
+					'unter 48em öffnet der Dialog mit showModal() als Blatt, ab 48em mit show() als Sprechblase',
+				source: 'beides'
+			},
+			{
+				trigger: 'Klick auf den Auslöser (zu)',
+				effect:
+					'aria-expanded="true" am Auslöser, Fokus auf den ersten Link oder Knopf im Dialog (nicht Schließen)',
+				source: 'paket'
+			},
+			{
+				trigger: 'Klick auf den Auslöser (offen)',
+				effect: 'Dialog schließt',
+				source: 'beides'
+			},
+			{
+				trigger: 'Klick neben den Dialog oder auf den Hintergrund des Blatts',
+				effect: 'offene Popover schließen',
+				source: 'beides'
+			},
+			{
+				trigger: 'Taste Escape',
+				effect: 'alle offenen Popover schließen, auch die Sprechblase',
+				source: 'paket',
+				keys: ['Escape']
+			},
+			{
+				trigger: 'Dialog geschlossen (close)',
+				effect:
+					'aria-expanded="false" am Auslöser; lag der Fokus im Dialog oder nirgends, geht er an den Auslöser',
+				source: 'paket'
+			},
+			{
+				trigger: 'Klick irgendwo, auch in den Dialog',
+				effect: 'Dialog schließt (auch beim Klick auf einen Link darin)',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Öffnen auf dem Handy',
+				effect: 'Klasse no-scroll am <html>, bis der Dialog schließt',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Öffnen ab Tablet, mehr als zwei Links',
+				effect: 'der letzte Link bekommt autofocus',
+				source: 'zeit.de'
+			},
+			{
+				trigger: 'Fensterbreite wechselt über die Tablet-Grenze',
+				effect: 'offener Dialog schließt',
+				source: 'zeit.de'
+			}
+		],
+		notHandled: [
+			'keine Fokusfalle in der Sprechblase (nicht modal)',
+			'keine Pfeiltasten zwischen den Links',
+			'kein Schließen bei Fokusverlust'
+		]
+	},
 	related: ['text-button', 'modal', 'podcast-header'],
 	anatomy: {
 		parts: [

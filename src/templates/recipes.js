@@ -285,8 +285,6 @@ export const RECIPES = [
 		],
 		checks: [
 			'teaser/wide-placement',
-			'teaser/lead-first',
-			'teaser/one-wide',
 			'grid/no-standard-teaser',
 			'grid/columns-fit',
 			'page/one-surface',
@@ -295,6 +293,57 @@ export const RECIPES = [
 			'carousel/min-items'
 		],
 		why: 'Der breite Teaser setzt den Einstieg; alles danach liest man ruhig untereinander, getrennt durch Linien statt Kästen.'
+	},
+	{
+		name: 'topic-page',
+		title: 'Themen- oder Schwerpunktseite',
+		status: 'ready',
+		source: 'gespeicherte Themenseite und Schwerpunktseite von zeit.de (30.11.2026)',
+		templates: ['topic'],
+		keywords: ['themenseite', 'schwerpunktseite', 'dossier'],
+		when: 'Alles zu einem Thema oder Schwerpunkt: Kernpunkte oben, dann viele Beiträge.',
+		notWhen:
+			'Ressort mit Bereichen → Rezept overview. Beiträge einer Serie oder Kolumne → Rezept collection.',
+		slots: [
+			{
+				name: 'Kopf',
+				use: 'image-header mit kicker (das Thema) und title',
+				rule: 'Bild im Kinoformat; die h1 besteht aus Spitzmarke und Titel',
+				mobile: 'randlos'
+			},
+			{
+				name: 'Einleitung',
+				use: 'section headed=false: text-block content=list align=left',
+				rule: 'drei bis vier Kernpunkte als Liste, das Wichtigste fett; kein Fließtext',
+				mobile: 'stapeln'
+			},
+			{
+				name: 'Beiträge',
+				use: 'section headed=false: teaser standard und teaser layout=wide titleSize=large im Wechsel',
+				rule: 'nach je zwei Standard-Teasern ein breiter (Standard, Standard, breit, …), ohne Zwischenüberschriften; kein lead',
+				mobile: 'stapeln'
+			},
+			{ name: 'Blättern', use: 'pager in einer section headed=false', rule: 'nach den Beiträgen' },
+			{
+				name: 'Meldungen',
+				use: 'section headed=false: teaser layout=news titleSize=small',
+				rule: 'Agenturmeldungen zum Thema, nur Spitzmarke, Titel und Zeit; auf zeit.de acht',
+				optional: true,
+				mobile: 'stapeln'
+			}
+		],
+		never: [
+			'breiter Teaser mit lead (den gibt es nur auf Startseite und Medien-Übersicht)',
+			'Beiträge als Kacheln oder in Rasterspalten',
+			'Einleitung als langer Absatz'
+		],
+		checks: [
+			'teaser/lead-once',
+			'teaser/wide-placement',
+			'grid/no-standard-teaser',
+			'pager/current'
+		],
+		why: 'Die Kernpunkte ordnen das Thema in wenigen Sekunden ein; der breite Teaser alle drei Beiträge gibt der langen Liste einen Takt.'
 	},
 	{
 		name: 'collection',
@@ -346,8 +395,6 @@ export const RECIPES = [
 		],
 		checks: [
 			'teaser/wide-placement',
-			'teaser/lead-first',
-			'teaser/one-wide',
 			'grid/no-standard-teaser',
 			'stack/no-teasers',
 			'pager/current',
@@ -538,13 +585,7 @@ export const RECIPES = [
 			'Karussell mit weniger als 3 Einträgen',
 			'Autoplay'
 		],
-		checks: [
-			'carousel/section-bleed',
-			'carousel/label',
-			'carousel/min-items',
-			'teaser/lead-first',
-			'teaser/one-audio'
-		],
+		checks: ['carousel/section-bleed', 'carousel/label', 'carousel/min-items', 'teaser/one-audio'],
 		why: 'Bilder tragen die Seite; Reihen zum Wischen zeigen viel auf wenig Höhe, ohne dass das Handy eine Spalte voller Kacheln bekommt.'
 	},
 	{
