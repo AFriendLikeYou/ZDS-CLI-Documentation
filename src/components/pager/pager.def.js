@@ -32,6 +32,7 @@ export default {
 	slug: 'pager',
 	name: 'Pager',
 	category: 'Navigation',
+	level: 'molecule',
 	root: 'z-pager',
 	extraClasses: ['z-pager__pages', 'z-pager__page', 'z-pager__page--current', 'z-pager__volume'],
 	files: { css: 'pager.css' },

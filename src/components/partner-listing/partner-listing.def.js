@@ -105,6 +105,7 @@ export default {
 	slug: 'partner-listing',
 	name: 'Partner Listing',
 	category: 'Inhalt',
+	level: 'organism',
 	root: 'z-partner-listing',
 	extraClasses: [
 		'z-partner-listing--jobs',

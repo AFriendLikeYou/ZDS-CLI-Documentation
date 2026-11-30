@@ -1,10 +1,15 @@
 /* Werte aus Figma (ZDS, Input 477:3021 und Form Item 948:964): Feld 40 px hoch, Rahmen 1 px,
    Radius 4, Innenabstand 12, Text 16 px; Beschriftung, Hinweis und Fehler 14 px, Abstand 8.
    Nicht aus zeit.de übernommen, das CSS lag nicht vor. */
+/* Volle Breite des Behälters: In einer Spalte mit align-items: flex-start (Stack ohne stretch, Gruppe im
+   Suchformular) schrumpfte das Feld sonst auf die Vorgabebreite des Browsers, rund 195 px (Runde 14
+   Archivsuche, Runde 21 Leserbrief). Schmale Felder entstehen über schmale Spalten (grid auto-narrow). */
 .z-input {
 	display: flex;
 	flex-direction: column;
 	gap: var(--z-ds-space-8);
+	min-width: 0;
+	width: 100%;
 }
 .z-input__label {
 	color: var(--z-ds-color-text-70);
@@ -24,8 +29,10 @@
 	position: absolute;
 	width: 18px;
 }
+/* Weiß statt durchsichtig: Auf getönten Flächen (Suchformular wie zeit.de) bleibt das Feld als Feld
+   erkennbar. Auf weißem Grund ändert sich nichts. */
 .z-input__field {
-	background: transparent;
+	background: var(--z-ds-color-background-0);
 	border: 1px solid var(--z-ds-color-border-100);
 	border-radius: var(--z-ds-border-radius-4);
 	box-sizing: border-box;
@@ -78,4 +85,46 @@
 .z-input__hint[hidden],
 .z-input__error[hidden] {
 	display: none;
+}
+
+/* action=search: Feld und Lupe als ein Element wie auf zeit.de (search.css: .search-text-input,
+   .search-submit). Das Feld verliert rechts Rand und Rundung, der Knopf schließt an. Schrift und Höhe
+   bleiben die des Pakets (16 px, 40 px); zeit.de hat dort 14 px, 16 px verhindert das Zoomen auf iOS. */
+.z-input--action .z-input__field {
+	border-bottom-right-radius: 0;
+	border-right: 0;
+	border-top-right-radius: 0;
+}
+.z-input__action {
+	align-items: center;
+	background-color: var(--z-ds-color-background-0);
+	border: 1px solid var(--z-ds-color-border-100);
+	border-left: 0;
+	border-radius: 0 var(--z-ds-border-radius-4) var(--z-ds-border-radius-4) 0;
+	color: var(--z-ds-color-text-70);
+	cursor: pointer;
+	display: flex;
+	flex: none;
+	height: 40px;
+	justify-content: center;
+	margin: 0;
+	padding: 0 var(--z-ds-space-12);
+}
+.z-input__action-icon {
+	height: 18px;
+	width: 18px;
+}
+@media (hover: hover) {
+	.z-input__action:hover {
+		background-color: var(--z-ds-color-background-10);
+		color: var(--z-ds-color-text-100);
+	}
+}
+.z-input__action:focus-visible {
+	outline: 2px solid var(--z-ds-color-focus-100);
+	outline-offset: 2px;
+}
+.z-input--action .z-input__field:focus,
+.z-input--action .z-input__field:focus + .z-input__action {
+	border-color: var(--z-ds-color-text-55);
 }

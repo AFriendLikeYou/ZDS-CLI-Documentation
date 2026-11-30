@@ -16,7 +16,7 @@ a11y:
 
 ### Andere Namen
 
-Schlagwort, Thema, Themen, Themen-Link
+Schlagwort, Thema, Themen, Themen-Link, Themen-Links, Themenlinks
 
 ### Nicht verwechseln mit
 

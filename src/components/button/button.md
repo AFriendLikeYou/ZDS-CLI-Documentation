@@ -16,7 +16,7 @@ a11y:
 
 ### Andere Namen
 
-Schaltfläche, Knopf, Call to Action, CTA
+Schaltfläche, Knopf, Call to Action, CTA, Absenden, Abschicken, Senden, Submit, Speichern, Bestellen
 
 ### Nicht verwechseln mit
 

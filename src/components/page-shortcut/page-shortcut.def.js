@@ -9,6 +9,7 @@ export default {
 	slug: 'page-shortcut',
 	name: 'Page Shortcut',
 	category: 'Navigation',
+	level: 'molecule',
 	root: 'z-page-shortcut',
 	files: { css: 'page-shortcut.css' },
 	template: '<a class="z-page-shortcut{classes}" href="{href}">{icon}{label}</a>',

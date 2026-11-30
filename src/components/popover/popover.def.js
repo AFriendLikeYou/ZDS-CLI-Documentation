@@ -62,6 +62,7 @@ export default {
 	slug: 'popover',
 	name: 'Popover',
 	category: 'Aktionen',
+	level: 'molecule',
 	root: 'z-popover',
 	extraClasses: [
 		'z-popover__trigger',

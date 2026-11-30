@@ -9,6 +9,7 @@ export default {
 	slug: 'footer',
 	name: 'Footer',
 	category: 'Navigation',
+	level: 'organism',
 	root: 'z-footer',
 	extraClasses: [
 		'z-footer__head',

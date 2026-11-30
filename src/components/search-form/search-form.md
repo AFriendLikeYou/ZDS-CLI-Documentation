@@ -33,6 +33,8 @@ Suche, Suchleiste, Suchmaske, Suchbereich, Filter, `.search-form` (Klasse auf ze
 
 ## Entscheidungen und Verlauf
 
+- 29.11.2026 (Archivsuche aus Runde 14 im Vergleich mit zeit.de): Gruppen mit Feldern teilen sich die Filterreihe, die Überschrift einer Gruppe ist fett und in Textfarbe, im Stack und Grid kein eigener Außenabstand. Felder (Input) sind jetzt so breit wie ihr Behälter. Offen zur Entscheidung: eine kompakte Variante wie auf zeit.de (getönte Fläche, Feld und Lupe als ein Element, Filter in aufklappenden Knöpfen „Datum eingrenzen“ und „Typ eingrenzen“).
+
 - 29.11.2026: Abstand nach oben --z-ds-space-l. Auf zeit.de steht das Feld 25 px unter dem Seitenkopf; bisher hielt die versteckte h1 der Suchvorlage den Platz, weil .visually-hidden nur in Komponenten erklärt war.
 - 28.11.2026 (Audit, Entscheidung Sören): Die id-Eigenschaft heißt in allen Komponenten `id` (vorher ein eigener Name). Steht die Komponente zweimal auf einer Seite, braucht jede eine eigene `id`.
 - 27.11.2026: zuerst aus `search.css` von zeit.de übernommen. Das Formular ist dort älter als die ZDS-Komponenten und baut Feld, Knopf, Radios und Checkboxen mit eigenem CSS und alten Farbvariablen nach.

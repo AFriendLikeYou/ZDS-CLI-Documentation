@@ -14,7 +14,7 @@ a11y:
 
 ### Andere Namen
 
-Label, Badge, Marke
+Label, Badge, Marke, Markierung, Kategorie-Markierung, Kennzeichnung
 
 ### Nicht verwechseln mit
 

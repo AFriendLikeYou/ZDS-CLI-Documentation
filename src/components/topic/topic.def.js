@@ -4,6 +4,7 @@ export default {
 	slug: 'topic',
 	name: 'Topic',
 	category: 'Navigation',
+	level: 'atom',
 	root: 'z-topic',
 	files: { css: 'topic.css' },
 	template: '<a class="z-topic{classes}" href="{href}" rel="tag">{label}</a>',

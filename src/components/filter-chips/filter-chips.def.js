@@ -1,26 +1,41 @@
 // @ts-check
 // Markup nach der gespeicherten Seite „Ihre Merkliste“ von zeit.de (28.11.2026). Abweichungen des
 // Pakets: Klassen statt Svelte-Kennungen am Radio, Hover ergänzt.
+import { escapeHtml } from '../../core/instantiate.js';
 
-const CHIPS = [
-	['all', 'alle', 28],
-	['artikel', 'artikel', 26],
-	['audio', 'audio', 27],
-	['podcast', 'podcast', 2]
-];
+/** Vorgabe wie auf zeit.de: Text mit Anzahl, eigener Wert nach =. Format wie items bei Filter Menu. */
+const ITEMS = 'alle (28)=all|artikel (26)=artikel|audio (27)=audio|podcast (2)=podcast';
 
-const chips = (/** @type {number} */ selected) =>
-	CHIPS.map(([value, label, count], i) =>
-		i === selected
-			? `\t<label class="z-filter-chips__chip z-filter-chips__chip--active"><input class="z-filter-chips__input" type="radio" name="{name}" value="${value}" checked> ${label} (${count})</label>`
-			: `\t<label class="z-filter-chips__chip"><input class="z-filter-chips__input" type="radio" name="{name}" value="${value}"> ${label} (${count})</label>`
-	).join('\n');
+/** Wert aus dem Text, wie bei Filter Menu („Video (3)“ → video-3). */
+const slug = (/** @type {string} */ s) =>
+	s
+		.toLowerCase()
+		.normalize('NFKD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.replace(/ß/g, 'ss')
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '');
+
+/** Escaped und ohne geschweifte Klammern: Die Pillen laufen nicht über die Texte von instantiate. */
+const safe = (/** @type {string} */ s) =>
+	escapeHtml(s).replaceAll('{', '&#123;').replaceAll('}', '&#125;');
+
+/** „Text=wert|…“ in Paare zerlegen. @param {unknown} list @returns {string[][]} */
+const pairs = (list) =>
+	String(list ?? '')
+		.split('|')
+		.map((x) => x.trim())
+		.filter(Boolean)
+		.map((entry) => entry.split('=').map((x) => x.trim()))
+		.filter(([label]) => label)
+		.map(([label, own]) => [label, own || slug(label)]);
 
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
 	slug: 'filter-chips',
 	name: 'Filter Chips',
 	category: 'Formular',
+	level: 'molecule',
 	root: 'z-filter-chips',
 	extraClasses: [
 		'z-filter-chips--fadeout',
@@ -31,6 +46,7 @@ export default {
 	],
 	files: { css: 'filter-chips.css', js: 'filter-chips.js' },
 	preview: 'fill',
+	exampleTexts: pairs(ITEMS).map(([label]) => label),
 	template: [
 		'<fieldset class="z-filter-chips{classes}">',
 		'\t<legend class="z-filter-chips__legend">{legend}</legend>',
@@ -42,11 +58,24 @@ export default {
 			type: 'enum',
 			default: 'first',
 			description:
-				'Welche Pille gewählt ist: dunkel gefüllt. Auf zeit.de steht „alle“ vorn und ist zu Beginn gewählt.',
+				'Welche Pille gewählt ist: dunkel gefüllt. Auf zeit.de steht „alle“ vorn und ist zu Beginn gewählt. Eine andere Pille wählt checkedValue.',
 			options: {
-				first: { label: 'Erste gewählt', vars: { chips: chips(0) } },
-				second: { label: 'Zweite gewählt', vars: { chips: chips(1) } }
+				first: { label: 'Erste gewählt' },
+				second: { label: 'Zweite gewählt' }
 			}
+		},
+		items: {
+			type: 'text',
+			example: true,
+			default: ITEMS,
+			description:
+				'Pillen, getrennt mit |, wie items bei Filter Menu: Text mit Anzahl, eigener Wert nach = („audio (27)=audio“); ohne ihn entsteht er aus dem Text („Video (3)“ → video-3). Die Vorgabe sind Beispielzahlen der Merkliste; eigene setzen.'
+		},
+		checkedValue: {
+			type: 'text',
+			default: '',
+			description:
+				'Wert der gewählten Pille (etwa „audio“), wenn es weder die erste noch die zweite ist. Leer oder unbekannt: selected entscheidet.'
 		},
 		legend: {
 			type: 'text',
@@ -58,6 +87,20 @@ export default {
 			default: 'category',
 			description: 'name der Radios; alle Pillen einer Gruppe teilen ihn.'
 		}
+	},
+	derive: (v) => {
+		const list = pairs(v.items);
+		const own = list.findIndex(([, value]) => value === String(v.checkedValue ?? '').trim());
+		const selected = own >= 0 ? own : v.selected === 'second' ? 1 : 0;
+		return {
+			chips: list
+				.map(([label, value], i) =>
+					i === selected
+						? `\t<label class="z-filter-chips__chip z-filter-chips__chip--active"><input class="z-filter-chips__input" type="radio" name="{name}" value="${safe(value)}" checked> ${safe(label)}</label>`
+						: `\t<label class="z-filter-chips__chip"><input class="z-filter-chips__input" type="radio" name="{name}" value="${safe(value)}"> ${safe(label)}</label>`
+				)
+				.join('\n')
+		};
 	},
 	states: {
 		default: { label: 'Ruhe', implemented: true },

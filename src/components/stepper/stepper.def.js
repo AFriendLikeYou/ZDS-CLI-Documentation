@@ -13,6 +13,7 @@ export default {
 	slug: 'stepper',
 	name: 'Stepper',
 	category: 'Formular',
+	level: 'atom',
 	root: 'z-stepper',
 	extraClasses: ['z-stepper__button', 'z-stepper__value', 'z-stepper__icon'],
 	files: { css: 'stepper.css' },

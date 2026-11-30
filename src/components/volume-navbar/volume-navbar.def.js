@@ -98,6 +98,7 @@ export default {
 	slug: 'volume-navbar',
 	name: 'Volume Navbar',
 	category: 'Navigation',
+	level: 'organism',
 	root: 'z-volume-navbar',
 	extraClasses: [
 		'z-volume-navbar--sticky',

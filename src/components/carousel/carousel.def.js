@@ -15,6 +15,7 @@ export default {
 	slug: 'carousel',
 	name: 'Carousel',
 	category: 'Layout',
+	level: 'organism',
 	root: 'z-carousel',
 	extraClasses: [
 		'z-carousel__scroll-container',
@@ -113,6 +114,32 @@ export default {
 						message: 'Karussell ohne Namen (aria-label).',
 						suggestion: 'label setzen, etwa die Überschrift des Bereichs.'
 					}))
+		},
+		{
+			id: 'carousel/min-items',
+			level: 'warn',
+			text: 'Ein Karussell hat mindestens drei Einträge; mit einem oder zwei gibt es nichts zu wischen.',
+			fix: 'Ab drei Einträgen ein Karussell; ein oder zwei Einträge als teaser untereinander in einer section.',
+			// Ein leeres Karussell (frisch aus zds render, nur der Kommentar) bleibt still: Es wird noch gefüllt.
+			check: ({ byClass, line }) =>
+				byClass('z-carousel').flatMap((el) => {
+					const slides =
+						el
+							.querySelector('.z-carousel__scroll-container')
+							?.childNodes.filter((n) => /** @type {any} */ (n).tagName).length ?? 0;
+					return slides > 0 && slides < 3
+						? [
+								{
+									rule: 'carousel/min-items',
+									level: /** @type {const} */ ('warn'),
+									line: line(el),
+									message: `Karussell mit ${slides} ${slides === 1 ? 'Eintrag' : 'Einträgen'}: Wischen lohnt erst ab drei.`,
+									suggestion:
+										'Die Einträge als teaser untereinander in eine section setzen oder auf mindestens drei ergänzen.'
+								}
+							]
+						: [];
+				})
 		}
 	],
 	related: ['section', 'grid', 'teaser'],

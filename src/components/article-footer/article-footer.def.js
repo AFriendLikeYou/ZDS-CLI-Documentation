@@ -22,6 +22,7 @@ export default {
 	slug: 'article-footer',
 	name: 'Article Footer',
 	category: 'Inhalt',
+	level: 'organism',
 	root: 'z-article-footer',
 	extraClasses: [
 		'z-article-footer__pagination',
@@ -50,8 +51,16 @@ export default {
 		tags: {
 			type: 'boolean',
 			default: true,
-			description: 'Schlagwörter des Artikels (Article Tags) unter den Aktionen.',
+			description:
+				'Schlagwörter des Artikels (Article Tags) unter den Aktionen; welche, steht in tagLinks.',
 			vars: { tags: ['', `${indent(instantiate(articleTags))}\n`] }
+		},
+		tagLinks: {
+			type: 'text',
+			example: true,
+			default: String(articleTags.props.tags.default),
+			description:
+				'Nur mit tags: die Schlagwörter als „Name|Adresse“, durch Semikolon getrennt, wie tags bei Article Tags („Klimawandel|https://www.zeit.de/thema/klimawandel; Energie|/thema/energie“). Die Vorgabe sind Beispiele aus einem Artikel über Gucci.'
 		},
 		nextLabel: {
 			type: 'text',
@@ -81,6 +90,12 @@ export default {
 			description: 'Adresse des Artikels für Teilen, URL-kodiert (encodeURIComponent).'
 		}
 	},
+	// Eigene Schlagwörter statt der Beispiele; die Vorgabe bleibt die Variable des Schalters tags.
+	derive: (values) =>
+		(values.tags === true || values.tags === 'true') &&
+		values.tagLinks !== articleTags.props.tags.default
+			? { tags: `${indent(instantiate(articleTags, { tags: String(values.tagLinks) }))}\n` }
+			: {},
 	states: {
 		default: { label: 'Ruhe', implemented: true }
 	},

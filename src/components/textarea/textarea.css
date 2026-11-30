@@ -1,0 +1,60 @@
+/* ENTWURF ohne Figma-Vorlage (29.11.2026): wie Input (Rahmen Border/100, Radius 4, 16 px,
+   Innenabstand 12), nur mehrzeilig. Höhe kommt aus rows; das Feld lässt sich nach unten ziehen. */
+.z-textarea {
+	display: flex;
+	flex-direction: column;
+	gap: var(--z-ds-space-8);
+	min-width: 0;
+	width: 100%;
+}
+.z-textarea__label {
+	color: var(--z-ds-color-text-70);
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-12);
+}
+.z-textarea__field {
+	background: var(--z-ds-color-background-0);
+	border: 1px solid var(--z-ds-color-border-100);
+	border-radius: var(--z-ds-border-radius-4);
+	color: var(--z-ds-color-text-100);
+	font: inherit;
+	font-size: var(--z-ds-fontsize-16);
+	line-height: var(--z-ds-lineheight-15);
+	margin: 0;
+	/* 12 px rundum wie das mehrzeilige Feld auf zeit.de (.summy__feedback-textarea). */
+	padding: var(--z-ds-space-s);
+	resize: vertical;
+	width: 100%;
+}
+.z-textarea__field::placeholder {
+	color: var(--z-ds-color-text-55);
+	opacity: 1;
+}
+.z-textarea__field:focus {
+	border-color: var(--z-ds-color-text-55);
+}
+.z-textarea__field:focus-visible {
+	outline: 2px solid var(--z-ds-color-focus-100);
+	outline-offset: 2px;
+}
+.z-textarea__field:disabled {
+	color: var(--z-ds-color-text-40);
+	cursor: not-allowed;
+}
+.z-textarea__hint,
+.z-textarea__error {
+	color: var(--z-ds-color-text-55);
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0;
+}
+.z-textarea__error {
+	color: var(--z-ds-color-error-70);
+}
+.z-textarea__hint[hidden],
+.z-textarea__error[hidden] {
+	display: none;
+}
+.z-textarea--error .z-textarea__field {
+	border-color: var(--z-ds-color-error-70);
+}

@@ -34,7 +34,7 @@ Stapel, untereinander, nebeneinander, Knopfreihe, Liste mit Abstand, VStack, HSt
 ### So und so nicht
 
 - **So:** Felder, Schalter und Knöpfe in einen Stack. **Nicht:** eigenes display: flex mit flex-direction: column und gap. Sonst liegen die Abstände neben der Skala (Hinweis `style/own-layout`).
-- **So:** Teaser direkt untereinander in den Abschnitt. **Nicht:** Teaser in einen Stack. Jeder Teaser bringt seinen Abstand mit, im Stack verdoppelt er sich (Hinweis `stack/no-teasers`).
+- **So:** Teaser direkt untereinander in den Abschnitt. **Nicht:** mehrere Teaser in einen Stack. Jeder Teaser bringt seinen Abstand mit, zwischen zwei Teasern im Stack verdoppelt er sich (Hinweis `stack/no-teasers`). Ein einzelner Teaser mit Tag oder Button darunter als Kachel ist erlaubt.
 - **So:** gap nach Nähe wählen: small für Feld und Häkchen, medium für Formularzeilen, large zwischen eigenständigen Blöcken. **Nicht:** eigene margins an den Kindern. Sie kommen zum gap dazu, und man sieht nicht mehr, was zusammengehört (nur feste Werte meldet `style/fixed-spacing`).
 - **So:** zwei Knöpfe als Stack mit direction: horizontal. **Nicht:** ein Grid mit halves. Dort wird jeder Knopf so breit wie seine Spalte (wird nicht geprüft).
 - **So:** Bausteine, die sich selbst mittig setzen (etwa der Date Picker), direkt in den Abschnitt oder in `<main>`. **Nicht:** in einen Stack. Ihr margin: auto lässt sie dort auf Textbreite schrumpfen (wird nicht geprüft).

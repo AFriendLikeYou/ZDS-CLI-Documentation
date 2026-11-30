@@ -4,6 +4,8 @@
 // die Komponente Audio Player (Schalter audio).
 import { instantiate } from '../../core/instantiate.js';
 import audioPlayer from '../audio-player/audio-player.def.js';
+import followButton from '../follow-button/follow-button.def.js';
+import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
 
 /** Platzhalterbild als SVG — das Paket bringt keine Fotos mit. */
 const placeholder = (
@@ -15,19 +17,46 @@ const placeholder = (
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice"><rect width="100%" height="100%" fill="#d8d8d8"/><text x="50%" y="50%" fill="#69696c" font-family="sans-serif" font-size="${Math.round(h / 10)}" text-anchor="middle" dominant-baseline="middle">${text}</text></svg>`
 	)}`;
 
+/** Platzhalter je Stelle; derive setzt dort imageSrc ein, solange er leer ist, bleiben sie. */
+const PLACEHOLDERS = {
+	superSrc: placeholder(660, 440, 'Bild 3:2'),
+	wideSrc: placeholder(1280, 720, 'Bild 16:9'),
+	posterSrc: placeholder(1200, 1200, 'Bild'),
+	smallSrc: placeholder(165, 110, 'Bild'),
+	cellSrc: placeholder(84, 84, 'Bild'),
+	followSrc: placeholder(64, 64, 'Bild')
+};
+const COVER_PLACEHOLDER = placeholder(88, 88, 'Cover');
+
 /** Großes Bild im Format 3:2 („super“), vor dem Container. */
-const SUPER = `\t<figure class="z-teaser__media z-teaser__media--desktop-super z-teaser__media--mobile-super">\n\t\t<img class="z-teaser__media-item" src="${placeholder(660, 440, 'Bild 3:2')}" width="660" height="440" alt="{imageAlt}">\n\t</figure>\n`;
+const SUPER = `\t<figure class="z-teaser__media z-teaser__media--desktop-super z-teaser__media--mobile-super">\n\t\t<img class="z-teaser__media-item" src="{superSrc}" width="660" height="440" alt="{imageAlt}">\n\t</figure>\n`;
 /** Breites Bild über dem Text („wide“): Desktop 16:9, Handy quadratisch. */
-const WIDE = `\t<figure class="z-teaser__media z-teaser__media--desktop-wide z-teaser__media--mobile-square">\n\t\t<img class="z-teaser__media-item" src="${placeholder(1280, 720, 'Bild 16:9')}" width="1280" height="720" alt="{imageAlt}">\n{videoOnImage}\t</figure>\n`;
+const WIDE = `\t<figure class="z-teaser__media z-teaser__media--desktop-wide z-teaser__media--mobile-square">\n\t\t<img class="z-teaser__media-item" src="{wideSrc}" width="1280" height="720" alt="{imageAlt}">\n{videoOnImage}\t</figure>\n`;
 /** Poster: Bild füllt die Fläche, der Text liegt darauf (Desktop und Handy quadratisch). */
-const POSTER = `\t<figure class="z-teaser__media z-teaser__media--with-gradient z-teaser__media--desktop-square z-teaser__media--mobile-square">\n\t\t<img class="z-teaser__media-item" src="${placeholder(1200, 1200, 'Bild')}" width="1200" height="1200" alt="{imageAlt}">\n\t</figure>\n`;
+const POSTER = `\t<figure class="z-teaser__media z-teaser__media--with-gradient z-teaser__media--desktop-square z-teaser__media--mobile-square">\n\t\t<img class="z-teaser__media-item" src="{posterSrc}" width="1200" height="1200" alt="{imageAlt}">\n\t</figure>\n`;
 /** Podcast-Cover auf dem Poster (zeit.de --podcastcover --in-container): im Container über dem Titel. */
-const POSTER_COVER = `\t\t<img class="z-teaser__media-addition z-teaser__media-addition--podcastcover z-teaser__media-addition--in-container" src="${placeholder(88, 88, 'Cover')}" width="88" height="88" alt="">\n`;
+const POSTER_COVER = `\t\t<img class="z-teaser__media-addition z-teaser__media-addition--podcastcover z-teaser__media-addition--in-container" src="{podcastCoverSrc}" width="88" height="88" alt="">\n`;
 /** Kleines Bild in der Liste: im Container, vor dem Link, ohne eigene Klasse am <img>. */
-const SMALL = `\t\t<figure class="z-teaser__media">\n\t\t\t<img src="${placeholder(165, 110, 'Bild')}" width="165" height="110" alt="{imageAlt}">\n\t\t</figure>\n`;
+const SMALL = `\t\t<figure class="z-teaser__media">\n\t\t\t<img src="{smallSrc}" width="165" height="110" alt="{imageAlt}">\n\t\t</figure>\n`;
 
 /** Cell: kleines Bild links neben dem Text (Podcast-Cover oder Autorenbild). */
-const CELL_IMAGE = `\t<figure class="z-teaser__media">\n\t\t<img src="${placeholder(84, 84, 'Bild')}" width="84" height="84" alt="">\n\t</figure>\n`;
+const CELL_IMAGE = `\t<figure class="z-teaser__media">\n\t\t<img src="{cellSrc}" width="84" height="84" alt="">\n\t</figure>\n`;
+
+/** Folgen-Zeile (zeit.de --cell-follow): Bild 64 × 64 vor dem Container, wie auf „Folgen verwalten“. */
+const FOLLOW_IMAGE = `\t<figure class="z-teaser__media">\n\t\t<img src="{followSrc}" width="64" height="64" alt="{imageAlt}">\n\t</figure>\n`;
+/** Folgen-Zeile: nur der Name, auf zeit.de immer in der Titelgröße extrasmall. */
+const FOLLOW_TITLE = [
+	'\t\t<a class="z-teaser__link" href="{href}">',
+	'\t\t\t<h3 class="z-teaser__heading">',
+	'\t\t\t\t<span class="z-teaser__title z-teaser__title--extrasmall">{title}</span>',
+	'\t\t\t</h3>',
+	'\t\t</a>',
+	''
+].join('\n');
+/** Folgen-Zeile: der Follow Button rechts im Container, Text aus followLabel. */
+const FOLLOW_BUTTON = `\t\t${instantiate(followButton, { label: '{followLabel}', followingLabel: 'Gefolgt' })}\n`;
+/** Dieselbe Zeile, wenn man schon folgt: Knopf gedrückt (aria-pressed), Text „Gefolgt“. */
+const FOLLOWING_BUTTON = `\t\t${instantiate(followButton, { label: '{followLabel}', followingLabel: 'Gefolgt', following: true })}\n`;
 
 /** Vorlesen in den Aktionen (zeit.de: .audio-player--condensed am Listen-Teaser der Suche). */
 const READ_ALOUD = `${instantiate(audioPlayer, {
@@ -76,8 +105,9 @@ const LINKED_TITLE = [
 /** Printbox: Die Überschrift ist kein Link; geklickt wird der Button oder die ganze Fläche. */
 const PLAIN_HEADING = `${HEADING.map((l) => l.slice(1)).join('\n')}\n`;
 
-const BYLINE =
-	'\t\t<div class="z-teaser__byline">\n{dateLine}\t\t\t<span class="z-teaser__author">Von {author}</span>\n{issueLine}\t\t</div>\n';
+/** Autorenzeile; derive lässt Teile ohne Inhalt weg, ohne Datum, Autor und Ausgabe die ganze Zeile. */
+const BYLINE = '{bylineStart}{dateLine}{authorLine}{issueLine}{bylineEnd}';
+const DATE_LINE = '\t\t\t<time class="z-teaser__datetime" datetime="{datetime}">{date}</time>\n';
 /** Schlagzeilen: Zeit und Quelle statt Autor. */
 const NEWS_BYLINE =
 	'\t\t<div class="z-teaser__byline">\n\t\t\t<time datetime="2026-11-28T14:38:56+01:00">vor 1 Minute</time>\n\t\t\t<span>{source}</span>\n\t\t</div>\n';
@@ -108,6 +138,7 @@ export default {
 	slug: 'teaser',
 	name: 'Teaser',
 	category: 'Inhalt',
+	level: 'organism',
 	root: 'z-teaser',
 	extraClasses: [
 		'z-teaser__faux-link',
@@ -123,6 +154,7 @@ export default {
 		'z-teaser__media-addition--podcastcover',
 		'z-teaser__media-addition--in-container',
 		'z-teaser--cell',
+		'z-teaser--cell-follow',
 		'z-teaser--is-podcast-series',
 		'z-teaser--is-author',
 		'z-teaser__title--smaller',
@@ -164,16 +196,37 @@ export default {
 		'{videoInContainer}{mediaInside}{heading}{summaryBlock}{byline}{actions}\t</div>',
 		'</article>{wrapperEnd}'
 	].join('\n'),
-	// Ausgabe und Seite nur, wenn gesetzt: sonst keine leere Zeile in der Autorenzeile.
-	derive: (values) => ({
-		issueLine: values.issue ? '\t\t\t<span class="z-teaser__issue">{issue}</span>\n' : ''
-	}),
+	// Datum, Autor, Ausgabe nur, wenn gesetzt: sonst kein „Von“ ohne Namen und keine leere Zeile.
+	derive: (values) => {
+		const filled = (/** @type {unknown} */ x) => String(x ?? '').trim() !== '';
+		const date = (values.showDate === true || values.showDate === 'true') && filled(values.date);
+		const byline = date || filled(values.author) || filled(values.issue);
+		const following =
+			values.layout === 'cellFollow' && (values.following === true || values.following === 'true');
+		return {
+			...(following ? { actions: FOLLOWING_BUTTON } : {}),
+			bylineStart: byline ? '\t\t<div class="z-teaser__byline">\n' : '',
+			bylineEnd: byline ? '\t\t</div>\n' : '',
+			dateLine: date ? DATE_LINE : '',
+			authorLine: filled(values.author)
+				? '\t\t\t<span class="z-teaser__author">Von {author}</span>\n'
+				: '',
+			issueLine: filled(values.issue) ? '\t\t\t<span class="z-teaser__issue">{issue}</span>\n' : '',
+			...Object.fromEntries(
+				Object.entries(PLACEHOLDERS).map(([key, fallback]) => [
+					key,
+					imageSrc(values.imageSrc, fallback, PLACEHOLDERS.superSrc)
+				])
+			),
+			podcastCoverSrc: imageSrc(values.podcastCoverSrc, COVER_PLACEHOLDER, COVER_PLACEHOLDER)
+		};
+	},
 	props: {
 		layout: {
 			type: 'enum',
 			default: 'default',
 			description:
-				'Standard: großes Bild (3:2) neben dem Text, auf schmalen Bildschirmen darüber. Liste: Text mit kleinem Bild rechts, für Reihen untereinander. Wide: Bild über die volle Inhaltsbreite (16:9, auf dem Handy quadratisch), darunter der Text; der Aufmacher, auf zeit.de immer mit titleSize=large. Rang: Platz in einer Rangliste („Meistgelesen“) mit großer Zahl aus rank vor dem Text. Poster: Bild über die ganze Fläche, Kicker und Titel weiß darauf über einem dunklen Verlauf; hochkant, ab 520 px Breite quadratisch, ab 768 px 16:9. Poster klein: kleines Poster im Karussell der Podcast-Übersicht, mit Audio Player (audio). Cell: kleines Bild links, Text daneben, ohne Aktionen; für Podcast-Serien und Autoren (subject). Tile: Listen-Teaser als Kachel mit Innenabstand für Raster. Schlagzeile: nur Kicker, Titel, Zeit und Quelle, ohne Bild, für die Schlagzeilen-Seite; mit titleSize=small. Printbox: „Diese Woche in der ZEIT“ auf getönter Fläche, mit Button statt Titellink.',
+				'Standard: großes Bild (3:2) neben dem Text, auf schmalen Bildschirmen darüber. Liste: Text mit kleinem Bild rechts, für Reihen untereinander. Wide: Bild über die volle Inhaltsbreite (16:9, auf dem Handy quadratisch), darunter der Text; der Aufmacher, auf zeit.de immer mit titleSize=large. Rang: Platz in einer Rangliste („Meistgelesen“) mit großer Zahl aus rank vor dem Text. Poster: Bild über die ganze Fläche, Kicker und Titel weiß darauf über einem dunklen Verlauf; hochkant, ab 520 px Breite quadratisch, ab 768 px 16:9. Poster klein: kleines Poster im Karussell der Podcast-Übersicht, mit Audio Player (audio). Cell: kleines Bild links, Text daneben, ohne Aktionen; für Podcast-Serien und Autoren (subject). Cell Folgen: eine Zeile mit kleinem Bild (48 px, ab 48em 64 px), dem Namen als Link und dem Follow Button rechts (Text aus followLabel), Linie zwischen mehreren; für Listen wie „Ihre Lieblingsautoren“ auf „Folgen verwalten“. Bild rund mit subject=author, mit kleinem Radius bei subject=podcastSeries, sonst eckig (Serien und Kolumnen). Tile: Listen-Teaser als Kachel mit Innenabstand für Raster. Schlagzeile: nur Kicker, Titel, Zeit und Quelle, ohne Bild, für die Schlagzeilen-Seite; mit titleSize=small. Printbox: „Diese Woche in der ZEIT“ auf getönter Fläche, mit Button statt Titellink.',
 			options: {
 				default: {
 					label: 'Standard',
@@ -299,6 +352,22 @@ export default {
 						summaryBlock: '{cellSummary}'
 					}
 				},
+				cellFollow: {
+					label: 'Cell Folgen',
+					class: 'z-teaser--cell-follow',
+					vars: {
+						...PLAIN,
+						fauxLink:
+							'\t<a class="z-teaser__faux-link" href="{href}" tabindex="-1" aria-hidden="true">{title}</a>\n',
+						mediaBefore: '{followImage}',
+						mediaInside: '',
+						heading: FOLLOW_TITLE,
+						actions: FOLLOW_BUTTON,
+						byline: '',
+						containerAttrs: '',
+						summaryBlock: ''
+					}
+				},
 				tile: {
 					label: 'Tile',
 					class: 'z-teaser--tile z-teaser--list',
@@ -331,7 +400,7 @@ export default {
 			type: 'enum',
 			default: 'article',
 			description:
-				'Wofür der Teaser steht. Artikel: wie gewohnt. Podcast-Serie (zeit.de --is-podcast-series): in der Cell mit Cover und Erscheinungsrhythmus (frequency) statt Anriss. Autor (--is-author): nur der Name als Titel, ohne Kicker, in jedem Layout; in der Cell mit rundem Bild und der Funktion als Anriss.',
+				'Wofür der Teaser steht. Artikel: wie gewohnt. Podcast-Serie (zeit.de --is-podcast-series): in der Cell mit Cover und Erscheinungsrhythmus (frequency) statt Anriss. Autor (--is-author): nur der Name als Titel, ohne Kicker, in jedem Layout; in der Cell mit rundem Bild und der Funktion als Anriss. In Cell Folgen bestimmt subject nur die Form des Bildes; Serien und Kolumnen bleiben dort Artikel (eckig).',
 			options: {
 				article: {
 					label: 'Artikel',
@@ -398,6 +467,7 @@ export default {
 			vars: {
 				superImage: ['', SUPER],
 				cellImage: ['', CELL_IMAGE],
+				followImage: ['', FOLLOW_IMAGE],
 				posterImage: ['', POSTER],
 				wideImage: ['', WIDE],
 				smallImage: ['', SMALL]
@@ -468,6 +538,7 @@ export default {
 		kicker: {
 			type: 'text',
 			example: true,
+			length: { typical: 18, max: 40 },
 			default: 'Jugendarbeitslosigkeit in Großbritannien',
 			description:
 				'Spitzmarke über dem Titel, in Rot: Thema, wenige Wörter. In der Printbox „Diese Woche in der ZEIT“.'
@@ -476,13 +547,16 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'Leben in einer »Welt der Verzweiflung«',
-			description: 'Überschrift. Bei Standard und Liste ist sie der Link auf den Artikel.'
+			length: { typical: 42, max: 70 },
+			description:
+				'Überschrift. Bei Standard und Liste ist sie der Link auf den Artikel. Im Layout news bis 82 Zeichen.'
 		},
 		summary: {
 			type: 'text',
 			example: true,
 			default:
 				'Über die Nöte der Gen Z spricht ganz Europa. In Großbritannien ist es besonders extrem: Dort haben fast eine Million junge Menschen keinen Job.',
+			length: { typical: 163, max: 170 },
 			description: 'Ein bis zwei Sätze, die neugierig machen, ohne die Überschrift zu wiederholen.'
 		},
 		source: {
@@ -495,7 +569,8 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'Anna Beispiel',
-			description: 'Name in der Autorenzeile. Die Printbox hat keine.'
+			description:
+				'Name in der Autorenzeile hinter „Von“. Leer: ohne Autor; fehlt auch das Datum (und issue), entfällt die ganze Zeile. Die Printbox hat keine.'
 		},
 		frequency: {
 			type: 'text',
@@ -515,10 +590,7 @@ export default {
 			description:
 				'Datum in der Autorenzeile. Auf Seiten einer Ausgabe im Archiv zeigt zeit.de keins (showDate=false), in Suche und Ressorts schon.',
 			vars: {
-				dateLine: [
-					'',
-					'\t\t\t<time class="z-teaser__datetime" datetime="{datetime}">{date}</time>\n'
-				]
+				dateLine: ['', DATE_LINE]
 			}
 		},
 		date: {
@@ -562,6 +634,29 @@ export default {
 					'\t\t\t<button type="button" class="z-bookmark z-text-button" aria-label="Artikel merken" title="Artikel merken" aria-pressed="false"><svg class="svg-symbol z-bookmark__icon z-icon z-icon-stroke" aria-hidden="true"><use href="#svg-bookmark"></use></svg></button>\n'
 				]
 			}
+		},
+		imageSrc: {
+			type: 'text',
+			default: '',
+			description: `${IMAGE_SRC_DESCRIPTION} Gilt für das Bild jedes Layouts (Standard, Liste, Wide, Poster, Cell, Cell Folgen); jedes hat seinen eigenen Platzhalter.`
+		},
+		followLabel: {
+			type: 'text',
+			default: 'Folgen',
+			description:
+				'Nur layout=cellFollow: Text des Follow Buttons rechts in der Zeile. Auf zeit.de „Folgen“, der Name steht ja daneben.'
+		},
+		following: {
+			type: 'boolean',
+			default: false,
+			description:
+				'Nur layout=cellFollow: Man folgt schon. Der Follow Button ist gedrückt (aria-pressed="true") und heißt „Gefolgt“; so unterscheiden sich gefolgte Zeilen von Vorschlägen.'
+		},
+		podcastCoverSrc: {
+			type: 'text',
+			default: '',
+			description:
+				'Nur mit podcastCover: Adresse des Serien-Covers auf dem Poster, erlaubt wie bei imageSrc (https://…, Pfad, data:image/…). Bis sie gesetzt ist, steht der graue Platzhalter da.'
 		},
 		imageAlt: {
 			type: 'text',
@@ -686,6 +781,28 @@ export default {
 					}))
 		},
 		{
+			id: 'teaser/lead-once',
+			fix: 'lead=true nur am ersten Teaser der Seite; alle weiteren breiten Teaser ohne lead (Bild 55,75 rem).',
+			level: 'warn',
+			text: 'Den Aufmacher (lead, Bild bis 62,5 rem) gibt es einmal je Seite, als ersten Teaser. So ist es auf der Startseite und der Videoseite von zeit.de; Ressort-Bereiche nehmen den breiten Teaser ohne lead.',
+			check: ({ byClass, line }) => {
+				const all = byClass('z-teaser');
+				const leads = all.filter((el) => el.classList.contains('z-teaser--is-lead'));
+				return leads
+					.filter((el, i) => i > 0 || el !== all[0])
+					.map((el) => ({
+						rule: 'teaser/lead-once',
+						level: /** @type {const} */ ('warn'),
+						line: line(el),
+						message:
+							leads.indexOf(el) > 0
+								? 'Zweiter Aufmacher (lead) auf der Seite.'
+								: 'Der Aufmacher (lead) ist nicht der erste Teaser der Seite.',
+						suggestion: 'lead nur am ersten Teaser; weitere breite Teaser ohne lead.'
+					}));
+			}
+		},
+		{
 			id: 'teaser/wide-placement',
 			fix: 'Den Wide-Teaser über die ganze Breite setzen (direkt in die Seite oder eine Section); in einer Grid-Spalte das Layout list nehmen, als Kachel layout=tile.',
 			level: 'warn',
@@ -707,16 +824,126 @@ export default {
 					}))
 		},
 		{
+			id: 'teaser/lead-first',
+			fix: 'Den Wide-Teaser an den Anfang seines Abschnitts setzen, die übrigen Teaser darunter.',
+			level: 'warn',
+			text: 'Der Wide-Teaser ist der Aufmacher: Er steht als erster Teaser in seinem Abschnitt (section, sonst main), nicht unter anderen Teasern.',
+			check: (ctx) => {
+				// Teaser je Abschnitt (nächste section, sonst main); Wide-Teaser im grid meldet wide-placement.
+				const hasClass = (/** @type {any} */ n, /** @type {string} */ c) =>
+					(n.getAttribute?.('class') ?? '').split(/\s+/).includes(c);
+				const groups = new Map();
+				for (const t of ctx.byClass('z-teaser')) {
+					const box =
+						ctx.ancestor(
+							t,
+							(n) => hasClass(n, 'z-section') || n.tagName.toLowerCase() === 'main'
+						) ?? ctx.root;
+					if (!groups.has(box)) groups.set(box, { teasers: [], wides: [] });
+					groups.get(box).teasers.push(t);
+					if (hasClass(t, 'z-teaser--wide') && !ctx.ancestor(t, (n) => hasClass(n, 'z-grid')))
+						groups.get(box).wides.push(t);
+				}
+				return [...groups.values()].flatMap(({ teasers, wides }) => {
+					const lead = wides[0];
+					if (!lead) return [];
+					const before = teasers.filter(
+						(t) => t !== lead && (t.range?.[0] ?? 0) < (lead.range?.[0] ?? 0)
+					);
+					return before.length
+						? [
+								{
+									rule: 'teaser/lead-first',
+									level: /** @type {const} */ ('warn'),
+									line: ctx.line(lead),
+									message: `Wide-Teaser nach ${before.length === 1 ? 'einem anderen Teaser' : `${before.length} anderen Teasern`} im selben Abschnitt: Der Aufmacher steht oben.`,
+									suggestion:
+										'Den Wide-Teaser als ersten Teaser des Abschnitts setzen, oder ihn als standard wie die übrigen.'
+								}
+							]
+						: [];
+				});
+			}
+		},
+		{
+			id: 'teaser/one-wide',
+			fix: 'Den weiteren Wide-Teaser als standard setzen; wer zwei Aufmacher braucht, teilt in zwei Abschnitte (section) mit je eigener Überschrift.',
+			level: 'warn',
+			text: 'Höchstens ein Wide-Teaser je Abschnitt: In einer Reihe gleichrangiger Beiträge gibt es nur einen Aufmacher. Bereiche (section, ressort-area) dürfen je einen haben.',
+			check: (ctx) => {
+				const hasClass = (/** @type {any} */ n, /** @type {string} */ c) =>
+					(n.getAttribute?.('class') ?? '').split(/\s+/).includes(c);
+				// Je Abschnitt wie bei lead-first; Wide-Teaser im grid meldet wide-placement.
+				const groups = new Map();
+				for (const t of ctx.byClass('z-teaser--wide')) {
+					if (ctx.ancestor(t, (n) => hasClass(n, 'z-grid'))) continue;
+					const box =
+						ctx.ancestor(
+							t,
+							(n) => hasClass(n, 'z-section') || n.tagName.toLowerCase() === 'main'
+						) ?? ctx.root;
+					groups.set(box, [...(groups.get(box) ?? []), t]);
+				}
+				return [...groups.values()]
+					.map((wides) => ({ wides }))
+					.filter(({ wides }) => wides.length > 1)
+					.map(({ wides }) => ({
+						rule: 'teaser/one-wide',
+						level: /** @type {const} */ ('warn'),
+						line: ctx.line(wides[1]),
+						message: `${wides.length} Wide-Teaser im selben Abschnitt; der zweite nimmt dem Aufmacher die Wirkung.`,
+						suggestion:
+							'Die weiteren als teaser standard setzen oder einen eigenen Abschnitt (section mit Überschrift) beginnen.'
+					}));
+			}
+		},
+		{
+			id: 'teaser/text-length',
+			fix: 'Kürzen: Spitzmarke bis 40 Zeichen, Titel bis 70 (Layout news bis 82), Anriss bis 170.',
+			level: 'warn',
+			text: 'Texte im Teaser bleiben so lang wie auf zeit.de: Spitzmarke bis 40 Zeichen (üblich 18), Titel bis 70 (üblich 42, im Layout news bis 82), Anriss bis 170 (üblich 163). Längere Texte brechen öfter um, als das Layout vorsieht.',
+			check: ({ byClass, line }) =>
+				byClass('z-teaser').flatMap((teaser) => {
+					const news = teaser.classList.contains('z-teaser--news');
+					return /** @type {const} */ ([
+						['kicker', 'Spitzmarke', 40],
+						['title', 'Titel', news ? 82 : 70],
+						['summary', 'Anriss', 170]
+					]).flatMap(([part, label, max]) => {
+						const el = teaser.querySelector(`.z-teaser__${part}`);
+						const length = el ? el.text.replace(/\s+/g, ' ').trim().length : 0;
+						return el && length > max
+							? [
+									{
+										rule: 'teaser/text-length',
+										level: /** @type {const} */ ('warn'),
+										line: line(el),
+										message: `${label} im Teaser hat ${length} Zeichen, auf zeit.de höchstens ${max}.`,
+										suggestion: `Auf höchstens ${max} Zeichen kürzen.`
+									}
+								]
+							: [];
+					});
+				})
+		},
+		{
 			id: 'teaser/one-layout',
-			fix: 'Genau eine Layout-Klasse, am besten per zds render teaser --set layout=…: --standard, --list, --wide, --ranked, --news, --poster (klein zusätzlich --poster-tiny) oder --cell; Kachel und Printbox sind Zusätze ("--tile --list", "--printbox --standard").',
+			fix: 'Genau eine Layout-Klasse, am besten per zds render teaser --set layout=…: --standard, --list, --wide, --ranked, --news, --poster (klein zusätzlich --poster-tiny), --cell oder --cell-follow; Kachel und Printbox sind Zusätze ("--tile --list", "--printbox --standard").',
 			level: 'error',
-			text: 'Ein Teaser hat genau ein Layout (standard, list, wide, ranked, news, poster, cell); die Kachel (tile) gehört zu list, die Printbox zu standard, das kleine Poster zu poster.',
+			text: 'Ein Teaser hat genau ein Layout (standard, list, wide, ranked, news, poster, cell, cell-follow); die Kachel (tile) gehört zu list, die Printbox zu standard, das kleine Poster zu poster.',
 			check: ({ byClass, line }) =>
 				byClass('z-teaser')
 					.filter((el) => {
-						const layouts = ['standard', 'list', 'wide', 'ranked', 'poster', 'news', 'cell'].filter(
-							(l) => el.classList.contains(`z-teaser--${l}`)
-						);
+						const layouts = [
+							'standard',
+							'list',
+							'wide',
+							'ranked',
+							'poster',
+							'news',
+							'cell',
+							'cell-follow'
+						].filter((l) => el.classList.contains(`z-teaser--${l}`));
 						const print = el.classList.contains('z-teaser--printbox');
 						const tile = el.classList.contains('z-teaser--tile');
 						return (
@@ -735,7 +962,7 @@ export default {
 					}))
 		}
 	],
-	related: ['bookmark', 'button', 'text-button'],
+	related: ['bookmark', 'button', 'text-button', 'follow-button'],
 	anatomy: {
 		parts: [
 			{

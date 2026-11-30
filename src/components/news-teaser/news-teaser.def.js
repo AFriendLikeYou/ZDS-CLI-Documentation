@@ -7,6 +7,7 @@ export default {
 	slug: 'news-teaser',
 	name: 'News Teaser',
 	category: 'Inhalt',
+	level: 'molecule',
 	root: 'z-news-teaser',
 	extraClasses: [
 		'z-news-teaser__link',

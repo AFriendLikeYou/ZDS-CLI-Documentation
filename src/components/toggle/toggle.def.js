@@ -4,6 +4,7 @@ export default {
 	slug: 'toggle',
 	name: 'Toggle',
 	category: 'Formular',
+	level: 'atom',
 	root: 'z-toggle',
 	extraClasses: ['z-toggle__input', 'z-toggle__track', 'z-toggle__label'],
 	files: { css: 'toggle.css' },
@@ -98,6 +99,43 @@ export default {
 						message: '.z-toggle ohne Beschriftung: Screenreader sagen nur „Schalter“.',
 						suggestion: 'Die Einstellung nennen, z. B. „Benachrichtigungen“.'
 					}))
+		},
+		{
+			id: 'toggle/no-save',
+			fix: 'Den Speichern-Knopf weglassen: Der Schalter wirkt beim Umlegen. Felder mit eigenem Speichern in eine eigene section.',
+			level: 'warn',
+			text: 'Schalter wirken sofort: Ein Abschnitt (section oder form), der nur Schalter enthält, hat keinen Speichern- oder Absenden-Knopf.',
+			check: ({ root, line, ancestor }) =>
+				root
+					.querySelectorAll('.z-button--primary, button[type=submit], input[type=submit]')
+					.flatMap((button) => {
+						const box = ancestor(
+							button,
+							(n) =>
+								n.tagName.toLowerCase() === 'form' ||
+								(n.getAttribute?.('class') ?? '').split(/\s+/).includes('z-section')
+						);
+						if (!box || !box.querySelector('.z-toggle')) return [];
+						// Ein anderes Feld im selben Abschnitt macht den Knopf zum Speichern der Angaben.
+						const other = box
+							.querySelectorAll(
+								'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]), select, textarea'
+							)
+							.some((f) => !ancestor(f, (n) => n.classList?.contains('z-toggle')));
+						return other
+							? []
+							: [
+									{
+										rule: 'toggle/no-save',
+										level: /** @type {const} */ ('warn'),
+										line: line(button),
+										message:
+											'Speichern-Knopf in einem Abschnitt nur mit Schaltern: Schalter wirken schon beim Umlegen.',
+										suggestion:
+											'Den Knopf weglassen; den Zustand nach dem Umlegen höchstens als toast-message bestätigen.'
+									}
+								];
+					})
 		}
 	],
 	related: ['button', 'text-button'],

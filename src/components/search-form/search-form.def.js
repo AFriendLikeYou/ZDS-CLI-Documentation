@@ -1,25 +1,15 @@
 // @ts-check
-// Zusammengesetzt aus Input, Button, Radio und Checkbox des Pakets (28.11.2026). Inhalte (Zeiträume,
-// Typen) und Aufbau nach der gespeicherten Suchseite von zeit.de; deren eigenes Formular-CSS
-// (search.css, älter als das ZDS) ist bewusst nicht mehr übernommen.
-import { instantiate } from '../../core/instantiate.js';
+// Zwei Formen. compact (Vorgabe) wie das Suchformular auf zeit.de (gespeicherte Suchseite und
+// search.css, 29.11.2026): getönte Fläche, Feld und Lupe als ein Element (input action=search), Filter
+// in zwei Aufklappern (filter-menu). open: Feld mit Beschriftung und Knopf „Suchen“, Filter offen als
+// Gruppen (28.11.2026), für Formulare mit mehr Feldern wie die Archivsuche. Beide nur aus Bausteinen
+// des Pakets; das Suchformular ordnet an und färbt die Fläche.
+import { escapeHtml, instantiate } from '../../core/instantiate.js';
 import button from '../button/button.def.js';
 import checkbox from '../checkbox/checkbox.def.js';
+import filterMenu from '../filter-menu/filter-menu.def.js';
 import input from '../input/input.def.js';
 import radio from '../radio/radio.def.js';
-
-/** Die Bausteine entstehen über instantiate wie überall; {…} füllt danach das Suchformular. */
-const QUERY = instantiate(input, {
-	id: '{id}',
-	label: 'Suchbegriff',
-	placeholder: '{placeholder}',
-	value: '{query}',
-	type: 'search',
-	icon: true,
-	hintText: 'Stichwort, Name oder Thema.',
-	errorText: 'Bitte gib einen Suchbegriff ein.'
-});
-const SUBMIT = instantiate(button, { type: 'submit', variant: 'primary', label: 'Suchen' });
 
 const indent = (/** @type {string} */ html, /** @type {number} */ tabs) =>
 	html
@@ -27,6 +17,7 @@ const indent = (/** @type {string} */ html, /** @type {number} */ tabs) =>
 		.map((l) => '\t'.repeat(tabs) + l)
 		.join('\n');
 
+/** Zeiträume und Typen wie auf zeit.de (Werte today, 24h … und article, gallery …). */
 const RANGES = [
 	['today', 'Heute'],
 	['24h', '24 Stunden'],
@@ -41,8 +32,30 @@ const TYPES = [
 	['author', 'Autorin/Autor'],
 	['manualtopic', 'Themenseite']
 ];
+const items = (/** @type {string[][]} */ list) => list.map(([v, l]) => `${l}=${v}`).join('|');
 
-const FILTERS = [
+/** {id}, {placeholder} und {query} füllt instantiate danach mit den Texten. */
+const OPEN_QUERY = [
+	'\t<div class="z-search-form__query">',
+	indent(
+		instantiate(input, {
+			id: '{id}',
+			label: 'Suchbegriff',
+			placeholder: '{placeholder}',
+			value: '{query}',
+			type: 'search',
+			icon: true,
+			hintText: 'Stichwort, Name oder Thema.',
+			errorText: 'Bitte geben Sie einen Suchbegriff ein.'
+		}),
+		2
+	),
+	indent(instantiate(button, { type: 'submit', variant: 'primary', label: 'Suchen' }), 2),
+	'\t</div>',
+	''
+].join('\n');
+
+const OPEN_FILTERS = [
 	'\t<div class="z-search-form__filters">',
 	'\t\t<fieldset class="z-search-form__group">',
 	'\t\t\t<legend class="z-search-form__legend">Zeitraum</legend>',
@@ -56,38 +69,184 @@ const FILTERS = [
 	''
 ].join('\n');
 
+/** Vorgabe der zweiten Gruppe (Typ); eigene Gruppen mit groupLabel und groupItems. */
+const GROUP_ITEMS = TYPES.map(([, l]) => l).join('; ');
+/**
+ * Offene Filter aus den Eigenschaften: Zeitraum als Auswahl (ranges) oder als zwei Jahresfelder (years),
+ * zweite Gruppe mit eigener Überschrift und eigenen Häkchen (z. B. Ressorts). Aus dem A/B-Test vom
+ * 30.11.2026: Agenten bauten Jahresfelder und Ressorts von Hand ein, und der Abstand fehlte.
+ * @param {Record<string, any>} v
+ */
+const openFilters = (v) => {
+	const id = String(v.id ?? 'search-query');
+	const period =
+		v.period === 'years'
+			? [
+					'\t\t\t<div class="z-grid z-grid--halves">',
+					indent(
+						instantiate(input, {
+							id: `${id}-from`,
+							label: 'von',
+							type: 'number',
+							placeholder: 'z. B. 1946'
+						}),
+						4
+					),
+					indent(
+						instantiate(input, {
+							id: `${id}-to`,
+							label: 'bis',
+							type: 'number',
+							placeholder: 'z. B. 2026'
+						}),
+						4
+					),
+					'\t\t\t</div>'
+				]
+			: RANGES.map(([value, label]) =>
+					indent(instantiate(radio, { name: 'mode', value, label }), 3)
+				);
+	const items = String(v.groupItems ?? GROUP_ITEMS)
+		.split(/[;|]/)
+		.map((x) => x.trim())
+		.filter(Boolean);
+	return [
+		'\t<div class="z-search-form__filters">',
+		'\t\t<fieldset class="z-search-form__group">',
+		'\t\t\t<legend class="z-search-form__legend">Zeitraum</legend>',
+		...period,
+		'\t\t</fieldset>',
+		'\t\t<fieldset class="z-search-form__group">',
+		`\t\t\t<legend class="z-search-form__legend">${escapeHtml(String(v.groupLabel ?? 'Typ'))}</legend>`,
+		...items.map((label) => indent(instantiate(checkbox, { label, checked: true }), 3)),
+		'\t\t</fieldset>',
+		'\t</div>',
+		''
+	].join('\n');
+};
+const COMPACT_QUERY = [
+	'\t<div class="z-search-form__query">',
+	indent(
+		instantiate(input, {
+			id: '{id}',
+			label: 'Suchbegriff',
+			hideLabel: true,
+			placeholder: '{placeholder}',
+			value: '{query}',
+			type: 'search',
+			action: 'search',
+			hintText: 'Stichwort, Name oder Thema.',
+			errorText: 'Bitte geben Sie einen Suchbegriff ein.'
+		}),
+		2
+	),
+	'\t</div>',
+	''
+].join('\n');
+
+const COMPACT_FILTERS = [
+	'\t<div class="z-search-form__filters">',
+	indent(
+		instantiate(filterMenu, {
+			label: 'Datum eingrenzen',
+			kind: 'radio',
+			name: 'mode',
+			items: items(RANGES),
+			id: '{id}-date'
+		}),
+		2
+	),
+	indent(
+		instantiate(filterMenu, {
+			label: 'Typ eingrenzen',
+			kind: 'checkbox',
+			name: 'type',
+			items: items(TYPES),
+			checkedAll: true,
+			id: '{id}-type'
+		}),
+		2
+	),
+	'\t</div>',
+	''
+].join('\n');
+
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
 	slug: 'search-form',
 	name: 'Search Form',
 	category: 'Formular',
+	level: 'molecule',
 	root: 'z-search-form',
 	extraClasses: [
 		'z-search-form__query',
 		'z-search-form__filters',
 		'z-search-form__group',
-		'z-search-form__legend'
+		'z-search-form__legend',
+		'z-search-form--compact'
 	],
 	files: { css: 'search-form.css' },
 	preview: 'fill',
+	// Offene Filter mit Jahren oder eigener Gruppe; sonst bleiben die festen Filter aus filters.
+	derive: (v) =>
+		v.layout === 'open' &&
+		v.filters !== 'none' &&
+		(v.period === 'years' ||
+			(v.groupLabel ?? 'Typ') !== 'Typ' ||
+			(v.groupItems ?? GROUP_ITEMS) !== GROUP_ITEMS)
+			? { filtersOpen: openFilters(v) }
+			: {},
 	template: [
 		'<form class="z-search-form{classes}" role="search" aria-label="Suche">',
-		'\t<div class="z-search-form__query">',
-		indent(QUERY, 2),
-		indent(SUBMIT, 2),
-		'\t</div>',
-		'{filterBlock}</form>'
+		'{queryBlock}{filterBlock}</form>'
 	].join('\n'),
 	props: {
+		layout: {
+			type: 'enum',
+			default: 'compact',
+			description:
+				'compact: wie auf zeit.de, getönte Fläche, Feld mit Lupe als Knopf, Filter in Aufklappern „Datum eingrenzen“ und „Typ eingrenzen“. open: Feld mit sichtbarer Beschriftung und Knopf „Suchen“, Filter offen als Gruppen; für Formulare mit weiteren Feldern (Archiv).',
+			// Ohne derive: Die Doku-Website rendert aus manifest.json, und JSON kennt keine Funktionen. Die
+			// Filter hängen über einen zweiten Platzhalter an der Form ({filtersCompact} / {filtersOpen}).
+			options: {
+				compact: {
+					label: 'Kompakt wie zeit.de',
+					class: 'z-search-form--compact',
+					vars: { queryBlock: COMPACT_QUERY, filterBlock: '{filtersCompact}' }
+				},
+				open: { label: 'Offen', vars: { queryBlock: OPEN_QUERY, filterBlock: '{filtersOpen}' } }
+			}
+		},
 		filters: {
 			type: 'enum',
 			default: 'shown',
 			description:
-				'Filter unter dem Feld: Zeitraum als Radios, Typ als Checkboxen. Ohne Filter bleibt nur Feld und Knopf.',
+				'Filter unter dem Feld: Zeitraum (eine Wahl) und Typ (mehrere). Ohne Filter bleibt nur das Feld.',
 			options: {
-				shown: { label: 'Mit Filtern', vars: { filterBlock: FILTERS } },
-				none: { label: 'Ohne Filter', vars: { filterBlock: '' } }
+				shown: {
+					label: 'Mit Filtern',
+					vars: { filtersCompact: COMPACT_FILTERS, filtersOpen: OPEN_FILTERS }
+				},
+				none: { label: 'Ohne Filter', vars: { filtersCompact: '', filtersOpen: '' } }
 			}
+		},
+		period: {
+			type: 'enum',
+			default: 'ranges',
+			description:
+				'Nur bei layout=open: Zeitraum als Auswahl (Heute bis 1 Jahr, wie auf zeit.de) oder als zwei Jahresfelder „von“ und „bis“ nebeneinander, für das Archiv.',
+			options: { ranges: { label: 'Zeiträume' }, years: { label: 'Jahre von – bis' } }
+		},
+		groupLabel: {
+			type: 'text',
+			default: 'Typ',
+			description: 'Nur bei layout=open: Überschrift der zweiten Filtergruppe, etwa „Ressort“.'
+		},
+		groupItems: {
+			type: 'text',
+			default: GROUP_ITEMS,
+			description:
+				'Nur bei layout=open: Häkchen der zweiten Gruppe, durch Semikolon getrennt, etwa „Politik; Wirtschaft; Kultur; Wissen“.'
 		},
 		query: {
 			type: 'text',
@@ -103,7 +262,7 @@ export default {
 			type: 'text',
 			default: 'search-query',
 			description:
-				'id des Suchfelds (verbindet Beschriftung, Hinweis und Fehler). Je Seite eindeutig.',
+				'id des Suchfelds (verbindet Beschriftung, Hinweis und Fehler; die Aufklapper hängen -date und -type an). Je Seite eindeutig.',
 			internal: true
 		}
 	},
@@ -114,7 +273,7 @@ export default {
 			implemented: true,
 			force: [':focus', ':focus-visible'],
 			target: 'z-input__field',
-			note: 'Fokus und Hover kommen von Input, Button, Radio und Checkbox.'
+			note: 'Fokus und Hover kommen von Input, Button, Radio, Checkbox und Filter Menu.'
 		}
 	},
 	rules: [
@@ -159,27 +318,74 @@ export default {
 						suggestion:
 							'Jede Filtergruppe als <fieldset class="z-search-form__group"> mit <legend class="z-search-form__legend"> beschriften.'
 					}))
+		},
+		{
+			id: 'search-form/filter-place',
+			fix: 'Das Search Form (mit den Filtern) direkt über die Treffer setzen, beide untereinander in derselben section, ohne grid.',
+			level: 'warn',
+			text: 'Suche und Filter stehen über den Treffern: nicht in einer Spalte daneben (grid narrow-wide oder wide-narrow) und nicht unter der Liste im selben Abschnitt.',
+			check: ({ byClass, line, ancestor }) => {
+				const hasClass = (/** @type {any} */ n, /** @type {string} */ c) =>
+					(n.getAttribute?.('class') ?? '').split(/\s+/).includes(c);
+				return byClass('z-search-form').flatMap((form) => {
+					const grid = ancestor(
+						form,
+						(n) => hasClass(n, 'z-grid--narrow-wide') || hasClass(n, 'z-grid--wide-narrow')
+					);
+					const beside = grid
+						?.querySelectorAll('.z-teaser')
+						.some((t) => !ancestor(t, (n) => n === form));
+					if (beside)
+						return [
+							{
+								rule: 'search-form/filter-place',
+								level: /** @type {const} */ ('warn'),
+								line: line(form),
+								message:
+									'Filter in einer Spalte neben den Treffern: Auf dem Handy rutschen sie über oder unter die Liste.',
+								suggestion:
+									'Das grid auflösen: Search Form direkt über die Treffer (teaser layout=list) in dieselbe section.'
+							}
+						];
+					const section = ancestor(form, (n) => hasClass(n, 'z-section'));
+					const start = form.range?.[0] ?? 0;
+					const above = section
+						?.querySelectorAll('.z-teaser--list')
+						.some((t) => (t.range?.[0] ?? Infinity) < start);
+					return above
+						? [
+								{
+									rule: 'search-form/filter-place',
+									level: /** @type {const} */ ('warn'),
+									line: line(form),
+									message: 'Search Form unter den Treffern: Wer filtern will, sucht oben.',
+									suggestion: 'Das Search Form vor die Treffer setzen, direkt unter den Seitenkopf.'
+								}
+							]
+						: [];
+				});
+			}
 		}
 	],
-	related: ['input', 'button', 'radio', 'checkbox', 'search-counter'],
+	related: ['input', 'filter-menu', 'button', 'radio', 'checkbox', 'search-counter'],
 	anatomy: {
 		parts: [
 			{
 				selector: '.z-search-form__query',
 				label: 'Suchzeile',
-				text: 'Input (Suchfeld mit Lupe) und Primary-Button nebeneinander, unten bündig.',
+				text: 'compact: Input mit action=search, Feld und Lupe als ein Element, Beschriftung versteckt. open: Input mit Lupe davor und Primary-Button, unten bündig.',
 				properties: ['display', 'gap', 'align-items']
 			},
 			{
 				selector: '.z-search-form__filters',
 				label: 'Filter',
-				text: 'Gruppen nebeneinander, auf schmalen Bildschirmen untereinander.',
+				text: 'compact: zwei Filter Menus nebeneinander. open: Gruppen nebeneinander, auf schmalen Bildschirmen untereinander.',
 				properties: ['gap', 'margin-top']
 			},
 			{
 				selector: '.z-search-form__legend',
 				label: 'Gruppentitel',
-				text: 'Wie die Beschriftung des Inputs: 14 px, text-70.',
+				text: 'Nur in open: 14 px, fett, Text/100.',
 				properties: ['font-size', 'color', 'margin-bottom']
 			}
 		]

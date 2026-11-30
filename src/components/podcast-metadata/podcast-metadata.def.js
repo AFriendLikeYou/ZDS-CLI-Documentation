@@ -32,6 +32,7 @@ export default {
 	slug: 'podcast-metadata',
 	name: 'Podcast Metadata',
 	category: 'Inhalt',
+	level: 'molecule',
 	root: 'z-podcast-metadata',
 	extraClasses: [
 		'z-podcast-metadata__section',

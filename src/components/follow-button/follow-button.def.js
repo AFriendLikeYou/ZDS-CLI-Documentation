@@ -9,6 +9,7 @@ export default {
 	slug: 'follow-button',
 	name: 'Follow Button',
 	category: 'Aktionen',
+	level: 'atom',
 	root: 'z-follow-button',
 	extraClasses: [
 		'z-button',

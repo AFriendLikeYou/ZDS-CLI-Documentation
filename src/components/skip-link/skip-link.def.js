@@ -8,6 +8,7 @@ export default {
 	slug: 'skip-link',
 	name: 'Skip Link',
 	category: 'Navigation',
+	level: 'atom',
 	root: 'z-skip-link',
 	extraClasses: [],
 	files: { css: 'skip-link.css' },

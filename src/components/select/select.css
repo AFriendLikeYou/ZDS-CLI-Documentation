@@ -1,0 +1,69 @@
+/* ENTWURF ohne Figma-Vorlage (29.11.2026): Maße wie Input (40 px, Rahmen Border/100, Radius 4, 16 px).
+   Das native Auswahlmenü bleibt, nur das Feld ist gestaltet; der Pfeil kommt aus dem Sprite. */
+.z-select {
+	display: flex;
+	flex-direction: column;
+	gap: var(--z-ds-space-8);
+	min-width: 0;
+	width: 100%;
+}
+.z-select__label {
+	color: var(--z-ds-color-text-70);
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-12);
+}
+.z-select__box {
+	align-items: center;
+	display: flex;
+	position: relative;
+}
+.z-select__field {
+	appearance: none;
+	background: var(--z-ds-color-background-0);
+	border: 1px solid var(--z-ds-color-border-100);
+	border-radius: var(--z-ds-border-radius-4);
+	color: var(--z-ds-color-text-100);
+	cursor: pointer;
+	font: inherit;
+	font-size: var(--z-ds-fontsize-16);
+	height: 40px;
+	margin: 0;
+	padding: 0 var(--z-ds-space-32) 0 var(--z-ds-space-12);
+	width: 100%;
+}
+.z-select__field:focus {
+	border-color: var(--z-ds-color-text-55);
+}
+.z-select__field:focus-visible {
+	outline: 2px solid var(--z-ds-color-focus-100);
+	outline-offset: 2px;
+}
+.z-select__field:disabled {
+	color: var(--z-ds-color-text-40);
+	cursor: not-allowed;
+}
+.z-select__icon {
+	color: var(--z-ds-color-text-70);
+	height: 0.75rem;
+	pointer-events: none;
+	position: absolute;
+	right: var(--z-ds-space-12);
+	width: 0.75rem;
+}
+.z-select__hint,
+.z-select__error {
+	color: var(--z-ds-color-text-55);
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0;
+}
+.z-select__error {
+	color: var(--z-ds-color-error-70);
+}
+.z-select__hint[hidden],
+.z-select__error[hidden] {
+	display: none;
+}
+.z-select--error .z-select__field {
+	border-color: var(--z-ds-color-error-70);
+}

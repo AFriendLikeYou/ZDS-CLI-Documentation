@@ -1,0 +1,74 @@
+/* Nach zeit.de centerpage.css (.author-list, .zon-author-list__*, 30.11.2026). Umbenannt in
+   .z-author-list__*. Das Bild füllt den runden Behälter (Ergänzung des Pakets: object-fit). */
+.z-author-list {
+	list-style: none;
+	margin-inline: auto;
+	margin-top: 0;
+	max-width: min(100% - 2 * var(--z-gap), var(--z-ds-content-width));
+	padding: 0;
+}
+.z-author-list__item {
+	border-top: 1px solid var(--z-ds-color-border-70);
+	break-inside: avoid;
+	padding: var(--z-ds-space-m) 0;
+}
+.z-author-list__item-container {
+	align-items: center;
+	display: flex;
+	gap: var(--z-ds-space-m);
+	text-decoration: none;
+}
+.z-author-list__media-container {
+	background-color: var(--z-ds-color-background-10);
+	border-radius: 50%;
+	flex: none;
+	height: 64px;
+	overflow: hidden;
+	width: 64px;
+}
+.z-author-list__media-container img {
+	display: block;
+	height: 100%;
+	object-fit: cover;
+	width: 100%;
+}
+.z-author-list__text {
+	min-width: 0;
+}
+.z-author-list__name {
+	color: var(--z-ds-color-text-100);
+	font-size: var(--z-ds-fontsize-18);
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0;
+}
+.z-author-list__summary {
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	color: var(--z-ds-color-text-70);
+	display: -webkit-box;
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-15);
+	margin: 0.1875rem 0 0;
+	overflow: hidden;
+}
+.z-author-list__item-container:active .z-author-list__name,
+.z-author-list__item-container:focus .z-author-list__name {
+	color: var(--z-ds-color-text-55);
+}
+@media (hover: hover) {
+	.z-author-list__item-container:hover .z-author-list__name {
+		color: var(--z-ds-color-text-55);
+	}
+}
+@media screen and (min-width: 48em) {
+	.z-author-list {
+		column-count: 2;
+		column-gap: var(--z-ds-space-32);
+	}
+	.z-author-list__name {
+		font-size: var(--z-ds-fontsize-20);
+	}
+	.z-author-list__summary {
+		font-size: var(--z-ds-fontsize-16);
+	}
+}

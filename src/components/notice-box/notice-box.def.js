@@ -7,6 +7,7 @@ export default {
 	slug: 'notice-box',
 	name: 'Notice Box',
 	category: 'Rückmeldung',
+	level: 'molecule',
 	root: 'z-notice-box',
 	extraClasses: ['z-notice-box__text'],
 	files: { css: 'notice-box.css' },
@@ -32,7 +33,29 @@ export default {
 	states: {
 		default: { label: 'Ruhe', implemented: true }
 	},
-	rules: [],
+	rules: [
+		{
+			id: 'notice-box/no-prefix',
+			fix: 'Den Vorspann weglassen und gleich mit der Sache beginnen: „Ihr Abo endet am 1. März.“',
+			level: 'warn',
+			text: 'Der Text beginnt nicht mit „Hinweis:“, „Achtung:“, „Info:“ oder „Wichtig:“: Dass es ein Hinweis ist, zeigt die Box schon.',
+			check: ({ byClass, line }) =>
+				byClass('z-notice-box')
+					.filter((el) =>
+						/^(?:hinweis|achtung|info|information|wichtig|warnung|tipp|bitte beachten)\s*:/i.test(
+							el.textContent.trim()
+						)
+					)
+					.map((el) => ({
+						rule: 'notice-box/no-prefix',
+						level: /** @type {const} */ ('warn'),
+						line: line(el),
+						message: `Notice Box beginnt mit „${el.textContent.trim().split(':')[0]}:“.`,
+						suggestion:
+							'Den Vorspann weglassen und gleich mit der Sache beginnen; für mehr Gewicht variant=emphasized.'
+					}))
+		}
+	],
 	related: [],
 	provenance: { source: 'Neu im Paket (2026-10-13)' }
 };

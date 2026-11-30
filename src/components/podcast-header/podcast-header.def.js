@@ -4,6 +4,7 @@
 
 import { instantiate } from '../../core/instantiate.js';
 import followButton from '../follow-button/follow-button.def.js';
+import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
 
 const placeholder = `data:image/svg+xml,${encodeURIComponent(
 	'<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 384 384"><rect width="100%" height="100%" fill="#d8d8d8"/></svg>'
@@ -14,6 +15,7 @@ export default {
 	slug: 'podcast-header',
 	name: 'Podcast Header',
 	category: 'Inhalt',
+	level: 'organism',
 	root: 'z-podcast-header',
 	extraClasses: [
 		'z-podcast-header__image',
@@ -28,7 +30,7 @@ export default {
 	preview: 'fill',
 	template: [
 		'<div class="z-podcast-header{classes}" style="--z-podcast-header-color: {color};">',
-		`\t<img class="z-podcast-header__image" src="${placeholder}" alt="" width="192" height="192">`,
+		`\t<img class="z-podcast-header__image" src="{mediaSrc}" alt="" width="192" height="192">`,
 		'\t<div class="z-podcast-header__heading">',
 		'\t\t<span class="z-podcast-header__kicker">{kicker}</span>',
 		'\t\t<h2 class="z-podcast-header__title">{title}</h2>',
@@ -40,6 +42,8 @@ export default {
 		'\t</div>',
 		'</div>'
 	].join('\n'),
+	// Eigenes Bild statt des Platzhalters; nur sichere Adressen (image-src.js).
+	derive: (values) => ({ mediaSrc: imageSrc(values.imageSrc, placeholder, placeholder) }),
 	props: {
 		following: {
 			type: 'boolean',
@@ -82,6 +86,11 @@ export default {
 			type: 'text',
 			default: 'Alle zwei bis drei Wochen',
 			description: 'Wann neue Folgen erscheinen.'
+		},
+		imageSrc: {
+			type: 'text',
+			default: '',
+			description: `${IMAGE_SRC_DESCRIPTION} Hier das Cover der Serie; es schmückt nur (alt=""), den Namen trägt der Titel.`
 		}
 	},
 	states: {

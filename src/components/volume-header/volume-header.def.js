@@ -3,6 +3,7 @@
 // .volume-hero (Titelseite, ZEITmagazin, Titelthema, Datum, Aktionen) und .magazin-bar darunter.
 // Abweichungen des Pakets: Klassen auf z-, Platzhalter statt Titelseiten, eine Hülle .z-volume-header
 // um beide Teile, Merken sichtbar (zeit.de blendet es per hidden aus, bis das Skript es zeigt).
+import { imageSrc } from '../image-src.js';
 
 const cover = (/** @type {number} */ w, /** @type {number} */ h, /** @type {string} */ fill) =>
 	`data:image/svg+xml,${encodeURIComponent(
@@ -14,7 +15,7 @@ const chevron =
 
 const MAGAZIN = [
 	'\t<div class="z-volume-header__magazin">',
-	`\t\t<img class="z-volume-header__magazin-cover" src="${cover(67, 90, '#d8d8d8')}" alt="" width="67" height="90">`,
+	`\t\t<img class="z-volume-header__magazin-cover" src="{magazineCover}" alt="" width="67" height="90">`,
 	'\t\t<div class="z-volume-header__magazin-text">',
 	'\t\t\t<span class="z-volume-header__magazin-title">{magazinTitle}</span>',
 	`\t\t\t<a class="z-text-button z-text-button--unpadded" href="{magazinHref}">Zum ZEITmagazin ${chevron}</a>`,
@@ -28,6 +29,7 @@ export default {
 	slug: 'volume-header',
 	name: 'Volume Header',
 	category: 'Inhalt',
+	level: 'organism',
 	root: 'z-volume-header',
 	extraClasses: [
 		'z-volume-header__hero',
@@ -60,7 +62,7 @@ export default {
 		'\t\t<div class="z-volume-header__content">',
 		'\t\t\t<a class="z-volume-header__faux-link" href="{href}" tabindex="-1" aria-hidden="true">{title}</a>',
 		'\t\t\t<div class="z-volume-header__covers{coversClass}">',
-		`\t\t\t\t<img class="z-volume-header__zeit-cover" src="${cover(285, 203, '#ececec')}" alt="Titelseite DIE ZEIT {issue}" width="285" height="203">`,
+		`\t\t\t\t<img class="z-volume-header__zeit-cover" src="{zeitCover}" alt="Titelseite DIE ZEIT {issue}" width="285" height="203">`,
 		'{magazinCover}\t\t\t</div>',
 		'\t\t\t<h1 class="z-volume-header__title">{title}</h1>',
 		'\t\t\t<div class="z-volume-header__extract">{extract}</div>',
@@ -74,7 +76,24 @@ export default {
 		'\t</div>',
 		'{magazinBar}</div>'
 	].join('\n'),
+	// Eigene Titelbilder; leer oder unsicher bleibt der graue Platzhalter.
+	derive: (values) => ({
+		zeitCover: imageSrc(values.imageSrc, cover(285, 203, '#ececec'), ''),
+		magazineCover: imageSrc(values.magazineImageSrc, cover(130, 175, '#d8d8d8'), '')
+	}),
 	props: {
+		imageSrc: {
+			type: 'text',
+			default: '',
+			description:
+				'Adresse der Titelseite der ZEIT (https://…, Pfad oder data:image/…), Querformat 285 : 203. Leer oder unsicher: grauer Platzhalter.'
+		},
+		magazineImageSrc: {
+			type: 'text',
+			default: '',
+			description:
+				'Adresse des Titels des ZEITmagazins, Hochformat 130 : 175; erscheint neben der Titelseite und klein in der Leiste darunter. Nur mit magazin=true. Leer oder unsicher: grauer Platzhalter.'
+		},
 		magazin: {
 			type: 'boolean',
 			default: true,
@@ -83,7 +102,7 @@ export default {
 			vars: {
 				magazinCover: [
 					'',
-					`\t\t\t\t<img class="z-volume-header__magazin-cover-large" src="${cover(130, 175, '#d8d8d8')}" alt="Titelseite ZEITmagazin" width="130" height="175">\n`
+					`\t\t\t\t<img class="z-volume-header__magazin-cover-large" src="{magazineCover}" alt="Titelseite ZEITmagazin" width="130" height="175">\n`
 				],
 				magazinBar: ['', MAGAZIN],
 				coversClass: [' z-volume-header__covers--solo', '']

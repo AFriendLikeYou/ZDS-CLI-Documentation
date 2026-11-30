@@ -71,3 +71,20 @@
 	color: var(--z-ds-color-text-40);
 	cursor: default;
 }
+
+/* size=small: in Aufklappern (filter-menu) wie die Listen der Suche auf zeit.de (search.css:
+   .search-range__label, 11 px, Zeilenhöhe 2). Hier 12 px, die kleinste Schriftgröße der Skala. */
+.z-checkbox--small {
+	font-size: var(--z-ds-fontsize-12);
+	gap: var(--z-ds-space-8);
+	line-height: 1.5rem;
+	min-height: 1.5rem;
+}
+.z-checkbox--small .z-checkbox__input {
+	height: 0.875rem;
+	width: 0.875rem;
+}
+.z-checkbox--small .z-checkbox__input::after {
+	height: 0.4375rem;
+	left: 0.24rem;
+}

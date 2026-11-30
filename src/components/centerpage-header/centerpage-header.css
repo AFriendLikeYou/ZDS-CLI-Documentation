@@ -1,0 +1,88 @@
+/* Nach zeit.de centerpage-header-rebrush.css (30.11.2026). Umbenannt: .centerpage-header-rebrush →
+   .z-centerpage-header, .follow-button im Kopf → .z-centerpage-header__following. Handy: Raster mit
+   kleinem Bild rechts oben. Ab 48em: Text links, Bild 190 px rechts. */
+.z-centerpage-header {
+	border-bottom: 1px solid var(--z-ds-color-border-70);
+	color: var(--z-ds-color-text-55);
+	display: grid;
+	gap: var(--z-ds-space-s);
+	grid-template-areas:
+		'centerpage-kicker centerpage-image'
+		'centerpage-title centerpage-image'
+		'centerpage-text centerpage-text'
+		'centerpage-byline centerpage-byline'
+		'centerpage-following centerpage-following';
+	grid-template-columns: 1fr auto;
+	margin: 0 auto var(--z-ds-space-xl);
+	padding: var(--z-ds-space-l) var(--z-ds-space-m);
+}
+.z-centerpage-header__container {
+	display: contents;
+}
+.z-centerpage-header__kicker {
+	color: var(--z-ds-color-text-55);
+	font-size: var(--z-ds-fontsize-14);
+	grid-area: centerpage-kicker;
+	line-height: var(--z-ds-lineheight-10);
+	margin: var(--z-ds-space-xxs) 0 0 0;
+}
+.z-centerpage-header__title {
+	color: var(--z-ds-color-text-100);
+	font-size: var(--z-ds-fontsize-26);
+	grid-area: centerpage-title;
+	line-height: var(--z-ds-lineheight-12);
+	margin: 0;
+}
+.z-centerpage-header__text {
+	color: var(--z-ds-color-text-70);
+	font-size: var(--z-ds-fontsize-18);
+	grid-area: centerpage-text;
+	line-height: var(--z-ds-lineheight-15);
+	margin: 0;
+}
+.z-centerpage-header__release-frequency {
+	font-size: var(--z-ds-fontsize-14);
+	grid-area: centerpage-byline;
+	line-height: var(--z-ds-lineheight-15);
+	margin: 0;
+}
+.z-centerpage-header__following {
+	grid-area: centerpage-following;
+	margin-top: var(--z-ds-space-xs);
+	width: fit-content;
+}
+.z-centerpage-header__image {
+	background-color: var(--z-ds-color-background-10);
+	display: block;
+	grid-area: centerpage-image;
+	height: 4.5rem;
+	object-fit: cover;
+	width: 4.5rem;
+}
+@media screen and (min-width: 48em) {
+	.z-centerpage-header {
+		align-items: stretch;
+		display: flex;
+		gap: var(--z-ds-space-xl);
+		justify-content: space-between;
+		margin-inline: auto;
+		max-width: min(100% - 2 * var(--z-gap), var(--z-ds-content-width));
+		padding: var(--z-ds-space-xl) 0;
+	}
+	.z-centerpage-header__container {
+		display: flex;
+		flex-direction: column;
+		gap: var(--z-ds-space-s);
+		justify-content: center;
+	}
+	.z-centerpage-header__title {
+		font-size: var(--z-ds-fontsize-42);
+	}
+	.z-centerpage-header__text {
+		font-size: var(--z-ds-fontsize-20);
+	}
+	.z-centerpage-header__image {
+		height: 11.875rem;
+		width: 11.875rem;
+	}
+}

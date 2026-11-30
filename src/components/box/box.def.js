@@ -11,6 +11,7 @@ export default {
 	slug: 'box',
 	name: 'Box',
 	category: 'Inhalt',
+	level: 'molecule',
 	root: 'z-box',
 	extraClasses: ['z-box__title', 'z-box__close-button', 'z-box__close-icon'],
 	files: { css: 'box.css' },

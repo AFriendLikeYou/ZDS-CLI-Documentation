@@ -21,6 +21,7 @@ export default {
 	slug: 'toast-message',
 	name: 'Toast Message',
 	category: 'Rückmeldung',
+	level: 'molecule',
 	root: 'z-notification',
 	extraClasses: [
 		'z-notification--paused',

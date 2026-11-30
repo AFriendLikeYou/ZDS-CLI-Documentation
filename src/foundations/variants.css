@@ -1,0 +1,62 @@
+/* Bildformate wie zeit.de sie setzt: .variant--mobile-… bis 47.999em, .variant--desktop-… ab 48em
+   (base.css, lokale Kopie vom 2026-11-27). Hier mit z- vorn, Werte und Namen unverändert.
+   Auf zeit.de nutzt sie der Bildkopf (header-image__media-container); Teaser, Kiosk und Artikelbild
+   haben dort eigene Klassen mit denselben Werten und behalten sie auch im Paket. */
+@media screen and (max-width: 47.999em) {
+	.z-variant--mobile-panorama {
+		aspect-ratio: 7/2;
+	}
+	.z-variant--mobile-cinema {
+		aspect-ratio: 5/2;
+	}
+	.z-variant--mobile-wide {
+		aspect-ratio: 16/9;
+	}
+	.z-variant--mobile-super {
+		aspect-ratio: 3/2;
+	}
+	.z-variant--mobile-standard {
+		aspect-ratio: 4/3;
+	}
+	.z-variant--mobile-square {
+		aspect-ratio: 1/1;
+	}
+	.z-variant--mobile-tile {
+		aspect-ratio: 4/5;
+	}
+	.z-variant--mobile-portrait {
+		aspect-ratio: 3/4;
+	}
+	.z-variant--mobile-narrow {
+		aspect-ratio: 2/3;
+	}
+}
+@media screen and (min-width: 48em) {
+	.z-variant--desktop-panorama {
+		aspect-ratio: 7/2;
+	}
+	.z-variant--desktop-cinema {
+		aspect-ratio: 5/2;
+	}
+	.z-variant--desktop-wide {
+		aspect-ratio: 16/9;
+	}
+	.z-variant--desktop-super {
+		aspect-ratio: 3/2;
+	}
+	.z-variant--desktop-standard {
+		aspect-ratio: 4/3;
+	}
+	.z-variant--desktop-square {
+		aspect-ratio: 1/1;
+	}
+	.z-variant--desktop-tile {
+		aspect-ratio: 4/5;
+	}
+	.z-variant--desktop-portrait {
+		aspect-ratio: 3/4;
+	}
+	.z-variant--desktop-narrow {
+		aspect-ratio: 2/3;
+	}
+}

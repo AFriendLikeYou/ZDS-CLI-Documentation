@@ -216,6 +216,11 @@
 }
 .z-teaser--list .z-teaser__media img {
 	height: inherit;
+	/* Paket: höchstens 12,5rem breit (16:9 bei 110 px Höhe passt hinein). Fehlt die Bilddatei, wird
+	   das Bild sonst so breit wie sein alt-Text und die Seite läuft bei 320 px über. */
+	max-width: 12.5rem;
+	object-fit: cover;
+	overflow: hidden;
 	width: auto;
 }
 .z-teaser--list .z-teaser__summary {
@@ -726,6 +731,68 @@
 .z-teaser--list.z-teaser--is-author .z-teaser__media img {
 	background-color: var(--z-ds-color-background-10);
 	border-radius: 50%;
+}
+
+/* Layout „cell-follow“ (zeit.de: --cell-follow, centerpage.css vom 2026-11-30): eine Zeile mit Bild,
+   Name und Follow Button, wie auf „Folgen verwalten“. Weggelassen: max-width und margin-inline des
+   Seitenrahmens (im Bereich der Seite auf 0 und none gesetzt, .cp-area--headed-followed-dashboard)
+   und die Regeln nach .zon-teaser-wrapper--poster-extension und vor .headed-readmore. */
+.z-teaser--cell-follow {
+	align-items: center;
+	display: flex;
+	gap: var(--z-ds-space-s);
+	margin-top: var(--z-ds-space-s);
+	padding-bottom: var(--z-ds-space-s);
+}
+@media screen and (min-width: 48em) {
+	.z-teaser--cell-follow {
+		gap: var(--z-ds-space-m);
+		margin-top: var(--z-ds-space-l);
+		padding-bottom: var(--z-ds-space-l);
+	}
+}
+@media screen and (min-width: 48em) {
+	.z-teaser--cell-follow:not(:last-of-type) {
+		border-bottom: 1px solid var(--z-ds-color-border-70);
+	}
+}
+.z-teaser--cell-follow .z-teaser__media {
+	flex-shrink: 0;
+	height: 3rem;
+	width: 3rem;
+}
+@media screen and (min-width: 48em) {
+	.z-teaser--cell-follow .z-teaser__media {
+		height: 4rem;
+		width: 4rem;
+	}
+}
+.z-teaser--cell-follow .z-teaser__media img {
+	/* Paket: display block wie in der Cell, damit unter dem Bild keine Textzeile Platz nimmt. */
+	display: block;
+	height: inherit;
+	width: inherit;
+}
+.z-teaser--cell-follow .z-teaser__container {
+	align-items: center;
+	flex-direction: row;
+	gap: var(--z-ds-space-s);
+	justify-content: space-between;
+	max-width: unset;
+	width: 100%;
+}
+.z-teaser--cell-follow:where(.z-teaser--is-podcast-series) .z-teaser__media {
+	border-radius: var(--z-ds-border-radius-2);
+	overflow: hidden;
+}
+.z-teaser--cell-follow:where(.z-teaser--is-author) .z-teaser__media {
+	background-color: var(--z-ds-color-background-10);
+	border-radius: 50%;
+	overflow: hidden;
+}
+/* Der Follow Button liegt über dem Flächenlink (zeit.de base.css: .zon-teaser .follow-button). */
+.z-teaser .z-follow-button {
+	z-index: 3;
 }
 
 /* Paket: Folgen mit Audio Player (zeit.de --list-audio) zeigen ein quadratisches Cover. zeit.de

@@ -16,6 +16,7 @@ export default {
 	slug: 'search-counter',
 	name: 'Search Counter',
 	category: 'Navigation',
+	level: 'molecule',
 	root: 'z-search-counter',
 	extraClasses: [
 		'z-search-counter__hits',

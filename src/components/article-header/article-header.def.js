@@ -7,6 +7,7 @@
 import { instantiate } from '../../core/instantiate.js';
 import audioPlayer from '../audio-player/audio-player.def.js';
 import podcastPlayer from '../podcast-player/podcast-player.def.js';
+import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
 
 const placeholder = (/** @type {number} */ w, /** @type {number} */ h) =>
 	`data:image/svg+xml,${encodeURIComponent(
@@ -34,7 +35,7 @@ const CAPTION = [
 const FULLWIDTH = [
 	'\t<div class="z-article-header__fullwidth">',
 	'\t\t<div class="z-article-header__hero">',
-	`\t\t\t<picture class="z-article-header__hero-media"><img class="z-article-header__hero-image" src="${placeholder(1500, 1000)}" width="1500" height="1000" alt="{imageAlt}"></picture>`,
+	`\t\t\t<picture class="z-article-header__hero-media"><img class="z-article-header__hero-image" src="{heroSrc}" width="1500" height="1000" alt="{imageAlt}"></picture>`,
 	'\t\t</div>',
 	'\t\t<div class="z-article-header__hero-caption">',
 	indent(CAPTION, 3),
@@ -135,7 +136,7 @@ const SERIES =
 
 const FIGURE = [
 	'\t<figure class="z-article-header__figure z-article-header__item">',
-	`\t\t<img src="${placeholder(1320, 880)}" width="1320" height="880" alt="{imageAlt}">`,
+	`\t\t<img src="{figureSrc}" width="1320" height="880" alt="{imageAlt}">`,
 	'\t\t<figcaption>',
 	indent(CAPTION, 3),
 	'\t\t</figcaption>',
@@ -148,6 +149,7 @@ export default {
 	slug: 'article-header',
 	name: 'Article Header',
 	category: 'Inhalt',
+	level: 'organism',
 	root: 'z-article-header',
 	extraClasses: [
 		'z-article-header--fullwidth',
@@ -193,6 +195,11 @@ export default {
 		'{actions}',
 		'{heroEnd}{figure}</header>'
 	].join('\n'),
+	// Eigenes Bild statt der Platzhalter (Bild unter dem Kopf, Bildkopf bei fullwidth).
+	derive: (values) => ({
+		figureSrc: imageSrc(values.imageSrc, placeholder(1320, 880), placeholder(1320, 880)),
+		heroSrc: imageSrc(values.imageSrc, placeholder(1500, 1000), placeholder(1320, 880))
+	}),
 	props: {
 		layout: {
 			type: 'enum',
@@ -246,12 +253,15 @@ export default {
 		kicker: {
 			type: 'text',
 			example: true,
+			// Wie im Teaser: Auf zeit.de zeigen Teaser Spitzmarke, Titel und Anriss des Artikels unverändert.
+			length: { typical: 18, max: 40 },
 			default: 'Luxusmarke',
 			description: 'Spitzmarke über dem Titel, in Rot.'
 		},
 		title: {
 			type: 'text',
 			example: true,
+			length: { typical: 42, max: 70 },
 			default: 'Gucci wagt das Unglaubliche',
 			description: 'Titel des Artikels; zusammen mit dem Kicker die h1 der Seite.'
 		},
@@ -260,6 +270,7 @@ export default {
 			example: true,
 			default:
 				'Der Luxusmarkt steckt in der Krise. Jetzt geht das Modehaus Gucci einen außergewöhnlichen Schritt: Es senkt die Preise. Das könnte nach hinten losgehen.',
+			length: { typical: 163, max: 170 },
 			description: 'Anriss unter dem Titel, zwei, drei Sätze.'
 		},
 		author: {
@@ -333,6 +344,11 @@ export default {
 			example: true,
 			default: 'Raimonda Kulikauskiene/Getty Images',
 			description: 'Bildnachweis ohne „©“, das setzt die Komponente.'
+		},
+		imageSrc: {
+			type: 'text',
+			default: '',
+			description: `${IMAGE_SRC_DESCRIPTION} Gilt für das Aufmacherbild (image=true) und für den Bildkopf (layout=fullwidth).`
 		},
 		imageAlt: {
 			type: 'text',

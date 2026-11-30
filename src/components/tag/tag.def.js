@@ -10,6 +10,7 @@ export default {
 	slug: 'tag',
 	name: 'Tag',
 	category: 'Inhalt',
+	level: 'atom',
 	root: 'z-tag',
 	extraClasses: ['z-tag__text', 'z-tag__icon'],
 	files: { css: 'tag.css' },

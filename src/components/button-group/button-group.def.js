@@ -35,6 +35,7 @@ export default {
 	slug: 'button-group',
 	name: 'Button Group',
 	category: 'Navigation',
+	level: 'molecule',
 	root: 'z-button-group',
 	extraClasses: ['z-button-group__item', 'z-button-group__item--active', 'z-button-group__button'],
 	files: { css: 'button-group.css' },

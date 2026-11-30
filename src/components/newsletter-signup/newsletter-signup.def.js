@@ -2,6 +2,8 @@
 // Markup nach der gespeicherten Artikelseite und der Newsletter-Seite von zeit.de (28.11.2026).
 // Abweichungen des Pakets: Platzhalterbild, Häkchen aus dem Sprite, ohne Bildnachweis.
 
+import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
+
 const placeholder = `data:image/svg+xml,${encodeURIComponent(
 	'<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="100%" height="100%" fill="#d8d8d8"/></svg>'
 )}`;
@@ -11,6 +13,7 @@ export default {
 	slug: 'newsletter-signup',
 	name: 'Newsletter Signup',
 	category: 'Inhalt',
+	level: 'molecule',
 	root: 'z-newsletter-signup',
 	extraClasses: [
 		'z-newsletter-signup--article',
@@ -33,7 +36,7 @@ export default {
 		'<aside class="z-newsletter-signup{classes}" aria-label="Newsletteranmeldung">',
 		'\t<div class="z-newsletter-signup__content">',
 		'\t\t<figure class="z-newsletter-signup__media">',
-		`\t\t\t<img class="z-newsletter-signup__media-item" src="${placeholder}" width="240" height="240" alt="">`,
+		`\t\t\t<img class="z-newsletter-signup__media-item" src="{mediaSrc}" width="240" height="240" alt="">`,
 		'\t\t</figure>',
 		'\t\t<div class="z-newsletter-signup__container">',
 		'\t\t\t<span class="z-newsletter-signup__kicker">Newsletter</span>',
@@ -47,6 +50,8 @@ export default {
 		'\t</div>',
 		'</aside>'
 	].join('\n'),
+	// Eigenes Bild statt des Platzhalters; nur sichere Adressen (image-src.js).
+	derive: (values) => ({ mediaSrc: imageSrc(values.imageSrc, placeholder, placeholder) }),
 	props: {
 		context: {
 			type: 'enum',
@@ -85,6 +90,11 @@ export default {
 			type: 'text',
 			default: 'https://newsletter.zeit.de/subscribe/was-jetzt-america',
 			description: 'Adresse, an die das Formular die Anmeldung schickt.'
+		},
+		imageSrc: {
+			type: 'text',
+			default: '',
+			description: `${IMAGE_SRC_DESCRIPTION} Hier das Bild des Newsletters; es schmückt nur (alt="").`
 		}
 	},
 	states: {

@@ -6,12 +6,23 @@ export default {
 	slug: 'radio',
 	name: 'Radio',
 	category: 'Formular',
+	level: 'atom',
 	root: 'z-radio',
-	extraClasses: ['z-radio__input', 'z-radio__label'],
+	extraClasses: ['z-radio__input', 'z-radio__label', 'z-radio--small'],
 	files: { css: 'radio.css' },
 	template:
 		'<label class="z-radio{classes}"><input class="z-radio__input" type="radio" name="{name}" value="{value}"{attrs}><span class="z-radio__label">{label}</span></label>',
 	props: {
+		size: {
+			type: 'enum',
+			default: 'default',
+			description:
+				'small: 12 px Schrift und kleineres Kästchen, für Listen in einem Aufklapper wie „Datum eingrenzen“ (filter-menu). Sonst default.',
+			options: {
+				default: { label: 'Normal' },
+				small: { label: 'Klein', class: 'z-radio--small' }
+			}
+		},
 		label: {
 			type: 'text',
 			default: '7 Tage',

@@ -42,10 +42,10 @@
 	/* Paket: Browser-Abstand der <figure> entfernt (auf zeit.de im globalen Reset). */
 	margin: 0;
 }
+/* Format 5:2 kommt über die Klassen z-variant--mobile-cinema / --desktop-cinema im Markup
+   (src/foundations/variants.css), wie auf zeit.de. */
 .z-image-header__media-container {
 	position: relative;
-	/* zeit.de: .variant--desktop-cinema / --mobile-cinema */
-	aspect-ratio: 5/2;
 }
 .z-image-header__media-container::after {
 	background-color: rgba(0, 0, 0, 0.3);

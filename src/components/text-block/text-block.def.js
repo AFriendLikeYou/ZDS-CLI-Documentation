@@ -6,6 +6,7 @@ export default {
 	slug: 'text-block',
 	name: 'Text Block',
 	category: 'Inhalt',
+	level: 'molecule',
 	root: 'z-text-block',
 	extraClasses: [
 		'z-text-block--left',

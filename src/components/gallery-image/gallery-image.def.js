@@ -4,6 +4,8 @@
 // Klassen auf z- (.gallery__media → .z-gallery-image, .figure__caption → .z-gallery-image__caption),
 // ohne Nachladen per <noscript>.
 
+import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
+
 const placeholder = `data:image/svg+xml,${encodeURIComponent(
 	'<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="666" viewBox="0 0 1000 666"><rect width="100%" height="100%" fill="#d8d8d8"/></svg>'
 )}`;
@@ -13,6 +15,7 @@ export default {
 	slug: 'gallery-image',
 	name: 'Gallery Image',
 	category: 'Medien',
+	level: 'molecule',
 	root: 'z-gallery-image',
 	extraClasses: [
 		'z-gallery-image__container',
@@ -25,10 +28,12 @@ export default {
 	preview: 'fill',
 	template: [
 		'<figure class="z-gallery-image{classes}">',
-		`\t<div class="z-gallery-image__container"><img class="z-gallery-image__item" src="${placeholder}" width="1000" height="666" alt="{alt}" decoding="async"></div>`,
+		`\t<div class="z-gallery-image__container"><img class="z-gallery-image__item" src="{mediaSrc}" width="1000" height="666" alt="{alt}" decoding="async"></div>`,
 		'\t<figcaption class="z-gallery-image__caption">{captionText}<span class="z-gallery-image__copyright">© {copyright}</span></figcaption>',
 		'</figure>'
 	].join('\n'),
+	// Eigenes Bild statt des Platzhalters; nur sichere Adressen (image-src.js).
+	derive: (values) => ({ mediaSrc: imageSrc(values.imageSrc, placeholder, placeholder) }),
 	props: {
 		withText: {
 			type: 'boolean',
@@ -50,6 +55,11 @@ export default {
 			example: true,
 			default: 'Alena Schmick für DIE ZEIT',
 			description: 'Urheber des Bildes, ohne ©; das Zeichen setzt die Komponente.'
+		},
+		imageSrc: {
+			type: 'text',
+			default: '',
+			description: IMAGE_SRC_DESCRIPTION
 		},
 		alt: {
 			type: 'text',

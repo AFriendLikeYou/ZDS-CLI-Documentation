@@ -26,7 +26,8 @@ Mehr zum Thema, Themenbox, Weiterlesen, verwandte Artikel, `.topicbox` (Klasse a
 
 ## Wann nicht
 
-- Am Seitenende für viele Artikel: dafür [Teaser](teaser) im Layout Liste.
+- Am Seitenende für viele Artikel („Weiterlesen“, weiterführende Artikel): dafür [Teaser](teaser) im Layout Liste.
+- Für eine Reihe von Themen-Links auf einer Übersichtsseite: dafür die Vorlage Themenreihe (`zds template topic-row`) aus [Topic](topic).
 - Ohne Themenseite zum Verlinken.
 
 ## Entscheidungen und Verlauf

@@ -11,6 +11,7 @@ export default {
 	slug: 'modal',
 	name: 'Modal',
 	category: 'Rückmeldung',
+	level: 'organism',
 	root: 'z-modal',
 	extraClasses: [
 		'z-modal__close-button',
@@ -80,10 +81,16 @@ export default {
 		cancel: {
 			type: 'boolean',
 			default: true,
-			description: 'Zweiter Knopf „Abbrechen“ vor dem Hauptknopf.',
+			description: 'Zweiter Knopf vor dem Hauptknopf, beschriftet mit cancelLabel.',
 			vars: {
-				cancel: ['', '\t\t<button class="z-button" type="button">Abbrechen</button>\n']
+				cancel: ['', '\t\t<button class="z-button" type="button">{cancelLabel}</button>\n']
 			}
+		},
+		cancelLabel: {
+			type: 'text',
+			default: 'Abbrechen',
+			description:
+				'Beschriftung des zweiten Knopfs (nur mit cancel): meist „Abbrechen“, sonst ein Verb für den Ausweg („Behalten“, „Später“).'
 		}
 	},
 	states: {

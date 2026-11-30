@@ -24,6 +24,9 @@
 	}
 }
 .z-footer__logo {
+	/* Paket: zeit.de färbt alle Sprite-Symbole global über .svg-symbol { fill: currentColor }; ohne das
+	   bliebe das Logo im Dunkelmodus schwarz auf dunklem Grund. */
+	fill: currentColor;
 	height: 1.375rem;
 	width: auto;
 }

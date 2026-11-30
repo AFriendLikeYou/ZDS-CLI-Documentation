@@ -7,6 +7,7 @@ export default {
 	slug: 'breadcrumbs',
 	name: 'Breadcrumbs',
 	category: 'Navigation',
+	level: 'molecule',
 	root: 'z-breadcrumbs',
 	extraClasses: ['z-breadcrumbs__list', 'z-breadcrumbs__item', 'z-breadcrumbs__link'],
 	files: { css: 'breadcrumbs.css' },

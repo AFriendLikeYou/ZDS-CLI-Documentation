@@ -1,0 +1,143 @@
+/* Nach zeit.de author.css (.author-header, 30.11.2026). Handy: Bild klein rechts neben dem Namen, alles
+   Weitere darunter. Ab 48em: Bild 190 px rechts über vier Zeilen, Kontakt in voller Breite darunter. */
+.z-author-header {
+	border-bottom: 1px solid var(--z-ds-color-border-70);
+	color: var(--z-ds-color-text-55);
+	column-gap: var(--z-ds-space-l);
+	display: grid;
+	grid-template-areas:
+		'author-info author-image'
+		'author-topics author-topics'
+		'author-profile author-profile'
+		'author-follow author-follow'
+		'author-contact author-contact';
+	grid-template-columns: 1fr auto;
+	/* Abstand nach unten: auf zeit.de trägt ihn der folgende Bereich (.main--author > *). */
+	margin: 0 auto var(--z-ds-space-xl);
+	padding: var(--z-ds-space-l) var(--z-ds-space-m) var(--z-ds-space-m);
+}
+.z-author-header__info {
+	grid-area: author-info;
+	min-width: 0;
+}
+.z-author-header__kicker {
+	color: var(--z-ds-color-text-55);
+	font-size: var(--z-ds-fontsize-14);
+	font-weight: normal;
+	line-height: var(--z-ds-lineheight-10);
+	margin: 0;
+}
+.z-author-header__name {
+	color: var(--z-ds-color-text-100);
+	font-size: var(--z-ds-fontsize-26);
+	line-height: var(--z-ds-lineheight-12);
+	margin: var(--z-ds-space-xs) 0 0 0;
+}
+.z-author-header__summary {
+	color: var(--z-ds-color-text-70);
+	font-size: var(--z-ds-fontsize-18);
+	line-height: var(--z-ds-lineheight-15);
+	margin-block: var(--z-ds-space-xxxs) 0;
+}
+.z-author-header__image {
+	grid-area: author-image;
+}
+.z-author-header__image img {
+	background-color: var(--z-ds-color-background-10);
+	border-radius: 6.25rem;
+	display: block;
+	height: 4.5rem;
+	margin: 0 auto;
+	object-fit: cover;
+	overflow: hidden;
+	width: 4.5rem;
+}
+.z-author-header__topics {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--z-ds-space-xxs);
+	grid-area: author-topics;
+	margin-top: var(--z-ds-space-xs);
+}
+.z-author-header__topics-title,
+.z-author-header__contact-title {
+	color: var(--z-ds-color-text-55);
+	font-size: var(--z-ds-fontsize-14);
+	line-height: var(--z-ds-lineheight-15);
+}
+.z-author-header__profile {
+	display: block;
+	grid-area: author-profile;
+	margin-top: var(--z-ds-space-xs);
+}
+.z-author-header__profile > * {
+	color: var(--z-ds-color-text-100);
+	font-family: TabletGothic, 'Helvetica Neue', Helvetica, Arial, FreeSans, sans-serif;
+	font-size: var(--z-ds-fontsize-16);
+	font-style: normal;
+	line-height: var(--z-ds-lineheight-15);
+	margin: 0;
+}
+.z-author-header__following {
+	grid-area: author-follow;
+	margin-top: var(--z-ds-space-m);
+}
+.z-author-header__contact {
+	align-items: center;
+	border-top: 1px solid var(--z-ds-color-border-70);
+	column-gap: var(--z-ds-space-xs);
+	display: flex;
+	flex-wrap: wrap;
+	grid-area: author-contact;
+	margin-inline: calc(-1 * var(--z-ds-space-m));
+	margin-top: var(--z-ds-space-l);
+	padding-inline: var(--z-ds-space-m);
+	padding-top: var(--z-ds-space-m);
+}
+.z-author-header__contact-title {
+	margin-right: var(--z-ds-space-xs);
+}
+.z-author-header__contact-link {
+	margin-left: calc(-1 * var(--z-ds-space-xs));
+	max-width: 13.75rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	text-transform: none;
+	vertical-align: middle;
+	white-space: nowrap;
+}
+@media screen and (min-width: 48em) {
+	.z-author-header {
+		grid-template-areas:
+			'author-info author-image'
+			'author-topics author-image'
+			'author-profile author-image'
+			'author-follow author-image'
+			'author-contact author-contact';
+		grid-template-columns: 1fr 11.875rem;
+		margin: 0 auto var(--z-ds-space-xl);
+		max-width: min(100% - 2 * var(--z-gap), var(--z-ds-content-width));
+		padding: var(--z-ds-space-xl) 0 var(--z-ds-space-l);
+	}
+	.z-author-header__info {
+		margin-top: var(--z-ds-space-xxs);
+	}
+	.z-author-header__name {
+		font-size: var(--z-ds-fontsize-42);
+	}
+	.z-author-header__summary {
+		font-size: var(--z-ds-fontsize-20);
+		margin-bottom: var(--z-ds-space-xs);
+	}
+	.z-author-header__image img {
+		height: 11.875rem;
+		width: 11.875rem;
+	}
+	.z-author-header__contact {
+		margin-inline: 0;
+		margin-top: var(--z-ds-space-xl);
+		padding-inline: 0;
+		padding-top: var(--z-ds-space-l);
+	}
+}

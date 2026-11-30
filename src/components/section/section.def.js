@@ -8,6 +8,7 @@ export default {
 	slug: 'section',
 	name: 'Section',
 	category: 'Layout',
+	level: 'layout',
 	root: 'z-section',
 	extraClasses: [
 		'z-section__head',
@@ -30,6 +31,7 @@ export default {
 			type: 'text',
 			default: 'Neu im Ressort',
 			example: true,
+			length: { typical: 22, max: 65 },
 			description: 'Überschrift des Abschnitts. Kurz, sagt, was darin steht.'
 		},
 		headed: {

@@ -6,6 +6,18 @@
 	--z-gap: 1rem;
 	--z-ds-content-width: 55.75rem;
 	--z-ds-page-width: 62.5rem;
+	/* Neu im Paket, auf zeit.de feste Werte ohne Token: Text im Teaser (centerpage.css,
+	   .zon-teaser__container) und Artikelspalte ab 48em (content.css, .article__item). */
+	--z-ds-text-width: 46.25rem;
+	--z-ds-article-width: 41.25rem;
+	/* ENTWURF, in Figma anlegen (29.11.2026): Rollen für Grafiken aus den ZDS-Tokens v3 (viz-Rollen,
+	   Werte dort auf Kontrast geprüft: label 4,6:1, bar-idle sichtbar auf ground). Parteifarben und
+	   weitere Datenreihen gibt es noch nicht: als Lücke nennen, nicht erfinden. */
+	--z-ds-color-data-ground: #faf8f4;
+	--z-ds-color-data-track: #dbd7cf;
+	--z-ds-color-data-bar: var(--z-ds-color-text-100);
+	--z-ds-color-data-label: #75726c;
+	--z-ds-color-data-marker: var(--z-ds-color-accent-100);
 }
 
 @media (min-width: 48em) {
@@ -89,8 +101,32 @@ a:where([class^='z-'], [class*=' z-']) {
 @media (prefers-color-scheme: dark) {
 	html:not(.color-scheme-light) {
 		--z-ds-mix-blend-mode: screen;
+		/* Datenfarben dunkel: in v3 ohne festgehaltene Werte, bis Figma sie hat aus den Rollen. */
+		--z-ds-color-data-ground: var(--z-ds-color-background-10);
+		--z-ds-color-data-track: var(--z-ds-color-background-20);
+		--z-ds-color-data-label: var(--z-ds-color-text-55);
 	}
 }
 html.color-scheme-dark {
 	--z-ds-mix-blend-mode: screen;
+	--z-ds-color-data-ground: var(--z-ds-color-background-10);
+	--z-ds-color-data-track: var(--z-ds-color-background-20);
+	--z-ds-color-data-label: var(--z-ds-color-text-55);
+}
+
+/* Gruppen von Feldern oder Schaltern: Browser zeichnen um <fieldset> einen grauen Rahmen mit Innenabstand
+   (Runde 22, Konto-Seite). zeit.de setzt fieldset nicht zurück, das Paket schon. Die Überschrift (<legend>)
+   steht fett wie ein Gruppentitel; :where() ohne Gewichtung, Komponenten mit eigenem legend gehen vor. */
+:where(fieldset) {
+	border: 0;
+	margin: 0;
+	min-width: 0;
+	padding: 0;
+}
+:where(fieldset > legend) {
+	color: var(--z-ds-color-text-100);
+	font-size: var(--z-ds-fontsize-16);
+	font-weight: 700;
+	margin-bottom: var(--z-ds-space-8);
+	padding: 0;
 }

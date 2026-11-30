@@ -18,6 +18,17 @@
 	margin: 0 auto var(--z-ds-space-l);
 	max-width: 41.25rem;
 }
+/* Zeile über dem Titel: nach Figma „Center & Topic Pages“ (Intro CP: 16 px, normal, mittig, 4 px
+   über dem Titel), nicht aus dem Stylesheet von zeit.de. Sie übernimmt den Abstand nach oben. */
+.z-page-header__kicker {
+	color: var(--z-ds-color-text-70);
+	font-size: var(--z-ds-fontsize-16);
+	line-height: var(--z-ds-lineheight-10);
+	margin: var(--z-ds-space-xl) auto var(--z-ds-space-xxxs);
+}
+.z-page-header__kicker + .z-page-header__title {
+	margin-top: 0;
+}
 /* Groß wie .news-header-title (news.css von zeit.de). */
 .z-page-header--large .z-page-header__title {
 	font-size: var(--z-ds-fontsize-32);

@@ -8,6 +8,7 @@ export default {
 	slug: 'grid',
 	name: 'Grid',
 	category: 'Layout',
+	level: 'layout',
 	root: 'z-grid',
 	extraClasses: [],
 	files: { css: 'grid.css' },
@@ -54,6 +55,83 @@ export default {
 						suggestion:
 							'Den Teaser in voller Breite setzen (Block teaser-list) oder in der Spalte layout: list nehmen.'
 					}))
+		},
+		{
+			id: 'grid/columns-fit',
+			level: 'warn',
+			text: 'Die Zahl der Bausteine passt zur Aufteilung: featured genau drei (einer groß, zwei daneben), narrow-wide und wide-narrow genau zwei, halves eine gerade Zahl. Sonst bleibt neben dem letzten Baustein eine Lücke oder er rutscht in eine falsche Spalte.',
+			fix: 'Bausteine ergänzen oder weglassen; für eine freie Zahl gleicher Einträge columns=auto oder auto-narrow.',
+			exceptions: [
+				'auto und auto-narrow: Dort bleibt eine unvollständige letzte Zeile links stehen, das ist gewollt.'
+			],
+			check: ({ byClass, line }) =>
+				byClass('z-grid').flatMap((grid) => {
+					const n = grid.children.length;
+					// Leeres Raster (Beispiel ohne Inhalt): noch nichts zu zählen
+					if (n === 0) return [];
+					const has = (/** @type {string} */ c) => grid.classList.contains(`z-grid--${c}`);
+					const want = has('featured')
+						? n === 3
+							? ''
+							: 'genau drei'
+						: has('narrow-wide') || has('wide-narrow')
+							? n === 2
+								? ''
+								: 'genau zwei'
+							: has('halves') && n % 2 === 1 && n > 1
+								? 'eine gerade Zahl'
+								: '';
+					if (!want) return [];
+					return [
+						{
+							rule: 'grid/columns-fit',
+							level: /** @type {const} */ ('warn'),
+							line: line(grid),
+							message: `${n} Bausteine im Grid, die Aufteilung braucht ${want}.`,
+							suggestion:
+								'Bausteine ergänzen oder weglassen; für eine freie Zahl gleicher Einträge columns=auto (zds render grid --set columns=auto).'
+						}
+					];
+				})
+		},
+		{
+			id: 'grid/form-fields',
+			level: 'warn',
+			text: 'Formulare stehen einspaltig. In eine Reihe kommen höchstens zwei Freitext-Felder, und nur, wenn sie zusammen eine Angabe bilden (von und bis, PLZ und Ort). Drei und mehr nur in einer Gruppe mit legend (Tag, Monat, Jahr) oder als kurze Werte in auto-narrow.',
+			fix: 'Felder untereinander in einen Stack (gap=medium); Paare in grid columns=halves, kurze Werte in columns=auto-narrow, zusammengehörige in fieldset mit legend.',
+			exceptions: [
+				'columns=auto-narrow für kurze Werte (Jahr, PLZ, Menge).',
+				'Felder in einem gemeinsamen fieldset mit legend: Sie bilden eine Angabe.'
+			],
+			check: ({ byClass, ancestor, line }) =>
+				byClass('z-grid')
+					.filter((grid) => !grid.classList.contains('z-grid--auto-narrow'))
+					.flatMap((grid) => {
+						const free = grid.children.filter((col) =>
+							col
+								.querySelectorAll('textarea, input')
+								.some(
+									(f) =>
+										f.tagName === 'TEXTAREA' ||
+										(!f.getAttribute('inputmode') &&
+											/^(?:text|email|search|tel|url|password|)$/i.test(
+												f.getAttribute('type') ?? ''
+											))
+								)
+						);
+						if (free.length < 3) return [];
+						if (ancestor(grid, (n) => n.tagName === 'FIELDSET')) return [];
+						return [
+							{
+								rule: 'grid/form-fields',
+								level: /** @type {const} */ ('warn'),
+								line: line(grid),
+								message: `${free.length} Freitext-Felder nebeneinander: Man übersieht Felder und füllt in falscher Reihenfolge aus.`,
+								suggestion:
+									'Felder untereinander (zds render stack --set gap=medium); nur zusammengehörige Paare in grid columns=halves, kurze Werte in auto-narrow.'
+							}
+						];
+					})
 		}
 	],
 	related: ['section', 'page'],

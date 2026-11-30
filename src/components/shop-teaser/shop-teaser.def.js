@@ -3,6 +3,8 @@
 // <article class="teaser-shop"> mit Bild, Titel, Text und Knopf in einem Link. Abweichungen des Pakets:
 // Klassen auf z-, Platzhalterbild, „Mehr erfahren“ statt „Mehr Erfahren“.
 
+import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
+
 const placeholder = (/** @type {number} */ w, /** @type {number} */ h) =>
 	`data:image/svg+xml,${encodeURIComponent(
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="100%" height="100%" fill="#d8d8d8"/></svg>`
@@ -13,6 +15,7 @@ export default {
 	slug: 'shop-teaser',
 	name: 'Shop Teaser',
 	category: 'Inhalt',
+	level: 'molecule',
 	root: 'z-shop-teaser',
 	extraClasses: [
 		'z-shop-teaser__link',
@@ -28,7 +31,7 @@ export default {
 	template: [
 		'<article class="z-shop-teaser{classes}">',
 		'\t<a class="z-shop-teaser__link" href="{href}">',
-		`\t\t<figure class="z-shop-teaser__media"><img class="z-shop-teaser__image" src="${placeholder(320, 213)}" alt="" width="320" height="213" loading="lazy"></figure>`,
+		`\t\t<figure class="z-shop-teaser__media"><img class="z-shop-teaser__image" src="{mediaSrc}" alt="" width="320" height="213" loading="lazy"></figure>`,
 		'\t\t<div class="z-shop-teaser__info">',
 		'\t\t\t<h3 class="z-shop-teaser__title">{title}</h3>',
 		'\t\t\t<p class="z-shop-teaser__text">{text}</p>',
@@ -37,6 +40,10 @@ export default {
 		'\t</a>',
 		'</article>'
 	].join('\n'),
+	// Eigenes Bild statt des Platzhalters; nur sichere Adressen (image-src.js).
+	derive: (values) => ({
+		mediaSrc: imageSrc(values.imageSrc, placeholder(320, 213), placeholder(320, 213))
+	}),
 	props: {
 		title: { type: 'text', default: 'ZEIT Buch-Editionen', description: 'Name des Angebots.' },
 		text: {
@@ -54,6 +61,11 @@ export default {
 			type: 'text',
 			default: 'https://shop.zeit.de/',
 			description: 'Seite des Angebots im Shop.'
+		},
+		imageSrc: {
+			type: 'text',
+			default: '',
+			description: `${IMAGE_SRC_DESCRIPTION} Hier das Produktbild; es schmückt nur (alt=""), den Namen trägt der Titel.`
 		}
 	},
 	states: { default: { label: 'Ruhe', implemented: true } },

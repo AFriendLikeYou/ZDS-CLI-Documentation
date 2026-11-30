@@ -24,3 +24,15 @@
 .z-stack--stretch {
 	align-items: stretch;
 }
+/* Felder, Raster und Formulare füllen die Breite auch ohne stretch. Ein Knopf soll im Stack seine Breite
+   behalten, ein Formular nicht: Im Leserbrief (Runde 21) schrumpfte ein Raster mit zwei Feldern im Stack
+   auf 390 px, die Felder darin auf je 195 px. :where() ohne Gewichtung, eine Variante geht vor. */
+.z-stack:not(.z-stack--horizontal)
+	> :where(.z-input, .z-grid, form, fieldset, .z-search-form, .z-gap-marker:not(.z-gap-marker--inline)) {
+	align-self: stretch;
+}
+/* In einer Reihe teilen sich Felder den Platz („von“ und „bis“), statt je eine ganze Zeile zu nehmen. */
+.z-stack--horizontal > .z-input {
+	flex: 1 1 8rem;
+	width: auto;
+}

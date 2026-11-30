@@ -9,6 +9,7 @@ export default {
 	slug: 'copy-link',
 	name: 'Copy Link',
 	category: 'Aktionen',
+	level: 'molecule',
 	root: 'z-copy-link',
 	extraClasses: ['z-copy-link__hint', 'z-copy-link--copied'],
 	files: { css: 'copy-link.css', js: 'copy-link.js' },

@@ -1,19 +1,42 @@
 // @ts-check
+import { escapeHtml } from '../../core/instantiate.js';
+
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
 	slug: 'checkbox',
 	name: 'Checkbox',
 	category: 'Formular',
+	level: 'atom',
 	root: 'z-checkbox',
-	extraClasses: ['z-checkbox__input', 'z-checkbox__label'],
+	extraClasses: ['z-checkbox__input', 'z-checkbox__label', 'z-checkbox--small'],
 	files: { css: 'checkbox.css' },
 	template:
-		'<label class="z-checkbox{classes}"><input class="z-checkbox__input" type="checkbox"{attrs}><span class="z-checkbox__label">{label}</span></label>',
+		'<label class="z-checkbox{classes}"><input class="z-checkbox__input" type="checkbox"{nameAttr}{attrs}><span class="z-checkbox__label">{label}</span></label>',
 	props: {
+		size: {
+			type: 'enum',
+			default: 'default',
+			description:
+				'small: 12 px Schrift und kleineres Kästchen, für Listen in einem Aufklapper wie „Datum eingrenzen“ (filter-menu). Sonst default.',
+			options: {
+				default: { label: 'Normal' },
+				small: { label: 'Klein', class: 'z-checkbox--small' }
+			}
+		},
 		label: {
 			type: 'text',
 			default: 'Newsletter abonnieren',
 			description: 'Sichtbare Beschriftung. Sie sagt, wofür man den Haken setzt.'
+		},
+		name: {
+			type: 'text',
+			default: '',
+			description: 'name beim Absenden (etwa publish). Leer: kein name-Attribut.'
+		},
+		value: {
+			type: 'text',
+			default: '',
+			description: 'Wert beim Absenden, wenn der Haken gesetzt ist. Leer: der Browser schickt „on“.'
 		},
 		checked: {
 			type: 'boolean',
@@ -36,6 +59,14 @@ export default {
 				'Muss gesetzt sein, bevor das Formular abgeschickt wird (nativ). Der Browser verhindert das Absenden und sagt, was fehlt.',
 			attr: 'required'
 		}
+	},
+	// name und value nur, wenn gesetzt: Ein leeres name="" würde den Haken beim Absenden verschlucken.
+	derive: (v) => {
+		const name = String(v.name ?? '').trim();
+		const value = String(v.value ?? '').trim();
+		return {
+			nameAttr: `${name ? ` name="${escapeHtml(name)}"` : ''}${value ? ` value="${escapeHtml(value)}"` : ''}`
+		};
 	},
 	states: {
 		default: { label: 'Ruhe', implemented: true, figma: 'Unchecked' },

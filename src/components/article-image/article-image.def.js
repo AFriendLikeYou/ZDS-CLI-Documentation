@@ -4,6 +4,7 @@
 // Platzhalterbild, Klassen auf z- (.article__media → .z-article-image, .figure__caption →
 // .z-article-image__caption), ohne Nachladen per <noscript>. Die Breite regelt der Artikel
 // (z-article__item--wide, --large, --rimless).
+import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
 
 const placeholder = (/** @type {number} */ w, /** @type {number} */ h) =>
 	`data:image/svg+xml,${encodeURIComponent(
@@ -11,13 +12,14 @@ const placeholder = (/** @type {number} */ w, /** @type {number} */ h) =>
 	)}`;
 
 const img = (/** @type {number} */ w, /** @type {number} */ h) =>
-	`<img class="z-article-image__item" src="${placeholder(w, h)}" width="${w}" height="${h}" alt="{alt}" decoding="async">`;
+	`<img class="z-article-image__item" src="{mediaSrc}" width="${w}" height="${h}" alt="{alt}" decoding="async">`;
 
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
 	slug: 'article-image',
 	name: 'Article Image',
 	category: 'Inhalt',
+	level: 'molecule',
 	root: 'z-article-image',
 	extraClasses: [
 		'z-article-image--wide',
@@ -43,6 +45,11 @@ export default {
 		'\t<figcaption class="z-article-image__caption">{captionText}<span class="z-article-image__copyright">© {copyright}</span></figcaption>',
 		'</figure>'
 	].join('\n'),
+	// Eigenes Bild statt des Platzhalters, den das Format mitbringt.
+	derive: (values) => {
+		const src = imageSrc(values.imageSrc, '', placeholder(822, 462));
+		return src ? { mediaSrc: src } : {};
+	},
 	props: {
 		format: {
 			type: 'enum',
@@ -53,22 +60,22 @@ export default {
 				wide: {
 					label: 'Wide 16:9',
 					class: 'z-article-image--wide',
-					vars: { image: img(822, 462) }
+					vars: { image: img(822, 462), mediaSrc: placeholder(822, 462) }
 				},
 				super: {
 					label: 'Super 3:2',
 					class: 'z-article-image--super',
-					vars: { image: img(822, 548) }
+					vars: { image: img(822, 548), mediaSrc: placeholder(822, 548) }
 				},
 				square: {
 					label: 'Quadrat',
 					class: 'z-article-image--square',
-					vars: { image: img(660, 660) }
+					vars: { image: img(660, 660), mediaSrc: placeholder(660, 660) }
 				},
 				portrait: {
 					label: 'Hochformat',
 					class: 'z-article-image--portrait',
-					vars: { image: img(660, 880) }
+					vars: { image: img(660, 880), mediaSrc: placeholder(660, 880) }
 				}
 			}
 		},
@@ -110,6 +117,11 @@ export default {
 			example: true,
 			default: 'Alena Schmick für DIE ZEIT',
 			description: 'Urheber des Bildes, ohne ©; das Zeichen setzt die Komponente.'
+		},
+		imageSrc: {
+			type: 'text',
+			default: '',
+			description: IMAGE_SRC_DESCRIPTION
 		},
 		alt: {
 			type: 'text',

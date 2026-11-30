@@ -38,6 +38,7 @@ export default {
 	slug: 'date-picker',
 	name: 'Date Picker',
 	category: 'Formular',
+	level: 'organism',
 	root: 'z-date-picker',
 	extraClasses: [
 		'z-date-picker__selector',

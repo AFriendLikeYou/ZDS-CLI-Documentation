@@ -18,7 +18,7 @@ a11y:
 
 ### Andere Namen
 
-Eingabefeld, Textfeld, Text Field, Suchfeld, E-Mail-Feld, Namensfeld, Name, Formularfeld, Zahlenfeld, Jahresfeld, Jahreszahl, Postleitzahl
+Eingabefeld, Textfeld, Text Field, Suchfeld, E-Mail-Feld, Namensfeld, Name, Vorname, Nachname, Ort, Wohnort, Adresse, Straße, Telefon, Formularfeld, Zahlenfeld, Jahresfeld, Jahreszahl, Postleitzahl
 
 ### Nicht verwechseln mit
 
@@ -33,8 +33,8 @@ Eingabefeld, Textfeld, Text Field, Suchfeld, E-Mail-Feld, Namensfeld, Name, Form
 
 ## Wann nicht
 
-- Für längeren Text über mehrere Zeilen: dafür ein Textfeld mit mehreren Zeilen.
-- Für eine Auswahl aus festen Möglichkeiten (Auswahlfeld, Dropdown, Select): dafür gibt es noch keine Komponente; bei wenigen Möglichkeiten [Toggle](toggle) oder [Checkbox](checkbox).
+- Für längeren Text über mehrere Zeilen: [Textarea](textarea) (Entwurf).
+- Für eine Auswahl aus festen Möglichkeiten (Auswahlfeld, Dropdown): [Select](select) (Entwurf); bei wenigen Möglichkeiten [Radio](radio).
 - Für Passwörter: noch nicht abgedeckt, es fehlt das Anzeigen und Verbergen.
 
 ## Häufige Fragen
@@ -43,7 +43,7 @@ Eingabefeld, Textfeld, Text Field, Suchfeld, E-Mail-Feld, Namensfeld, Name, Form
 Nein. Er verschwindet, sobald jemand tippt, und ist oft schwer lesbar. Die Beschriftung bleibt immer stehen. Der Platzhalter ist nur ein Beispiel.
 
 **Wie schreibe ich einen guten Fehlertext?**
-Sage, was falsch ist und was zu tun ist: „Bitte gib einen Ort ein.“ Nur „Fehler“ hilft niemandem.
+Sage, was falsch ist und was zu tun ist: „Bitte geben Sie einen Ort ein.“ Nur „Fehler“ hilft niemandem.
 
 **Wann nehme ich den Hinweis?**
 Wenn vorab etwas unklar sein könnte, zum Beispiel das Format. Der Hinweis steht unter dem Feld und bleibt auch im Fehlerfall sichtbar.

@@ -17,6 +17,7 @@ export default {
 	slug: 'alphabet-pager',
 	name: 'Alphabet Pager',
 	category: 'Navigation',
+	level: 'molecule',
 	root: 'z-alphabet-pager',
 	extraClasses: [
 		'z-alphabet-pager__list-item',

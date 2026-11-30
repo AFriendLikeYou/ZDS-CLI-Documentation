@@ -4,6 +4,7 @@ export default {
 	slug: 'text-button',
 	name: 'Text Button',
 	category: 'Aktionen',
+	level: 'atom',
 	root: 'z-text-button',
 	// Weitere Modifier der Produktion, die das Beispiel nicht zeigt (brauchen ein Icon aus z-icon):
 	extraClasses: ['z-text-button--icon', 'z-text-button--unpadded', 'z-text-button--disabled'],

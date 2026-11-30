@@ -7,6 +7,7 @@ export default {
 	slug: 'accordion',
 	name: 'Accordion',
 	category: 'Inhalt',
+	level: 'molecule',
 	root: 'z-accordion',
 	extraClasses: [
 		'z-accordion__title',

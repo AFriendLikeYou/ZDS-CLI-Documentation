@@ -7,15 +7,28 @@ export default {
 	slug: 'page-header',
 	name: 'Page Header',
 	category: 'Layout',
+	level: 'organism',
 	root: 'z-page-header',
-	extraClasses: ['z-page-header__title', 'z-page-header__intro'],
+	extraClasses: ['z-page-header__kicker', 'z-page-header__title', 'z-page-header__intro'],
 	files: { css: 'page-header.css' },
 	template: [
 		'<header class="z-page-header{classes}">',
-		'\t<h1 class="z-page-header__title">{title}</h1>',
+		'{kickerBlock}\t<h1 class="z-page-header__title">{title}</h1>',
 		'{intro}{navigation}</header>'
 	].join('\n'),
+	// Die Zeile über dem Titel gibt es nur, wenn sie gefüllt ist.
+	derive: (values) => ({
+		kickerBlock: String(values.kicker ?? '').trim()
+			? '\t<p class="z-page-header__kicker">{kicker}</p>\n'
+			: ''
+	}),
 	props: {
+		kicker: {
+			type: 'text',
+			default: '',
+			description:
+				'Kleine Zeile über dem Titel mit der Art der Seite: „Schwerpunkt“, „Thema“, „Übersicht“. Leer: die Zeile entfällt. Nach Figma „Center & Topic Pages“ (16 px, mittig); im Stylesheet von zeit.de steht sie für diesen Kopf nicht.'
+		},
 		title: {
 			type: 'text',
 			example: true,
@@ -51,7 +64,7 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'Was wir wissen und wie wir es herausfinden.',
-			description: 'Ein Satz, worum es auf der Seite geht.'
+			description: 'Ein Satz, worum es auf der Seite geht. Erscheint nur mit withIntro=true.'
 		}
 	},
 	states: {
@@ -89,6 +102,6 @@ export default {
 	related: ['page', 'section'],
 	provenance: {
 		source:
-			'zeit.de-Stylesheet centerpage.css (.centerpage-header), lokale Kopie vom 2026-11-27; Klassen umbenannt in .z-page-header; Einleitung ergänzt'
+			'zeit.de-Stylesheet centerpage.css (.centerpage-header), lokale Kopie vom 2026-11-27; Klassen umbenannt in .z-page-header; Einleitung ergänzt; Zeile über dem Titel nach Figma „Center & Topic Pages“ (30.11.2026)'
 	}
 };

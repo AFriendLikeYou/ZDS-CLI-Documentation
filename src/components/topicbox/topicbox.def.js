@@ -16,24 +16,52 @@ const ITEMS = [
 	['Tourauftakt von Harry Styles', 'Er glitzert nicht mehr', 'feuilleton/musik/2026-05/tourauftakt']
 ];
 
-const items = ITEMS.map(([kicker, title, path]) =>
-	[
-		'\t<article class="z-topicbox__item">',
-		`\t\t<a href="https://www.zeit.de/${path}">`,
-		'\t\t\t<h3 class="z-topicbox__item-heading">',
-		`\t\t\t\t<span class="z-topicbox__item-kicker">${kicker}</span><span class="visually-hidden">: </span>`,
-		`\t\t\t\t<span class="z-topicbox__item-title">${title}</span>`,
-		'\t\t\t</h3>',
-		'\t\t</a>',
-		'\t</article>'
-	].join('\n')
-).join('\n');
+/** Vorgabe der Eigenschaft items: „Spitzmarke|Titel|Adresse“, durch Semikolon getrennt. */
+const SAMPLE = ITEMS.map(
+	([kicker, title, path]) => `${kicker}|${title}|https://www.zeit.de/${path}`
+).join('; ');
+
+/** Zeichen für HTML kodieren und Klammern schützen, damit instantiate darin nichts mehr füllt. */
+const text = (/** @type {string} */ s) =>
+	s
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('"', '&quot;')
+		.replaceAll('{', '&#123;')
+		.replaceAll('}', '&#125;');
+
+/** Einträge aus „Spitzmarke|Titel|Adresse; …“. Nur echte Ziele: http(s), Pfade, Anker. */
+const items = (/** @type {unknown} */ list) =>
+	String(list ?? '')
+		.split(';')
+		.map((entry) => entry.split('|').map((x) => x.trim()))
+		.filter(([, title, href]) => title && /^(https?:\/\/|\/|#)/.test(href ?? ''))
+		.map(([kicker, title, href]) =>
+			[
+				'\t<article class="z-topicbox__item">',
+				`\t\t<a href="${text(href)}">`,
+				'\t\t\t<h3 class="z-topicbox__item-heading">',
+				kicker
+					? `\t\t\t\t<span class="z-topicbox__item-kicker">${text(kicker)}</span><span class="visually-hidden">: </span>`
+					: null,
+				`\t\t\t\t<span class="z-topicbox__item-title">${text(title)}</span>`,
+				'\t\t\t</h3>',
+				'\t\t</a>',
+				'\t</article>'
+			]
+				.filter((l) => l !== null)
+				.join('\n')
+		)
+		.join('\n');
 
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
 	slug: 'topicbox',
+	// Die drei Artikel der Vorgabe sind Beispiele: check meldet sie auf fertigen Seiten.
+	exampleTexts: ITEMS.flatMap(([kicker, title]) => [kicker, title]),
 	name: 'Topicbox',
 	category: 'Inhalt',
+	level: 'molecule',
 	root: 'z-topicbox',
 	extraClasses: [
 		'z-topicbox__byline',
@@ -53,10 +81,17 @@ export default {
 		'\t<h2 class="z-topicbox__heading">',
 		'\t\t<a class="z-topicbox__title" href="{href}">{topic}<svg class="svg-symbol z-icon z-topicbox__arrow" aria-hidden="true"><use href="#svg-chevron-right"></use></svg></a>',
 		'\t</h2>',
-		items,
+		'{itemsBlock}',
 		'</aside>'
 	].join('\n'),
+	derive: (values) => ({ itemsBlock: items(values.items) }),
 	props: {
+		items: {
+			type: 'text',
+			default: SAMPLE,
+			description:
+				'Die Artikel als „Spitzmarke|Titel|Adresse“, durch Semikolon getrennt; auf zeit.de drei. Die Spitzmarke darf leer bleiben („|Titel|Adresse“). Adressen nur http(s), Pfade oder Anker; andere Einträge fallen weg. Die Vorgabe sind Beispiele aus einem Artikel über Gucci.'
+		},
 		topic: {
 			type: 'text',
 			default: 'Gucci',

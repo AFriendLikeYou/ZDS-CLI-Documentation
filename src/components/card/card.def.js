@@ -7,6 +7,7 @@ export default {
 	slug: 'card',
 	name: 'Card',
 	category: 'Inhalt',
+	level: 'atom',
 	root: 'z-card',
 	extraClasses: ['z-card__title', 'z-card__link', 'z-card__text'],
 	files: { css: 'card.css' },

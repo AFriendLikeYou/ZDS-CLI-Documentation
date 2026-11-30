@@ -2,6 +2,7 @@
 // Markup nach der gespeicherten Seite „Jahrgang 2026“ von zeit.de (27.11.2026). Abweichungen des
 // Pakets: Platzhalterbilder statt Titelseiten, das Bild steht direkt in der <figure> (zeit.de lädt
 // es per Skript nach und hat im Markup nur ein <noscript>).
+import { imageSrc } from '../image-src.js';
 
 const DATES = [
 	'25. November 2026',
@@ -23,8 +24,9 @@ const cover = (/** @type {number} */ w, /** @type {number} */ h, /** @type {stri
 /**
  * Acht Ausgaben, die neueste zuerst.
  * @param {'zeit'|'magazine'} product
+ * @param {string[]} [sources]  eigene Titelbilder in derselben Reihenfolge; fehlende bleiben Platzhalter
  */
-const teasers = (product) =>
+const teasers = (product, sources = /** @type {string[]} */ ([])) =>
 	DATES.map((date, i) => {
 		const issue = `${51 - i}/2026`;
 		const [w, h] = product === 'magazine' ? [240, 324] : [620, 413];
@@ -34,7 +36,7 @@ const teasers = (product) =>
 			`\t\t<h3 class="visually-hidden">${name} ${issue}</h3>`,
 			`\t\t<a class="z-text-button z-text-button--unpadded z-volume-overview__link" href="https://www.zeit.de/2026/${51 - i}/index">`,
 			'\t\t\t<figure class="z-volume-overview__media">',
-			`\t\t\t\t<img class="z-volume-overview__media-item" src="${cover(w, h, issue)}" width="${w}" height="${h}" alt="">`,
+			`\t\t\t\t<img class="z-volume-overview__media-item" src="${imageSrc(sources[i], cover(w, h, issue), '')}" width="${w}" height="${h}" alt="">`,
 			'\t\t\t</figure>',
 			`\t\t\t<span class="z-volume-overview__date">${date}</span>`,
 			`\t\t\t<p class="z-volume-overview__issue"><strong>${issue}</strong></p>`,
@@ -48,6 +50,7 @@ export default {
 	slug: 'volume-overview',
 	name: 'Volume Overview',
 	category: 'Inhalt',
+	level: 'organism',
 	root: 'z-volume-overview',
 	extraClasses: [
 		'z-volume-overview__teaser',
@@ -60,7 +63,22 @@ export default {
 	files: { css: 'volume-overview.css' },
 	preview: 'fill',
 	template: ['<div class="z-volume-overview{classes}">', '{teasers}', '</div>'].join('\n'),
+	// Mit eigenen Titelbildern die Reihe neu bauen; ohne sie gilt die Vorgabe der Auswahl product.
+	derive: (values) => {
+		const sources = String(values.imageSrc ?? '')
+			.split(';')
+			.map((s) => s.trim());
+		return sources.some(Boolean)
+			? { teasers: teasers(values.product === 'magazine' ? 'magazine' : 'zeit', sources) }
+			: {};
+	},
 	props: {
+		imageSrc: {
+			type: 'text',
+			default: '',
+			description:
+				'Titelbilder der acht Ausgaben, neueste zuerst, als Adressen durch Semikolon getrennt (https://…, Pfad oder data:image/…). Fehlende oder unsichere Adressen bleiben graue Platzhalter.'
+		},
 		product: {
 			type: 'enum',
 			default: 'zeit',

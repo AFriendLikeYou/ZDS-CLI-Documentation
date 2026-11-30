@@ -4,6 +4,7 @@ export default {
 	slug: 'icon',
 	name: 'Icon',
 	category: 'Medien',
+	level: 'atom',
 	root: 'z-icon',
 	extraClasses: ['z-icon-stroke'],
 	files: { css: 'icon.css' },

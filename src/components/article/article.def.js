@@ -8,6 +8,7 @@ export default {
 	slug: 'article',
 	name: 'Article',
 	category: 'Layout',
+	level: 'layout',
 	root: 'z-article',
 	extraClasses: [
 		'z-article__body',

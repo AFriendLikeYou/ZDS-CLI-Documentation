@@ -1,11 +1,13 @@
 // @ts-check
 // Markup nach der gespeicherten Politik-Seite von zeit.de (27.11.2026). Abweichungen des Pakets:
-// Icons aus dem Sprite; der Konto-Knopf zeigt „Anmelden“ als Text (ein Personen-Icon fehlt im
-// Icon-Paket); das Kontomenü besteht aus Button und Button Group des Pakets; Logo-Überschrift
+// Icons aus dem Sprite; der Konto-Knopf zeigt „Anmelden“ bzw. eingeloggt „Konto“ als Text (ein
+// Personen-Icon fehlt im Icon-Paket); das Kontomenü besteht aus Button, Text Button und Button Group
+// des Pakets; Logo-Überschrift
 // abschaltbar. Das Logo ist das Sprite-Symbol svg-logo-zeit, das die Seite bereitstellt.
 import { escapeHtml, instantiate } from '../../core/instantiate.js';
 import button from '../button/button.def.js';
 import buttonGroup from '../button-group/button-group.def.js';
+import textButton from '../text-button/text-button.def.js';
 
 const icon = (/** @type {string} */ name, /** @type {string} */ cls) =>
 	`<svg class="svg-symbol z-icon z-icon-stroke ${cls}" aria-hidden="true"><use href="#svg-${name}"></use></svg>`;
@@ -61,8 +63,20 @@ const MENU = [
 	'\t\t</nav>'
 ].join('\n');
 
+const ACCOUNT_OPEN =
+	'\t\t<nav class="z-header__content z-header__content--account" id="{id}-account" aria-label="Nutzermenü" aria-hidden="{accountHidden}">';
+
+const APPEARANCE = [
+	'\t\t\t<ul class="z-header__section">',
+	'\t\t\t\t<li>',
+	indent(instantiate(buttonGroup, { label: 'Erscheinungsbild' }), 5),
+	'\t\t\t\t</li>',
+	'\t\t\t</ul>',
+	'\t\t</nav>'
+];
+
 const ACCOUNT = [
-	'\t\t<nav class="z-header__content z-header__content--account" id="{id}-account" aria-label="Nutzermenü" aria-hidden="{accountHidden}">',
+	ACCOUNT_OPEN,
 	'\t\t\t<ul class="z-header__section z-header__section--border">',
 	'\t\t\t\t<li>',
 	indent(
@@ -71,13 +85,69 @@ const ACCOUNT = [
 	),
 	'\t\t\t\t</li>',
 	'\t\t\t</ul>',
-	'\t\t\t<ul class="z-header__section">',
+	...APPEARANCE
+].join('\n');
+
+/** Button des Pakets als Link: zeit.de setzt die Button-Klassen hier auf ein <a href>. */
+const asLink = (/** @type {string} */ html, /** @type {string} */ href) =>
+	html.replace(/^<button type="button"/, `<a href="${href}"`).replace(/<\/button>$/, '</a>');
+
+/** Icon-Link im Nutzermenü: Text Button des Pakets als Link, Icon vor der Beschriftung. */
+const iconLink = (
+	/** @type {string} */ label,
+	/** @type {string} */ href,
+	/** @type {string} */ name,
+	/** @type {boolean} */ stroke
+) =>
+	`\t\t\t\t<li>${instantiate(textButton, { element: 'link', href, label })
+		.replace('class="z-text-button', 'class="z-header__icon-link z-text-button')
+		.replace(
+			`>${label}</a>`,
+			`><svg class="svg-symbol z-icon${stroke ? ' z-icon-stroke' : ''}" aria-hidden="true"><use href="#svg-${name}"></use></svg><span>${label}</span></a>`
+		)}</li>`;
+
+const accountLink = (/** @type {string} */ label, /** @type {string} */ href) =>
+	`\t\t\t\t<li><a class="z-header__link" href="${href}">${label}</a></li>`;
+
+/** Nutzermenü eingeloggt, nach den eingeloggt gespeicherten Seiten „Verwalten“ und „Schlagzeilen“. */
+const ACCOUNT_SIGNED_IN = [
+	ACCOUNT_OPEN,
+	'\t\t\t<ul class="z-header__section z-header__section--border">',
 	'\t\t\t\t<li>',
-	indent(instantiate(buttonGroup, { label: 'Erscheinungsbild' }), 5),
+	'\t\t\t\t\t<p class="z-header__promo-title" role="heading" aria-level="3"><span>{promoTitle}</span></p>',
+	'\t\t\t\t\t<p class="z-header__promo-text">{promoText}</p>',
+	indent(
+		asLink(
+			instantiate(button, { variant: 'zplus', fullwidth: true, label: 'Inhalte entdecken' }),
+			'https://www.zeit.de/exklusive-zeit-artikel'
+		),
+		5
+	),
 	'\t\t\t\t</li>',
 	'\t\t\t</ul>',
-	'\t\t</nav>'
+	'\t\t\t<ul class="z-header__section z-header__section--border">',
+	iconLink('Merkliste', 'https://www.zeit.de/konto/listen/merkliste', 'bookmarks-filled', false),
+	iconLink(
+		'Gefolgte Inhalte',
+		'https://www.zeit.de/gefolgte-inhalte/index',
+		'checkmarks-filled',
+		false
+	),
+	iconLink('Kommentare', 'https://profile.zeit.de/#comments', 'comment', true),
+	'\t\t\t</ul>',
+	'\t\t\t<ul class="z-header__section z-header__section--border">',
+	'\t\t\t\t<li><p class="z-header__username" role="heading" aria-level="2">Ihr ZEIT Konto</p></li>',
+	accountLink('Mein Konto', 'https://www.zeit.de/konto'),
+	accountLink('E-Paper', 'https://premium.zeit.de/abo/diezeit'),
+	accountLink('Ausgabenarchiv', 'https://www.zeit.de/archiv'),
+	accountLink('Abmelden', 'https://meine.zeit.de/abmelden'),
+	'\t\t\t</ul>',
+	...APPEARANCE
 ].join('\n');
+
+/** Abo-Link nur für Gäste; der Zeilenumbruch davor hält das Markup der Vorgabe unverändert. */
+const SUBSCRIPTION_LINK =
+	'\n\t\t\t<a class="z-header__subscription-link" href="https://premium.zeit.de/probe-abo"><span>Abo testen</span></a>';
 
 /** Vorgabe der Themenleiste wie auf zeit.de am 28.11.2026: „Name|Adresse“, durch Semikolon getrennt. */
 const TOPICS =
@@ -107,6 +177,7 @@ export default {
 	slug: 'header',
 	name: 'Header',
 	category: 'Navigation',
+	level: 'organism',
 	root: 'z-header',
 	extraClasses: [
 		'z-header--sticky',
@@ -142,9 +213,15 @@ export default {
 		'z-header__liveblog-badge',
 		'z-header__topics',
 		'z-header__topics-list',
-		'z-header__topics-link'
+		'z-header__topics-link',
+		'z-header__promo-title',
+		'z-header__promo-text',
+		'z-header__icon-link',
+		'z-header__username'
 	],
 	files: { css: 'header.css', js: 'header.js' },
+	// Beispielthemen der Leiste (Vorgaben von liveblog und topicLinks): check meldet sie auf fertigen Seiten.
+	exampleTexts: ['Ukraine-Liveblog', 'Schwarz-rote Koalition', 'Donald Trump'],
 	preview: 'fill',
 	template: [
 		'<header class="z-header z-header--sticky{classes}">',
@@ -154,11 +231,10 @@ export default {
 		'\t\t</div>',
 		MENU,
 		'\t\t<{logoTag} class="z-header__area z-header__area--logo"><a href="https://www.zeit.de/index"><svg class="svg-symbol z-header__logo" width="224" height="34" role="img" aria-label="{logoLabel}"><use href="#svg-logo-zeit"></use></svg></a></{logoTag}>',
-		'\t\t<div class="z-header__area z-header__area--account">',
-		'\t\t\t<a class="z-header__subscription-link" href="https://premium.zeit.de/probe-abo"><span>Abo testen</span></a>',
-		'\t\t\t<a class="z-header__button z-header__button--account" role="button" href="#{id}-account" aria-controls="{id}-account" aria-expanded="{accountExpanded}" title="Nutzermenü"><span>Anmelden</span></a>',
+		'\t\t<div class="z-header__area z-header__area--account">{subscriptionLink}',
+		'\t\t\t<a class="z-header__button z-header__button--account" role="button" href="#{id}-account" aria-controls="{id}-account" aria-expanded="{accountExpanded}" title="Nutzermenü"><span>{accountLabel}</span></a>',
 		'\t\t</div>',
-		ACCOUNT,
+		'{accountMenu}',
 		'\t</div>',
 		'{topicBar}</header>'
 	].join('\n'),
@@ -220,6 +296,31 @@ export default {
 				'Durchsichtig über einem Bildkopf (article-header layout=fullwidth): weiße Schrift, keine Linie, Abo-Link als helle Fläche; liegt oben auf der Seite über dem Bild. Auf dem Handy wird der Kopf weiß, sobald ein Menü offen ist.',
 			class: 'z-header--transparent'
 		},
+		signedIn: {
+			type: 'boolean',
+			default: false,
+			description:
+				'Eingeloggt wie auf zeit.de: kein „Abo testen“, der Konto-Knopf heißt „Konto“, das Nutzermenü zeigt den Dank an Abonnenten, Merkliste, Gefolgte Inhalte, Kommentare und die Konto-Links. Aus: Gäste mit „Abo testen“ und „Anmelden“.',
+			vars: {
+				subscriptionLink: [SUBSCRIPTION_LINK, ''],
+				accountLabel: ['Anmelden', 'Konto'],
+				accountMenu: [ACCOUNT, ACCOUNT_SIGNED_IN]
+			}
+		},
+		promoTitle: {
+			type: 'text',
+			example: false,
+			default: 'Danke, dass Sie DIE ZEIT nutzen.',
+			description: 'Nur mit signedIn: Überschrift des Danks im Nutzermenü.'
+		},
+		promoText: {
+			type: 'text',
+			example: true,
+			default:
+				'Mit Ihrem Digital-Abonnement steht Ihnen das gesamte Angebot auf zeit.de offen. Eine Auswahl exklusiver Inhalte haben wir für Sie zusammengestellt.',
+			description:
+				'Nur mit signedIn: Text unter dem Dank, passend zum Abo der Leserin oder des Lesers (die Vorgabe gilt für ein Digital-Abo).'
+		},
 		topics: {
 			type: 'boolean',
 			default: true,
@@ -243,6 +344,7 @@ export default {
 		},
 		liveblog: {
 			type: 'text',
+			example: true,
 			default: LIVEBLOG,
 			description:
 				'Nur mit topics: ein Liveblog vorn in der Leiste, mit rotem Punkt, als „Name|Adresse“. Leer lassen, wenn es keinen gibt.'
@@ -278,6 +380,7 @@ export default {
 	states: {
 		default: { label: 'Zu', implemented: true },
 		menu: { label: 'Menü offen', implemented: true, values: { open: 'menu' } },
+		account: { label: 'Nutzermenü offen', implemented: true, values: { open: 'account' } },
 		hover: {
 			label: 'Hover',
 			implemented: true,
@@ -362,6 +465,6 @@ export default {
 	},
 	provenance: {
 		source:
-			'zeit.de-Stylesheet (navigation.css) und gespeicherte Politik-Seite, beides vom 2026-11-27; Kontomenü aus Button und Button Group'
+			'zeit.de-Stylesheet (navigation.css) und gespeicherte Politik-Seite, beides vom 2026-11-27; eingeloggtes Nutzermenü nach zwei eingeloggt gespeicherten Seiten (2026-11-30); Kontomenü aus Button, Text Button und Button Group'
 	}
 };

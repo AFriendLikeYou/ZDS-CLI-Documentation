@@ -5,6 +5,7 @@
 import { instantiate } from '../../core/instantiate.js';
 import audioPlayer from '../audio-player/audio-player.def.js';
 import popover from '../popover/popover.def.js';
+import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
 
 const placeholder = `data:image/svg+xml,${encodeURIComponent(
 	'<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><rect width="100%" height="100%" fill="#d8d8d8"/></svg>'
@@ -34,6 +35,7 @@ export default {
 	slug: 'podcast-player',
 	name: 'Podcast Player',
 	category: 'Medien',
+	level: 'organism',
 	root: 'z-podcast-player',
 	extraClasses: [
 		'z-podcast-player--article-header',
@@ -57,7 +59,7 @@ export default {
 		'<div class="z-podcast-player{classes}" style="--z-podcast-player-color: {color};">',
 		'\t<div class="z-podcast-player__content">',
 		'\t\t<div class="z-podcast-player__cover">',
-		`\t\t\t<img class="z-podcast-player__image" src="${placeholder}" width="200" height="200" alt="">`,
+		`\t\t\t<img class="z-podcast-player__image" src="{mediaSrc}" width="200" height="200" alt="">`,
 		'\t\t</div>',
 		'\t\t<div class="z-podcast-player__info">',
 		'\t\t\t<{headingTag} class="z-podcast-player__headline">',
@@ -77,6 +79,8 @@ export default {
 		'\t</div>',
 		'</div>'
 	].join('\n'),
+	// Eigenes Bild statt des Platzhalters; nur sichere Adressen (image-src.js).
+	derive: (values) => ({ mediaSrc: imageSrc(values.imageSrc, placeholder, placeholder) }),
 	props: {
 		articleHeader: {
 			type: 'boolean',
@@ -122,6 +126,11 @@ export default {
 			type: 'text',
 			default: 'https://www.zeit.de/serie/alles-gesagt',
 			description: 'Adresse der Serienseite für „Alle Folgen“.'
+		},
+		imageSrc: {
+			type: 'text',
+			default: '',
+			description: `${IMAGE_SRC_DESCRIPTION} Hier das Cover der Serie; es schmückt nur (alt=""), den Namen trägt der Kicker.`
 		}
 	},
 	states: {

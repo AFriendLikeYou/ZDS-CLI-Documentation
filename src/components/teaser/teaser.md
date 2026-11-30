@@ -1,6 +1,6 @@
 ---
 status: draft
-summary: Verweis auf einen Artikel mit Kicker, Titel, Anriss und Bild — der häufigste Baustein auf den Übersichtsseiten von zeit.de; auch für Personen (Autoren, Moderatoren) mit Bild, Name und Funktion und für Podcast-Serien und Folgen. Layouts Standard, Liste, Wide (Aufmacher), Poster (Text auf Bild), Tile (Kachel), Rang (Meistgelesen) und Printbox.
+summary: Verweis auf einen Artikel mit Kicker, Titel, Anriss und Bild — der häufigste Baustein auf den Übersichtsseiten von zeit.de; auch für Personen (Autoren, Moderatoren) mit Bild, Name und Funktion und für Podcast-Serien und Folgen. Layouts Standard, Liste, Wide (Aufmacher), Poster (Text auf Bild), Tile (Kachel), Rang (Meistgelesen), Printbox und Cell Folgen (Zeile mit Folgen-Knopf).
 a11y:
   - topic: Struktur
     text: Ein <article> je Teaser. Kicker und Titel stehen gemeinsam in einer Überschrift (meist <h3>), getrennt durch einen versteckten Doppelpunkt, und werden als ein Satz vorgelesen („Kicker, Doppelpunkt, Titel“).
@@ -18,7 +18,7 @@ a11y:
 
 ### Andere Namen
 
-Artikel-Teaser, Aufmacher, Aufmacher-Teaser, Anrisstext, Karte, Listeneintrag, Printbox, Personenkarte, Autorenkarte, Autor, Moderation, Moderatoren, Moderatorin, Sprecher, Podcast-Serie, Serien-Kachel, Folge, Podcast-Folge, Trefferliste, Suchtreffer, Suchergebnis, Treffer, `.zon-teaser` (Klasse auf zeit.de)
+Artikel-Teaser, Folgen verwalten, Lieblingsautoren, Aufmacher, Aufmacher-Teaser, Anrisstext, Karte, Listeneintrag, Printbox, Personenkarte, Autorenkarte, Autor, Moderation, Moderatoren, Moderatorin, Sprecher, Podcast-Serie, Serien-Kachel, Folge, Podcast-Folge, Trefferliste, Suchtreffer, Suchergebnis, Treffer, `.zon-teaser` (Klasse auf zeit.de)
 
 ### Nicht verwechseln mit
 
@@ -40,6 +40,7 @@ Artikel-Teaser, Aufmacher, Aufmacher-Teaser, Anrisstext, Karte, Listeneintrag, P
 - **Artikel mit Vorlesefassung:** `readAloud=true` setzt einen kompakten Audio Player (Kopfhörer) vorn in die Aktionen; Bild und Layout bleiben. Auf zeit.de bei den meisten Treffern der Suche. Nicht zusammen mit `audio`.
 - **Cell** für Kacheln im Raster: Podcast-Serie (`subject=podcastSeries`, Cover und Erscheinungsrhythmus aus `frequency`) oder Autor (`subject=author`, rundes Bild, Name und Funktion).
 - **Personen** mit Bild, Name und Funktion, etwa die Moderation eines Podcasts oder die Autorinnen und Autoren eines Ressorts: `layout=cell`, `subject=author`; der Name steht in `title`, die Funktion in `summary`. Untereinander mit Linie dazwischen.
+- **Cell Folgen** (`layout=cellFollow`, zeit.de `--cell-follow`) für Listen auf „Folgen verwalten“ wie „Ihre Lieblingsautoren“ oder „Beliebte Serien und Kolumnen“: eine Zeile mit kleinem Bild (48 px, ab 48em 64 px), dem Namen als Link (`title`) und rechts dem [Follow Button](follow-button) mit Text aus `followLabel` („Folgen“). Autoren mit `subject=author` (rundes Bild), Podcasts mit `subject=podcastSeries` (kleiner Radius), Serien und Kolumnen mit `subject=article` (eckig). Mehrere Zeilen direkt untereinander; ab 48em steht eine Linie dazwischen. Kein Kicker, kein Anriss, keine Aktionen.
 - **Poster klein** (`layout=posterTiny`, `titleSize=extrasmall`, `audio=true`) im Karussell der Podcast-Übersicht.
 - **Printbox** für „Diese Woche in der ZEIT“: Bild der Ausgabe, Titelthema, Anriss und Button „Mehr erfahren“. Die Überschrift ist hier kein Link.
 - **Titelgröße** „Kleiner“ für Listen in schmalen Spalten, „Groß“ für den Aufmacher einer Seite und den ersten Teaser eines Ressort-Bereichs, wie in den Vorlagen.
@@ -60,6 +61,7 @@ Teaser mit `z-teaser--list` direkt untereinander setzen. Die Trennlinie kommt vo
 
 ## Entscheidungen und Verlauf
 
+- 30.11.2026: Layout Cell Folgen (`layout=cellFollow`, Klasse `--cell-follow`) nach `centerpage.css` und der gespeicherten Seite „Folgen verwalten“. Eigenes Layout wie auf zeit.de, nicht eine Spielart der Cell; die Regel `teaser/one-layout` kennt es. Der Knopf ist der [Follow Button](follow-button) mit `aria-pressed="false"`, neue Eigenschaft `followLabel`. Der Titel ist wie im Original immer `extrasmall`, der Flächenlink nennt nur den Namen. Weggelassen: Seitenrahmen (`max-width`, `margin-inline`; der Bereich der Seite setzt ihn ohnehin zurück), die Fassung nach einem Poster (`--poster-extension`) und das `aria-label` am Knopf, das den Text nur wiederholt. Die Linie zwischen den Zeilen steht wie auf zeit.de erst ab 48em.
 - 28.11.2026 (Entscheidung Sören): `issue` für die Fundstelle in der gedruckten Ausgabe („DIE ZEIT 51/2026, S. 12“), in der Autorenzeile hinter dem Namen. Kein Vorbild auf zeit.de; gedacht für das Printarchiv. Mit `showDate=false` steht sie an Stelle des Datums, wie auf den Seiten einer Ausgabe.
 - 28.11.2026 (Such-Vorlage): `readAloud` für Artikel mit Vorlesefassung (zeit.de `.audio-player--condensed` in einem normalen `--list`, ohne `--list-audio`, das Bild bleibt 3:2). Vorher gab es nur `audio`, die Podcast-Folge mit quadratischem Cover. Regel `teaser/one-audio` warnt bei zwei Playern.
 - 28.11.2026 (nach Agenten-Runde 14): Datum setzbar (`date`, `datetime`) und abschaltbar (`showDate=false`, wie auf den Seiten einer Ausgabe im Archiv), Kommentare (`comments`, `commentCount`) und Merken (`bookmark`) abschaltbar; eine leere Aktionszeile verschwindet. Felder für Ausgabe und Seite gibt es nicht: zeit.de zeigt sie an Teasern nicht, das wäre eine neue Gestaltung.

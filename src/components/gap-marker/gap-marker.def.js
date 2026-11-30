@@ -9,6 +9,7 @@ export default {
 	slug: 'gap-marker',
 	name: 'Gap Marker',
 	category: 'Rückmeldung',
+	level: 'tool',
 	root: 'z-gap-marker',
 	extraClasses: [
 		'z-gap-marker--band',

@@ -13,6 +13,8 @@
 .z-gap-marker__title,
 .z-gap-marker__text,
 .z-gap-marker__contact {
+	/* Höchstens so breit wie die Textspalte: Die Beschreibung bleibt lesbar, auch in breiten Abschnitten. */
+	max-width: var(--z-ds-article-width);
 	margin: 0;
 }
 .z-gap-marker__title {

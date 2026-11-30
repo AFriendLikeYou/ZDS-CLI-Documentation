@@ -11,6 +11,7 @@ export default {
 	slug: 'bookmark',
 	name: 'Bookmark',
 	category: 'Aktionen',
+	level: 'atom',
 	root: 'z-bookmark',
 	files: { css: 'bookmark.css' },
 	extraClasses: ['z-bookmark__icon'],

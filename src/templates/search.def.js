@@ -26,6 +26,7 @@ export default {
 		'button',
 		'section',
 		'search-form',
+		'filter-menu',
 		'input',
 		'radio',
 		'checkbox',

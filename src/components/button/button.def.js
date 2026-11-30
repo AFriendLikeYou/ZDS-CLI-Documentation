@@ -4,6 +4,7 @@ export default {
 	slug: 'button',
 	name: 'Button',
 	category: 'Aktionen',
+	level: 'atom',
 	root: 'z-button',
 	files: { css: 'button.css' },
 	template: '<button type="{type}" class="z-button{classes}"{attrs}>{label}</button>',
@@ -176,6 +177,38 @@ export default {
 						suggestion: 'Eine Aktion bleibt Primary, die übrigen werden Default.'
 					}));
 			}
+		},
+		{
+			id: 'button/action-last',
+			fix: 'Den Primary-Button (oder die action-row) ans Ende des Formulars setzen, nach dem letzten Feld.',
+			level: 'warn',
+			text: 'In einem Formular steht die Hauptaktion (Button Primary) nach den Feldern: dort, wo man fertig ist, nicht darüber.',
+			check: ({ root, line }) =>
+				root
+					.querySelectorAll('form')
+					.filter((form) => !form.classList.contains('z-search-form'))
+					.flatMap((form) => {
+						const primaries = form.querySelectorAll('.z-button--primary');
+						const fields = form.querySelectorAll(
+							'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), select, textarea'
+						);
+						if (!primaries.length || !fields.length) return [];
+						const at = (/** @type {any} */ el) => el.range?.[0] ?? 0;
+						const lastAction = primaries[primaries.length - 1];
+						const after = fields.filter((f) => at(f) > at(lastAction));
+						return after.length
+							? [
+									{
+										rule: 'button/action-last',
+										level: /** @type {const} */ ('warn'),
+										line: line(lastAction),
+										message: `Hauptaktion vor ${after.length === 1 ? 'einem Feld' : `${after.length} Feldern`} des Formulars: Sie gehört ans Ende.`,
+										suggestion:
+											'Den Primary-Button (block action-row) nach dem letzten Feld setzen.'
+									}
+								]
+							: [];
+					})
 		}
 	],
 	related: ['accordion'],

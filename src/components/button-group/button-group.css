@@ -1,8 +1,10 @@
 /* z-button-group — aus dem Produktions-Stylesheet von zeit.de (web.core/base/base.css,
    Klassen .buttongroup, .buttongroup-item, .buttongroup-button), lokale Kopie vom 2026-11-27.
    Klassen auf z- und BEM umbenannt (.buttongroup-item → .z-button-group__item), sonst Werte
-   und Reihenfolge unverändert. */
+   und Reihenfolge unverändert. Abweichung: Die Liste ist flex statt inline-block-Teile, damit
+   Leerraum zwischen den <li> keine Lücken in die Leiste reißt (zeit.de liefert minifiziertes HTML). */
 .z-button-group {
+	display: flex;
 	list-style: none;
 	margin: var(--z-ds-space-m) auto var(--z-ds-space-xl) auto;
 	overflow-x: auto;
@@ -16,7 +18,8 @@
 	background: var(--z-ds-color-background-10);
 	border: 0.125rem var(--z-ds-color-background-10) solid;
 	color: var(--z-ds-color-text-55);
-	display: inline-block;
+	display: block;
+	flex: none;
 	font-size: var(--z-ds-fontsize-16);
 	line-height: var(--z-ds-lineheight-10);
 	position: relative;

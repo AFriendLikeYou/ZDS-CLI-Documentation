@@ -18,7 +18,7 @@ a11y:
 
 ### Andere Namen
 
-Dialog, Alert, Overlay, Pop-up, Rückfrage, Nachfrage, Bestätigung
+Dialog, Alert, Overlay, Pop-up, Rückfrage, Nachfrage, Bestätigung, Sicherheitsabfrage, Dialogfenster
 
 ### Nicht verwechseln mit
 

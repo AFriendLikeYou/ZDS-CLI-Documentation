@@ -53,8 +53,8 @@ export default {
 				...(lead
 					? [
 							render('teaser', {
+								// Breit, aber kein Aufmacher der Seite: Die gespeicherte Ausgabe hat 17 breite Teaser, keiner mit --is-lead.
 								layout: 'wide',
-								lead: true,
 								titleSize: 'large',
 								showDate: false,
 								kicker: '[Kicker]',

@@ -31,4 +31,5 @@ Seitenkopf, Ressortkopf, Seitenüberschrift, Titel der Seite, `.centerpage-heade
 
 ## Entscheidungen und Verlauf
 
+- 30.11.2026: Eigenschaft `kicker` (Zeile über dem Titel: „Schwerpunkt“, „Thema“, „Übersicht“) nach Figma „Center & Topic Pages“, Entscheidung Sören. Im Stylesheet von zeit.de gibt es sie für diesen Kopf nicht; Serien nehmen den [Centerpage Header](centerpage-header).
 - 27.11.2026: aus dem zeit.de-CSS übernommen (`.centerpage-header`). Die Einleitung gibt es auf zeit.de dort nicht; sie ist ergänzt, weil Übersichtsseiten in Aufträgen oft einen Satz Einleitung haben. Die Breite von 41,25rem entspricht der Titelbreite im Seitenkopf mit Bild auf zeit.de.

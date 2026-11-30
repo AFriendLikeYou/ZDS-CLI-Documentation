@@ -1,4 +1,6 @@
 // @ts-check
+import { escapeHtml } from '../../core/instantiate.js';
+
 // Nach Figma (ZDS, Input 477:3021 und Form Item 948:964) gebaut. Das Markup ist eigener Entwurf:
 // zeit.de-CSS lag nicht vor.
 
@@ -6,11 +8,22 @@
 const SEARCH =
 	'<svg class="z-input__icon z-icon-stroke" viewBox="0 0 18 18" aria-hidden="true"><use href="#svg-search"></use></svg>';
 
+/** Absendeknopf mit Lupe, mit dem Feld verbunden (zeit.de .search-submit in .search-text-input). */
+const SUBMIT =
+	'\t\t<button type="submit" class="z-input__action" aria-label="Suche starten"><svg class="svg-symbol z-icon z-icon-stroke z-input__action-icon" aria-hidden="true"><use href="#svg-search"></use></svg></button>\n';
+
+/** Vorgabetexte von Hinweis und Fehler; derive vergleicht damit. */
+const INPUT_DEFAULTS = {
+	hintText: 'Nur der Ort, ohne Straße.',
+	errorText: 'Bitte geben Sie einen Ort ein.'
+};
+
 /** @type {import('../../core/types.js').ComponentDef} */
 export default {
 	slug: 'input',
 	name: 'Input',
 	category: 'Formular',
+	level: 'atom',
 	root: 'z-input',
 	extraClasses: [
 		'z-input__label',
@@ -20,19 +33,22 @@ export default {
 		'z-input__hint',
 		'z-input__error',
 		'z-input--error',
-		'z-input--icon'
+		'z-input--icon',
+		'z-input--action',
+		'z-input__action',
+		'z-input__action-icon'
 	],
 	files: { css: 'input.css' },
 	// Das Feld ist ein Textfeld und braucht Breite.
 	preview: 'fill',
 	template: [
 		'<div class="z-input{classes}">',
-		'\t<label class="z-input__label" for="{id}">{label}</label>',
+		'\t<label class="z-input__label{labelHidden}" for="{id}">{label}</label>',
 		'\t<div class="z-input__box">',
-		'{symbol}\t\t<input class="z-input__field" id="{id}" type="{type}"{numeric} placeholder="{placeholder}" value="{value}" aria-describedby="{id}-hint {id}-error"{invalid}{attrs}>',
-		'\t</div>',
-		'\t<p class="z-input__hint" id="{id}-hint"{hintHidden}>{hintText}</p>',
-		'\t<p class="z-input__error" id="{id}-error"{errorHidden}>{errorText}</p>',
+		'{symbol}\t\t<input class="z-input__field" id="{id}"{nameAttr} type="{type}"{numeric} placeholder="{placeholder}" value="{value}" aria-describedby="{id}-hint {id}-error"{invalid}{attrs}>',
+		'{actionButton}\t</div>',
+		'\t<p class="z-input__hint" id="{id}-hint"{hintHidden}>{hintBody}</p>',
+		'\t<p class="z-input__error" id="{id}-error"{errorHidden}>{errorBody}</p>',
 		'</div>'
 	].join('\n'),
 	props: {
@@ -42,6 +58,12 @@ export default {
 			description:
 				'Kennung des Feldes; verbindet Beschriftung, Hinweis und Fehlertext mit ihm. Je Feld auf einer Seite eindeutig wählen.'
 		},
+		name: {
+			type: 'text',
+			default: '',
+			description:
+				'name beim Absenden des Formulars (etwa email). Leer: kein name-Attribut; ein Formular braucht ihn, damit der Wert ankommt.'
+		},
 		label: {
 			type: 'text',
 			default: 'Ort',
@@ -49,6 +71,8 @@ export default {
 		},
 		placeholder: {
 			type: 'text',
+			// Beispieltext: bleibt er an einem Feld für etwas anderes stehen, meldet check zds/default-text.
+			example: true,
 			default: 'Zum Beispiel Hamburg',
 			description: 'Beispiel im leeren Feld. Ersetzt die Beschriftung nicht.'
 		},
@@ -84,6 +108,27 @@ export default {
 			figma: 'Leading Icon',
 			vars: { symbol: ['', `\t\t${SEARCH}\n`] }
 		},
+		action: {
+			type: 'enum',
+			default: 'none',
+			description:
+				'Knopf im Feld. search: die Lupe als Absendeknopf rechts, mit dem Feld zu einem Element verbunden, wie das Suchfeld auf zeit.de. Dann keinen eigenen Knopf „Suchen“ daneben.',
+			options: {
+				none: { label: 'Ohne', vars: { actionButton: '' } },
+				search: {
+					label: 'Suchen',
+					class: 'z-input--action',
+					vars: { actionButton: SUBMIT }
+				}
+			}
+		},
+		hideLabel: {
+			type: 'boolean',
+			default: false,
+			description:
+				'Beschriftung nur für Screenreader (visually-hidden), wie im Suchfeld von zeit.de. Nur, wenn der Zweck ohne sie klar ist: ein einzelnes Suchfeld mit Lupe und Platzhalter. In Formularen mit mehreren Feldern immer sichtbar lassen.',
+			vars: { labelHidden: ['', ' visually-hidden'] }
+		},
 		hint: {
 			type: 'boolean',
 			default: false,
@@ -93,7 +138,7 @@ export default {
 		},
 		hintText: {
 			type: 'text',
-			default: 'Nur der Ort, ohne Straße.',
+			default: INPUT_DEFAULTS.hintText,
 			description: 'Kurze Hilfe, was gemeint ist oder wie es aussehen soll.'
 		},
 		error: {
@@ -106,7 +151,7 @@ export default {
 		},
 		errorText: {
 			type: 'text',
-			default: 'Bitte gib einen Ort ein.',
+			default: INPUT_DEFAULTS.errorText,
 			description: 'Sagt, was falsch ist und was zu tun ist. Nicht nur „Fehler“.'
 		},
 		disabled: {
@@ -124,6 +169,22 @@ export default {
 				'Pflichtfeld (nativ): Der Browser verhindert das Absenden, solange es leer ist. Die Beschriftung sagt es trotzdem dazu, etwa „(Pflicht)“.',
 			attr: 'required'
 		}
+	},
+	// Versteckter Hinweis und Fehler bleiben leer, solange sie aus sind und ihr Text noch die Vorgabe ist.
+	// Sonst stand „Nur der Ort, ohne Straße“ versteckt in jedem Feld (Runde 22), und keine Prüfung sah es.
+	derive: (v) => {
+		const on = (/** @type {unknown} */ x) => x === true || x === 'true';
+		const body = (/** @type {string} */ key, /** @type {unknown} */ shown) => {
+			const text = String(v[key] ?? '');
+			const isDefault = text === String(/** @type {any} */ (INPUT_DEFAULTS)[key]);
+			return on(shown) || !isDefault ? escapeHtml(text) : '';
+		};
+		const name = String(v.name ?? '').trim();
+		return {
+			hintBody: body('hintText', v.hint),
+			errorBody: body('errorText', v.error),
+			nameAttr: name ? ` name="${escapeHtml(name)}"` : ''
+		};
 	},
 	states: {
 		default: { label: 'Ruhe', implemented: true, figma: 'Default' },
@@ -237,6 +298,6 @@ export default {
 	},
 	provenance: {
 		source:
-			'Nach Figma (ZDS, Input 477:3021), 25.11.2026; zeit.de-CSS lag nicht vor, Abgleich mit zeit.de offen'
+			'Nach Figma (ZDS, Input 477:3021), 25.11.2026; action=search und hideLabel nach search.css und der gespeicherten Suchseite von zeit.de (29.11.2026)'
 	}
 };

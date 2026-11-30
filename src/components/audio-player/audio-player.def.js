@@ -29,6 +29,7 @@ export default {
 	slug: 'audio-player',
 	name: 'Audio Player',
 	category: 'Medien',
+	level: 'molecule',
 	root: 'z-audio-player',
 	extraClasses: [
 		'z-audio-player--condensed',

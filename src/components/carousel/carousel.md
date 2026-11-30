@@ -30,6 +30,7 @@ Karussell, Slider, Galerie zum Wischen, Bildergalerie, Teaser-Reihe, `zon-carous
 
 - Für Inhalte, die alle gesehen werden müssen: Was nicht sichtbar ist, wird selten angeschaut. Dafür ein [Grid](grid) oder Teaser untereinander.
 - Für weniger als drei Folien.
+- Für Teaser in den Layouts standard, list, wide oder tile: Als Folien gehen nur Teaser mit layout=poster oder posterTiny, Kiosk Items, Gallery Images und Shop Teaser. Andere Teaser untereinander oder in ein [Grid](grid).
 
 ## Im Code einbinden
 

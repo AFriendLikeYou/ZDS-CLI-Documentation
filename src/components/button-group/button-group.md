@@ -30,6 +30,7 @@ Segmented Control, Umschalter, Ansichtswahl, `.buttongroup` (Klasse auf zeit.de)
 
 - Für mehr als vier Möglichkeiten oder lange Wörter: Die Leiste bricht nicht um, sie scrollt.
 - Für Aktionen wie „Speichern“: dafür den [Button](button).
+- Zum Filtern einer Liste oder eines Rasters nach Kategorien („Alle / Wortspiele / Quiz“): dafür die [Filter Chips](filter-chips).
 - Für eine Auswahl in einem Formular, die erst mit dem Absenden gilt.
 
 ## Entscheidungen und Verlauf

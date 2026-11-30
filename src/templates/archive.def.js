@@ -47,7 +47,17 @@ export default {
 						render('pager', { layout: 'volume', label: 'Jahrgänge' })
 					])
 				]),
-				[render('skip-link'), render('header', { logoHeading: false })],
+				[
+					render('skip-link'),
+					// Die Seite hat sonst keine Platzhalter: Die Beispielthemen der Leiste meldete check dann als
+					// stehen gebliebenen Beispieltext. Als Platzhalter fallen sie auf (zds/placeholder-text).
+					render('header', {
+						logoHeading: false,
+						liveblog: '[Liveblog]|https://www.zeit.de/politik/ausland/ukraine-liveblog',
+						topicLinks:
+							'[Thema 1]|https://www.zeit.de/thema/index; [Thema 2]|https://www.zeit.de/thema/index; [Thema 3]|https://www.zeit.de/thema/index; Alle Themen|https://www.zeit.de/thema/index'
+					})
+				],
 				'Kopf'
 			),
 			[render('footer')],

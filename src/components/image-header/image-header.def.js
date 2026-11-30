@@ -2,14 +2,16 @@
 // Markup nach der gespeicherten Newsletter-Seite von zeit.de (28.11.2026). Abweichung des Pakets:
 // Platzhalterbild.
 
+import { IMAGE_SRC_DESCRIPTION, imageSrc } from '../image-src.js';
+
 const placeholder = `data:image/svg+xml,${encodeURIComponent(
 	'<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="600" viewBox="0 0 1500 600"><rect width="100%" height="100%" fill="#8c8c8c"/></svg>'
 )}`;
 
 const MEDIA = [
 	'\t<figure class="z-image-header__media">',
-	'\t\t<div class="z-image-header__media-container">',
-	`\t\t\t<img class="z-image-header__media-item" src="${placeholder}" width="1500" height="600" alt="{imageAlt}">`,
+	'\t\t<div class="z-image-header__media-container z-variant--mobile-cinema z-variant--desktop-cinema">',
+	`\t\t\t<img class="z-image-header__media-item" src="{mediaSrc}" width="1500" height="600" alt="{imageAlt}">`,
 	'\t\t</div>',
 	'\t</figure>',
 	''
@@ -20,6 +22,7 @@ export default {
 	slug: 'image-header',
 	name: 'Image Header',
 	category: 'Inhalt',
+	level: 'organism',
 	root: 'z-image-header',
 	extraClasses: [
 		'z-image-header--has-image',
@@ -40,6 +43,8 @@ export default {
 		'\t</h1>',
 		'</header>'
 	].join('\n'),
+	// Eigenes Bild statt des Platzhalters; nur sichere Adressen (image-src.js).
+	derive: (values) => ({ mediaSrc: imageSrc(values.imageSrc, placeholder, placeholder) }),
 	props: {
 		image: {
 			type: 'boolean',
@@ -66,6 +71,11 @@ export default {
 			type: 'text',
 			default: 'Newsletter',
 			description: 'Titel der Seite; die h1.'
+		},
+		imageSrc: {
+			type: 'text',
+			default: '',
+			description: IMAGE_SRC_DESCRIPTION
 		},
 		imageAlt: {
 			type: 'text',
