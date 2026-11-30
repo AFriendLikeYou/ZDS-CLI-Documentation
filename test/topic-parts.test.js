@@ -28,6 +28,18 @@ test('wrappable: Checkbox mit role=button, label zeigt darauf, beide Beschriftun
 	assert.ok(api.check(broken).findings.some((f) => f.rule === 'wrappable/label-for'));
 });
 
+test('text-block collapsible: Wrappable um die Textfläche, Text Block außen; umgekehrt meldet check', () => {
+	const html = api.render('text-block', { collapsible: true, collapsibleId: 'kern' });
+	assert.match(
+		html,
+		/^<div class="z-text-block">\n\t<div class="z-wrappable z-wrappable--uninitialized">[\s\S]*<div class="z-wrappable__content">\n\t\t\t<div class="z-text-block__text">/
+	);
+	assert.match(html, /id="kern"/);
+	assert.deepEqual(errors(html), []);
+	const inside = api.nest(api.render('wrappable'), [api.render('text-block')]);
+	assert.ok(api.check(inside).findings.some((f) => f.rule === 'wrappable/text-block-inside'));
+});
+
 test('wrappable: CSS wie zeit.de — 9em, Fokus am label, reduzierte Bewegung, .js', () => {
 	const c = css('wrappable');
 	assert.match(c, /--grid-animate-height-min-em: 9em/);
@@ -89,8 +101,9 @@ test('Vorlage topic: Reihenfolge der Live-Seite und gültiges Markup', () => {
 	};
 	const order = [
 		'class="z-image-header',
-		'class="z-wrappable',
+		// Wie live (.markup > .wrappable): der Text Block außen, der Wrappable darin.
 		'class="z-text-block',
+		'class="z-wrappable',
 		'class="z-teaser',
 		'class="z-pager',
 		'class="z-ranking-accordion',

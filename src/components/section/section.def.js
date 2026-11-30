@@ -92,10 +92,11 @@ export default {
 			type: 'enum',
 			default: 'default',
 			description:
-				'Größe der Überschrift: Normal 20 px, ab 61,25em 22 px wie die Bereichsköpfe auf zeit.de. Groß immer 22 px wie die Ranglisten („Meistgelesene Artikel“, .kpi-area__title). Schmuckschrift: Tiemann Schmal in Großbuchstaben, 42 px und ab 61,25em 54 px, nur für die Ressorts auf der Seite einer Ausgabe (.cp-area--print-ressort auf zeit.de).',
+				'Größe der Überschrift: Normal 20 px, ab 61,25em 22 px wie die Bereichsköpfe auf zeit.de. Groß immer 22 px wie die Ranglisten („Meistgelesene Artikel“, .kpi-area__title). Klein immer 20 px mit Zeilenhöhe 1,5 wie die Bereichstitel der Autorenseite (.author__subheadline). Schmuckschrift: Tiemann Schmal in Großbuchstaben, 42 px und ab 61,25em 54 px, nur für die Ressorts auf der Seite einer Ausgabe (.cp-area--print-ressort auf zeit.de).',
 			options: {
 				default: { label: 'Normal' },
 				large: { label: 'Groß', class: 'z-section--title-large' },
+				small: { label: 'Klein', class: 'z-section--title-small' },
 				display: { label: 'Schmuckschrift', class: 'z-section--title-display' }
 			}
 		},

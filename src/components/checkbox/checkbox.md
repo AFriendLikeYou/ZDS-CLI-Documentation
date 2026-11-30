@@ -12,6 +12,10 @@ a11y:
     text: Beim Fokus per Tastatur erscheint ein 2 px dicker blauer Rahmen um das Kästchen.
   - topic: Zielgröße
     text: Das Kästchen ist 16 px groß, die ganze Zeile mit Beschriftung mindestens 24 px hoch und klickbar.
+  - topic: Fehler
+    text: "Im Fehlerzustand trägt das Kästchen aria-invalid=\"true\" und zeigt per aria-describedby auf den Fehlertext darunter. Der Fehler zeigt sich nicht nur über die Farbe: Der Text sagt, was fehlt."
+  - topic: Link in der Beschriftung
+    text: "Ein Klick auf den Link öffnet ihn und setzt keinen Haken. Der Link ist unterstrichen und mit Tab einzeln erreichbar."
   - topic: Gesperrt
     text: Eine gesperrte Checkbox ist blasser und lässt sich nicht ändern. Sie wird von der Tastatur übersprungen.
 ---
@@ -49,6 +53,12 @@ Mit dem Attribut `checked` am `<input>`. Ein eigener Klassenname ist nicht nöti
 **Wie sperre ich eine Checkbox?**
 Mit dem Attribut `disabled` am `<input>`. Erkläre in der Nähe kurz, warum sie gesperrt ist.
 
+**Wie zeige ich, dass eine Pflicht-Zusage fehlt?**
+Mit `error=true` und einem `errorText`, der sagt, was zu tun ist. Die Seite setzt den Zustand nach dem Absenden und nimmt ihn wieder weg, sobald der Haken gesetzt ist; ein Skript bringt das Paket nicht mit.
+
+**Wie kommt ein Link in die Beschriftung, etwa zur Datenschutzerklärung?**
+Mit `linkText` (ein Teil von `label`) und `href`. Nur dieser Teil wird zum Link.
+
 **Gibt es einen Zustand „teilweise gewählt“?**
 Nein. In Figma gibt es ihn nicht, deshalb ist er hier nicht umgesetzt.
 
@@ -57,4 +67,5 @@ Nein. In Figma gibt es ihn nicht, deshalb ist er hier nicht umgesetzt.
 - 25.11.2026: Nach Figma gebaut (Checkbox 973:945). Gezeichnet sind nur das Kästchen mit Haken und die Zustände Hover, Fokus und gesperrt. Die Beschriftung (Schrift 16 px, Abstand 8 px) ist eine Annahme.
 - Der Haken ist per CSS gezeichnet, in Figma ist er ein eigenes Zeichen („Checkmark“).
 - Das CSS von zeit.de lag nicht vor. Der Abgleich mit zeit.de steht noch aus.
+- 30.11.2026: Fehlerzustand (`error`, `errorText`) und Link in der Beschriftung (`linkText`, `href`), nach den Prüfberichten der Agenten (13-mal vermisst). Eine Checkbox von zeit.de mit Fehler gibt es im Material nicht; belegt sind die Teile: Rand in der Fehlerfarbe wie `input.error` (base.css), Fehlertext wie `.newsletter-signup__error` (14 px, error-70, 0,75 rem Abstand), Link unterstrichen wie `.newsletter-signup__datapolicy a`.
 - Die Farbe der Beschriftung bei „gesperrt“ steht nicht in Figma. Gewählt wurde dieselbe blasse Farbe wie beim gesperrten Kästchen.

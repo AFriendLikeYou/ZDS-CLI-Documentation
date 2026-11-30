@@ -113,9 +113,13 @@ export default {
 			? '\t\t<div class="z-author-header__summary">{role}</div>\n'
 			: '',
 		topicsBlock: topicsBlock(values.topics),
-		bioBlock: String(values.bio ?? '').trim()
-			? '\t<div class="z-author-header__profile">\n\t\t<p>{bio}</p>\n\t</div>\n'
-			: '',
+		// Profil: Biografie und, wie auf zeit.de, darunter die Stelle für den Fragebogen.
+		bioBlock:
+			String(values.bio ?? '').trim() ||
+			values.withQuestions === true ||
+			values.withQuestions === 'true'
+				? `\t<div class="z-author-header__profile">\n${String(values.bio ?? '').trim() ? '\t\t<p>{bio}</p>\n' : ''}{questionsSlot}\t</div>\n`
+				: '',
 		followBlock:
 			values.follow === false || values.follow === 'false'
 				? ''
@@ -155,6 +159,18 @@ export default {
 				'Internationale Politik|https://www.zeit.de/politik/ausland/index; Europa/Balkan|https://www.zeit.de/thema/europapolitik',
 			description:
 				'Schwerpunkte als „Name|Adresse“, durch Semikolon getrennt; jeder wird ein Topic. Leer: die Zeile entfällt. Auf zeit.de zwei bis drei.'
+		},
+		withQuestions: {
+			type: 'boolean',
+			default: false,
+			description:
+				'Stelle „Fragebogen“ im Profil unter der Biografie, wie auf zeit.de. Hinein gehört Author Questions (zds render author-header mit children {"Fragebogen": [author-questions]}).',
+			vars: {
+				questionsSlot: [
+					'',
+					'\t\t<!-- Fragebogen: Fragen und Antworten aus zds render author-questions -->\n'
+				]
+			}
 		},
 		follow: {
 			type: 'boolean',
@@ -220,7 +236,7 @@ export default {
 			}
 		]
 	},
-	related: ['page-header', 'follow-button', 'topic', 'text-button'],
+	related: ['page-header', 'follow-button', 'topic', 'text-button', 'author-questions'],
 	provenance: {
 		source:
 			'zeit.de-Stylesheet (web.site/centerpage/author.css) und gespeicherte Autorenseite, beides vom 2026-11-30'

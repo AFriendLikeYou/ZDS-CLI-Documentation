@@ -766,6 +766,48 @@ const FLOW_CONTROLS = /** @type {[RegExp, string | null, string][]} */ ([
 ]);
 
 /**
+ * Das vorgeschlagene Gerüst als Bauplan, wie `zds template <name> --plan` ihn ausgibt: Der Agent
+ * füllt Werte, statt das Gerüst von Hand in einen Plan zu übersetzen (Runde 7: „template page --plan“
+ * gibt es nicht, also wurde eine fremde Vorlage umgebaut). Kopf und Fuß bringt page selbst mit.
+ * @param {SkeletonNode[]} nodes
+ * @returns {any[]}
+ */
+export function skeletonPlan(nodes) {
+	const values = (/** @type {SkeletonNode} */ n) => {
+		/** @type {Record<string, unknown>} */
+		const out = {};
+		for (const v of n.vars ?? []) {
+			const at = v.indexOf('=');
+			if (at < 0) continue;
+			const raw = v.slice(at + 1);
+			out[v.slice(0, at)] = raw === 'true' ? true : raw === 'false' ? false : raw;
+		}
+		if (n.heading && (n.slug === 'section' || n.slug === 'page-header'))
+			out.title = n.heading.startsWith('[') ? n.heading : `[${n.heading}]`;
+		return out;
+	};
+	/** @param {SkeletonNode} n @returns {any[]} */
+	const one = (n) => {
+		if (/** @type {any} */ (n).gap)
+			return [{ slug: 'gap-marker', values: { name: /** @type {any} */ (n).gap } }];
+		if (!n.slug) return [];
+		const kids = (n.children ?? []).filter((c) => !c.slot || c.slot === 'Inhalt').flatMap(one);
+		const inner = /** @type {any} */ (n).form
+			? ['<form action="" method="post">', ...kids, '</form>']
+			: kids;
+		const node = {
+			slug: n.slug,
+			values: values(n),
+			...(inner.length ? { children: { Inhalt: inner } } : {})
+		};
+		return Array.from({ length: Math.max(1, /** @type {any} */ (n).count ?? 1) }, () =>
+			structuredClone(node)
+		);
+	};
+	return nodes.flatMap(one);
+}
+
+/**
  * @param {string} part
  * @returns {{ slug: string | null, note: string } | null}
  */
@@ -864,7 +906,7 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 		if (p.control) {
 			if (!flowStack) {
 				flowStack = { slug: 'stack', vars: ['gap=medium'], children: [] };
-				main.push(section([], 'Formular', [flowStack]));
+				main.push({ ...section([], 'Formular', [flowStack]), form: true });
 			}
 			const labelled = p.slug && p.slug !== 'notice-box' ? [`label=[${p.part}]`] : [];
 			if (p.gap) flowStack.children.push({ gap: p.part });

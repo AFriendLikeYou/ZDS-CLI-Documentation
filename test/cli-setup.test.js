@@ -81,10 +81,12 @@ test('--out: Bauplan und Seite landen ohne Umleiten in Dateien, stdout bleibt le
 
 test('Anleitung: Bauplan zuerst, selbst entscheiden ohne Rückfrage, Shell-Tipp; brief ohne Verzeichnis', () => {
 	const full = api.guide({ run: 'npx zds' });
-	const plan = full.indexOf('template <name> --plan --out plan.json');
+	// Seit Runde 7 kommt der Plan aus build: Vorlage oder, ohne passende Vorlage, das Gerüst.
+	const plan = full.indexOf('--plan --out plan.json');
+	assert.match(full, /build "<dieselbe Idee>" --plan --out plan\.json/);
 	assert.ok(plan > 0 && plan < full.indexOf('**Einzelteile:**'), 'Bauplan vor den Einzelteilen');
 	assert.match(full, /render --from-plan plan\.json --document --out seite\.html/);
-	assert.match(full, /Seiten und Blocks/);
+	assert.match(full, /template <name> --plan/);
 	assert.match(full, /`children`/);
 	assert.match(
 		full,

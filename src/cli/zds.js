@@ -69,6 +69,11 @@ const OPTIONS = /** @type {const} */ ({
 	reporter: { type: 'string' },
 	page: { type: 'string' },
 	'from-plan': { type: 'string' },
+	into: { type: 'string' },
+	after: { type: 'string' },
+	before: { type: 'string' },
+	replace: { type: 'string' },
+	'no-wrap': { type: 'boolean', default: false },
 	props: { type: 'boolean', default: false },
 	title: { type: 'string' },
 	inner: { type: 'string' },
@@ -369,10 +374,29 @@ function findingsText(files) {
 				(i) =>
 					`${f.file}:${i.line ?? '?'}  Ausnahme  ${i.rule}  (${scope[i.scope] ?? i.scope}, ${i.suppressed ?? 0} unterdrückt): ${i.reason}`
 			);
-			const findings = f.findings.map(
-				(x) =>
-					`${f.file}:${x.line ?? '?'}  ${x.level === 'error' ? 'Fehler ' : 'Warnung'}  ${x.rule}  ${x.message}${x.suggestion ? `\n    → ${x.suggestion}` : ''}`
-			);
+			// Viele offene Platzhalter (ungefüllter Plan gebaut) sind EIN Befund, nicht hundert Zeilen.
+			const open = f.findings.filter((x) => x.rule === 'zds/placeholder-text');
+			const shown =
+				open.length > 8 ? f.findings.filter((x) => x.rule !== 'zds/placeholder-text') : f.findings;
+			const summary =
+				open.length > 8
+					? [
+							`${f.file}:${open[0].line ?? '?'}  Warnung  zds/placeholder-text  ${open.length} Platzhalter aus der Vorlage stehen noch da, etwa ${open
+								.slice(0, 5)
+								.map((x) => /\[[^\]]+\]/.exec(x.message)?.[0] ?? '')
+								.filter(Boolean)
+								.join(
+									', '
+								)} …\n    → Im Bauplan füllen und neu bauen (zds render --from-plan); alle Stellen: zds check ${f.file} --json`
+						]
+					: [];
+			const findings = [
+				...summary,
+				...shown.map(
+					(x) =>
+						`${f.file}:${x.line ?? '?'}  ${x.level === 'error' ? 'Fehler ' : 'Warnung'}  ${x.rule}  ${x.message}${x.suggestion ? `\n    → ${x.suggestion}` : ''}`
+				)
+			];
 			return [...(findings.length ? findings : [`${f.file}: ok`]), ...exceptions];
 		})
 		.join('\n');
@@ -764,7 +788,12 @@ const commands = {
 		}
 		const values = parseSet(opts.set ?? []);
 		// --inner: Markup aus einer Datei oder von stdin (-) in die Stelle des Behälters setzen.
-		const inner = opts.inner ? readInput(opts.inner).trimEnd() : '';
+		// Beginnt die Angabe mit „<“, ist sie das Markup selbst (Runde 7: --inner "<div …>" endete mit „Nicht gefunden“).
+		const inner = !opts.inner
+			? ''
+			: String(opts.inner).trimStart().startsWith('<')
+				? String(opts.inner).trim()
+				: readInput(opts.inner).trimEnd();
 		const part = api.render(args[0], values, {
 			state: opts.state,
 			children: inner ? { [opts.slot ?? 'Inhalt']: [inner] } : undefined
@@ -775,6 +804,33 @@ const commands = {
 			: part;
 		const kept = api.keptDefaults(args[0], values);
 		const warnings = api.renderWarnings(args[0], values);
+		// --into: den Baustein in eine bestehende Seite setzen, statt das HTML von Hand zu bearbeiten.
+		if (opts.into) {
+			const before = readInput(opts.into);
+			const done = api.insertInto(before, part, {
+				after: opts.after,
+				before: opts.before,
+				replace: opts.replace,
+				wrap: !opts['no-wrap']
+			});
+			writeFileSync(resolve(opts.into), done.html);
+			const lines = [
+				`${args[0]} ${done.place} in ${opts.into} gesetzt${done.wrapped ? ', in einem Abschnitt (section headed=false), weil die Stelle direkt in <main> liegt' : ''}.`,
+				...(done.matches > 1
+					? [`Der Selektor trifft ${done.matches} Stellen; genommen wurde die erste.`]
+					: []),
+				...(warnings.length ? [`Ohne Wirkung: ${warnings.map((w) => w.message).join(' ')}`] : []),
+				...(kept.length
+					? [`Noch Vorgabetext: ${kept.map((k) => `${k.key}="${k.value}"`).join(', ')}`]
+					: []),
+				`Jetzt prüfen: zds check ${opts.into}`
+			];
+			return out(
+				'inserted',
+				{ file: opts.into, ...done, html: undefined, keptDefaults: kept, warnings },
+				lines.join('\n')
+			);
+		}
 		emit('markup', { slug: args[0], html, keptDefaults: kept, warnings }, html);
 		if (warnings.length && !opts.json)
 			process.stderr.write(
@@ -974,7 +1030,29 @@ const commands = {
 			process.stderr.write(`auch in: ${i.alternatives.join(', ')} — mit --group wählen\n`);
 	},
 	build() {
-		const kit = api.build(args.join(' '));
+		// --plan: der Bauplan zum Bausatz (Vorlage oder Gerüst), zum Füllen und Bauen mit render --from-plan.
+		if (opts.plan) {
+			const found = api.buildPlan(args.join(' '));
+			if (!found)
+				throw new api.ZdsError(
+					'ERR_INVALID_VALUE',
+					'Für diese Idee gibt es kein Gerüst und damit keinen Bauplan.',
+					['zds build "<Idee mit den Teilen der Seite>" --plan --out plan.json']
+				);
+			const json = JSON.stringify(found.plan, null, 1);
+			if (opts.out) {
+				mkdirSync(dirname(resolve(opts.out)), { recursive: true });
+				writeFileSync(opts.out, json);
+				return out(
+					'build-plan',
+					{ file: opts.out, from: found.from },
+					`Bauplan (${found.from}) in ${opts.out}. Werte füllen, dann: zds render --from-plan ${opts.out} --document --out seite.html --title "…"`
+				);
+			}
+			return out('build-plan', { plan: found.plan, from: found.from }, json);
+		}
+		const kit = /** @type {any} */ (api.build(args.join(' ')));
+		if (kit.skeleton?.nodes) delete kit.skeleton.nodes;
 		if (kit.type === 'playbook')
 			return out(
 				'build',
@@ -1024,7 +1102,7 @@ const commands = {
 									? 'Lücke'
 									: p.result;
 					const gap = known.get(p.part);
-					return `- ${p.part}: ${result}${p.top ? ` → ${p.top}` : ''}${note && !result.startsWith(note) ? `; ${note}` : ''}${gap ? ` (${gap})` : ''}${p.form ? `\n  Formular: ${p.form}` : ''}`;
+					return `- ${p.part}: ${result}${p.top ? ` → ${p.top}` : ''}${note && !result.startsWith(note) ? `; ${note}` : ''}${gap ? ` (${gap})` : ''}${p.repeat ? `\n  Anzahl: ${p.repeat}` : ''}${p.form ? `\n  Formular: ${p.form}` : ''}`;
 				}),
 				read.length ? `Nachlesen: ${read.join('; ')}` : '',
 				kit.ideas.length

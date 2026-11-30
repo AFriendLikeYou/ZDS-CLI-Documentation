@@ -1,8 +1,8 @@
 // @ts-check
 // Aufklappbarer Text nach zeit.de: Stylesheet wrappable.css (.wrappable*) und gespeicherte
 // Themenseite (30.11.2026), dort um die Kernpunkte der Einleitung. Abweichungen des Pakets: Klassen
-// .wrappable* → .z-wrappable*, die Hilfsklasse .visually-hidden steht als Regel an der Checkbox,
-// und der Baustein umhüllt einen ganzen Text Block (auf zeit.de nur dessen .markup__text).
+// .wrappable* → .z-wrappable*, die Hilfsklasse .visually-hidden steht als Regel an der Checkbox.
+// Wie live steht er im Text Block um dessen Textfläche (text-block collapsible=true, .markup > .wrappable).
 
 const MORE =
 	'<svg class="z-icon-stroke" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m13 4-6 6-6-6"></path></svg>';
@@ -32,7 +32,7 @@ export default {
 		'<div class="z-wrappable z-wrappable--uninitialized{classes}">',
 		'\t<input class="z-wrappable__checkbox" type="checkbox" id="{id}" role="button"{checked}>',
 		'\t<div class="z-wrappable__content">',
-		'\t\t<!-- Inhalt: genau ein Text Block, etwa zds render text-block --set content=list --set items="…" -->',
+		'\t\t<!-- Inhalt: genau ein div mit dem Text; einen Text Block aufklappbar machen mit zds render text-block --set collapsible=true -->',
 		'\t</div>',
 		'\t<label class="z-wrappable__label z-text-button" for="{id}">',
 		`\t\t<span class="z-wrappable__button z-wrappable__button--more">{moreLabel}${MORE}</span>`,
@@ -76,6 +76,26 @@ export default {
 		}
 	},
 	rules: [
+		{
+			id: 'wrappable/text-block-inside',
+			fix: 'Text Block mit collapsible=true rendern: Der Wrappable steht dann wie auf zeit.de im Text Block.',
+			level: 'warn',
+			text: 'Ein Text Block gehört nicht in den Wrappable, sondern umgekehrt (auf zeit.de .markup > .wrappable). Im Wrappable schrumpft er bei kurzem Text auf die Textbreite.',
+			check: ({ byClass, line }) =>
+				byClass('z-wrappable__content')
+					.filter((el) =>
+						(el.childNodes ?? []).some(
+							(/** @type {any} */ c) => c.nodeType === 1 && c.classList?.contains('z-text-block')
+						)
+					)
+					.map((el) => ({
+						rule: 'wrappable/text-block-inside',
+						level: /** @type {const} */ ('warn'),
+						line: line(el),
+						message: 'Text Block im Wrappable: schrumpft bei kurzem Text auf die Textbreite.',
+						suggestion: 'zds render text-block --set collapsible=true'
+					}))
+		},
 		{
 			id: 'wrappable/label-for',
 			fix: 'label for="<id der Checkbox>" setzen; ids je Seite eindeutig halten (Eigenschaft id).',

@@ -57,3 +57,49 @@ test('Ohne Ablauf greift der Formular-Wortschatz nicht', () => {
 		'formular'
 	);
 });
+
+// Runde 7: „template page --plan“ gibt es nicht, also baute ein Agent eine fremde Vorlage um.
+test('buildPlan: ohne Vorlage das Gerüst als Bauplan, baubar und ohne Fehler in check', () => {
+	const found = /** @type {any} */ (
+		api.buildPlan(
+			'Mitgliedschaft kündigen: Hinweis zur Laufzeit, Grund auswählen, Begründung, Speichern'
+		)
+	);
+	assert.equal(found.from, 'Gerüst aus den Teilen der Idee');
+	const page = found.plan[0];
+	assert.equal(page.slug, 'page');
+	assert.deepEqual(Object.keys(page.children).sort(), ['Fuß', 'Inhalt', 'Kopf']);
+	const text = JSON.stringify(found.plan);
+	assert.match(text, /<form action=/);
+	assert.match(text, /<\/form>/);
+	const html = api.pageDocument(api.renderPlan(found.plan), { title: 'Kündigen' });
+	assert.deepEqual(
+		api.check(html).findings.filter((f) => f.level === 'error'),
+		[]
+	);
+});
+
+test('buildPlan: mit passender Vorlage deren Plan; Anzahl-Hinweis am Teil', () => {
+	const idea = 'Ressortseite Arbeit: Aufmacher, neun Beiträge, Blättern';
+	assert.equal(/** @type {any} */ (api.buildPlan(idea)).from, 'Vorlage ressort');
+	const kit = /** @type {any} */ (api.build(idea));
+	assert.match(
+		kit.parts.find((/** @type {any} */ p) => p.part.startsWith('neun')).repeat,
+		/--repeat teaser=9/
+	);
+});
+
+test('Artikel mit Teilen nach dem Doppelpunkt ist eine Seite, ein Formular bleibt ein Teil', () => {
+	assert.equal(
+		/** @type {any} */ (
+			api.build(
+				'Artikel mit Karte zur Sturmflut: Kopf mit Dachzeile, Lesetext, vier Bilder, Zitat, Schlagwörter'
+			)
+		).start.name,
+		'article'
+	);
+	assert.equal(
+		/** @type {any} */ (api.build('Ein Bestellformular mit Name, E-Mail und Knopf')).intent,
+		'part'
+	);
+});

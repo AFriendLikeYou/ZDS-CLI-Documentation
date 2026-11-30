@@ -191,6 +191,32 @@ export const COMMANDS = [
 				description: 'Mit --document: Text für <title>, sonst bleibt der Platzhalter [Seitentitel]'
 			},
 			{
+				flag: '--into',
+				type: 'string',
+				description:
+					'Bestehende Seite ändern: den Baustein in diese HTML-Datei setzen, an der Stelle aus --after, --before oder --replace. Der Rest der Datei bleibt unverändert.'
+			},
+			{
+				flag: '--after',
+				type: 'string',
+				description: 'Nur mit --into: nach dem ersten Element, das dieser CSS-Selektor trifft'
+			},
+			{
+				flag: '--before',
+				type: 'string',
+				description: 'Nur mit --into: vor dem ersten Element, das dieser CSS-Selektor trifft'
+			},
+			{
+				flag: '--replace',
+				type: 'string',
+				description: 'Nur mit --into: an Stelle des ersten Elements, das dieser CSS-Selektor trifft'
+			},
+			{
+				flag: '--no-wrap',
+				type: 'boolean',
+				description: 'Nur mit --into: direkt in <main> keinen Abschnitt um den Baustein legen'
+			},
+			{
 				flag: '--from-plan',
 				type: 'string',
 				description:
@@ -306,10 +332,19 @@ export const COMMANDS = [
 				description: 'Was gebaut werden soll; Teile mit Komma oder Zeilen'
 			}
 		],
-		options: [],
+		options: [
+			{
+				flag: '--plan',
+				type: 'boolean',
+				description:
+					'Bauplan zum Bausatz als JSON: der Plan der Vorlage oder, ohne passende Vorlage, das Gerüst als Plan. Füllen und mit zds render --from-plan bauen.'
+			},
+			{ flag: '--out', type: 'string', description: 'Nur mit --plan: Datei für den Bauplan' }
+		],
 		responseType: 'build',
 		examples: [
 			'zds build',
+			'zds build "Abo kündigen: Grund auswählen, Anmerkung, Knopf Absenden" --plan --out plan.json',
 			'zds build "Abo bestellen: Anzahl, E-Mail, AGB, Bestellen-Knopf, häufige Fragen"'
 		]
 	},

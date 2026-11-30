@@ -88,3 +88,20 @@
 	height: 0.4375rem;
 	left: 0.24rem;
 }
+
+/* Fehlerzustand nach zeit.de: Rand wie input.error (base.css), Fehlertext wie .newsletter-signup__error
+   (newslettersignup.css, ohne flex-basis). Mit Haken gilt wieder der gefüllte Zustand. */
+.z-checkbox--error .z-checkbox__input:not(:checked),
+.z-checkbox__input[aria-invalid='true']:not(:checked) {
+	border-color: var(--z-ds-color-error-70);
+}
+.z-checkbox__error {
+	color: var(--z-ds-color-error-70);
+	font-size: var(--z-ds-fontsize-14);
+	margin: 0.75rem 0 0;
+}
+/* Link in der Beschriftung wie .newsletter-signup__datapolicy a: unterstrichen, Farbe der Beschriftung. */
+.z-checkbox__label a {
+	color: inherit;
+	text-decoration: underline;
+}

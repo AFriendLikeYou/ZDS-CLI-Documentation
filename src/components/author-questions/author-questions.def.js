@@ -1,8 +1,8 @@
 // @ts-check
 // Fragebogen einer Autorin oder eines Autors nach der gespeicherten Autorenseite von zeit.de und ihrem
 // Stylesheet (web.site/centerpage/author.css: .author-questions, 30.11.2026). Auf zeit.de steht er im
-// Profil des Autorenkopfs unter der Biografie (.author-header__profile); der Author Header des Pakets
-// hat dafür noch keine Stelle, deshalb steht der Baustein vorerst direkt unter dem Kopf.
+// Profil des Autorenkopfs unter der Biografie (.author-header__profile); im Paket an der Stelle
+// „Fragebogen“ des Author Header (withQuestions=true).
 // Abweichung des Pakets: Klassen mit z-.
 
 /** Zeichen für HTML kodieren und Klammern schützen, damit instantiate darin nichts mehr füllt. */

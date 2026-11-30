@@ -1,5 +1,9 @@
 // @ts-check
 // Markup nach der gespeicherten Newsletter-Seite von zeit.de (28.11.2026): .markup mit .markup__text.
+// Aufklappbar wie auf der Themenseite (30.11.2026): .markup außen, darin .wrappable um .markup__text.
+
+import { instantiate, nest } from '../../core/instantiate.js';
+import wrappable from '../wrappable/wrappable.def.js';
 
 /** Zeichen für HTML kodieren und Klammern schützen, damit instantiate darin nichts mehr füllt. */
 const text = (/** @type {string} */ s) =>
@@ -11,7 +15,7 @@ const text = (/** @type {string} */ s) =>
 		.replaceAll('}', '&#125;');
 
 /** @type {import('../../core/types.js').ComponentDef} */
-export default {
+const textBlock = {
 	slug: 'text-block',
 	name: 'Text Block',
 	category: 'Inhalt',
@@ -26,23 +30,37 @@ export default {
 	files: { css: 'text-block.css' },
 	preview: 'fill',
 	// Eigene Listenpunkte (items) ersetzen die Beispiel-Liste; ohne text entfällt der Absatz davor.
+	// Aufklappbar: Der Wrappable umhüllt nur die Textfläche, der Text Block bleibt außen und behält
+	// seine Breite (in einem Wrappable schrumpfte er bei kurzem Text auf die Textbreite).
 	derive: (values) => {
 		const items = String(values.items ?? '')
 			.split(';')
 			.map((x) => x.trim())
 			.filter(Boolean);
-		if (values.content !== 'list' || !items.length) return {};
-		const lead = String(values.text ?? '').trim() ? '\t\t<p>{text}</p>\n' : '';
+		const own =
+			values.content !== 'list' || !items.length
+				? {}
+				: {
+						body: `${String(values.text ?? '').trim() ? '\t\t<p>{text}</p>\n' : ''}\t\t<ul>\n${items.map((i) => `\t\t\t<li>${text(i)}</li>`).join('\n')}\n\t\t</ul>\n`
+					};
+		if (values.collapsible !== true && values.collapsible !== 'true') return own;
+		// Textfläche zwei Ebenen tiefer als ohne Wrappable: Zeilen des Inhalts neu einrücken.
+		const option = /** @type {any} */ (textBlock.props.content).options[String(values.content)];
+		const body = String(own.body ?? option?.vars?.body ?? '').replace(/^\t\t/gm, '\t');
+		const textArea = `<div class="z-text-block__text">\n${body}</div>`;
+		const shell = instantiate(wrappable, { id: String(values.collapsibleId ?? '') }).replaceAll(
+			'{',
+			'&#123;'
+		);
 		return {
-			body: `${lead}\t\t<ul>\n${items.map((i) => `\t\t\t<li>${text(i)}</li>`).join('\n')}\n\t\t</ul>\n`
+			...own,
+			inner: `${nest(shell, textArea)
+				.split('\n')
+				.map((line) => (line ? `\t${line}` : line))
+				.join('\n')}\n`
 		};
 	},
-	template: [
-		'<div class="z-text-block{classes}">',
-		'\t<div class="z-text-block__text">',
-		'{body}\t</div>',
-		'</div>'
-	].join('\n'),
+	template: ['<div class="z-text-block{classes}">', '{inner}</div>'].join('\n'),
 	props: {
 		content: {
 			type: 'enum',
@@ -87,6 +105,20 @@ export default {
 			default: 'Abonnieren Sie hier die Newsletter der ZEIT.',
 			description: 'Der Text, ein oder wenige Sätze.'
 		},
+		collapsible: {
+			type: 'boolean',
+			default: false,
+			description:
+				'Aufklappbar wie die Kernpunkte einer Themenseite auf zeit.de: Der Text steht in einem Wrappable, zugeklappt rund sechs Zeilen, darunter „Mehr anzeigen“; kurze Texte stehen ganz da. Wie live bleibt der Text Block außen.',
+			vars: { inner: ['\t<div class="z-text-block__text">\n{body}\t</div>\n', ''] }
+		},
+		collapsibleId: {
+			type: 'text',
+			onlyWith: 'collapsible',
+			default: 'z-wrappable-1',
+			description: 'id der Checkbox im Wrappable (nur mit collapsible). Je Seite eindeutig.',
+			internal: true
+		},
 		items: {
 			type: 'text',
 			onlyWith: { content: 'list' },
@@ -117,7 +149,7 @@ export default {
 					}))
 		}
 	],
-	related: ['image-header', 'page-header', 'section'],
+	related: ['image-header', 'page-header', 'section', 'wrappable'],
 	anatomy: {
 		parts: [
 			{
@@ -133,3 +165,4 @@ export default {
 			'zeit.de-Stylesheet (markup.css, Block .markup) und gespeicherte Newsletter-Seite, beides vom 2026-11-28'
 	}
 };
+export default textBlock;

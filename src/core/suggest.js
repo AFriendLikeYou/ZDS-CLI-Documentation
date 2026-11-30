@@ -1165,11 +1165,19 @@ export function rankPages(text, pages, { blocks = [], entries = [] } = {}) {
 			.map((e) => words([e.def.slug, e.def.name, ...aliasesOf(e.md)].join(' ')))
 	];
 	const namesPage = (/** @type {WeightedTerm} */ wt) => docs.some((d) => hit(wt, d).points >= 0.8);
+	// „Artikel mit Bildstrecke: Kopf, Lesetext, sechs Bilder …“ meint die Artikelseite, auch wenn es einen
+	// Baustein article gibt: Der Titel einer Seiten-Vorlage beginnt mit dem Wort (Runde 7).
+	const titleStarts = (/** @type {WeightedTerm} */ wt) =>
+		wt.term.length >= 5 &&
+		docs.some((d) => words(d.t.title).some((w) => w !== wt.term && w.startsWith(wt.term)));
 	const isPart =
 		idea.intent !== 'edit' &&
 		!idea.pageNoun &&
 		coreTerms.length > 0 &&
 		!coreTerms.some(namesPage) &&
+		!(
+			idea.parts.length >= 3 && idea.terms.some((wt) => wt.position === 'core' && titleStarts(wt))
+		) &&
 		coreTerms.some((wt) => partNames.some((names) => grade(wt.term, names, true) >= 0.8));
 	/** @type {PagePlan['intent']} */
 	const intent = idea.intent === 'edit' ? 'edit' : isPart ? 'part' : 'page';

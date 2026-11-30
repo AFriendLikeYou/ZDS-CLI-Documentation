@@ -6,7 +6,7 @@ export default {
 	kind: 'block',
 	category: 'Liste',
 	status: 'draft',
-	keywords: ['teaser', 'artikel', 'artikelliste', 'neueste artikel', 'übersicht', 'standard'],
+	keywords: ['teaser', 'artikel', 'beiträge', 'artikelliste', 'neueste artikel', 'übersicht', 'standard'],
 	description:
 		'Artikel-Teaser direkt untereinander, wie die Standardbereiche auf zeit.de: jeder Teaser mit Bild links und Text rechts (auf dem Handy untereinander), den Abstand bringt jeder Teaser selbst mit. Kein Raster und kein Stapel drumherum, sonst verdoppelt sich der Abstand.',
 	uses: ['teaser', 'bookmark', 'text-button', 'icon'],

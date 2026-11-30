@@ -51,9 +51,9 @@ export default {
 				date: '',
 				comments: false
 			});
-		// Wie live: großer, fetter Text Button unter der Liste.
+		// Wie live (.headed-readmore a): großer, fetter Text Button mit Pfeil unter der Liste.
 		const more = (/** @type {string} */ label) =>
-			render('text-button', { element: 'link', label, size: 'large', weight: 'bold' });
+			render('text-button', { element: 'link', label, size: 'large', weight: 'bold', arrow: true });
 		const page = nest(render('page', { withFooter: true }), [
 			// zeit.de zeigt hier keinen sichtbaren Titel (die h1 steckt im Logo). Das Paket verlangt eine
 			// sichtbare h1 und einen Kopf vor dem ersten Abschnitt, deshalb der Page Header.

@@ -347,8 +347,8 @@ export const RECIPES = [
 			},
 			{
 				name: 'Einleitung',
-				use: 'wrappable direkt in page (ohne section), darin text-block content=list align=left text="" items="…"',
-				rule: 'drei bis vier Kernpunkte als Liste, das Wichtigste fett; kein Fließtext. Der Text Block bringt seinen Seitenrand selbst mit, in einer section stünde er auf dem Handy doppelt eingerückt. Der Wrappable klappt lange Listen auf rund sechs Zeilen zu („Mehr anzeigen“), kurze stehen ganz da',
+				use: 'text-block direkt in page (ohne section): content=list align=left text="" collapsible=true items="…"',
+				rule: 'drei bis vier Kernpunkte als Liste, das Wichtigste fett; kein Fließtext. Der Text Block bringt seinen Seitenrand selbst mit, in einer section stünde er auf dem Handy doppelt eingerückt. collapsible=true setzt wie live einen Wrappable in den Text Block, der lange Listen auf rund sechs Zeilen zuklappt („Mehr anzeigen“); kurze stehen ganz da',
 				mobile: 'stapeln'
 			},
 			{

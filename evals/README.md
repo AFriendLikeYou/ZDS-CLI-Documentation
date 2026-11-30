@@ -139,6 +139,10 @@ Vorlage `ressort` gegen die Politik-Seite.
   im Material fehlen). Eine unbekannte Vorlage oder Seite bricht ab (Code 2); fehlt ein Stylesheet von
   zeit.web, nennt das Skript Datei und Adresse zum Nachspeichern und bricht ab (Code 3, messen trotzdem
   mit `--allow-missing-css`).
+- Stand 30.11.2026 abends: alle 16 Vorlagen ohne Abweichung. Zuletzt behoben: Bereichstitel der Autorenseite
+  (section titleSize=small wie h4.author__subheadline), Pfeil im Link zur ganzen Liste (text-button arrow wie
+  .headed-readmore a); dazu der Fragebogen im Autorenkopf (author-header withQuestions) und die aufklappbaren
+  Kernpunkte wie live mit dem Text Block außen (text-block collapsible).
 
 ## Runden 19 und 20: Geschmack (29.11.)
 

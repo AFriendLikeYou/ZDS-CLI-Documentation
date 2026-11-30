@@ -40,10 +40,10 @@ Autorenkopf, Autorenseite, Profilkopf, Porträt mit Biografie, Autorin, Autor, P
 ## Noch nicht umgesetzt
 
 - **Biografie kürzen:** zeit.de zeigt die ersten 300 Zeichen und danach „… weiterlesen“; ein Klick zeigt den ganzen Text und lässt sich nicht zurücknehmen. Das Paket zeigt den Text ganz.
-- **Fragen an die Person** („Das treibt mich an“ …): auf zeit.de Teil des aufgeklappten Profils.
 - **Kontaktformular:** öffnet sich auf zeit.de über „Nachricht“ zwischen Kopf und Inhalt.
 
 ## Entscheidungen und Verlauf
 
+- 30.11.2026: Stelle „Fragebogen“ im Profil unter der Biografie (`withQuestions`), wie auf zeit.de. Hinein gehört [Author Questions](author-questions).
 - 30.11.2026: Neu gebaut nach author.css und der gespeicherten Autorenseite. Vorher ein Entwurf ohne Vorbild (29.11.), mittig und mit Serifenschrift; das war falsch. Eigenschaft `image` heißt jetzt `imageSrc` wie bei den anderen Bausteinen.
 - 29.11.2026: Als Entwurf angelegt (Entscheidung Sören). In Runde 21 nahm ein Agent für das Porträt ein Artikelbild, das die halbe Seite füllte.

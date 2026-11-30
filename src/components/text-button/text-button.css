@@ -78,3 +78,9 @@
 a.z-text-button {
 	text-decoration: none;
 }
+/* Paket: Pfeil hinter der Beschriftung wie .headed-meta__arrow im Link .headed-readmore a auf zeit.de
+   (centerpage.css, 30.11.2026). */
+.z-text-button__arrow {
+	color: var(--z-ds-color-text-70);
+	flex-shrink: 0;
+}

@@ -84,6 +84,12 @@
 .z-section--title-large .z-section__title {
 	font-size: var(--z-ds-fontsize-22);
 }
+/* Bereichstitel der Autorenseite wie .author__subheadline auf zeit.de (author.css): 20 px auf allen
+   Breiten, Zeilenhöhe 1,5 aus body. */
+.z-section--title-small .z-section__title {
+	font-size: var(--z-ds-fontsize-20);
+	line-height: var(--z-ds-lineheight-15);
+}
 /* Ressort-Kopf auf der Seite einer Ausgabe wie .cp-area--print-ressort .cp-area__headline auf zeit.de. */
 .z-section--title-display .z-section__title {
 	font-family: ZeitTiemannSchmal, Georgia, Palatino, "Palatino Linotype", FreeSerif, serif;

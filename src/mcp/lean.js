@@ -15,21 +15,19 @@ import * as api from '../core/api.js';
 const section = (/** @type {any} */ data, /** @type {string} */ title) =>
 	(data.guidance ?? []).find((/** @type {any} */ g) => g.title === title)?.text;
 
-/** Eigenschaften: Typ, Vorgabe, erlaubte Werte, kurze Beschreibung. Interne Eigenschaften fallen weg. */
+/** Eigenschaften: Typ, Vorgabe, erlaubte Werte, kurze Beschreibung. Auch technische (id, href): Im Bauplan braucht man sie. */
 function props(/** @type {Record<string, any>} */ all = {}) {
 	return Object.fromEntries(
-		Object.entries(all)
-			.filter(([, p]) => !p.internal)
-			.map(([name, p]) => [
-				name,
-				{
-					type: p.type,
-					default: p.default,
-					...(p.options ? { values: Object.keys(p.options) } : {}),
-					...(p.onlyWith ? { onlyWith: p.onlyWith } : {}),
-					text: p.description
-				}
-			])
+		Object.entries(all).map(([name, p]) => [
+			name,
+			{
+				type: p.type,
+				default: p.default,
+				...(p.options ? { values: Object.keys(p.options) } : {}),
+				...(p.onlyWith ? { onlyWith: p.onlyWith } : {}),
+				text: p.description
+			}
+		])
 	);
 }
 

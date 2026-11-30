@@ -7,9 +7,15 @@ export default {
 	level: 'atom',
 	root: 'z-text-button',
 	// Weitere Modifier der Produktion, die das Beispiel nicht zeigt (brauchen ein Icon aus z-icon):
-	extraClasses: ['z-text-button--icon', 'z-text-button--unpadded', 'z-text-button--disabled'],
+	extraClasses: [
+		'z-text-button--icon',
+		'z-text-button--unpadded',
+		'z-text-button--disabled',
+		'z-text-button__arrow'
+	],
 	files: { css: 'text-button.css' },
-	template: '<{tag}{typeAttr} class="z-text-button{classes}"{attrs}{hrefAttr}>{label}</{tag}>',
+	template:
+		'<{tag}{typeAttr} class="z-text-button{classes}"{attrs}{hrefAttr}>{label}{arrowIcon}</{tag}>',
 	props: {
 		element: {
 			type: 'enum',
@@ -65,6 +71,18 @@ export default {
 			description: 'Sperrt den Button (nativ).',
 			attr: 'disabled',
 			figma: 'State=Disabled'
+		},
+		arrow: {
+			type: 'boolean',
+			default: false,
+			description:
+				'Pfeil hinter der Beschriftung (14 px, Textfarbe 70), wie der Link zur ganzen Liste unter einem Bereich auf zeit.de (.headed-readmore: „Alle Podcasts ›“). Meist mit element=link.',
+			vars: {
+				arrowIcon: [
+					'',
+					' <svg class="z-text-button__arrow z-icon-stroke" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m4 1 6 6-6 6"></path></svg>'
+				]
+			}
 		},
 		label: {
 			type: 'text',

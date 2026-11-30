@@ -26,10 +26,11 @@ Mehr anzeigen, Weiterlesen, Text aufklappen, Einleitung kürzen
 
 ## Wann verwenden
 
-- Für die Kernpunkte unter dem Kopf einer Themen- oder Schwerpunktseite, wenn sie länger werden können. Innen genau ein [Text Block](text-block) (content=list mit items).
+- Für die Kernpunkte unter dem Kopf einer Themen- oder Schwerpunktseite, wenn sie länger werden können. Meist über den [Text Block](text-block) mit `collapsible=true`: Wie auf zeit.de steht der Wrappable dann im Text Block um dessen Textfläche.
 
 ## Wann nicht
 
+- Nicht um einen ganzen Text Block: Darin schrumpft er bei kurzem Text auf die Textbreite (Prüfregel wrappable/text-block-inside). Stattdessen text-block collapsible=true.
 - Für Inhalte, die man erst nach einer Frage braucht: [Accordion](accordion).
 - Für Fließtext im Artikel: Der Artikel zeigt den ganzen Text.
 
@@ -43,4 +44,5 @@ Mehr anzeigen, Weiterlesen, Text aufklappen, Einleitung kürzen
 
 ## Entscheidungen und Verlauf
 
+- 30.11.2026: Steht jetzt wie live im Text Block (text-block collapsible=true, .markup > .wrappable). Vorher umhüllte er den ganzen Text Block, der darin bei kurzem Text auf die Textbreite schrumpfte.
 - 30.11.2026: Angelegt nach wrappable.css und der gespeicherten Themenseite. Auslöser: Die Vorlage „Themenseite“ zeigte die Kernpunkte bisher ganz, live sind sie aufklappbar. Abweichung: Der Baustein umhüllt den ganzen Text Block, auf zeit.de nur dessen Textfläche.

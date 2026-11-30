@@ -23,6 +23,7 @@ import {
 } from './guide.js';
 import { STYLE_RULES } from './style-check.js';
 import { existsSync } from 'node:fs';
+import { parse as parseHtml } from 'node-html-parser';
 import { join } from 'node:path';
 import { FIT_MIN, queryTerms, rankPages, stemsOf, suggestFor } from './suggest.js';
 import {
@@ -32,7 +33,9 @@ import {
 	proposeSkeleton,
 	skeletonLines,
 	formFields as formSkeleton,
-	flowControl
+	flowControl,
+	skeletonPlan,
+	countOf
 } from './skeleton.js';
 import { DEFAULT_WIDTHS, findChrome, inspectPage, inspectPageAsync } from './inspect.js';
 import { agentFile, agentSpecs } from './agents.js';
@@ -521,33 +524,33 @@ export function propsDoc(slug) {
 		const t = String(v ?? '');
 		return t.length > 48 ? `${t.slice(0, 45)} …` : t;
 	};
-	const props = Object.entries(def.props)
-		.filter(([, p]) => !(/** @type {any} */ (p).internal))
-		.map(([name, p]) => {
-			const condition = conditionText(p, def);
-			const values =
-				p.type === 'enum'
-					? Object.entries(p.options)
-							.map(
-								([o, opt]) =>
-									`${o}${o === p.default ? '*' : ''}${opt.label && opt.label !== o ? ` (${opt.label})` : ''}`
-							)
-							.join(' | ')
-					: p.type === 'boolean'
-						? `true | false (Vorgabe ${p.default})`
-						: `Text${p.length ? `, bis ${p.length.max} Zeichen` : ''}${p.default ? `, z. B. „${short(p.default)}“` : ''}${p.example ? ' (Beispiel, ersetzen)' : ''}`;
-			const line = `${name}: ${values}${condition ? ` (nur mit ${condition})` : ''} — ${firstSentence(p.description)}`;
-			return {
-				name,
-				type: p.type,
-				default: p.default,
-				...(p.type === 'enum' ? { values: Object.keys(p.options) } : {}),
-				...(condition ? { onlyWith: condition } : {}),
-				...(p.type === 'text' && p.example ? { example: true } : {}),
-				summary: firstSentence(p.description),
-				line
-			};
-		});
+	// Auch technische Werte (id, href): Im Playground haben sie keinen Regler, im Bauplan braucht man sie.
+	// In Runde 7 änderte ein Agent ein Link-Ziel im HTML, weil die Liste href verschwieg.
+	const props = Object.entries(def.props).map(([name, p]) => {
+		const condition = conditionText(p, def);
+		const values =
+			p.type === 'enum'
+				? Object.entries(p.options)
+						.map(
+							([o, opt]) =>
+								`${o}${o === p.default ? '*' : ''}${opt.label && opt.label !== o ? ` (${opt.label})` : ''}`
+						)
+						.join(' | ')
+				: p.type === 'boolean'
+					? `true | false (Vorgabe ${p.default})`
+					: `Text${p.length ? `, bis ${p.length.max} Zeichen` : ''}${p.default ? `, z. B. „${short(p.default)}“` : ''}${p.example ? ' (Beispiel, ersetzen)' : ''}`;
+		const line = `${name}: ${values}${condition ? ` (nur mit ${condition})` : ''} — ${firstSentence(p.description)}`;
+		return {
+			name,
+			type: p.type,
+			default: p.default,
+			...(p.type === 'enum' ? { values: Object.keys(p.options) } : {}),
+			...(condition ? { onlyWith: condition } : {}),
+			...(p.type === 'text' && p.example ? { example: true } : {}),
+			summary: firstSentence(p.description),
+			line
+		};
+	});
 	const behavior = behaviorNote(slug);
 	const text = [
 		`${def.slug} — Werte für values (* = Vorgabe):`,
@@ -1374,6 +1377,7 @@ function kitSkeleton({ intent, head, query = '', start, perPart }) {
 		basis: 'proposal',
 		name: start.name,
 		lines: skeletonLines(nodes),
+		nodes,
 		notes: [...notes, ...frameNotes]
 	};
 }
@@ -1967,6 +1971,7 @@ export function build(idea) {
 			// niemand aus dem einen Kandidaten („input“) den Rest erraten muss (Runde 6, 30.11.2026).
 			...(formSkeleton(p.part).length ? { form: formLine(formSkeleton(p.part)) } : {}),
 			.../** @type {any} */ (p.flowNote ? { note: /** @type {any} */ (p).flowNote } : {}),
+			...(repeatHint(p, start) ? { repeat: repeatHint(p, start) } : {}),
 			result: p.result,
 			top: p.candidates[0]
 				? `${p.candidates[0].kind === 'component' ? '' : `${p.candidates[0].kind} `}${p.candidates[0].slug}`
@@ -1992,9 +1997,148 @@ export function build(idea) {
 			: {}),
 		next:
 			recipesOn() && recipeForKit(start.name, plan, text)
-				? 'Mit dem Startpunkt beginnen und das Rezept einhalten (Stellen in dieser Reihenfolge, Bausteine unter „never“ nicht verwenden), Blocks in Abschnitte setzen, Lücken nennen statt nachbauen; dann zds check und zds inspect.'
-				: 'Mit dem Startpunkt beginnen, Blocks in Abschnitte setzen, Lücken nennen statt nachbauen; dann zds check und zds inspect.'
+				? 'Bauplan dazu: dieselbe Idee mit --plan --out plan.json. Mit dem Startpunkt beginnen und das Rezept einhalten (Stellen in dieser Reihenfolge, Bausteine unter „never“ nicht verwenden), Blocks in Abschnitte setzen, Lücken nennen statt nachbauen; dann zds check und zds inspect.'
+				: 'Bauplan dazu: dieselbe Idee mit --plan --out plan.json. Mit dem Startpunkt beginnen, Blocks in Abschnitte setzen, Lücken nennen statt nachbauen; dann zds check und zds inspect.'
 	};
+}
+
+/**
+ * Nennt ein Teil eine Anzahl („neun Beiträge“, „sechs Bilder“) und hat die Vorlage den Baustein in
+ * anderer Zahl, sagt der Bausatz, wie man sie ändert. Runde 7: Die Vorlage hatte acht Teaser,
+ * verlangt waren neun, und der Hinweis fehlte.
+ * @param {PartResult} p @param {{ name: string, basis?: string }} start
+ */
+function repeatHint(p, start) {
+	const n = countOf(p.part);
+	const top = p.candidates[0];
+	if (!n || n < 2 || !top || !TEMPLATES.get(start.name) || start.name === 'page') return '';
+	const slug = top.slug === 'teaser-list' ? 'teaser' : top.kind === 'component' ? top.slug : '';
+	if (!slug) return '';
+	let have = 0;
+	const visit = (/** @type {any} */ x) => {
+		if (!x || typeof x === 'string') return;
+		if (x.slug === slug) have++;
+		for (const list of Object.values(x.children ?? {})) /** @type {any[]} */ (list).forEach(visit);
+	};
+	templatePlan(start.name).forEach(visit);
+	// Die Vorlage hat mehrere Listen; gezählt wird nur, ob der Baustein wiederholt vorkommt.
+	return have > 1
+		? `andere Anzahl als in der Vorlage: beim Plan --repeat ${slug}=${n} (erste Liste; ${slug}@2 die zweite)`
+		: `${n}-mal: den Knoten ${slug} im Plan ${have ? 'kopieren' : 'einfügen und kopieren'}`;
+}
+
+/**
+ * Ein Stück Markup in eine bestehende Seite setzen: nach, vor oder an Stelle des ersten Elements, das
+ * der Selektor trifft. Der Rest der Datei bleibt Zeichen für Zeichen stehen. Steht die Stelle direkt
+ * in <main> und ist das Stück kein Abschnitt, bekommt es einen (section headed=false): Ohne ihn hat
+ * es weder Seitenrand noch Abstand (Runde 7, Hinweis vor den Beiträgen).
+ * @param {string} html @param {string} fragment
+ * @param {{ after?: string, before?: string, replace?: string, wrap?: boolean }} where
+ * @returns {{ html: string, wrapped: boolean, matches: number, place: string }}
+ */
+export function insertInto(html, fragment, where) {
+	const mode = where.replace ? 'replace' : where.before ? 'before' : 'after';
+	const selector = String(where.replace ?? where.before ?? where.after ?? '').trim();
+	const root = parseHtml(html);
+	const main = root.querySelector('main') ?? root.querySelector('.z-page__main');
+	const top = () =>
+		(main?.childNodes ?? [])
+			.filter((/** @type {any} */ n) => n.nodeType === 1)
+			.map((/** @type {any} */ n) => {
+				const cls = String(n.getAttribute?.('class') ?? '').split(/\s+/)[0];
+				return cls ? `.${cls}` : n.rawTagName;
+			});
+	if (!selector)
+		throw new ZdsError(
+			'ERR_INVALID_VALUE',
+			'Wohin? Eine Stelle angeben: --after, --before oder --replace mit einem CSS-Selektor.',
+			[
+				{
+					name: `--after "${top()[0] ?? '.z-page-header'}"`,
+					reason: `direkt in <main> stehen: ${[...new Set(top())].join(', ')}`
+				}
+			]
+		);
+	/** @type {any[]} */
+	let found = [];
+	try {
+		found = root.querySelectorAll(selector);
+	} catch {
+		throw new ZdsError('ERR_INVALID_VALUE', `„${selector}“ ist kein gültiger CSS-Selektor.`);
+	}
+	if (!found.length)
+		throw new ZdsError('ERR_INVALID_VALUE', `„${selector}“ trifft in der Seite nichts.`, [
+			{ name: [...new Set(top())].join(', '), reason: 'das steht direkt in <main>' }
+		]);
+	const el = found[0];
+	const [start, end] = el.range;
+	const inMain = el.parentNode === main;
+	const isSection =
+		/^\s*<(?:section|main|header|footer|nav)\b/i.test(fragment) ||
+		/class="z-section\b/.test(fragment.slice(0, 200));
+	const wrapped = where.wrap !== false && inMain && !isSection;
+	const piece = wrapped
+		? render('section', { headed: false }, { children: { Inhalt: [fragment.trim()] } })
+		: fragment.trim();
+	const indent = /(^|\n)([ \t]*)$/.exec(html.slice(0, start))?.[2] ?? '';
+	const block = piece
+		.split('\n')
+		.map((l, i) => (i ? indent + l : l))
+		.join('\n');
+	const out =
+		mode === 'replace'
+			? html.slice(0, start) + block + html.slice(end)
+			: mode === 'before'
+				? html.slice(0, start) + block + '\n' + indent + html.slice(start)
+				: html.slice(0, end) + '\n' + indent + block + html.slice(end);
+	return {
+		html: out,
+		wrapped,
+		matches: found.length,
+		place: `${mode === 'replace' ? 'an Stelle von' : mode === 'before' ? 'vor' : 'nach'} ${selector}`
+	};
+}
+
+/**
+ * Bauplan zum Bausatz: bei einer passenden Vorlage deren Plan, sonst das vorgeschlagene Gerüst als
+ * Plan mit Platzhaltern. So gibt es auch für den Seitenrahmen einen Plan zum Füllen.
+ * @param {string} text
+ * @returns {{ plan: any[], from: string } | null}
+ */
+export function buildPlan(text) {
+	const kit = /** @type {any} */ (build(text));
+	if (kit.type !== 'kit' || !kit.skeleton) return null;
+	if (kit.skeleton.basis !== 'proposal')
+		return { plan: templatePlan(kit.start.name), from: `Vorlage ${kit.start.name}` };
+	/** @param {any} n @returns {any} */
+	const fill = (n) =>
+		typeof n === 'string'
+			? n
+			: {
+					...n,
+					values: withPlaceholders(n.slug, n.values),
+					...(n.children
+						? {
+								children: Object.fromEntries(
+									Object.entries(n.children).map(([k, v]) => [
+										k,
+										/** @type {any[]} */ (v).map(fill)
+									])
+								)
+							}
+						: {})
+				};
+	const plan = skeletonPlan(kit.skeleton.nodes).map(fill);
+	// Kopf und Fuß der Seite wie in den Seiten-Vorlagen: Skip Link, Seitenkopf, Brotkrumen, Footer.
+	const frame = templatePlan('account-settings').find((n) => n.slug === 'page')?.children ?? {};
+	for (const n of plan)
+		if (n.slug === 'page')
+			n.children = {
+				Inhalt: n.children?.Inhalt ?? [],
+				...(frame.Kopf ? { Kopf: frame.Kopf } : {}),
+				...(frame['Fuß'] ? { Fuß: frame['Fuß'] } : {})
+			};
+	return { plan, from: 'Gerüst aus den Teilen der Idee' };
 }
 
 /**
@@ -2143,7 +2287,14 @@ export function template(name, { document: asDocument = false, skeleton = false 
 		throw new ZdsError(
 			'ERR_UNKNOWN_TEMPLATE',
 			`Kein Template „${name}“.`,
-			similar(String(name ?? ''), [...TEMPLATES.keys()])
+			COMPONENTS.has(String(name ?? ''))
+				? [
+						{
+							name: `zds build "<Idee>" --plan --out plan.json`,
+							reason: `${name} ist ein Baustein, keine Vorlage (einzeln: zds render ${name}); den Bauplan für eine Seite ohne Vorlage gibt build`
+						}
+					]
+				: similar(String(name ?? ''), [...TEMPLATES.keys()])
 		);
 	// block(name): eine andere Vorlage (meist ein Block) einsetzen, damit es jede Kombination nur einmal gibt.
 	const html = t.build({
