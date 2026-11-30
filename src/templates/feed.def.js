@@ -4,9 +4,9 @@
 // Karussell mit dem Neuen („Neue Artikel von Autorinnen und Autoren …“), dann, wem man folgt, als Raster
 // mit verlinkter Überschrift und „Inhalte verwalten“ darunter. Reihenfolge wie live: Autoren, Podcasts,
 // Serien und Kolumnen. Ohne Brotkrumen (wie live); Abweichung: Titel im Page Header statt h1 im Logo.
-// Nicht übernommen: das Karussell „Neue Episoden“ (live leer, es entfernt sich per Skript selbst) und die
-// Unterzeile der Bereichsüberschriften („von Autorinnen und Autoren denen Sie folgen“): Die Section hat
-// dafür keine Eigenschaft.
+// Unter jeder Bereichsüberschrift wie live eine Unterzeile („von Autorinnen und Autoren denen Sie folgen“,
+// section withSubtitle). Nicht übernommen: das Karussell „Neue Episoden“ (live leer, es entfernt sich per
+// Skript selbst).
 /** @type {import('../core/types.js').TemplateDef} */
 export default {
 	name: 'feed',
@@ -37,21 +37,29 @@ export default {
 	],
 	build: ({ render, nest }) => {
 		/** Karussell mit dem Neuen: Überschrift in Inhaltsbreite, Poster über die ganze Seite. */
-		const news = (/** @type {number} */ n, /** @type {string} */ title, /** @type {string} */ id) =>
-			nest(render('section', { title, headingId: id, width: 'bleed' }), [
-				nest(
-					render('carousel', { label: title, id: `karussell-${id}` }),
-					[1, 2, 3, 4, 5].map((s) =>
-						render('teaser', {
-							layout: 'poster',
-							readAloud: true,
-							kicker: `[Kicker ${n}.${s}]`,
-							// Beim Poster bestimmt der Text die Bildhöhe: so lang wie echte Titel.
-							title: `[Titel ${n}.${s} über zwei Zeilen]`
-						})
+		const news = (
+			/** @type {number} */ n,
+			/** @type {string} */ title,
+			/** @type {string} */ subtitle,
+			/** @type {string} */ id
+		) =>
+			nest(
+				render('section', { title, withSubtitle: true, subtitle, headingId: id, width: 'bleed' }),
+				[
+					nest(
+						render('carousel', { label: title, id: `karussell-${id}` }),
+						[1, 2, 3, 4, 5].map((s) =>
+							render('teaser', {
+								layout: 'poster',
+								readAloud: true,
+								kicker: `[Kicker ${n}.${s}]`,
+								// Beim Poster bestimmt der Text die Bildhöhe: so lang wie echte Titel.
+								title: `[Titel ${n}.${s} über zwei Zeilen]`
+							})
+						)
 					)
-				)
-			]);
+				]
+			);
 		// Wie live (.headed-readmore a): großer, fetter Text Button mit Pfeil unter dem Raster.
 		const manage = () =>
 			render('text-button', {
@@ -65,12 +73,15 @@ export default {
 		/** Wem man folgt: verlinkte Überschrift, Raster in zwei Spalten, „Inhalte verwalten“. */
 		const followed = (
 			/** @type {string} */ title,
+			/** @type {string} */ subtitle,
 			/** @type {string} */ id,
 			/** @type {string[]} */ items
 		) =>
 			nest(
 				render('section', {
 					title,
+					withSubtitle: true,
+					subtitle,
 					headingId: id,
 					linked: true,
 					href: '/gefolgte-inhalte/verwalten'
@@ -112,9 +123,19 @@ export default {
 			// Live trägt das Logo die h1 und die Seite beginnt direkt mit dem Karussell. Das Paket verlangt einen
 			// sichtbaren Titel (layout/no-visible-h1) mit Abstand zum Kopf, deshalb wie bei following der Page Header.
 			render('page-header', { title: 'Gefolgte Inhalte' }),
-			news(1, 'Neue Artikel', 'neue-artikel-autoren'),
-			followed('Ihre Lieblingsautoren', 'lieblingsautoren', [author(1)]),
-			followed('Ihre Lieblingspodcasts', 'lieblingspodcasts', [
+			news(
+				1,
+				'Neue Artikel',
+				'von Autorinnen und Autoren denen Sie folgen',
+				'neue-artikel-autoren'
+			),
+			followed(
+				'Ihre Lieblingsautoren',
+				'Autorinnen und Autoren denen Sie folgen',
+				'lieblingsautoren',
+				[author(1)]
+			),
+			followed('Ihre Lieblingspodcasts', 'Podcasts denen Sie folgen', 'lieblingspodcasts', [
 				// Live steht vorn eine Kachel ohne Bild, die erklärt, was Folgen bringt.
 				render('teaser', {
 					layout: 'tile',
@@ -130,8 +151,10 @@ export default {
 				}),
 				...[1, 2, 3].map(podcast)
 			]),
-			news(2, 'Neue Artikel', 'neue-artikel-serien'),
-			followed('Ihre Lieblingsserien', 'lieblingsserien', [series(1)])
+			news(2, 'Neue Artikel', 'aus Serien und Kolumnen denen Sie folgen', 'neue-artikel-serien'),
+			followed('Ihre Lieblingsserien', 'Serien und Kolumnen denen Sie folgen', 'lieblingsserien', [
+				series(1)
+			])
 		]);
 		return nest(
 			nest(

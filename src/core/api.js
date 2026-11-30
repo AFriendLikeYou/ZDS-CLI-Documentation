@@ -3509,7 +3509,14 @@ export function manifest() {
 		globalOptions: GLOBAL_OPTIONS,
 		commands: COMMANDS,
 		errorCodes: ERROR_CODES,
-		responseTypes: [...new Set(COMMANDS.map((c) => c.responseType).filter(Boolean))]
+		responseTypes: [
+			...new Set(
+				COMMANDS.flatMap((c) => [
+					c.responseType,
+					.../** @type {any} */ (c.responseTypes ?? [])
+				]).filter(Boolean)
+			)
+		]
 	};
 }
 

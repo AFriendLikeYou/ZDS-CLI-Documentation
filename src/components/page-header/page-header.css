@@ -34,6 +34,14 @@
 	font-size: var(--z-ds-fontsize-32);
 	margin: var(--z-ds-space-xl) auto;
 }
+/* Klein wie der Titel der Merkliste (3.Bnpi8Utl.css der Anwendung /-/merkl/: h3, 24 px,
+   margin l auto, mittig); Zeilenhöhe 1.5 wie live geerbt. Ab 48em unten wiederholt, weil der
+   normale Titel dort sonst gewinnt. */
+.z-page-header--small .z-page-header__title {
+	font-size: var(--z-ds-fontsize-24);
+	line-height: var(--z-ds-lineheight-15);
+	margin: var(--z-ds-space-l) auto;
+}
 @media (min-width: 48em) {
 	.z-page-header__title {
 		font-size: var(--z-ds-fontsize-32);
@@ -42,5 +50,9 @@
 	.z-page-header--large .z-page-header__title {
 		font-size: var(--z-ds-fontsize-42);
 		line-height: var(--z-ds-lineheight-10);
+	}
+	.z-page-header--small .z-page-header__title {
+		font-size: var(--z-ds-fontsize-24);
+		margin-block: var(--z-ds-space-l);
 	}
 }

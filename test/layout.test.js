@@ -56,7 +56,9 @@ const CASES = [
 		rule: 'uneven-dividers',
 		bad: section(
 			'Linien',
-			`<div class="z-grid z-grid--halves"><article class="z-teaser z-teaser--list"><p>A</p></article><article class="z-teaser z-teaser--list"><p>B</p></article></div>`
+			// Seit 30.11. stehen Listen-Teaser im Raster wie auf zeit.de ohne Linie; der Fall braucht deshalb
+			// eine eigene Linie an nur einem der beiden Einträge (so entsteht der Fehler in fremdem CSS).
+			`<div class="z-grid z-grid--halves"><div><p>A</p></div><div style="border-top: 1px solid currentColor"><p>B</p></div></div>`
 		),
 		good: section(
 			'Linien',

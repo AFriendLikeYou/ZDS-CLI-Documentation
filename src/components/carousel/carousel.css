@@ -1,8 +1,10 @@
 /* Aus zeit.de zon-carousel.css. Paket: .z-carousel statt des Elements <zon-carousel>; die Ränder
    (Verläufe) hängen an den Klassen --at-start / --at-end, die carousel.js setzt, statt an
-   :has(:disabled). Varianten kiosk und single wie [variant=kiosk] und [view-mode=single]. */
+   :has(:disabled). Varianten kiosk, shop und single wie [variant=kiosk], [variant=shop] und
+   [view-mode=single]. */
 .z-carousel {
 	--_z-carousel-padding-inline: var(--z-gap);
+	--_z-carousel-button-gradient-color: var(--z-ds-color-background-0);
 	--_z-carousel-button-size: 1.875rem;
 	--_z-carousel-icon-size: 0.875rem;
 	--_z-carousel-slide-gap: var(--z-ds-space-m);
@@ -87,6 +89,15 @@
 	--_z-carousel-slide-width: clamp(12.5rem, 58.3090379009%, 13.1875rem);
 	--_z-carousel-slide-gap: var(--z-ds-space-s);
 }
+/* Wie zon-carousel[variant=shop]: Folien 20rem auf allen Breiten (doppelte Klasse, damit die Breite
+   ab 48em sie nicht überschreibt), Verlauf in background-10, Platz unter den Folien. */
+.z-carousel.z-carousel--shop {
+	--_z-carousel-slide-width: 20rem;
+	--_z-carousel-button-gradient-color: var(--z-ds-color-background-10);
+}
+.z-carousel--shop .z-carousel__scroll-container {
+	padding-bottom: var(--z-ds-space-16);
+}
 .z-carousel--single {
 	--_z-carousel-slide-width: 100%;
 	--_z-carousel-slide-gap: 0;
@@ -151,8 +162,8 @@
 	.z-carousel:not(.z-carousel--at-end, .z-carousel--single)::after {
 		background: linear-gradient(
 			270deg,
-			color-mix(in srgb, var(--z-ds-color-background-0) 0%, transparent) 0%,
-			var(--z-ds-color-background-0) 100%
+			color-mix(in srgb, var(--_z-carousel-button-gradient-color) 0%, transparent) 0%,
+			var(--_z-carousel-button-gradient-color) 100%
 		);
 	}
 	.z-carousel::before {

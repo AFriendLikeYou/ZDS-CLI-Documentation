@@ -49,6 +49,16 @@
 	line-height: var(--z-ds-lineheight-12);
 	margin-block: 0;
 }
+/* Unterzeile wie .headed-meta__kicker (centerpage.css): eigene Zeile in der Überschrift. */
+.z-section__subtitle {
+	color: var(--z-ds-color-text-55);
+	display: block;
+	font-size: var(--z-ds-fontsize-14);
+	font-weight: normal;
+	line-height: var(--z-ds-lineheight-15);
+	margin-top: var(--z-ds-space-xxxs);
+	width: 100%;
+}
 /* Verlinkte Überschrift und Themen-Links wie .headed-meta__title und .headed-meta__topic-links. */
 .z-section__link {
 	align-items: center;

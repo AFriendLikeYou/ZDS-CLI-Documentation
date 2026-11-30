@@ -192,7 +192,9 @@
 	   (.cp-area), dessen Regeln im vorliegenden CSS nicht vollständig sind. */
 	padding-block: var(--z-ds-space-m);
 }
-.z-teaser--list + .z-teaser--list {
+/* Wie zeit.de (.zon-teaser--list+.zon-teaser--list:not(.zon-teaser--tile, :is(.headed-grid .zon-teaser--list) …)):
+   Kacheln und Listen-Teaser im Raster stehen ohne Linie, sonst trägt in einer Zeile nur ein Teil eine. */
+.z-teaser--list + .z-teaser--list:not(.z-teaser--tile, .z-grid > .z-teaser--list) {
 	border-top: 1px solid var(--z-ds-color-border-70);
 }
 .z-teaser--list .z-teaser__container {
@@ -556,9 +558,16 @@
 .z-teaser--tile .z-teaser__summary {
 	color: var(--z-ds-color-text-70);
 }
-.z-teaser--tile + .z-teaser--list {
+/* Im Raster nicht: Dort setzt das Grid den Abstand (zeit.de: :not(.headed-grid>.zon-teaser--tile)). */
+.z-teaser--tile:not(.z-grid > .z-teaser--tile) + .z-teaser--list {
 	border: none;
 	margin-top: var(--z-ds-space-m);
+}
+/* Kachel im Raster wie .headed-grid>.zon-teaser--tile (centerpage.css): Bild ab 48em 5,5rem hoch. */
+@media screen and (min-width: 48em) {
+	.z-grid > .z-teaser--tile .z-teaser__media {
+		height: 5.5rem;
+	}
 }
 
 /* Layout „news“ (zeit.de: --news, aus news.css): Schlagzeile ohne Bild, Zeit und Quelle darunter. */

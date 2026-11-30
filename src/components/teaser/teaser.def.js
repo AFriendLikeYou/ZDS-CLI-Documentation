@@ -25,6 +25,7 @@ const PLACEHOLDERS = {
 	posterSrc: placeholder(1200, 1200, 'Bild'),
 	smallSrc: placeholder(165, 110, 'Bild'),
 	cellSrc: placeholder(84, 84, 'Bild'),
+	tileCoverSrc: placeholder(110, 110, 'Cover'),
 	followSrc: placeholder(64, 64, 'Bild')
 };
 const COVER_PLACEHOLDER = placeholder(88, 88, 'Cover');
@@ -39,6 +40,10 @@ const POSTER = `\t<figure class="z-teaser__media z-teaser__media--with-gradient 
 const POSTER_COVER = `\t\t<img class="z-teaser__media-addition z-teaser__media-addition--podcastcover z-teaser__media-addition--in-container" src="{podcastCoverSrc}" width="88" height="88" alt="">\n`;
 /** Kleines Bild in der Liste: im Container, vor dem Link, ohne eigene Klasse am <img>. */
 const SMALL = `\t\t<figure class="z-teaser__media">\n\t\t\t<img src="{smallSrc}" width="165" height="110" alt="{imageAlt}">\n\t\t</figure>\n`;
+
+/** Kachel einer Podcast-Serie: statt des Fotos das quadratische Cover (zeit.de „Ihre Lieblingspodcasts“,
+ *  gefolgteinhalte-seite.html: img --podcastcover 110 × 110 in .zon-teaser__media). */
+const TILE_COVER = `\t\t<figure class="z-teaser__media">\n\t\t\t<img class="z-teaser__media-addition z-teaser__media-addition--podcastcover" src="{tileCoverSrc}" width="110" height="110" alt="{imageAlt}">\n\t\t</figure>\n`;
 
 /** Cell: kleines Bild links neben dem Text (Podcast-Cover oder Autorenbild). */
 const CELL_IMAGE = `\t<figure class="z-teaser__media">\n\t\t<img src="{cellSrc}" width="84" height="84" alt="">\n\t</figure>\n`;
@@ -204,8 +209,14 @@ export default {
 		const byline = date || filled(values.author) || filled(values.issue);
 		const following =
 			values.layout === 'cellFollow' && (values.following === true || values.following === 'true');
+		const tileCover =
+			values.layout === 'tile' &&
+			values.subject === 'podcastSeries' &&
+			values.image !== false &&
+			values.image !== 'false';
 		return {
 			...(following ? { actions: FOLLOWING_BUTTON } : {}),
+			...(tileCover ? { smallImage: TILE_COVER } : {}),
 			bylineStart: byline ? '\t\t<div class="z-teaser__byline">\n' : '',
 			bylineEnd: byline ? '\t\t</div>\n' : '',
 			dateLine: date ? DATE_LINE : '',
@@ -227,7 +238,7 @@ export default {
 			type: 'enum',
 			default: 'default',
 			description:
-				'Standard (default): großes Bild (3:2) neben dem Text, auf schmalen Bildschirmen darüber. Liste (list): Text mit kleinem Bild rechts, für Reihen untereinander. Wide (wide): Bild über die volle Inhaltsbreite (16:9, auf dem Handy quadratisch), darunter der Text; der Aufmacher, auf zeit.de immer mit titleSize=large. Rang (ranked): Platz in einer Rangliste („Meistgelesen“) mit großer Zahl aus rank vor dem Text. Poster (poster): Bild über die ganze Fläche, Kicker und Titel weiß darauf über einem dunklen Verlauf; hochkant, ab 520 px Breite quadratisch, ab 768 px 16:9. Poster klein (posterTiny): kleines Poster im Karussell der Podcast-Übersicht, mit Audio Player (audio). Cell (cell): kleines Bild links, Text daneben, ohne Aktionen; für Podcast-Serien und Autoren (subject). Cell Folgen (cellFollow): eine Zeile mit kleinem Bild (48 px, ab 48em 64 px), dem Namen als Link und dem Follow Button rechts (Text aus followLabel), Linie zwischen mehreren; für Listen wie „Ihre Lieblingsautoren“ auf „Folgen verwalten“. Bild rund mit subject=author, mit kleinem Radius bei subject=podcastSeries, sonst eckig (Serien und Kolumnen). Tile (tile): Listen-Teaser als Kachel mit Innenabstand für Raster. Schlagzeile (news): nur Kicker, Titel, Zeit und Quelle, ohne Bild, für die Schlagzeilen-Seite; mit titleSize=small. Printbox (printbox): „Diese Woche in der ZEIT“ auf getönter Fläche, mit Button statt Titellink.',
+				'Standard (default): großes Bild (3:2) neben dem Text, auf schmalen Bildschirmen darüber. Liste (list): Text mit kleinem Bild rechts, für Reihen untereinander. Wide (wide): Bild über die volle Inhaltsbreite (16:9, auf dem Handy quadratisch), darunter der Text; der Aufmacher, auf zeit.de immer mit titleSize=large. Rang (ranked): Platz in einer Rangliste („Meistgelesen“) mit großer Zahl aus rank vor dem Text. Poster (poster): Bild über die ganze Fläche, Kicker und Titel weiß darauf über einem dunklen Verlauf; hochkant, ab 520 px Breite quadratisch, ab 768 px 16:9. Poster klein (posterTiny): kleines Poster im Karussell der Podcast-Übersicht, mit Audio Player (audio). Cell (cell): kleines Bild links, Text daneben, ohne Aktionen; für Podcast-Serien und Autoren (subject). Cell Folgen (cellFollow): eine Zeile mit kleinem Bild (48 px, ab 48em 64 px), dem Namen als Link und dem Follow Button rechts (Text aus followLabel), Linie zwischen mehreren; für Listen wie „Ihre Lieblingsautoren“ auf „Folgen verwalten“. Bild rund mit subject=author, mit kleinem Radius bei subject=podcastSeries, sonst eckig (Serien und Kolumnen). Tile (tile): Listen-Teaser als Kachel mit Innenabstand für Raster; mit subject=podcastSeries quadratisches Cover statt Foto, im Grid ab 48em 88 px hoch. Schlagzeile (news): nur Kicker, Titel, Zeit und Quelle, ohne Bild, für die Schlagzeilen-Seite; mit titleSize=small. Printbox (printbox): „Diese Woche in der ZEIT“ auf getönter Fläche, mit Button statt Titellink.',
 			options: {
 				default: {
 					label: 'Standard',

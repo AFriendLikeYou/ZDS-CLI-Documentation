@@ -45,9 +45,10 @@ export default {
 			type: 'enum',
 			default: 'default',
 			description:
-				'Größe der Überschrift: Normal (default) 30 px, ab 48em 32 px (.centerpage-header). Groß (large) 32 px, ab 48em 42 px, wie der Kopf der Schlagzeilen (.news-header-title).',
+				'Größe der Überschrift: Normal (default) 30 px, ab 48em 32 px (.centerpage-header). Groß (large) 32 px, ab 48em 42 px, wie der Kopf der Schlagzeilen (.news-header-title). Klein (small) 24 px auf allen Breiten, wie der Titel der Merkliste (h3 der Anwendung /-/merkl/, 3.Bnpi8Utl.css).',
 			options: {
 				default: { label: 'Normal' },
+				small: { label: 'Klein', class: 'z-page-header--small' },
 				large: { label: 'Groß', class: 'z-page-header--large' }
 			}
 		},
@@ -103,6 +104,6 @@ export default {
 	related: ['page', 'section'],
 	provenance: {
 		source:
-			'zeit.de-Stylesheet centerpage.css (.centerpage-header), lokale Kopie vom 2026-11-27; Klassen umbenannt in .z-page-header; Einleitung ergänzt; Zeile über dem Titel nach Figma „Center & Topic Pages“ (30.11.2026)'
+			'zeit.de-Stylesheet centerpage.css (.centerpage-header), lokale Kopie vom 2026-11-27; Klassen umbenannt in .z-page-header; Einleitung ergänzt; Zeile über dem Titel nach Figma „Center & Topic Pages“ (30.11.2026); Größe small nach dem Titel der Merkliste (3.Bnpi8Utl.css, 30.11.2026)'
 	}
 };

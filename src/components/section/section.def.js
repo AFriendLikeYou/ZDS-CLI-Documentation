@@ -15,6 +15,7 @@ export default {
 		'z-section__title',
 		'z-section__link',
 		'z-section__arrow',
+		'z-section__subtitle',
 		'z-section__topics',
 		'z-section__body'
 	],
@@ -42,7 +43,7 @@ export default {
 			vars: {
 				head: [
 					'',
-					'\t<header class="z-section__head">\n\t\t<{headingLevel} class="z-section__title" id="{headingId}">{titleOpen}{title}{titleClose}</{headingLevel}>\n{topics}\t\t<!-- Aktion: Knopf neben der Überschrift, etwa Folgen (wie .headed-meta auf zeit.de) -->\n\t</header>\n'
+					'\t<header class="z-section__head">\n\t\t<{headingLevel} class="z-section__title" id="{headingId}">{titleOpen}{title}{titleClose}{subtitleLine}</{headingLevel}>\n{topics}\t\t<!-- Aktion: Knopf neben der Überschrift, etwa Folgen (wie .headed-meta auf zeit.de) -->\n\t</header>\n'
 				],
 				labelledby: ['', ' aria-labelledby="{headingId}"']
 			}
@@ -59,6 +60,20 @@ export default {
 					'<svg class="z-section__arrow z-icon-stroke" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m4 1 6 6-6 6"></path></svg></a>'
 				]
 			}
+		},
+		withSubtitle: {
+			type: 'boolean',
+			default: false,
+			description:
+				'Mit einer kleinen Zeile unter der Überschrift, die sagt, woher der Inhalt kommt („von Autorinnen und Autoren denen Sie folgen“), wie .headed-meta__kicker auf zeit.de (Gefolgte Inhalte). Sie steht in der Überschrift.',
+			vars: { subtitleLine: ['', '<span class="z-section__subtitle">{subtitle}</span>'] }
+		},
+		subtitle: {
+			type: 'text',
+			onlyWith: 'withSubtitle',
+			example: true,
+			default: 'von Autorinnen und Autoren denen Sie folgen',
+			description: 'Text der Zeile unter der Überschrift (nur mit withSubtitle).'
 		},
 		href: {
 			type: 'text',
@@ -126,6 +141,6 @@ export default {
 	related: ['page', 'grid'],
 	provenance: {
 		source:
-			'zeit.de-Stylesheet centerpage.css (.cp-area, .headed-meta, Trennlinie main>*+*::before), lokale Kopie vom 2026-11-27; Klassen umbenannt in .z-section'
+			'zeit.de-Stylesheet centerpage.css (.cp-area, .headed-meta, Trennlinie main>*+*::before), lokale Kopie vom 2026-11-27; Klassen umbenannt in .z-section; Unterzeile (.headed-meta__kicker → .z-section__subtitle) nach gefolgteinhalte-seite.html, 30.11.2026'
 	}
 };

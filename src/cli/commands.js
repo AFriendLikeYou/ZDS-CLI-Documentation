@@ -132,6 +132,8 @@ export const COMMANDS = [
 			}
 		],
 		responseType: 'tokens',
+		// Weitere Antworttypen desselben Befehls (je nach Schalter); der Test cli-contract hält die Liste vollständig.
+		responseTypes: ['theme-contract'],
 		examples: [
 			'zds tokens',
 			'zds tokens --purpose Abstand',
@@ -160,6 +162,8 @@ export const COMMANDS = [
 			}
 		],
 		responseType: 'component',
+		// Weitere Antworttypen desselben Befehls (je nach Schalter); der Test cli-contract hält die Liste vollständig.
+		responseTypes: ['component-props', 'component-behavior'],
 		examples: [
 			'zds component button',
 			'zds component accordion --detail brief --json',
@@ -242,6 +246,8 @@ export const COMMANDS = [
 			}
 		],
 		responseType: 'markup',
+		// Weitere Antworttypen desselben Befehls (je nach Schalter); der Test cli-contract hält die Liste vollständig.
+		responseTypes: ['inserted'],
 		examples: [
 			'zds render button --set variant=primary --set label="Abo abschließen"',
 			'zds render teaser --set layout=poster | zds render carousel --set label="Neue Videos" --inner -',
@@ -300,8 +306,16 @@ export const COMMANDS = [
 		mcp: 'zds_docs',
 		summary: 'Leitfäden der Redaktion lesen (z. B. Accessibility Basics). Ohne Thema: Liste.',
 		args: [{ name: 'slug', required: false }],
-		options: [{ flag: '--list', type: 'boolean' }],
+		options: [
+			{
+				flag: '--list',
+				type: 'boolean',
+				description: 'Alle Leitfäden mit Titel statt eines einzelnen'
+			}
+		],
 		responseType: 'doc',
+		// Weitere Antworttypen desselben Befehls (je nach Schalter); der Test cli-contract hält die Liste vollständig.
+		responseTypes: ['doc-list'],
 		examples: ['zds docs --list', 'zds docs a11y-basics']
 	},
 	{
@@ -322,9 +336,15 @@ export const COMMANDS = [
 				type: 'string',
 				description: 'Sprite nur mit diesen Icons, z. B. bookmark,comment'
 			},
-			{ flag: '--list', type: 'boolean' }
+			{
+				flag: '--list',
+				type: 'boolean',
+				description: 'Alle Icons mit Namen und Gruppe statt eines einzelnen'
+			}
 		],
 		responseType: 'icon',
+		// Weitere Antworttypen desselben Befehls (je nach Schalter); der Test cli-contract hält die Liste vollständig.
+		responseTypes: ['icon-list', 'icon-sprite'],
 		examples: [
 			'zds icon --list --group core/18',
 			'zds icon bookmark',
@@ -360,6 +380,8 @@ export const COMMANDS = [
 			{ flag: '--out', type: 'string', description: 'Nur mit --plan: Datei für den Bauplan' }
 		],
 		responseType: 'build',
+		// Weitere Antworttypen desselben Befehls (je nach Schalter); der Test cli-contract hält die Liste vollständig.
+		responseTypes: ['build-plan'],
 		examples: [
 			'zds build',
 			'zds build "Abo kündigen: Grund auswählen, Anmerkung, Knopf Absenden" --plan --out plan.json',
@@ -373,7 +395,12 @@ export const COMMANDS = [
 			'Vorlage ausgeben: Seiten (ganzer Startpunkt) und Blocks (Kombination weniger Komponenten, z. B. Newsletter-Anmeldung). Aufbau und Abstände übernehmen, Inhalte tauschen.',
 		args: [{ name: 'name', required: false }],
 		options: [
-			{ flag: '--list', type: 'boolean' },
+			{
+				flag: '--list',
+				type: 'boolean',
+				description:
+					'Alle Vorlagen mit Art, Titel und Beschreibung (mit --type nur Seiten oder Blocks)'
+			},
 			{
 				flag: '--type',
 				type: 'string',
@@ -422,6 +449,8 @@ export const COMMANDS = [
 			}
 		],
 		responseType: 'template',
+		// Weitere Antworttypen desselben Befehls (je nach Schalter); der Test cli-contract hält die Liste vollständig.
+		responseTypes: ['template-list', 'template-plan'],
 		examples: [
 			'zds template --list',
 			'zds template --list --type block',
@@ -509,6 +538,8 @@ export const COMMANDS = [
 		args: [{ name: 'slug', required: false }],
 		options: [],
 		responseType: 'figma-report',
+		// Weitere Antworttypen desselben Befehls (je nach Schalter); der Test cli-contract hält die Liste vollständig.
+		responseTypes: ['figma-overview'],
 		examples: ['zds figma', 'zds figma button', 'zds figma --json']
 	},
 	{
@@ -684,6 +715,8 @@ export const COMMANDS = [
 			{ flag: '--to', type: 'string', default: 'zds-luecken.md' }
 		],
 		responseType: 'gap',
+		// Weitere Antworttypen desselben Befehls (je nach Schalter); der Test cli-contract hält die Liste vollständig.
+		responseTypes: ['gap-summary'],
 		examples: [
 			'zds gap "Karussell mit Bildern" --context "Startseite, Bildstrecke"',
 			'zds gap "Auswahlfeld" --category component --page "Leserbrief"',

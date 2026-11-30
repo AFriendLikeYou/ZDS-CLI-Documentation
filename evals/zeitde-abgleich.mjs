@@ -283,8 +283,10 @@ const FOLLOWING_ROLES = {
 	}
 };
 // Merkliste: Live ist der Titel eine h3 der Merklisten-Anwendung, im Paket der Titel im Page Header.
+// Als Überschrift (Schlüssel auf -eading) zählt die Breite nicht: Die h3 ist live so breit wie die
+// Fläche, der Page Header so breit wie die Inhaltsbreite; der Text steht in beiden mittig.
 const BOOKMARKS_ROLES = {
-	title: { label: 'Titel', zeit: '.cp-area > h3', zds: '.z-page-header__title' },
+	titleHeading: { label: 'Titel', zeit: '.cp-area > h3', zds: '.z-page-header__title' },
 	chips: { label: 'Filterpillen', zeit: '.merkl-categories', zds: '.z-filter-chips' },
 	standard: {
 		label: 'Gemerkter Beitrag',
@@ -480,6 +482,8 @@ for(const [k,sel] of Object.entries(roles)){
  const isTeaser=n=>n&&n.matches('[class*="'+pre+'--"]');
  // Abstand an einem Vorkommen messen, auf das direkt ein Teaser folgt: Dazwischen kann auf zeit.de Werbung stehen.
  const gapEl=[...document.querySelectorAll(sel)].find(e=>isTeaser(e.nextElementSibling))||el; const next=isTeaser(gapEl.nextElementSibling)?gapEl.nextElementSibling:null;
+ // Nicht dargestellt (display:none in einem Vorfahren, etwa ein Karussell, das erst sein Skript zeigt).
+ if(!el.getClientRects().length){out[k]={hidden:true};continue}
  out[k]={x:Math.round(b.left),w:Math.round(b.width),
   mediaX:m?Math.round(R(m).left):null, mediaW:m?Math.round(R(m).width):null, mediaRatio:m&&R(m).height?Math.round(R(m).width/R(m).height*100)/100:null,
   kickerX:kick?Math.round(R(kick).left):null, titleX:Math.round(R(t).left), titleSize:px(cs.fontSize), titleLine:px(cs.lineHeight)||cs.lineHeight, align:cs.textAlign==='start'?'left':cs.textAlign,
@@ -504,6 +508,14 @@ function original() {
 			/^<style/i.test(part) ? part : part.replace(/<script\b[\s\S]*?<\/script>/g, '')
 		)
 		.join('');
+	// Bilder lädt der Abgleich nicht (imagesEnabled=false). Ohne Bild nimmt Chrome das Format aus width und
+	// height, zeigt aber statt dessen den Alt-Text, wenn es einen gibt: Dessen Kasten hat ein anderes Format
+	// (Podcast-Cover 110 × 110 maß 147 × 88). Wie im Paket (Platzhalter mit alt="") ohne Alt-Text messen.
+	html = html.replace(/<img\b[^>]*>/g, (tag) =>
+		/\swidth="\d+"/.test(tag) && /\sheight="\d+"/.test(tag)
+			? tag.replace(/\salt="[^"]*"/, ' alt=""')
+			: tag
+	);
 	// Wie bei echten Besuchern mit JavaScript: zeit.de blendet ohne Skript manches aus (.no-js .date-picker).
 	html = html.replace(/(<html\b[^>]*class="[^"]*)\bno-js\b/i, '$1js');
 	// Vor dem letzten </body>: frühere Vorkommen können in Vorlagen oder iframe-Inhalten stehen.
@@ -636,12 +648,25 @@ const derive = (m) =>
 
 let diffs = 0;
 const rows = [];
+/** Rollen, die live nicht dargestellt sind, mit den Breiten: nicht vergleichbar, nur Hinweis. */
+const hiddenLive = new Map();
 for (const width of WIDTHS) {
 	const [z, d] = await Promise.all([measure('zeit', width), measure('zds', width)]);
 	for (const [key, role] of Object.entries(ROLES)) {
 		const a = derive(z?.[key]);
 		const b = derive(d?.[key]);
 		if (!a && !b) continue; // fehlt auf beiden Seiten: kein Unterschied
+		// Live im Markup, aber nicht dargestellt (die Seite wird ohne Skripte gemessen, manches zeigt
+		// zeit.de erst per Skript): Es gibt nichts zu vergleichen, die Rolle wird nur genannt.
+		if (a?.hidden) {
+			hiddenLive.set(role.label, [...(hiddenLive.get(role.label) ?? []), width]);
+			continue;
+		}
+		if (b?.hidden) {
+			diffs++;
+			rows.push([width, role.label, 'Vorkommen', 'da', 'nicht dargestellt']);
+			continue;
+		}
 		if (!a || !b) {
 			// Ein Teil, das nur auf einer Seite vorkommt, ist eine Abweichung (etwa vergessene Brotkrumen).
 			diffs++;
@@ -677,4 +702,8 @@ else {
 	console.log(['Breite', 'Rolle', 'Wert', 'zeit.de', 'Paket'].join('\t'));
 	for (const r of rows) console.log(r.join('\t'));
 }
+for (const [label, widths] of hiddenLive)
+	console.log(
+		`\nHinweis: ${label} ist auf zeit.de ohne Skript nicht dargestellt (bei ${widths.join(', ')} px), nicht verglichen.`
+	);
 console.log(`\n${diffs} Abweichungen.`);

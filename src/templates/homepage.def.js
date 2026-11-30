@@ -230,8 +230,9 @@ export default {
 								layout: 'poster',
 								audio: true,
 								kicker: `[Kicker 5.${s}]`,
-								// Beim Poster bestimmt der Text die Bildhöhe: so lang wie echte Titel.
-								title: `[Titel der Folge 5.${s} über zwei Zeilen]`
+								// Beim Poster bestimmt der Text die Bildhöhe: so lang wie echte Titel. Live (30.11.) steht
+								// hier ein Titel über drei Zeilen (64 Zeichen), das Bild ist entsprechend niedriger.
+								title: `[Titel der Folge 5.${s}, so lang wie ein echter Titel, über drei Zeilen]`
 							})
 						)
 					)
@@ -239,7 +240,7 @@ export default {
 			),
 			nest(render('section', { title: 'ZEIT Shop', headingId: 'shop', width: 'bleed' }), [
 				nest(
-					render('carousel', { label: 'ZEIT Shop', id: 'karussell-shop' }),
+					render('carousel', { label: 'ZEIT Shop', id: 'karussell-shop', variant: 'shop' }),
 					[1, 2, 3, 4].map((s) =>
 						render('shop-teaser', { title: `[Angebot ${s}]`, text: `[Text zum Angebot ${s}]` })
 					)

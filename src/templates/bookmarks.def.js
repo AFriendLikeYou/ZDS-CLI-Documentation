@@ -4,7 +4,7 @@
 // Standard-Teaser untereinander (ohne Datum, einige ohne Bild) und Blättern mit Seitenzahlen und
 // „Nächste Seite“. Wie live ohne Brotkrumen; in der Themenleiste die Links von Meine ZEIT.
 // Abweichungen: Live ist der Titel eine h3 (24 px, mittig) und es gibt keine h1. Das Paket verlangt genau
-// eine h1, deshalb steht der Titel im Page Header (30 px, mittig wie live). Die Merken-Knöpfe sind live
+// eine h1, deshalb steht der Titel im Page Header, in der Größe small wie live (24 px, mittig). Die Merken-Knöpfe sind live
 // per Skript gedrückt (gemerkt); im gespeicherten Markup stehen sie wie hier auf aria-pressed="false".
 /** @type {import('../core/types.js').TemplateDef} */
 export default {
@@ -44,7 +44,7 @@ export default {
 				author: '[Autorin]'
 			});
 		const page = nest(render('page', { withFooter: true }), [
-			render('page-header', { title: 'Ihre Merkliste' }),
+			render('page-header', { title: 'Ihre Merkliste', titleSize: 'small' }),
 			// Die Pillen stehen live über die ganze Seitenbreite (eigener Innenabstand, mittig), deshalb vor
 			// der Section; Beiträge und Blättern folgen wie in .cp-area ohne Überschrift.
 			render('filter-chips', {
