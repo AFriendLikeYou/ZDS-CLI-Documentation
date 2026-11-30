@@ -96,7 +96,8 @@ export default {
 			type: 'text',
 			example: true,
 			default: 'Gucci',
-			description: 'Das Thema; zugleich Titel und Link auf die Themenseite.'
+			description:
+				'Das Thema selbst, etwa „Pendeln“; zugleich Titel und Link auf die Themenseite. „Mehr zum Thema“ setzt der Baustein davor, nicht hier eintragen.'
 		},
 		href: {
 			type: 'text',

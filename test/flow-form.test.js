@@ -81,7 +81,10 @@ test('buildPlan: ohne Vorlage das Gerüst als Bauplan, baubar und ohne Fehler in
 
 test('buildPlan: mit passender Vorlage deren Plan; Anzahl-Hinweis am Teil', () => {
 	const idea = 'Ressortseite Arbeit: Aufmacher, neun Beiträge, Blättern';
-	assert.equal(/** @type {any} */ (api.buildPlan(idea)).from, 'Vorlage ressort');
+	assert.match(
+		/** @type {any} */ (api.buildPlan(idea)).from,
+		/^Vorlage ressort; schon eingearbeitet: teaser × 9/
+	);
 	const kit = /** @type {any} */ (api.build(idea));
 	assert.match(
 		kit.parts.find((/** @type {any} */ p) => p.part.startsWith('neun')).repeat,
@@ -102,4 +105,36 @@ test('Artikel mit Teilen nach dem Doppelpunkt ist eine Seite, ein Formular bleib
 		/** @type {any} */ (api.build('Ein Bestellformular mit Name, E-Mail und Knopf')).intent,
 		'part'
 	);
+});
+
+// Runde 8
+test('Ablauf: zusammengesetzte Teile zerfallen in ihre Felder; Checkbox mit Link, Knopf mit Beschriftung', () => {
+	const kit = /** @type {any} */ (
+		api.build(
+			'Mitgliedschaft widerrufen: Vorname und Telefon, Zustimmung mit Link zu den Bedingungen, Knopf Jetzt widerrufen und Link zurück zur Übersicht'
+		)
+	);
+	const text = kit.skeleton.lines.join('\n');
+	assert.match(text, /input label=\[Vorname\]/);
+	assert.match(text, /input label=\[Telefon\]/);
+	assert.match(text, /checkbox label=\[Zustimmung[^\]]*\] linkText=/);
+	assert.match(text, /button variant=primary type=submit label=\[Jetzt widerrufen\]/);
+	assert.match(text, /text-button element=link label=\[zurück zur Übersicht\]/);
+});
+
+test('Plan: wörtlicher Name gewinnt, eine Anzahl meint nie einen Baustein, den es nur einmal gibt', () => {
+	const kit = /** @type {any} */ (
+		api.build(
+			'Seite der Kolumne Stadtrad: Kopf mit Titel, acht Folgen als Beiträge, Kasten Mehr zum Thema mit drei Links'
+		)
+	);
+	const top = (/** @type {string} */ s) =>
+		kit.parts.find((/** @type {any} */ p) => p.part.startsWith(s));
+	assert.equal(top('acht').top, 'teaser');
+	assert.equal(top('Kasten').top, 'topicbox');
+	assert.equal(top('Kasten').repeat, undefined);
+	const found = /** @type {any} */ (api.buildPlan(kit.query));
+	const json = JSON.stringify(found.plan);
+	assert.equal(json.match(/"slug":"teaser"/g)?.length, 8);
+	assert.equal(json.match(/"slug":"topicbox"/g)?.length, 1);
 });

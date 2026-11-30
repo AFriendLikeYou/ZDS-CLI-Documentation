@@ -51,6 +51,7 @@ const OPTIONS = /** @type {const} */ ({
 	category: { type: 'string' },
 	svg: { type: 'boolean', default: false },
 	to: { type: 'string' },
+	at: { type: 'string' },
 	http: { type: 'boolean', default: false },
 	hook: { type: 'boolean', default: false },
 	port: { type: 'string' },
@@ -779,6 +780,15 @@ const commands = {
 			const html = opts.document ? api.pageDocument(part, { title, base: assetBase() }) : part;
 			// Werte, die wegen einer Bedingung nicht erscheinen (rank ohne layout=ranked): Hinweis, kein Abbruch.
 			const warnings = api.planWarnings(plan);
+			// Ungefüllter Plan gebaut (Runde 7 und 8: das Füllskript lief nicht, die Seite entstand trotzdem):
+			// gleich sagen, nicht erst in check.
+			const open = opts.document
+				? api.check(html).findings.filter((f) => f.rule === 'zds/placeholder-text').length
+				: 0;
+			if (open && !opts.json)
+				process.stderr.write(
+					`\nNoch ${open} Platzhalter in eckigen Klammern: im Plan füllen und neu bauen.\n`
+				);
 			emit('markup', { html, warnings }, html);
 			if (warnings.length && !opts.json)
 				process.stderr.write(`\n${api.warningLines(warnings).join('\n')}\n`);
@@ -814,6 +824,9 @@ const commands = {
 			writeFileSync(resolve(opts.into), done.html);
 			const lines = [
 				`${args[0]} ${done.place} in ${opts.into} gesetzt${done.wrapped ? ', in einem Abschnitt (section headed=false), weil die Stelle direkt in <main> liegt' : ''}.`,
+				...(done.icons?.length
+					? [`Icons ins Sprite der Seite ergänzt: ${done.icons.map((i) => i.slice(4)).join(', ')}.`]
+					: []),
 				...(done.matches > 1
 					? [`Der Selektor trifft ${done.matches} Stellen; genommen wurde die erste.`]
 					: []),
@@ -1175,6 +1188,28 @@ const commands = {
 		const ok = files.every((f) => f.ok);
 		out('check-result', { ok, files }, findingsText(files));
 		if (!ok) process.exitCode = 1;
+	},
+	text() {
+		if (!args[0] || opts.at === undefined || opts.to === undefined)
+			throw new api.ZdsError('ERR_NO_INPUT', 'Datei, Stelle und neuen Text angeben.', [
+				{
+					name: 'zds text seite.html --at "h1" --to "Neuer Titel"',
+					reason: 'Text eines Elements ändern'
+				}
+			]);
+		const done = api.setText(readInput(args[0]), opts.at, String(opts.to));
+		writeFileSync(resolve(args[0]), done.html);
+		out(
+			'text-changed',
+			{ file: args[0], from: done.from, to: opts.to, matches: done.matches, title: done.title },
+			[
+				`„${done.from}“ → „${opts.to}“ in ${args[0]}${done.title ? ', auch im <title>' : ''}.`,
+				...(done.matches > 1
+					? [`Der Selektor trifft ${done.matches} Stellen; geändert wurde die erste.`]
+					: []),
+				`Jetzt prüfen: zds check ${args[0]} und zds inspect ${args[0]} (längerer Text kann umbrechen)`
+			].join('\n')
+		);
 	},
 	usage() {
 		if (!args[0]) throw new api.ZdsError('ERR_NO_INPUT', 'Datei angeben (oder - für stdin).');

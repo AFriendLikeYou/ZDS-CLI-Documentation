@@ -72,7 +72,7 @@ export default {
 			type: 'text',
 			default: 'Bitte wählen',
 			description:
-				'Erste Zeile ohne Wert, gewählt und nicht wählbar: zeigt, dass noch nichts gewählt ist. Leer lassen, wenn eine Möglichkeit vorgewählt sein darf.'
+				'Erste Zeile ohne Wert, gewählt und nicht wählbar: zeigt, dass noch nichts gewählt ist. Mit "" weglassen, wenn die erste Möglichkeit vorgewählt sein soll (etwa „Sortieren: Neueste“).'
 		},
 		name: { type: 'text', default: 'ressort', description: 'name des Feldes beim Absenden.' },
 		id: {

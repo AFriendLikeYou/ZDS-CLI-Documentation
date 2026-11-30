@@ -7,6 +7,10 @@
 }
 .z-image-header--has-image {
 	display: grid;
+	/* Ergänzung des Pakets (Runde 8): Die eine Spalte darf schmaler werden als ihr Inhalt. Mit einem
+	   Bild mit eigener Breite und einem längeren Titel lief die Seite bei 320 px sonst seitlich über.
+	   Am Bild auf zeit.de ändert das nichts. */
+	grid-template-columns: minmax(0, 1fr);
 }
 .z-image-header--has-image .z-image-header__kicker {
 	color: var(--z-ds-color-general-white-80);

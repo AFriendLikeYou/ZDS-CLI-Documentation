@@ -426,6 +426,23 @@ export const COMMANDS = [
 		examples: ['zds check src/page.html', 'cat teaser.html | zds check -']
 	},
 	{
+		name: 'text',
+		cliOnly: 'ändert eine Datei im Projekt',
+		summary:
+			'Bestehende Seite ändern: den Text eines Elements ersetzen (Titel, Überschrift, Beschriftung), ohne den Baustein neu zu bauen. Der Rest der Datei bleibt unverändert; der <title> zieht bei der Seitenüberschrift mit.',
+		args: [{ name: 'file', required: true, description: 'HTML-Datei' }],
+		options: [
+			{
+				flag: '--at',
+				type: 'string',
+				description: 'CSS-Selektor des Elements, das den Text trägt'
+			},
+			{ flag: '--to', type: 'string', description: 'Der neue Text' }
+		],
+		responseType: 'text-changed',
+		examples: []
+	},
+	{
 		name: 'usage',
 		mcp: 'zds_usage',
 		summary:

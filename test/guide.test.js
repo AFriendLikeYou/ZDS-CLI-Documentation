@@ -77,7 +77,7 @@ test('Kern: Ablauf, Änderungsregel, Selbstkontrolle, ehrlicher Bericht, Verweis
 	assert.doesNotMatch(guide, /Jede Seite beginnt mit einer Vorlage/);
 	assert.match(
 		guide,
-		/\*\*Bestehende Seite ändern\?\*\*[^\n]*nicht neu bauen\. Den neuen Teil mit `npx zds render/
+		/\*\*Bestehende Seite ändern\?\*\*[^\n]*Nicht neu bauen\. Neuer Teil: `npx zds render/
 	);
 	// Schritt 2 als nummerierte Unterliste, je eine Anweisung.
 	assert.match(guide, /^2\. \*\*Bauplan statt HTML\*\* \(neue Seite\):\n {3}1\. Holen:/m);

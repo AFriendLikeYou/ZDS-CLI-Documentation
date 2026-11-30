@@ -728,14 +728,14 @@ const FLOW_CONTROLS = /** @type {[RegExp, string | null, string][]} */ ([
 		'Für einen Kalendertag gibt es keinen Baustein (date-picker wählt nur Jahrgänge): als Lücke nennen'
 	],
 	[
+		/schalter|h(?:ä|ae)kchen|checkbox|einwillig|zustimm|datenschutz|abw(?:ä|ae)hl|mehrere\s+ausw/i,
+		'checkbox',
+		'eine einzelne steht für sich, mehrere zusammen in einem rohen <fieldset> mit <legend>; Link in der Beschriftung über linkText und href; toggle nur, wenn es sofort ohne Absenden wirkt'
+	],
+	[
 		/zur(?:ü|ue)ck|abbrechen|\blink\b/i,
 		'text-button',
 		'element=link mit href; neben der Aktion in der action-row'
-	],
-	[
-		/schalter|h(?:ä|ae)kchen|checkbox|einwillig|zustimm|datenschutz|abw(?:ä|ae)hl|mehrere\s+ausw/i,
-		'checkbox',
-		'je Eintrag eine, in einem rohen <fieldset> mit <legend>; toggle nur, wenn es sofort ohne Absenden wirkt'
 	],
 	[
 		/dauer|wie lange|h(?:ä|ae)ufigkeit|entweder|\bbis\b.*(?:wochen|monate|tage)|ja oder nein/i,
@@ -908,12 +908,29 @@ export function proposeSkeleton({ title, parts, facts, defs, outlineOf }) {
 				flowStack = { slug: 'stack', vars: ['gap=medium'], children: [] };
 				main.push({ ...section([], 'Formular', [flowStack]), form: true });
 			}
-			const labelled = p.slug && p.slug !== 'notice-box' ? [`label=[${p.part}]`] : [];
+			// Beschriftung als Platzhalter aus dem Teil, ohne das Wort für den Baustein („Knopf Absenden“).
+			const name =
+				p.part
+					.replace(/^(?:knopf|button|link|schalter)\s+/i, '')
+					.replace(/[-\s]+(?:knopf|button)$/i, '') || p.part;
+			const labelled = p.slug && p.slug !== 'notice-box' ? [`label=[${name}]`] : [];
 			if (p.gap) flowStack.children.push({ gap: p.part });
 			else if (p.slug === 'button')
-				flowActions.unshift({ slug: 'button', vars: ['variant=primary', 'type=submit'] });
+				flowActions.unshift({
+					slug: 'button',
+					vars: ['variant=primary', 'type=submit', ...labelled]
+				});
 			else if (p.slug === 'text-button')
-				flowActions.push({ slug: 'text-button', vars: ['element=link'] });
+				flowActions.push({
+					slug: 'text-button',
+					vars: ['element=link', ...labelled, 'href=[Adresse]']
+				});
+			// Einwilligung mit Link (Datenschutz): der Link gehört in die Beschriftung der Checkbox.
+			else if (p.slug === 'checkbox' && /link|datenschutz|agb|bedingungen/i.test(p.part))
+				flowStack.children.push({
+					slug: 'checkbox',
+					vars: [...labelled, 'linkText=[Linktext]', 'href=[Adresse]']
+				});
 			// Der Hinweis steht am Anfang des Abschnitts, den er betrifft (Rezept form).
 			else if (p.slug === 'notice-box') flowStack.children.unshift({ slug: p.slug, vars: [] });
 			else flowStack.children.push({ slug: p.slug, vars: labelled });

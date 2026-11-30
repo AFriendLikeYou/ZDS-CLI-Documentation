@@ -1634,7 +1634,35 @@ function resolveParts(plan, startTemplate, { pages, blocks, entries }) {
 			focus: { topic: own.topic, common: context.common, uses: context.uses }
 		});
 		const rank = (/** @type {any} */ c) => ({ hoch: 3, mittel: 2, niedrig: 1 })[c?.confidence] ?? 0;
-		const top = plain.candidates[0];
+		// Die Vorauswahl ganz ohne Seitenbezug, wie `zds suggest` sie gibt: Ist sie eindeutig und sicher
+		// (ein Name fällt wörtlich: „Kasten Mehr zum Thema“ → topicbox), gilt sie auch im Plan (Runde 8).
+		const pure = suggestFor(query, entries, blocks, { limit: 3 });
+		// Wörtlich heißt: Eine Wendung in Anführungszeichen aus dem Zweck des Bausteins („Mehr zum Thema“)
+		// steht so im Teil. „Box mit den wichtigsten Themen“ ist kein Name und bleibt beim Seitenbezug.
+		const quotedIn = (/** @type {any} */ c) =>
+			[...String(c?.reasons?.[0] ?? '').matchAll(/„([^“]+\s[^“]+)“/g)].some((m) =>
+				part.toLowerCase().includes(m[1].toLowerCase())
+			);
+		const literal =
+			pure.result === 'eindeutig' &&
+			pure.candidates[0]?.confidence === 'hoch' &&
+			quotedIn(pure.candidates[0])
+				? pure.candidates[0]
+				: null;
+		// Eine Anzahl ab zwei („zwölf Folgen“) meint nie einen Baustein, den es je Seite nur einmal gibt
+		// (Regel …/one: Seitenkopf, Autorenkopf). Runde 8: „zwölf Folgen“ ergab zwölf Seitenköpfe.
+		const many = (countOf(part) ?? 0) >= 2;
+		const single = (/** @type {any} */ c) =>
+			c?.kind === 'component' &&
+			(COMPONENTS.get(c.slug)?.def.rules ?? []).some((/** @type {any} */ r) =>
+				/\/one(?:-h1)?$/.test(r.id)
+			);
+		if (many) {
+			s.candidates = s.candidates.filter((c) => !single(c));
+			plain.candidates = plain.candidates.filter((c) => !single(c));
+		}
+		const top = literal && !(many && single(literal)) ? literal : plain.candidates[0];
+		if (literal && top === literal) plain.result = 'eindeutig';
 		// Ausnahme: Formular-Bausteine auf Seiten ohne Formular („Name“ der Autorin ist Inhalt, kein Feld).
 		const formOnly =
 			top?.kind === 'component' && COMPONENTS.get(top.slug)?.def.category === 'Formular';
@@ -1907,7 +1935,19 @@ export function build(idea) {
 	// Ablauf ohne Vorlage (Rezept form): Kurze Teile meinen Felder, Hinweis oder Aktion. Der Baustein
 	// kommt aus dem Wortschatz der Formulare und steht vorn; was die Suche sonst fand, bleibt dahinter,
 	// soweit es ein Formular-Baustein ist.
-	if (start.name === 'page' && plan.flow.length)
+	if (start.name === 'page' && plan.flow.length) {
+		// Ein Teil, der mehrere Felder aufzählt („Name und E-Mail“, „Einwilligung …, Knopf … und Link
+		// zurück“), zerfällt in seine Stücke, wenn jedes für sich ein Formular-Baustein ist (Runde 8).
+		for (let i = perPart.length - 1; i >= 0; i--) {
+			const p = perPart[i];
+			if (p.result === 'rahmen') continue;
+			const chunks = p.part
+				.split(/\s*,\s*|\s+(?:und|sowie)\s+/)
+				.map((s) => s.trim())
+				.filter(Boolean);
+			if (chunks.length < 2 || !chunks.every((c) => flowControl(c))) continue;
+			perPart.splice(i, 1, ...chunks.map((c) => ({ ...p, part: c, query: c })));
+		}
 		for (const p of perPart) {
 			const control = p.result === 'rahmen' ? null : flowControl(p.part);
 			if (!control) continue;
@@ -1944,6 +1984,7 @@ export function build(idea) {
 				flowNote: control.note
 			});
 		}
+	}
 	/** @param {(c: any) => boolean} pick @param {number} max */
 	const collect = (pick, max) => {
 		/** @type {Map<string, any>} */
@@ -2063,6 +2104,9 @@ function repeatHint(p, start) {
 		for (const list of Object.values(x.children ?? {})) /** @type {any[]} */ (list).forEach(visit);
 	};
 	templatePlan(start.name).forEach(visit);
+	// „Kasten … mit vier Links“ zählt die Einträge im Kasten, nicht die Kästen: Kopieren nur, wenn der
+	// Teil mit der Zahl beginnt.
+	if (have <= 1 && countOf(p.part.trim().split(/\s+/)[0]) !== n) return '';
 	// Die Vorlage hat mehrere Listen; gezählt wird nur, ob der Baustein wiederholt vorkommt.
 	return have > 1
 		? `andere Anzahl als in der Vorlage: beim Plan --repeat ${slug}=${n} (erste Liste; ${slug}@2 die zweite)`
@@ -2133,12 +2177,91 @@ export function insertInto(html, fragment, where) {
 			: mode === 'before'
 				? html.slice(0, start) + block + '\n' + indent + html.slice(start)
 				: html.slice(0, end) + '\n' + indent + block + html.slice(end);
+	// Icons des neuen Stücks, die im Sprite der Seite fehlen, kommen dazu: Sonst bleibt das Icon leer
+	// und check meldet zds/icon-sprite (Runde 8, Newsletter-Anmeldung).
+	const used = [...new Set([...piece.matchAll(/href="#(svg-[\w-]+)"/g)].map((m) => m[1]))];
+	const missing = used.filter((id) => !out.includes(`id="${id}"`));
+	const lastSymbol = out.lastIndexOf('</symbol>');
+	let result = out;
+	/** @type {string[]} */
+	let icons = [];
+	if (missing.length && lastSymbol >= 0) {
+		try {
+			const symbols = [
+				...iconSprite({ names: missing }).matchAll(/<symbol[\s\S]*?<\/symbol>/g)
+			].map((m) => m[0]);
+			const at = lastSymbol + '</symbol>'.length;
+			result = out.slice(0, at) + symbols.join('') + out.slice(at);
+			icons = missing;
+		} catch {
+			// Unbekanntes Icon im Stück: check meldet es.
+		}
+	}
 	return {
-		html: out,
+		html: result,
+		icons,
 		wrapped,
 		matches: found.length,
 		place: `${mode === 'replace' ? 'an Stelle von' : mode === 'before' ? 'vor' : 'nach'} ${selector}`
 	};
+}
+
+/**
+ * Den Text eines Elements in einer bestehenden Seite ändern, ohne den Baustein neu zu rendern: Der
+ * Rest der Datei bleibt Zeichen für Zeichen stehen. Ist das Element die Seitenüberschrift (oder liegt
+ * in ihr) und stand ihr alter Text im <title>, zieht der <title> mit. Runde 8: Für einen neuen
+ * Seitentitel blieb sonst nur Suchen und Ersetzen von Hand.
+ * @param {string} html @param {string} selector @param {string} text
+ * @returns {{ html: string, from: string, matches: number, title: boolean }}
+ */
+export function setText(html, selector, text) {
+	const root = parseHtml(html);
+	/** @type {any[]} */
+	let found = [];
+	try {
+		found = root.querySelectorAll(String(selector ?? '').trim() || '*:not(*)');
+	} catch {
+		throw new ZdsError('ERR_INVALID_VALUE', `„${selector}“ ist kein gültiger CSS-Selektor.`);
+	}
+	if (!found.length)
+		throw new ZdsError('ERR_INVALID_VALUE', `„${selector}“ trifft in der Seite nichts.`, [
+			{
+				name: 'h1',
+				reason: 'die Seitenüberschrift; sonst die Klasse des Teils, etwa .z-section__title'
+			}
+		]);
+	const el = found[0];
+	if (el.childNodes.some((/** @type {any} */ n) => n.nodeType === 1))
+		throw new ZdsError(
+			'ERR_INVALID_VALUE',
+			`„${selector}“ enthält weitere Elemente; den Text ändert man am innersten Element.`,
+			el.childNodes
+				.filter((/** @type {any} */ n) => n.nodeType === 1)
+				.slice(0, 4)
+				.map((/** @type {any} */ n) => {
+					const cls = String(n.getAttribute?.('class') ?? '').split(/\s+/)[0];
+					return { name: cls ? `.${cls}` : n.rawTagName, reason: n.text.trim().slice(0, 40) };
+				})
+		);
+	const esc = (/** @type {string} */ s) =>
+		s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	const [start, end] = el.range;
+	const open = html.indexOf('>', start) + 1;
+	const close = html.lastIndexOf('</', end);
+	const from = html.slice(open, close);
+	let out = html.slice(0, open) + esc(text) + html.slice(close);
+	// Der <title> der Seite trägt denselben Text wie die Überschrift: mitziehen.
+	const inHeading = el.rawTagName === 'h1' || Boolean(el.closest?.('h1'));
+	const titleEl = root.querySelector('title');
+	const old = from.trim();
+	let title = false;
+	if (inHeading && titleEl && old && titleEl.text.includes(old) && titleEl !== el) {
+		const [ts, te] = titleEl.range;
+		const before = out.slice(ts, te);
+		out = out.slice(0, ts) + before.replace(old, esc(text)) + out.slice(te);
+		title = true;
+	}
+	return { html: out, from: old, matches: found.length, title };
 }
 
 /**
@@ -2150,8 +2273,48 @@ export function insertInto(html, fragment, where) {
 export function buildPlan(text) {
 	const kit = /** @type {any} */ (build(text));
 	if (kit.type !== 'kit' || !kit.skeleton) return null;
-	if (kit.skeleton.basis !== 'proposal')
-		return { plan: templatePlan(kit.start.name), from: `Vorlage ${kit.start.name}` };
+	if (kit.skeleton.basis !== 'proposal') {
+		// Plan der Vorlage, schon mit dem, was der Bausatz je Teil sagt: genannte Anzahl gesetzt, Teile, die
+		// die Vorlage nicht hat („ergänzen“), als eigener Abschnitt am Ende des Inhalts. Runde 8: Der
+		// Plan enthielt nur die Vorlage, drei genannte Teile fehlten.
+		const plan = templatePlan(kit.start.name);
+		/** @type {string[]} */
+		const done = [];
+		const notes = new Map(
+			(kit.skeleton.notes ?? []).map((/** @type {any} */ n) => [n.part, n.note])
+		);
+		const page = plan.find((n) => n.slug === 'page');
+		const inhalt = page?.children?.Inhalt;
+		for (const p of kit.parts) {
+			const repeat = /--repeat ([\w-]+)=(\d+)/.exec(p.repeat ?? '');
+			if (repeat) {
+				try {
+					if (repeatInPlan(plan, repeat[1], Number(repeat[2])))
+						done.push(`${repeat[1]} × ${repeat[2]}`);
+				} catch {
+					// Lässt sich die Liste nicht bestimmen, bleibt der Hinweis am Teil.
+				}
+			}
+			const slug = p.top && !/\s/.test(p.top) ? p.top : '';
+			if (
+				slug &&
+				inhalt &&
+				String(notes.get(p.part) ?? '').startsWith('ergänzen') &&
+				COMPONENTS.has(slug)
+			) {
+				inhalt.push({
+					slug: 'section',
+					values: { headed: false },
+					children: { Inhalt: [{ slug, values: withPlaceholders(slug, {}) }] }
+				});
+				done.push(`${slug} ergänzt (am Ende des Inhalts, an die richtige Stelle schieben)`);
+			}
+		}
+		return {
+			plan,
+			from: `Vorlage ${kit.start.name}${done.length ? `; schon eingearbeitet: ${done.join(', ')}` : ''}`
+		};
+	}
 	/** @param {any} n @returns {any} */
 	const fill = (n) =>
 		typeof n === 'string'

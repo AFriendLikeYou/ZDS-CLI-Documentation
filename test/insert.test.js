@@ -46,3 +46,30 @@ test('insertInto: ohne Treffer ein Fehler mit dem, was in main steht', () => {
 	);
 	assert.throws(() => api.insertInto(page(), '<p>x</p>', {}), /Wohin/);
 });
+
+// Runde 8: Für einen neuen Seitentitel blieb nur Suchen und Ersetzen von Hand.
+test('setText: ändert den Text am innersten Element, der <title> zieht mit, der Rest bleibt', () => {
+	const html = api.pageDocument(api.render('image-header', { title: 'Wahl in Hessen' }), {
+		title: 'Wahl in Hessen'
+	});
+	const done = api.setText(html, '.z-image-header__title', 'Wahl in Hessen 2027 <neu>');
+	assert.equal(done.from, 'Wahl in Hessen');
+	assert.equal(done.title, true);
+	assert.match(done.html, /<title>Wahl in Hessen 2027 &lt;neu&gt;/);
+	assert.equal(done.html.replaceAll(' 2027 &lt;neu&gt;', ''), html);
+	assert.throws(() => api.setText(html, 'h1', 'x'), /innersten Element/);
+	assert.throws(() => api.setText(html, '.nichts', 'x'), /trifft in der Seite nichts/);
+});
+
+test('insertInto: fehlende Icons des neuen Stücks kommen ins Sprite der Seite', () => {
+	const html = api.pageDocument(api.template('topic').html, { title: 'Thema' });
+	const piece = api.render('newsletter-signup', { name: 'Wahl-Newsletter' });
+	const id = /href="#(svg-[\w-]+)"/.exec(piece)?.[1] ?? '';
+	const bare = html.replace(new RegExp(`<symbol id="${id}"[\\s\\S]*?</symbol>`), '');
+	const done = api.insertInto(bare, piece, { before: '.z-news-list' });
+	assert.ok(done.html.includes(`id="${id}"`));
+	assert.deepEqual(
+		api.check(done.html).findings.filter((f) => f.rule === 'zds/icon-sprite'),
+		[]
+	);
+});

@@ -178,7 +178,7 @@ export function guideText({
 		`6. **Ansehen:** \`${run} inspect <datei>\`: 320, 768, 1280 px und dunkel, Überlauf mit Ursache, Bilder in \`.zds/inspect/\`. Die Bilder ansehen: Ist etwas abgeschnitten?`,
 		'7. **Selbstkontrolle, dann Bericht.** Höchstens drei Runden aus 5 und 6, dann berichten, was offen ist.',
 		'',
-		`**Bestehende Seite ändern?** Dazu gibt es keinen Plan; nicht neu bauen. Den neuen Teil mit \`${run} render <slug> --set … --into seite.html --after "<CSS-Selektor>"\` einsetzen (auch \`--before\`, \`--replace\`); der Rest der Datei bleibt. Aufbau, Vorlage, Komponenten und Texte behalten, die der Auftrag nicht nennt. Vorher \`check\` auf die alte Fassung, um neue Befunde von alten zu trennen.`,
+		`**Bestehende Seite ändern?** Nicht neu bauen. Neuer Teil: \`${run} render <slug> --set … --into seite.html --after "<CSS-Selektor>"\` (auch \`--before\`, \`--replace\`); Text ändern: \`${run} text seite.html --at "<Selektor>" --to "…"\`. Aufbau, Vorlage, Komponenten und Texte behalten, die der Auftrag nicht nennt. Vorher \`check\` auf die alte Fassung, um neue Befunde von alten zu trennen.`,
 		'',
 		'## Regeln',
 		'',
