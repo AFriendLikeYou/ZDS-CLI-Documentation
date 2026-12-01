@@ -42,7 +42,8 @@
 		"eval:bench": "node evals/bench.mjs",
 		"eval:learn": "node evals/learn.mjs",
 		"eval:content": "node evals/content-measures.mjs",
-		"eval:plugin": "claude plugin eval plugin --runs 1 --ablation none --model sonnet -j 3 --max-cost-usd 6 --allow-real-servers --allow-tools 'mcp__plugin_zds_designsystem__*' Write Read --trust-plugin --no-publish"
+		"eval:plugin": "claude plugin eval plugin --runs 1 --ablation none --model sonnet -j 3 --max-cost-usd 6 --allow-real-servers --allow-tools 'mcp__plugin_zds_designsystem__*' Write Read --trust-plugin --no-publish",
+		"eval:plugin:gate": "claude plugin eval plugin --runs 3 --ablation with-without --model sonnet -j 4 --max-cost-usd 12 --allow-real-servers --allow-tools 'mcp__plugin_zds_designsystem__*' Write Read --trust-plugin --no-publish"
 	},
 	"engines": {
 		"node": ">=22"

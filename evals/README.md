@@ -181,6 +181,11 @@ kostet einige Dollar; Obergrenze 6 Dollar. Braucht git ab 2.31; auf diesem Rechn
 `PATH=/Applications/Xcode.app/Contents/Developer/usr/bin:$PATH npm run eval:plugin`. Vor jedem Commit mit
 Änderungen an Werkzeugen, Anleitung oder Vorlagen laufen lassen; Bericht unter `plugin/evals/results/` (nicht im Repo).
 
+Ein Lauf je Fall zeigt die Richtung, nicht die Streuung. Für die feste Prüfung vor einem Commit gibt es deshalb
+`npm run eval:plugin:gate`: drei Läufe je Fall und daneben derselbe Fall ohne Plugin (`--ablation with-without`),
+damit der Bericht den Unterschied mit und ohne Designsystem nennt. Obergrenze 12 Dollar. `eval:plugin` bleibt der
+schnelle Blick mit einem Lauf.
+
 Runde 22 (29.11. nachts): Markdown gegen knappes JSON (`ZDS_MCP_FORMAT=json`, `src/mcp/lean.js`), acht Aufgaben
 in beiden Formaten, 16 Sonnet-Agenten. Ergebnis: gleiche Qualität (überall 0 Prüffehler, gleiche Bausteine, volle
 Punkte wo bewertet), je Aufruf der Datenwerkzeuge rund 35 % weniger Tokens mit JSON (zds_component 1.083 → 694,
