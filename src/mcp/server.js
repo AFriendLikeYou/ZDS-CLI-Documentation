@@ -674,17 +674,25 @@ export const TOOLS = [
 			'Nur auf Wunsch der Person, nie von selbst: Bauauftrag für einen gekennzeichneten Entwurf, wenn es für ein Element keinen Baustein gibt. Nennt vorhandene Kandidaten (erst die prüfen), Bausteine zum Zusammensetzen, passende Tokens und Regeln. Der Entwurf trägt data-zds-draft="<name>" und class="z-<name>"; zds_check meldet ihn immer.',
 		inputSchema: {
 			type: 'object',
-			properties: { idea: { type: 'string', description: 'was das Element können soll' } },
+			properties: {
+				idea: { type: 'string', description: 'was das Element können soll' },
+				brief: {
+					type: 'boolean',
+					description:
+						'Kurz: ohne die ausführlichen Geschmacksregeln (nur Kernsatz, Verbote, Prüfliste). Für weitere Entwürfe im selben Gespräch.'
+				}
+			},
 			required: ['idea']
 		},
-		run: ({ idea }) => {
-			const b = api.imagine(idea);
+		run: ({ idea, brief }) => {
+			const b = api.imagine(idea, { brief: !!brief });
 			if (b.type === 'exists') return { text: b.text, data: b };
 			const list = (/** @type {{ name: string, use: string }[]} */ t) =>
 				t.map((x) => `${x.name} (${x.use})`).join(', ');
 			return {
 				text: [
 					`Entwurf für: ${b.idea} (nicht im System)`,
+					b.chart ?? '',
 					b.existing.length
 						? `Erst prüfen, ob eine passt: ${b.existing.map((e) => e.slug).join(', ')}`
 						: '',

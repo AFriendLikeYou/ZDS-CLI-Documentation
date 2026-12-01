@@ -275,7 +275,7 @@
 				color: var(--card) !important;
 				font-weight: 600;
 			}
-			.pick[aria-pressed='true'] {
+			button.chip.pick[aria-pressed='true'] {
 				background: var(--card);
 				color: var(--ok) !important;
 			}
@@ -452,6 +452,728 @@
 					animation: none;
 				}
 			}
+			/* Look wie Claude Desktop (30.11.): ruhige Grautöne, Chips als dunkle Felder mit 10 px Rundung,
+			   Zahlen in Tabellenziffern, Status ohne Symbol. Gilt hell und dunkel gleich für die Chips. */
+			:root {
+				--ink: light-dark(#151515, #ededed);
+				--muted: light-dark(#6b6b6b, #868686);
+				--hair: light-dark(rgba(0, 0, 0, 0.09), #282828);
+				--card: light-dark(#ffffff, #1f1f1f);
+				/* Bühne deutlich anders als der Seitengrund (#fff / #121212), damit Entwurf und Komponenten sich abheben */
+				--stage: light-dark(#e6e6e6, #282828);
+				--ui: #1f1f1f;
+				--ui-2: #282828;
+				--ui-3: #363636;
+				--ui-ink: #ededed;
+				--ui-muted: #868686;
+				--chip-shadow: 0 0 0 1px #363636;
+			}
+			.chip,
+			button.chip {
+				height: 36px;
+				padding: 0 12px;
+				border-radius: 10px;
+				background: var(--ui);
+				color: var(--ui-ink);
+				font-size: 12.5px;
+				font-variant-numeric: tabular-nums;
+			}
+			.status .ico {
+				display: none;
+			}
+			.status code {
+				color: var(--ui-muted);
+			}
+			button.chip.status--ok {
+				color: #5fcf8c;
+			}
+			button.chip.status--warn {
+				color: #f0b35a;
+			}
+			.seg button {
+				border-radius: 7px;
+				color: var(--ui-muted);
+			}
+			.seg button[aria-pressed='true'] {
+				background: var(--ui-3);
+				color: var(--ui-ink);
+			}
+			.pager button {
+				border-radius: 7px;
+			}
+			.pager button:hover {
+				background: var(--ui-3);
+			}
+			.pager__count {
+				font:
+					12.5px/1 ui-sans-serif,
+					system-ui,
+					-apple-system,
+					sans-serif;
+				font-variant-numeric: tabular-nums;
+				color: var(--ui-muted);
+			}
+			button.chip.pick {
+				background: #fff;
+				color: #151515 !important;
+			}
+			button.chip.pick[aria-pressed='true'] {
+				background: var(--ui);
+				color: #5fcf8c !important;
+			}
+			.pop {
+				border-radius: 12px;
+				background: var(--ui);
+				color: var(--ui-ink);
+				box-shadow: var(--chip-shadow);
+			}
+			.pop p,
+			.pop li code {
+				color: var(--ui-muted);
+			}
+			.pop li {
+				border-top-color: var(--ui-2);
+			}
+			.frame--device iframe {
+				border-radius: 10px;
+				box-shadow: 0 0 0 1px var(--hair);
+			}
+			/* ---- Bearbeiten: Entwürfe im Rahmen der Tokens nachjustieren (Bedienfeld wie DialKit) */
+			.edit-chip {
+				right: 12px;
+				bottom: 12px;
+				width: 36px;
+				padding: 0;
+				justify-content: center;
+			}
+			.edit-chip svg {
+				width: 17px;
+				height: 17px;
+			}
+			.shell--edit {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) 288px;
+				min-height: 560px;
+			}
+			.shell--edit .stage {
+				max-height: none;
+				padding: 40px 0 !important;
+				display: grid;
+				align-content: center;
+			}
+			.shell--edit .chip {
+				display: none;
+			}
+			.pnl {
+				display: flex;
+				flex-direction: column;
+				gap: 8px;
+				padding: 14px 12px 12px;
+				background: var(--ui);
+				color: var(--ui-ink);
+				font-size: 13.5px;
+				border-left: 1px solid var(--ui-2);
+				min-height: 0;
+			}
+			.pnl[hidden] {
+				display: none;
+			}
+			.pnl button {
+				font: inherit;
+				color: inherit;
+			}
+			.pnl-h {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				padding: 0 4px;
+			}
+			.pnl-h h2 {
+				margin: 0;
+				font-size: 15px;
+				font-weight: 600;
+			}
+			.pnl-h span {
+				color: var(--ui-muted);
+				font-size: 12.5px;
+			}
+			.pnl-sp {
+				flex: 1;
+			}
+			.pnl-ib {
+				display: grid;
+				place-items: center;
+				height: 34px;
+				min-width: 34px;
+				padding: 0 10px;
+				border: 0;
+				border-radius: 10px;
+				background: var(--ui-2);
+				cursor: pointer;
+			}
+			.pnl-ib[aria-pressed='true'] {
+				background: var(--ui-3);
+			}
+			.pnl-ib svg {
+				width: 15px;
+				height: 15px;
+			}
+			.pnl-h .pnl-ib {
+				background: none;
+				min-width: 28px;
+				height: 28px;
+				padding: 0;
+				color: var(--ui-muted);
+			}
+			.pnl-tools {
+				display: flex;
+				gap: 8px;
+				padding-bottom: 10px;
+				border-bottom: 1px solid var(--ui-2);
+			}
+			.pnl-ver {
+				flex: 1;
+				display: flex;
+				align-items: center;
+				height: 34px;
+				padding: 0 12px;
+				border-radius: 10px;
+				background: var(--ui-2);
+				overflow: hidden;
+				white-space: nowrap;
+				text-overflow: ellipsis;
+			}
+			.pnl-body {
+				flex: 1;
+				min-height: 0;
+				overflow: auto;
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				scrollbar-width: none;
+			}
+			.pnl-g {
+				margin: 6px 0 0;
+				padding: 10px 4px 2px;
+				border-top: 1px solid var(--ui-2);
+				font-size: 13.5px;
+				font-weight: 600;
+			}
+			.pnl-g:first-child {
+				border-top: 0;
+				margin-top: 0;
+				padding-top: 0;
+			}
+			.pnl-note {
+				margin: 0;
+				padding: 0 4px;
+				color: var(--ui-muted);
+				font-size: 12px;
+			}
+			.pnl-r {
+				position: relative;
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				min-height: 36px;
+				padding: 0 12px;
+				border: 0;
+				border-radius: 10px;
+				background: var(--ui-2);
+				text-align: left;
+				flex: none;
+			}
+			button.pnl-r {
+				width: 100%;
+				cursor: pointer;
+			}
+			.pnl-r .v {
+				margin-left: auto;
+			}
+			.pnl-sw {
+				width: 18px;
+				height: 18px;
+				flex: none;
+				border-radius: 5px;
+				box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+			}
+			.pnl-dots {
+				margin-left: auto;
+				flex: 0 0 62%;
+				display: flex;
+				align-items: center;
+				height: 28px;
+				margin-right: -8px;
+			}
+			.pnl-dots button {
+				flex: 1;
+				display: grid;
+				place-items: center;
+				height: 28px;
+				border: 0;
+				border-radius: 7px;
+				background: none;
+				cursor: pointer;
+			}
+			.pnl-dots button::before {
+				content: '';
+				width: 4px;
+				height: 4px;
+				border-radius: 50%;
+				background: var(--ui-muted);
+				opacity: 0.55;
+			}
+			.pnl-dots button:hover::before {
+				opacity: 1;
+			}
+			.pnl-dots button span {
+				display: none;
+				font-weight: 600;
+				font-size: 12px;
+				font-variant-numeric: tabular-nums;
+			}
+			.pnl-dots button[aria-pressed='true'] {
+				flex: 0 0 32px;
+				background: var(--ui-3);
+			}
+			.pnl-dots button[aria-pressed='true']::before {
+				display: none;
+			}
+			.pnl-dots button[aria-pressed='true'] span {
+				display: block;
+			}
+			.pnl-opts {
+				margin-left: auto;
+				display: flex;
+				gap: 2px;
+				margin-right: -8px;
+			}
+			.pnl-opts button {
+				height: 28px;
+				padding: 0 9px;
+				border: 0;
+				border-radius: 7px;
+				background: none;
+				cursor: pointer;
+			}
+			.pnl-opts button[aria-pressed='true'] {
+				background: var(--ui-3);
+			}
+			.pnl-menu {
+				position: absolute;
+				z-index: 10;
+				left: 0;
+				right: 0;
+				top: calc(100% + 4px);
+				padding: 6px;
+				border-radius: 12px;
+				background: var(--ui-2);
+				box-shadow: 0 0 0 1px var(--ui-3);
+			}
+			.pnl-menu button {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				width: 100%;
+				height: 32px;
+				padding: 0 10px;
+				border: 0;
+				border-radius: 8px;
+				background: none;
+				text-align: left;
+				cursor: pointer;
+			}
+			.pnl-menu button:hover,
+			.pnl-menu button[aria-selected='true'] {
+				background: var(--ui-3);
+			}
+			.pnl-menu em {
+				margin-left: auto;
+				font-style: normal;
+				font-size: 11.5px;
+				color: var(--ui-muted);
+			}
+			.pnl-tok {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				min-height: 34px;
+				padding: 4px 12px;
+				border-radius: 10px;
+				background: var(--ui-2);
+			}
+			.pnl-tok b {
+				font:
+					400 12px ui-monospace,
+					SFMono-Regular,
+					Menlo,
+					monospace;
+				white-space: nowrap;
+			}
+			.pnl-r--choice > span {
+				display: none;
+			}
+			.pnl-r--choice {
+				padding: 4px;
+			}
+			.pnl-r--choice .pnl-opts {
+				margin: 0;
+				flex: 1;
+				flex-wrap: wrap;
+			}
+			.pnl-r--choice .pnl-opts button {
+				flex: 1;
+			}
+			.pnl-tok span {
+				flex: 1 1 0;
+				text-align: right;
+				margin-left: auto;
+				color: var(--ui-muted);
+				font-size: 11.5px;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			.pnl-foot {
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				padding-top: 10px;
+				border-top: 1px solid var(--ui-2);
+			}
+			.pnl-apply {
+				height: 36px;
+				border: 0;
+				border-radius: 10px;
+				background: var(--ui-2);
+				color: var(--ui-muted) !important;
+				cursor: default;
+			}
+			.pnl-apply:not(:disabled) {
+				background: #fff;
+				color: #151515 !important;
+				font-weight: 600 !important;
+				cursor: pointer;
+			}
+
+			/* ---- Werkzeuge (1.12.): Befunde, Maße, Stresstest, Figma im selben Bedienfeld wie Bearbeiten */
+			.shell--edit {
+				grid-template-columns: minmax(0, 1fr) 304px;
+			}
+			/* Inline feste Höhe statt 100vh: vh ist hier die Höhe des eigenen Rahmens, den die App
+			   selbst meldet. Mit 100vh wächst die Karte bei jedem Wechsel aus dem Vollbild weiter. */
+			.shell--edit .pnl {
+				position: sticky;
+				top: 0;
+				align-self: start;
+				height: 640px;
+			}
+			html:not(.is-full) .shell--edit {
+				min-height: 0;
+			}
+			html:not(.is-full) .shell--edit .stage {
+				max-height: 640px;
+				align-content: start;
+				padding: 24px 0 !important;
+			}
+			@media (min-width: 641px) {
+				html.is-full .shell--edit .pnl {
+					height: 100vh;
+				}
+			}
+			.pnl-tools[hidden],
+			.pnl-r[hidden] {
+				display: none;
+			}
+			.pnl-tabs {
+				display: flex;
+				gap: 2px;
+				padding: 3px;
+				border-radius: 12px;
+				background: var(--ui-2);
+				overflow-x: auto;
+				scrollbar-width: none;
+				flex: none;
+			}
+			.pnl-tabs::-webkit-scrollbar {
+				display: none;
+			}
+			.pnl-tabs button {
+				flex: 1 0 auto;
+				height: 30px;
+				padding: 0 10px;
+				border: 0;
+				border-radius: 9px;
+				background: none;
+				color: var(--ui-muted) !important;
+				font-size: 12.5px !important;
+				font-weight: 500;
+				cursor: pointer;
+				white-space: nowrap;
+			}
+			.pnl-tabs button[aria-selected='true'] {
+				background: var(--ui-3);
+				color: var(--ui-ink) !important;
+			}
+			.pnl-tabs button:focus-visible,
+			.pnl button:focus-visible,
+			.pnl-f:focus-visible {
+				outline: 2px solid #6f6cf3;
+				outline-offset: 1px;
+			}
+			.pnl-sum {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				min-height: 36px;
+				padding: 0 12px;
+				border-radius: 10px;
+				background: var(--ui-2);
+				font-weight: 600;
+				font-variant-numeric: tabular-nums;
+				flex: none;
+			}
+			.pnl-sum::before {
+				content: '';
+				width: 8px;
+				height: 8px;
+				border-radius: 50%;
+				background: var(--ui-muted);
+				flex: none;
+			}
+			.pnl-sum__more {
+				margin-left: auto;
+				color: var(--ui-muted);
+				font-weight: 400;
+				font-size: 12px;
+				white-space: nowrap;
+			}
+			.pnl-sum.ok::before {
+				background: #5fcf8c;
+			}
+			.pnl-sum.w::before {
+				background: #f0b35a;
+			}
+			.pnl-sum.e::before {
+				background: #f2555a;
+			}
+			.pnl-f {
+				display: flex;
+				align-items: flex-start;
+				gap: 10px;
+				width: 100%;
+				padding: 9px 10px;
+				border: 0;
+				border-radius: 10px;
+				background: var(--ui-2);
+				text-align: left;
+				cursor: pointer;
+				flex: none;
+			}
+			.pnl-f.is-static {
+				cursor: default;
+			}
+			.pnl-f[aria-selected='true'] {
+				box-shadow: inset 0 0 0 1.5px #6f6cf3;
+			}
+			.pnl-f > span {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				gap: 3px;
+				min-width: 0;
+			}
+			.pnl-f b {
+				font-weight: 500;
+				font-size: 13px;
+				line-height: 1.35;
+				overflow-wrap: anywhere;
+			}
+			.pnl-f small {
+				color: var(--ui-muted);
+				font-size: 11.5px;
+				line-height: 1.35;
+				overflow-wrap: anywhere;
+			}
+			.pnl-f em {
+				font-style: normal;
+				color: var(--ui-ink);
+				opacity: 0.8;
+				font-size: 12px;
+				line-height: 1.4;
+			}
+			.pnl-no {
+				display: grid;
+				place-items: center;
+				min-width: 20px;
+				height: 20px;
+				padding: 0 5px;
+				margin-top: 0.5px;
+				border-radius: 10px;
+				background: #f0b35a;
+				color: #151515;
+				font:
+					700 11px/1 ui-sans-serif,
+					system-ui,
+					sans-serif;
+				font-style: normal;
+				font-variant-numeric: tabular-nums;
+				flex: none;
+			}
+			.pnl-no.e {
+				background: #f2555a;
+			}
+			.pnl-no.n {
+				background: #a3a3a8;
+			}
+			.pnl-cases {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 4px;
+				flex: none;
+			}
+			.pnl-cases button {
+				height: 32px;
+				padding: 0 11px;
+				border: 0;
+				border-radius: 9px;
+				background: var(--ui-2);
+				color: var(--ui-muted) !important;
+				font-size: 12.5px !important;
+				cursor: pointer;
+			}
+			.pnl-cases button[aria-pressed='true'] {
+				background: var(--ui-3);
+				color: var(--ui-ink) !important;
+				box-shadow: inset 0 0 0 1px #4a4a4a;
+			}
+			.pnl-kv {
+				display: grid;
+				grid-template-columns: 64px minmax(0, 1fr);
+				align-items: center;
+				gap: 10px;
+				min-height: 34px;
+				padding: 5px 12px;
+				border-radius: 10px;
+				background: var(--ui-2);
+				flex: none;
+			}
+			.pnl-kv > span {
+				color: var(--ui-muted);
+				font-size: 12.5px;
+			}
+			.pnl-kv > div {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 4px 6px;
+			}
+			.pnl-kv b {
+				font-weight: 600;
+				font-variant-numeric: tabular-nums;
+			}
+			.pnl-tk {
+				padding: 2px 6px;
+				border-radius: 6px;
+				background: var(--ui-3);
+				color: var(--ui-muted);
+				font-size: 11.5px;
+				white-space: nowrap;
+			}
+			.pnl-tk.off {
+				background: rgba(242, 85, 90, 0.18);
+				color: #ff8a8e;
+			}
+			.pnl-vs {
+				display: flex !important;
+				flex-direction: row !important;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 3px 6px !important;
+				font-size: 12px;
+				font-variant-numeric: tabular-nums;
+			}
+			.pnl-vs b {
+				font-size: 12px !important;
+				font-weight: 600 !important;
+			}
+			.pnl-vs em {
+				color: var(--ui-muted) !important;
+				opacity: 1 !important;
+				font-size: 11.5px !important;
+				margin-right: 4px;
+			}
+			.pnl-vs em.off {
+				color: #ff8a8e !important;
+			}
+			.pnl-vs .dot {
+				width: 7px;
+				height: 7px;
+				border-radius: 2px;
+				background: #a259ff;
+			}
+			.pnl-vs .dot.c {
+				background: #5fa8ff;
+			}
+			.pnl-fig .why {
+				margin-top: 2px;
+			}
+			.pnl-who {
+				margin: 4px 0 0 !important;
+				align-self: flex-start;
+				padding: 2px;
+				border-radius: 9px;
+				background: var(--ui);
+			}
+			.pnl-who button {
+				height: 26px !important;
+				font-size: 12px;
+				color: var(--ui-muted) !important;
+			}
+			.pnl-who button[aria-pressed='true'] {
+				color: var(--ui-ink) !important;
+			}
+			.status__more {
+				display: none;
+				width: 12px;
+				height: 12px;
+				margin-right: -3px;
+				opacity: 0.7;
+			}
+			.shell--done .status__more {
+				display: block;
+			}
+			button.chip.status--ok .status__more,
+			button.chip.status--warn .status__more {
+				color: var(--ui-muted);
+			}
+			.fig-chip {
+				bottom: 12px;
+				gap: 7px;
+			}
+			.fig-chip i {
+				width: 8px;
+				height: 8px;
+				border-radius: 2px;
+				background: #a259ff;
+			}
+			@media (max-width: 640px) {
+				.shell--edit {
+					grid-template-columns: minmax(0, 1fr);
+				}
+				.shell--edit .stage {
+					padding: 16px 0 !important;
+				}
+				.shell--edit .pnl {
+					position: static;
+					height: auto;
+					border-left: 0;
+					border-top: 1px solid var(--ui-2);
+				}
+				.shell--edit .pnl-body {
+					overflow: visible;
+				}
+			}
 		</style>
 	</head>
 	<body>
@@ -465,17 +1187,19 @@
 				<div class="seg" id="seg"></div>
 			</div>
 
-			<button
-				type="button"
-				class="chip status"
-				id="status"
-				aria-expanded="false"
-				aria-controls="pop"
-			>
-				<span class="spin" id="statusSpin"></span
-				><span id="statusText">Wartet auf den Bauplan</span>
+			<button type="button" class="chip status" id="status" title="Befunde, Maße und Stresstest">
+				<span class="spin" id="statusSpin"></span><span id="statusText">Wartet auf den Bauplan</span
+				><svg
+					class="status__more"
+					viewBox="0 0 16 16"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.8"
+					aria-hidden="true"
+				>
+					<path d="M6 3.5 10.5 8 6 12.5" />
+				</svg>
 			</button>
-			<div class="pop" id="pop" hidden></div>
 
 			<div class="chip pager" id="pager" role="group" aria-label="Fassungen" hidden>
 				<button type="button" id="vprev" aria-label="Vorige Fassung">
@@ -494,6 +1218,89 @@
 			<button type="button" class="chip pick" id="vpick" aria-pressed="false" hidden>
 				Diese nehmen
 			</button>
+			<button
+				type="button"
+				class="chip edit-chip"
+				id="editBtn"
+				aria-label="Entwurf bearbeiten"
+				title="Mit Tokens nachjustieren"
+				hidden
+			>
+				<svg
+					viewBox="0 0 20 20"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.6"
+					stroke-linecap="round"
+				>
+					<path d="M4 6h7M15 6h1M4 14h1M9 14h7" />
+					<circle cx="13" cy="6" r="2" />
+					<circle cx="7" cy="14" r="2" />
+				</svg>
+			</button>
+			<button
+				type="button"
+				class="chip fig-chip"
+				id="figBtn"
+				title="Werte der Vorschau mit Figma vergleichen"
+				hidden
+			>
+				<i aria-hidden="true"></i>Mit Figma vergleichen
+			</button>
+			<aside class="pnl" id="pnl" aria-label="Werkzeuge der Vorschau" hidden>
+				<div class="pnl-h">
+					<h2 id="pnlTitle">Element wählen</h2>
+					<span id="pnlKind"></span><span class="pnl-sp"></span
+					><button type="button" class="pnl-ib" id="pnlClose" aria-label="Werkzeuge schließen">
+						<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+							<path d="M4 4l8 8M12 4l-8 8" />
+						</svg>
+					</button>
+				</div>
+				<div class="pnl-tabs" id="pnlTabs" role="tablist" aria-label="Werkzeug"></div>
+				<div class="pnl-tools" id="pnlTools">
+					<button
+						type="button"
+						class="pnl-ib"
+						id="pnlTok"
+						aria-pressed="false"
+						title="Erlaubte Tokens (Theme-Vertrag)"
+					>
+						Tokens
+					</button>
+					<div class="pnl-ver" id="pnlVer"></div>
+					<button
+						type="button"
+						class="pnl-ib"
+						id="pnlReset"
+						aria-label="Alle Änderungen verwerfen"
+						title="Zurücksetzen"
+					>
+						<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+							<path d="M3 8a5 5 0 1 0 1.5-3.5M3 2.5V5h2.5" />
+						</svg>
+					</button>
+				</div>
+				<div class="pnl-body" id="pnlBody"></div>
+				<div class="pnl-foot">
+					<div class="pnl-r" id="pnlWidthRow">
+						<span>Breite</span>
+						<div class="pnl-opts" id="pnlWidth">
+							<button type="button" data-w="320">320</button
+							><button type="button" data-w="768">768</button
+							><button type="button" data-w="1280">1280</button>
+						</div>
+					</div>
+					<div class="pnl-r">
+						<span>Vorschau</span>
+						<div class="pnl-opts" id="pnlTheme">
+							<button type="button" data-t="light">Hell</button
+							><button type="button" data-t="dark">Dunkel</button>
+						</div>
+					</div>
+					<button type="button" class="pnl-apply" id="pnlApply" disabled>Übernehmen</button>
+				</div>
+			</aside>
 		</div>
 		<section class="uses" id="uses" aria-label="Benutzte Bausteine" hidden></section>
 		<script>
@@ -502,6 +1309,7 @@
 				const ZDS_BEHAVIORS = /*ZDS_BEHAVIORS*/ [];
 				const ZDS_STAGE = /*ZDS_STAGE*/ '';
 				const ZDS_VERSION = /*ZDS_VERSION*/ '';
+				const ZDS_EDIT = /*ZDS_EDIT*/ {};
 				const DONE = 4;
 				const $ = (id) => document.getElementById(id);
 				const view = $('view'),
@@ -521,6 +1329,8 @@
 					docHeight = 0,
 					lastScale = 0,
 					sawPartial = false,
+					sawStream = false,
+					initAt = 0,
 					finalShown = false,
 					last = null,
 					findings = [],
@@ -539,7 +1349,9 @@
 				function layout() {
 					const avail = stage.clientWidth;
 					// Komponenten: so breit wie die Karte; Seiten: in der gewählten Breite, verkleinert
-					const w = mode === 'component' ? avail : width;
+					// Komponenten und Bearbeiten: so breit wie die Fläche, damit der Entwurf lesbar bleibt
+					// Bearbeiten: so breit wie die Fläche; die anderen Werkzeuge messen in der gewählten Breite
+					const w = mode === 'component' || ED.on ? avail : width;
 					const scale = Math.min(1, avail / w);
 					const device = mode === 'page' && w * scale < avail - 24;
 					if (scale !== lastScale) toChild({ scale: (lastScale = scale) });
@@ -563,6 +1375,15 @@
 					});
 				}
 				new ResizeObserver(layout).observe(stage);
+
+				// Anzeigeart des Hosts (inline | fullscreen): steuert, ob das Panel die Fensterhöhe nimmt
+				let displayMode = 'inline';
+				function setDisplayMode(m) {
+					if (!m || m === displayMode) return;
+					displayMode = m;
+					document.documentElement.classList.toggle('is-full', m === 'fullscreen');
+					layout();
+				}
 
 				// ---- Steuerung: Breiten bei Seiten, Hell/Dunkel bei Komponenten
 				function paintControls() {
@@ -620,37 +1441,10 @@
 						setStatus(errors ? `${errors} Fehler` : `${n} ${n === 1 ? 'Hinweis' : 'Hinweise'}`, {
 							tone: 'warn'
 						});
-					const pop = $('pop');
-					pop.innerHTML = '';
-					const h = document.createElement('h2');
-					h.textContent = resultTitle || 'Vorschau';
-					const p = document.createElement('p');
-					p.textContent = `zds_check · ${n ? `${n} ${n === 1 ? 'Befund' : 'Befunde'}` : 'keine Befunde'}${ZDS_VERSION ? ` · @zeitonline/zds ${ZDS_VERSION}` : ''}`;
-					pop.append(h, p);
-					if (n) {
-						const ul = document.createElement('ul');
-						for (const f of findings.slice(0, 12)) {
-							const li = document.createElement('li');
-							li.className = f.level;
-							const c = document.createElement('code');
-							c.textContent = `${f.rule} · Zeile ${f.line}`;
-							li.append(c, f.message);
-							ul.append(li);
-						}
-						pop.append(ul);
-					}
+					if (TL.mode === 'check') renderTool();
 				}
-				$('status').addEventListener('click', () => {
-					if (!finalShown) return;
-					const pop = $('pop');
-					pop.hidden = !pop.hidden;
-					$('status').setAttribute('aria-expanded', String(!pop.hidden));
-				});
 				addEventListener('keydown', (e) => {
-					if (e.key === 'Escape') {
-						$('pop').hidden = true;
-						$('status').setAttribute('aria-expanded', 'false');
-					}
+					if (e.key === 'Escape' && TL.mode && !ED.open) closeTool();
 				});
 
 				// ---- Protokoll mit dem Host (JSON-RPC über postMessage)
@@ -818,7 +1612,8 @@
 				// ---- Fassungen zum Durchklicken (zds_preview mit variants, etwa aus zds_imagine)
 				let variants = [],
 					current = 0,
-					chosen = -1;
+					chosen = -1,
+					lastSwitch = 0;
 				const pad = (n) => String(n).padStart(2, '0');
 				function paintVariant() {
 					const v = variants[current];
@@ -839,12 +1634,17 @@
 					last = { html: v.html, sprite: v.sprite ?? '' };
 					paintVariant();
 					toChild(last);
-					toChild({ morph: true });
+					// Schnell durchklicken: kein kurzer Aufbau, sonst wartet man bei jeder Fassung
+					const now = performance.now();
+					toChild(now - lastSwitch < 1500 ? { phase: DONE } : { morph: true });
+					lastSwitch = now;
+					if (TL.mode) closeTool();
+					placeEditChip();
 				}
 				$('vprev').addEventListener('click', () => setVariant(current - 1));
 				$('vnext').addEventListener('click', () => setVariant(current + 1));
 				addEventListener('keydown', (e) => {
-					if (!variants.length || e.target.closest?.('input,textarea')) return;
+					if (!variants.length || TL.mode || e.target.closest?.('input,textarea')) return;
 					if (e.key === 'ArrowLeft') setVariant(current - 1);
 					if (e.key === 'ArrowRight') setVariant(current + 1);
 				});
@@ -860,6 +1660,936 @@
 						setStatus('Wahl nicht gesendet, bitte im Chat schreiben', { tone: 'warn' });
 					}
 				});
+
+				// ---- Bearbeiten: Entwürfe mit Tokens nachjustieren. Ein Klick wählt ein Element (alle derselben
+				// Klasse), das Bedienfeld bietet nur Stufen aus dem Theme-Vertrag; „Übernehmen“ schickt die Liste
+				// per ui/message an Claude, das sie in den Entwurf schreibt und neu prüft.
+				const ED = {
+					built: false,
+					on: false,
+					sel: null,
+					tokens: false,
+					theme: '',
+					/** @type {Map<string, any>} */ changes: new Map(),
+					/** @type {Map<string, any>} */ moves: new Map(),
+					open: ''
+				};
+				const SW_NONE =
+					'repeating-linear-gradient(45deg,transparent 0 3px,rgba(255,255,255,.25) 3px 4px)';
+				const FILLS = [
+					['none', 'Keine'],
+					['background-0', 'Grund'],
+					['background-10', 'Getönt'],
+					['background-20', 'Stärker'],
+					['data-ground', 'Grafik']
+				];
+				const TEXTS = [
+					['text-100', 'Haupttext'],
+					['text-70', 'Nebentext'],
+					['text-55', 'Meta'],
+					['accent-100', 'Akzent']
+				];
+				const steps = (k) => ZDS_EDIT.steps?.[k] ?? [];
+				const STEPS = {
+					size: () => steps('fontsize').filter((v) => +v <= 34),
+					pad: () => ['0', ...steps('space').filter((v) => +v <= 32)],
+					rad: () => ['0', ...steps('radius')]
+				};
+				const NAMES = {
+					fill: 'Fläche',
+					text: 'Text',
+					size: 'Größe',
+					pad: 'Abstand',
+					rad: 'Rundung'
+				};
+				const tokenOf = (prop, v) =>
+					prop === 'fill' || prop === 'text'
+						? v === 'none'
+							? 'keine Fläche'
+							: `--z-ds-color-${v}`
+						: v === '0'
+							? '0'
+							: `--z-ds-${{ size: 'fontsize', pad: 'space', rad: 'border-radius' }[prop]}-${v}`;
+				const isDark = () =>
+					(ED.theme ||
+						(mode === 'component'
+							? theme
+							: document.documentElement.style.colorScheme ||
+								(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))) ===
+					'dark';
+				const swatch = (k) =>
+					k === 'none' || !ZDS_EDIT.colors?.[k]
+						? SW_NONE
+						: isDark()
+							? ZDS_EDIT.colors[k][1]
+							: ZDS_EDIT.colors[k][0];
+				const hasDraft = (html) => /data-zds-draft/.test(html ?? '');
+				// Chips unten rechts nebeneinander: Diese nehmen, Bearbeiten, Mit Figma vergleichen
+				function placeEditChip() {
+					const edit = $('editBtn');
+					const fig = $('figBtn');
+					edit.hidden = !ED.built || !hasDraft(last?.html);
+					fig.hidden = !ED.built || !TL.figma.data;
+					let right = 12;
+					if (!$('vpick').hidden) right += $('vpick').offsetWidth + 8;
+					edit.style.right = `${right}px`;
+					if (!edit.hidden) right += edit.offsetWidth + 8;
+					fig.style.right = `${right}px`;
+				}
+				function changeCount() {
+					let n = ED.moves.size;
+					for (const c of ED.changes.values()) n += Object.keys(c.props).length;
+					return n;
+				}
+				const node = (tag, cls, html) => {
+					const n = document.createElement(tag);
+					if (cls) n.className = cls;
+					if (html) n.innerHTML = html;
+					return n;
+				};
+				function rowColor(label, list, cur, prop) {
+					const wrap = node('div');
+					wrap.style.position = 'relative';
+					const name = list.find((x) => x[0] === cur)?.[1] ?? 'eigener Wert';
+					const r = node(
+						'button',
+						'pnl-r',
+						`<span>${label}</span><span class="v">${name}</span><i class="pnl-sw" style="background:${cur ? swatch(cur) : SW_NONE}"></i>`
+					);
+					r.type = 'button';
+					r.onclick = (e) => {
+						e.stopPropagation();
+						ED.open = ED.open === prop ? '' : prop;
+						renderPanel();
+					};
+					wrap.append(r);
+					if (ED.open === prop) {
+						const m = node('div', 'pnl-menu');
+						for (const [k, l] of list) {
+							const b = node(
+								'button',
+								'',
+								`<i class="pnl-sw" style="background:${swatch(k)}"></i>${l}${/^data-/.test(k) ? '<em>Entwurf</em>' : ''}`
+							);
+							b.type = 'button';
+							b.title = k === 'none' ? '' : `--z-ds-color-${k}`;
+							b.setAttribute('aria-selected', String(k === cur));
+							b.onclick = (e) => {
+								e.stopPropagation();
+								ED.open = '';
+								setProp(prop, k);
+							};
+							m.append(b);
+						}
+						wrap.append(m);
+					}
+					return wrap;
+				}
+				function rowSteps(label, list, cur, prop) {
+					const r = node('div', 'pnl-r', `<span>${label}</span>`);
+					const d = node('div', 'pnl-dots');
+					d.setAttribute('role', 'group');
+					d.setAttribute('aria-label', label);
+					for (const v of list) {
+						const b = node('button', '', `<span>${v}</span>`);
+						b.type = 'button';
+						b.setAttribute('aria-pressed', String(v === cur));
+						b.setAttribute('aria-label', `${label} ${v} px`);
+						b.onclick = () => setProp(prop, v);
+						d.append(b);
+					}
+					r.append(d);
+					return r;
+				}
+				function rowChoice(label, opts, cur, onPick) {
+					const r = node('div', 'pnl-r', `<span>${label}</span>`);
+					const o = node('div', 'pnl-opts');
+					for (const [k, l] of opts) {
+						const b = node('button', '', l);
+						b.type = 'button';
+						b.setAttribute('aria-pressed', String(k === cur));
+						b.onclick = () => onPick(k);
+						o.append(b);
+					}
+					r.append(o);
+					return r;
+				}
+				function renderPanel() {
+					const body = $('pnlBody');
+					body.innerHTML = '';
+					const v = variants[current];
+					$('pnlVer').textContent = v
+						? `Fassung ${current + 1} · ${v.name}`
+						: resultTitle || 'Entwurf';
+					$('pnlTok').setAttribute('aria-pressed', String(ED.tokens));
+					for (const b of $('pnlTheme').children)
+						b.setAttribute('aria-pressed', String((b.dataset.t === 'dark') === isDark()));
+					const n = changeCount();
+					$('pnlApply').disabled = !n;
+					$('pnlApply').textContent = n ? `Übernehmen · ${n}` : 'Übernehmen';
+					$('pnlApply').onclick = applyEdit;
+					const group = (title) => body.append(node('div', 'pnl-g', title));
+					if (ED.tokens) {
+						$('pnlTitle').textContent = 'Theme-Vertrag';
+						$('pnlKind').textContent = 'ZDS';
+						const tok = (k) => {
+							const c = ZDS_EDIT.colors?.[k];
+							if (!c) return;
+							body.append(
+								node(
+									'div',
+									'pnl-tok',
+									`<i class="pnl-sw" style="background:${c[0]}"></i><i class="pnl-sw" style="background:${c[1]};margin-left:-6px"></i><b>${k}</b><span>${escHtml(c[2].split(/[:.,]/)[0] || '')}</span>`
+								)
+							);
+						};
+						group('Fläche');
+						['background-0', 'background-10', 'background-20', 'data-ground'].forEach(tok);
+						group('Text');
+						['text-100', 'text-70', 'text-55', 'accent-100'].forEach(tok);
+						group('Linie');
+						['border-70', 'border-100'].forEach(tok);
+						group('Stufen');
+						for (const [l, k] of [
+							['Abstand', 'pad'],
+							['Rundung', 'rad'],
+							['Größe', 'size']
+						])
+							body.append(
+								node(
+									'div',
+									'pnl-r',
+									`<span>${l}</span><span class="v" style="color:var(--ui-muted)">${STEPS[k]().join(' ')}</span>`
+								)
+							);
+						return;
+					}
+					const s = ED.sel;
+					if (!s) {
+						$('pnlTitle').textContent = 'Element wählen';
+						$('pnlKind').textContent = '';
+						body.append(
+							node(
+								'p',
+								'pnl-note',
+								'Klick in den Entwurf: ein Element wählen. Gleiche Elemente (etwa alle Zeilen) ändern sich zusammen. Angeboten werden nur Stufen aus den ZDS-Tokens.'
+							)
+						);
+						return;
+					}
+					$('pnlTitle').textContent = s.label;
+					$('pnlKind').textContent = s.kind === 'zds' ? 'ZDS' : 'Entwurf';
+					const note = [
+						s.count > 1 ? `Alle ${s.count}` : s.text ? `„${s.text}“` : '',
+						s.movable ? 'verschiebbar' : ''
+					]
+						.filter(Boolean)
+						.join(' · ');
+					if (note) body.append(node('p', 'pnl-note', escHtml(note)));
+					if (s.kind === 'zds') {
+						group('Varianten');
+						for (const v of s.variants ?? []) {
+							body.append(node('p', 'pnl-note', escHtml(v.prop)));
+							const r = rowChoice(
+								'',
+								v.options.map((o) => [o.key, o.label]),
+								v.current,
+								(k) => setVariant2(v.prop, k)
+							);
+							r.classList.add('pnl-r--choice');
+							body.append(r);
+						}
+						if (!s.variants?.length)
+							body.append(
+								node('p', 'pnl-note', 'Fertiger Baustein ohne Varianten zum Umschalten.')
+							);
+					} else {
+						const p = s.props;
+						if ('fill' in p || 'text' in p) {
+							group('Farbe');
+							if ('fill' in p) body.append(rowColor('Fläche', FILLS, p.fill, 'fill'));
+							if ('text' in p) body.append(rowColor('Text', TEXTS, p.text, 'text'));
+						}
+						if ('size' in p) {
+							group('Typografie');
+							body.append(rowSteps('Größe', STEPS.size(), p.size, 'size'));
+						}
+						if ('pad' in p || 'rad' in p) {
+							group('Form');
+							if ('pad' in p) body.append(rowSteps('Abstand', STEPS.pad(), p.pad, 'pad'));
+							if ('rad' in p) body.append(rowSteps('Rundung', STEPS.rad(), p.rad, 'rad'));
+						}
+					}
+					if (s.movable) {
+						group('Reihenfolge');
+						const r = node('div', 'pnl-r', '<span>Position</span>');
+						const o = node('div', 'pnl-opts');
+						for (const [d, l, a] of [
+							[-1, '↑', 'Nach oben'],
+							[1, '↓', 'Nach unten']
+						]) {
+							const b = node('button', '', l);
+							b.type = 'button';
+							b.setAttribute('aria-label', a);
+							b.onclick = () => toChild({ editMove: d });
+							o.append(b);
+						}
+						r.append(o);
+						body.append(r);
+					}
+				}
+				function remember(prop, value) {
+					const s = ED.sel;
+					const c = ED.changes.get(s.key) ?? {
+						label: s.label,
+						kind: s.kind,
+						count: s.count,
+						text: s.text,
+						key: s.key,
+						start: {
+							...s.props,
+							...Object.fromEntries((s.variants ?? []).map((v) => [v.prop, v.current]))
+						},
+						props: {}
+					};
+					if (c.start[prop] === value) delete c.props[prop];
+					else c.props[prop] = value;
+					Object.keys(c.props).length ? ED.changes.set(s.key, c) : ED.changes.delete(s.key);
+				}
+				function setProp(prop, value) {
+					if (!ED.sel) return;
+					remember(prop, value);
+					toChild({ editSet: { prop, value } });
+				}
+				function setVariant2(prop, value) {
+					remember(prop, value);
+					toChild({ editSet: { variant: prop, value } });
+				}
+				function enterEdit() {
+					openTool('edit');
+				}
+				function exitEdit() {
+					closeTool();
+				}
+				function resetEdit() {
+					ED.changes.clear();
+					ED.moves.clear();
+					ED.sel = null;
+					toChild(last);
+					toChild({ phase: DONE });
+					toChild({ edit: { on: true, roots: ZDS_EDIT.roots } });
+					renderPanel();
+				}
+				async function applyEdit() {
+					const v = variants[current];
+					const where = v
+						? `Fassung ${current + 1} „${v.name}“${resultTitle ? ` für ${resultTitle}` : ''}`
+						: resultTitle || 'den Entwurf';
+					const lines = [];
+					for (const c of ED.changes.values()) {
+						const who =
+							c.kind === 'zds'
+								? `${c.label}${c.text ? ` „${c.text}“` : ''}`
+								: `.${c.key}${c.count > 1 ? ` (${c.count}×)` : c.text ? ` „${c.text}“` : ''}`;
+						const what = Object.entries(c.props).map(([p, val]) =>
+							NAMES[p] ? `${NAMES[p]} ${tokenOf(p, val)}` : `${p} ${val}`
+						);
+						lines.push(`– ${who}: ${what.join(', ')}`);
+					}
+					for (const m of ED.moves.values())
+						lines.push(`– Reihenfolge .${m.key}: ${m.order.join(', ')}`);
+					const text = `Übernimm diese Änderungen in ${where} (nur ZDS-Tokens, aus dem Bearbeiten der Vorschau):\n${lines.join('\n')}`;
+					try {
+						await hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text }] });
+						ED.changes.clear();
+						ED.moves.clear();
+						exitEdit();
+						setStatus('Änderungen an Claude geschickt', { tone: 'ok' });
+					} catch {
+						$('pnlApply').textContent = 'Nicht gesendet, bitte erneut';
+					}
+				}
+				$('editBtn').addEventListener('click', enterEdit);
+				$('pnlClose').addEventListener('click', exitEdit);
+				$('pnlReset').addEventListener('click', resetEdit);
+				$('pnlTok').addEventListener('click', () => {
+					ED.tokens = !ED.tokens;
+					renderPanel();
+				});
+				$('pnlTheme').addEventListener('click', (e) => {
+					const t = e.target.closest('button')?.dataset.t;
+					if (!t) return;
+					ED.theme = t;
+					toChild({ theme: t });
+					// Hell und Dunkel lösen Farben anders auf: Werkzeuge neu messen
+					if (TL.mode && TL.mode !== 'edit') toChild({ tool: toolPayload() });
+					renderTool();
+				});
+				addEventListener('click', () => {
+					if (ED.open) {
+						ED.open = '';
+						renderPanel();
+					}
+				});
+
+				// ---- Werkzeuge im Bedienfeld: Befunde, Maße, Stresstest, Figma und Stil (Bearbeiten). Ein Feld,
+				// oben Reiter; die Seite links in echter Breite. Was an Claude geht, geht als ui/message.
+				const TL = {
+					mode: '',
+					sel: -1,
+					measure: null,
+					off: { count: 0, list: [] },
+					offAll: false,
+					stress: { cases: new Set(['long', 'max', 'names']), issues: [], width: 0, ran: false },
+					figma: { data: null, rows: [], show: 'code', who: new Map(), swho: new Map() }
+				};
+				const TABS = [
+					['check', 'Befunde'],
+					['measure', 'Maße'],
+					['stress', 'Stresstest'],
+					['figma', 'Figma'],
+					['edit', 'Stil']
+				];
+				const CASES = [
+					['long', 'Lange Wörter'],
+					['max', 'Höchstlängen'],
+					['names', 'Lange Namen'],
+					['noimg', 'Ohne Bilder'],
+					['empty', 'Leere Listen'],
+					['many', 'Viele Einträge'],
+					['zoom', 'Text 200 %']
+				];
+				const FIX = {
+					hscroll: 'feste Breiten und Mindestbreiten entfernen, damit nichts seitlich übersteht',
+					word: 'hyphens: auto mit lang="de" und overflow-wrap: break-word',
+					overflow: 'Umbruch erlauben (kein white-space: nowrap, keine feste Breite)',
+					clip: 'prüfen, ob das Kürzen gewollt ist; sonst Zeilenbegrenzung lösen',
+					media: 'ohne Bild die Bildfläche weglassen statt leer stehen lassen',
+					empty: 'leeren Zustand mit Hinweistext zeigen oder den Bereich ausblenden'
+				};
+				const tabOk = (k) =>
+					k === 'stress'
+						? mode === 'page'
+						: k === 'figma'
+							? !!TL.figma.data
+							: k === 'edit'
+								? hasDraft(last?.html)
+								: true;
+				const whereText = () => {
+					const v = variants[current];
+					return v
+						? `Fassung ${current + 1} „${v.name}“${resultTitle ? ` für ${resultTitle}` : ''}`
+						: resultTitle || 'die Vorschau';
+				};
+				async function sendToClaude(text, okText) {
+					try {
+						await hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text }] });
+						closeTool();
+						setStatus(okText, { tone: 'ok' });
+					} catch {
+						$('pnlApply').textContent = 'Nicht gesendet, bitte erneut';
+					}
+				}
+				function toolPayload() {
+					const base = {
+						mode: TL.mode,
+						tokens: ZDS_EDIT.tokens,
+						lengths: ZDS_EDIT.lengths,
+						roots: ZDS_EDIT.roots
+					};
+					if (TL.mode === 'check') return { ...base, levels: findings.map((f) => f.level) };
+					if (TL.mode === 'measure') return { ...base, offAll: TL.offAll };
+					if (TL.mode === 'stress') return { ...base, cases: [...TL.stress.cases] };
+					if (TL.mode === 'figma')
+						return { ...base, targets: TL.figma.data?.targets ?? [], show: TL.figma.show };
+					return base;
+				}
+				function openTool(key) {
+					if (!finalShown || !tabOk(key)) return;
+					const first = !TL.mode;
+					TL.mode = key;
+					TL.sel = -1;
+					$('shell').classList.add('shell--edit');
+					$('pnl').hidden = false;
+					toChild({ phase: DONE });
+					if (key === 'edit') {
+						ED.on = true;
+						ED.sel = null;
+						ED.tokens = false;
+						toChild({ tool: { mode: '' } });
+						toChild({ edit: { on: true, roots: ZDS_EDIT.roots } });
+					} else {
+						if (ED.on) {
+							ED.on = false;
+							toChild({ edit: { on: false } });
+						}
+						// Stresstest: beim ersten Öffnen schmal, dort bricht es zuerst
+						if (key === 'stress' && !TL.stress.ran && mode === 'page') {
+							TL.stress.ran = true;
+							width = 320;
+						}
+						// Auf dem Handy liegt das Feld unter der Seite: dort gleich in Handybreite, sonst wird alles winzig
+						if (first && mode === 'page' && innerWidth <= 640) width = 320;
+						toChild({ tool: toolPayload() });
+					}
+					// Mehr Platz: Vollbild beim Host anfragen; geht das nicht, bleibt es in der Karte
+					if (first)
+						hostRequest('ui/request-display-mode', { mode: 'fullscreen' })
+							.then((r) => setDisplayMode(r?.mode))
+							.catch(() => {});
+					renderTool();
+					layout();
+				}
+				function closeTool() {
+					if (!TL.mode) return;
+					TL.mode = '';
+					ED.on = false;
+					$('shell').classList.remove('shell--edit');
+					$('pnl').hidden = true;
+					toChild({ tool: { mode: '' } });
+					toChild({ edit: { on: false } });
+					setTimeout(() => toChild({ phase: DONE }), 50);
+					if (ED.theme) {
+						ED.theme = '';
+						toChild({ theme: mode === 'component' ? theme : '' });
+					}
+					hostRequest('ui/request-display-mode', { mode: 'inline' })
+						.then((r) => setDisplayMode(r?.mode || 'inline'))
+						.catch(() => setDisplayMode('inline'));
+					paintControls();
+					layout();
+					placeEditChip();
+				}
+				function paintTabs() {
+					const box = $('pnlTabs');
+					box.innerHTML = '';
+					for (const [k, l] of TABS) {
+						if (!tabOk(k)) continue;
+						const b = node('button', '', l);
+						b.type = 'button';
+						b.setAttribute('role', 'tab');
+						b.setAttribute('aria-selected', String(k === TL.mode));
+						b.onclick = () => k !== TL.mode && openTool(k);
+						box.append(b);
+					}
+					$('pnlTools').hidden = TL.mode !== 'edit';
+					$('pnlWidthRow').hidden = mode !== 'page' || TL.mode === 'edit';
+					for (const b of $('pnlWidth').children)
+						b.setAttribute('aria-pressed', String(+b.dataset.w === width));
+					for (const b of $('pnlTheme').children)
+						b.setAttribute('aria-pressed', String((b.dataset.t === 'dark') === isDark()));
+				}
+				const badge = (n, lv) => `<i class="pnl-no${lv ? ` ${lv}` : ''}">${n}</i>`;
+				const sum = (text, tone) => node('div', `pnl-sum${tone ? ` ${tone}` : ''}`, text);
+				const apply = (label, n, onClick) => {
+					const a = $('pnlApply');
+					a.disabled = !n;
+					a.textContent = n ? `${label} · ${n}` : label;
+					a.onclick = n ? onClick : null;
+				};
+				// Liste mit Auswahl: Klick wählt die Stelle, die Seite scrollt dorthin
+				function pickRow(i) {
+					TL.sel = TL.sel === i ? -1 : i;
+					toChild({ toolSel: TL.sel });
+					renderTool();
+				}
+				function renderTool() {
+					paintTabs();
+					if (TL.mode === 'edit') return renderPanel();
+					const body = $('pnlBody');
+					body.innerHTML = '';
+					const group = (t) => body.append(node('div', 'pnl-g', t));
+					const note = (t) => body.append(node('p', 'pnl-note', t));
+					if (TL.mode === 'check') {
+						$('pnlTitle').textContent = 'Befunde';
+						$('pnlKind').textContent = 'zds_check';
+						const errs = findings.filter((f) => f.level === 'error').length;
+						const warns = findings.length - errs;
+						body.append(
+							findings.length
+								? sum(
+										[
+											errs ? `${errs} ${errs === 1 ? 'Fehler' : 'Fehler'}` : '',
+											warns ? `${warns} ${warns === 1 ? 'Hinweis' : 'Hinweise'}` : ''
+										]
+											.filter(Boolean)
+											.join(' · '),
+										errs ? 'e' : 'w'
+									)
+								: sum('Keine Befunde', 'ok')
+						);
+						if (!findings.length)
+							note(
+								'zds_check hat nichts gefunden. Maße und Stresstest prüfen, was der Check nicht sieht.'
+							);
+						findings.forEach((f, i) => {
+							const r = node(
+								'button',
+								'pnl-f',
+								`${badge(i + 1, f.level === 'error' ? 'e' : 'w')}<span><b></b><small></small></span>`
+							);
+							r.type = 'button';
+							r.setAttribute('aria-selected', String(i === TL.sel));
+							r.querySelector('b').textContent = f.message;
+							r.querySelector('small').textContent = `${f.rule} · Zeile ${f.line}`;
+							if (i === TL.sel && f.suggestion) {
+								const s = node('em');
+								s.textContent = f.suggestion;
+								r.querySelector('span').append(s);
+							}
+							r.onclick = () => pickRow(i);
+							body.append(r);
+						});
+						apply('An Claude: beheben', findings.length, () =>
+							sendToClaude(
+								`Behebe diese Befunde in ${whereText()} (aus der Vorschau):\n${findings
+									.map(
+										(f) =>
+											`– ${f.rule} (Zeile ${f.line}): ${f.message}${f.suggestion ? ` → ${f.suggestion}` : ''}`
+									)
+									.join('\n')}`,
+								'Befunde an Claude geschickt'
+							)
+						);
+					}
+					if (TL.mode === 'measure') {
+						$('pnlTitle').textContent = 'Maße';
+						$('pnlKind').textContent = 'in Tokens';
+						body.append(
+							TL.off.count
+								? sum(
+										`${TL.off.count} ${TL.off.count === 1 ? 'Stelle' : 'Stellen'} neben den Tokens`,
+										'w'
+									)
+								: sum('Alle Werte auf Tokens', 'ok')
+						);
+						body.append(
+							rowChoice(
+								'Ohne Token zeigen',
+								[
+									['off', 'Aus'],
+									['on', 'An']
+								],
+								TL.offAll ? 'on' : 'off',
+								(k) => {
+									TL.offAll = k === 'on';
+									toChild({ tool: { mode: 'measure', offAll: TL.offAll } });
+									renderTool();
+								}
+							)
+						);
+						const m = TL.measure;
+						if (!m)
+							note(
+								'Fahr über die Seite: Innenabstand grün, Außenabstand gelb, Lücke lila. Klick hält ein Element fest, dann zeigt das nächste den Abstand dazwischen. Rot: Wert ohne Token.'
+							);
+						else {
+							group(m.label);
+							const tokChip = (x, kind) =>
+								x.v === 0 || x.v === '0'
+									? ''
+									: x.tok
+										? `<span class="pnl-tk">${kind}${x.tok.replace(/^[a-z-]+?-(?=\d)/, '-')}</span>`
+										: '<span class="pnl-tk off">ohne Token</span>';
+							const four = (list, kind) => {
+								const v = list.map((x) => x.v);
+								const same = v.every((x) => x === v[0]);
+								const vals = same ? String(v[0]) : v.join(' ');
+								const chips = [...new Map(list.filter((x) => x.v).map((x) => [x.v, x])).values()]
+									.map((x) => tokChip(x, kind))
+									.join('');
+								return `<b>${vals}</b>${chips}`;
+							};
+							const kv = (k, v) =>
+								body.append(node('div', 'pnl-kv', `<span>${k}</span><div>${v}</div>`));
+							kv('Größe', `<b>${m.w} × ${m.h}</b>`);
+							kv('Innen', four(m.pad, 'space'));
+							kv('Außen', four(m.mar, 'space'));
+							if (m.gap) kv('Lücke', `<b>${m.gap.v}</b>${tokChip(m.gap, 'space')}`);
+							if (m.radius.v) kv('Rundung', `<b>${m.radius.v}</b>${tokChip(m.radius, 'radius')}`);
+							if (m.font)
+								kv(
+									'Schrift',
+									`<b>${m.font.size} / ${m.font.lh} · ${m.font.weight}</b>${tokChip({ v: m.font.size, tok: m.font.tok }, 'fontsize')}`
+								);
+							const col = (c) =>
+								`<i class="pnl-sw" style="background:${c.hex}"></i><b>${c.hex.toUpperCase()}</b>${c.tok ? `<span class="pnl-tk">${escHtml(c.tok)}</span>` : '<span class="pnl-tk off">ohne Token</span>'}`;
+							if (m.color) kv('Text', col(m.color));
+							if (m.fill) kv('Fläche', col(m.fill));
+							if (m.zds) note('Teil eines ZDS-Bausteins: Werte kommen aus dem Paket.');
+						}
+						if (TL.offAll && TL.off.list.length) {
+							group('Neben den Tokens');
+							for (const o of TL.off.list)
+								body.append(
+									node(
+										'div',
+										'pnl-f is-static',
+										`${badge('!', 'w')}<span><b>${escHtml(o.where)}</b><small>${escHtml(o.what.join(' · '))}</small></span>`
+									)
+								);
+						}
+						apply('Auf Tokens bringen', TL.off.count, () =>
+							sendToClaude(
+								`Bring diese Werte in ${whereText()} auf ZDS-Tokens (aus den Maßen der Vorschau; nur Entwürfe und eigenes HTML):\n${TL.off.list
+									.map((o) => `– ${o.where}: ${o.what.join(', ')}`)
+									.join('\n')}`,
+								'Maße an Claude geschickt'
+							)
+						);
+					}
+					if (TL.mode === 'stress') {
+						const s = TL.stress;
+						$('pnlTitle').textContent = 'Stresstest';
+						$('pnlKind').textContent = s.width ? `${s.width} px` : '';
+						const chips = node('div', 'pnl-cases');
+						chips.setAttribute('role', 'group');
+						chips.setAttribute('aria-label', 'Fälle');
+						for (const [k, l] of CASES) {
+							const b = node('button', '', l);
+							b.type = 'button';
+							b.setAttribute('aria-pressed', String(s.cases.has(k)));
+							b.onclick = () => {
+								s.cases.has(k) ? s.cases.delete(k) : s.cases.add(k);
+								TL.sel = -1;
+								toChild({ tool: toolPayload() });
+								renderTool();
+							};
+							chips.append(b);
+						}
+						body.append(chips);
+						body.append(
+							!s.cases.size
+								? sum('Keinen Fall gewählt', '')
+								: s.issues.length
+									? sum(
+											`${s.issues.length} ${s.issues.length === 1 ? 'Problem' : 'Probleme'}`,
+											s.issues.some((x) => x.sev === 'e') ? 'e' : 'w'
+										)
+									: sum('Hält stand', 'ok')
+						);
+						if (!s.issues.length && s.cases.size)
+							note(
+								'Probier weitere Fälle oder eine andere Breite. Höchstlängen kommen aus den Inhaltsmaßen von zeit.de.'
+							);
+						s.issues.forEach((x, i) => {
+							const r = node(
+								'button',
+								'pnl-f',
+								`${badge(i + 1, x.sev === 'e' ? 'e' : 'w')}<span><b></b><small></small></span>`
+							);
+							r.type = 'button';
+							r.setAttribute('aria-selected', String(i === TL.sel));
+							r.querySelector('b').textContent = x.label;
+							r.querySelector('small').textContent =
+								`${x.where}${x.sample ? ` · „${x.sample}“` : ''}`;
+							if (i === TL.sel) {
+								const e = node('em');
+								e.textContent = `${x.text} Vorschlag: ${FIX[x.kind]}.`;
+								r.querySelector('span').append(e);
+							}
+							r.onclick = () => pickRow(i);
+							body.append(r);
+						});
+						const label = (k) => CASES.find((c) => c[0] === k)?.[1] ?? k;
+						apply('An Claude: robust machen', s.issues.length, () => {
+							const kinds = [...new Map(s.issues.map((x) => [x.kind, x])).values()];
+							sendToClaude(
+								`Mach ${whereText()} robust für diese Fälle (${[...s.cases].map(label).join(', ')}), gemessen bei ${s.width} px:\n${kinds
+									.map((k) => {
+										const all = s.issues.filter((x) => x.kind === k.kind);
+										return `– ${k.label} (${[...new Set(all.map((x) => x.where))].join(', ')}): ${FIX[k.kind]}`;
+									})
+									.join('\n')}`,
+								'Stresstest an Claude geschickt'
+							);
+						});
+					}
+					if (TL.mode === 'figma') {
+						const F = TL.figma;
+						const d = F.data;
+						$('pnlTitle').textContent = 'Figma';
+						$('pnlKind').textContent = d.fetchedAt
+							? `Stand ${d.fetchedAt.split('-').reverse().join('.')}`
+							: d.node;
+						if (d.note) note(d.note);
+						body.append(
+							rowChoice(
+								'Zeigen',
+								[
+									['code', 'Code'],
+									['figma', 'Figma-Werte']
+								],
+								F.show,
+								(k) => {
+									F.show = k;
+									toChild({ tool: toolPayload() });
+									renderTool();
+								}
+							)
+						);
+						const diffs = F.rows.map((r, i) => ({ ...r, i })).filter((r) => !r.ok);
+						const same = F.rows.filter((r) => r.ok).length;
+						const open = [
+							...diffs.filter((r) => !F.who.get(r.i)),
+							...d.structure.filter((_, j) => !F.swho.get(j))
+						].length;
+						const total = diffs.length + d.structure.length;
+						const s = total
+							? sum(
+									`${total} ${total === 1 ? 'Abweichung' : 'Abweichungen'}`,
+									diffs.some((r) => r.sev === 'e') ? 'e' : 'w'
+								)
+							: d.targets.length
+								? sum('Deckungsgleich', 'ok')
+								: sum('Nichts zu vergleichen', '');
+						if (same || open)
+							s.append(
+								node(
+									'span',
+									'pnl-sum__more',
+									[
+										same ? `${same} ${same === 1 ? 'Wert stimmt' : 'Werte stimmen'}` : '',
+										open ? `${open} offen` : ''
+									]
+										.filter(Boolean)
+										.join(' · ')
+								)
+							);
+						body.append(s);
+						const decide = (map, key, cur) => {
+							const pk = node('div', 'pnl-opts pnl-who');
+							for (const [k, l] of [
+								['figma', 'Figma gilt'],
+								['code', 'Code gilt']
+							]) {
+								const b = node('button', '', l);
+								b.type = 'button';
+								b.setAttribute('aria-pressed', String(cur === k));
+								b.onclick = (e) => {
+									e.stopPropagation();
+									map.set(key, cur === k ? null : k);
+									renderTool();
+								};
+								pk.append(b);
+							}
+							return pk;
+						};
+						const multi = d.targets.length > 1;
+						diffs.forEach((r, n) => {
+							const row = node('div', 'pnl-f pnl-fig');
+							row.tabIndex = 0;
+							row.setAttribute('role', 'button');
+							row.setAttribute('aria-selected', String(r.i === TL.sel));
+							const t = d.targets[r.ti];
+							row.innerHTML = `${badge(n + 1, r.sev === 'e' ? 'e' : r.sev === 'n' ? 'n' : 'w')}<span><b></b>${multi ? '<small></small>' : ''}<span class="pnl-vs"><i class="dot"></i><b class="fv"></b><em class="ft"></em><i class="dot c"></i><b class="cv"></b><em class="ct"></em></span></span>`;
+							row.querySelector('b').textContent = r.label;
+							if (multi) row.querySelector('small').textContent = t?.label ?? '';
+							row.querySelector('.fv').textContent = r.figma.text;
+							const tokText = (t) => (t === '0' ? '' : t || 'ohne Token');
+							row.querySelector('.ft').textContent = tokText(r.figma.tok);
+							row.querySelector('.cv').textContent = r.code.text;
+							row.querySelector('.ct').textContent = tokText(r.code.tok);
+							row.querySelector('.ft').classList.toggle('off', !r.figma.tok);
+							row.querySelector('.ct').classList.toggle('off', !r.code.tok);
+							if (r.i === TL.sel) {
+								const e = node('em', 'why');
+								e.textContent = r.verdict;
+								row.lastElementChild.append(e);
+							}
+							row.lastElementChild.append(decide(F.who, r.i, F.who.get(r.i)));
+							row.onclick = () => pickRow(r.i);
+							row.onkeydown = (e) =>
+								(e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pickRow(r.i));
+							body.append(row);
+						});
+						if (d.structure.length) {
+							group('Aufbau');
+							d.structure.forEach((x, j) => {
+								const row = node('div', 'pnl-f pnl-fig is-static');
+								row.innerHTML = `${badge('·', 'n')}<span><b></b><small></small><span class="pnl-vs"><i class="dot"></i><b class="fv"></b><i class="dot c"></i><b class="cv"></b></span></span>`;
+								row.querySelector('b').textContent = x.label;
+								row.querySelector('small').textContent = [x.status, x.note]
+									.filter(Boolean)
+									.join(' · ');
+								row.querySelector('.fv').textContent = x.figma;
+								row.querySelector('.cv').textContent = x.code;
+								row.lastElementChild.append(decide(F.swho, j, F.swho.get(j)));
+								body.append(row);
+							});
+						}
+						const tokVar = (key, tok) =>
+							!tok
+								? ''
+								: /color|background/i.test(key)
+									? `--z-ds-color-${tok}`
+									: `--z-ds-${tok.replace(/^radius-/, 'border-radius-')}`;
+						apply('Abgleich senden', total, () => {
+							const toCode = [];
+							const toFig = [];
+							const ask = [];
+							diffs.forEach((r) => {
+								const w = F.who.get(r.i);
+								const where = multi ? ` (${d.targets[r.ti]?.label})` : '';
+								if (w === 'figma')
+									toCode.push(
+										`– ${r.label}${where}: ${r.figma.tok ? tokVar(r.key, r.figma.tok) : r.figma.text} statt ${r.code.text}${r.code.tok ? '' : ' (ohne Token)'}`
+									);
+								else if (w === 'code')
+									toFig.push(
+										`– ${r.label}${where}: ${r.figma.text} → ${r.code.tok ? tokVar(r.key, r.code.tok) : r.code.text}`
+									);
+								else ask.push(`${r.label}${where} (Figma ${r.figma.text}, Code ${r.code.text})`);
+							});
+							d.structure.forEach((x, j) => {
+								const w = F.swho.get(j);
+								if (w === 'figma') toCode.push(`– ${x.label}: wie in Figma umsetzen (${x.status})`);
+								else if (w === 'code') toFig.push(`– ${x.label}: ${x.status}`);
+								else ask.push(`${x.label} (${x.status})`);
+							});
+							sendToClaude(
+								[
+									`Gleich „${d.name}“${d.node ? ` (Figma ${d.node})` : ''} mit ${whereText()} ab.`,
+									toCode.length ? `Im Code ändern:\n${toCode.join('\n')}` : '',
+									toFig.length
+										? `Für Figma notieren (nur als Notiz, nichts in Figma schreiben):\n${toFig.join('\n')}`
+										: '',
+									ask.length ? `Offen, bitte nachfragen: ${ask.join('; ')}` : ''
+								]
+									.filter(Boolean)
+									.join('\n'),
+								'Abgleich an Claude geschickt'
+							);
+						});
+					}
+					requestAnimationFrame(() =>
+						$('pnlBody')
+							.querySelector('[aria-selected="true"]')
+							?.scrollIntoView({ block: 'nearest' })
+					);
+				}
+				// Gewählte Stelle in den sichtbaren Bereich holen (Karte oder Vollbild)
+				function reveal(y, h) {
+					const fr = frame.getBoundingClientRect();
+					const top = fr.top + y * lastScale;
+					const bottom = top + Math.min(h, 400) * lastScale;
+					const scrollable = stage.scrollHeight > stage.clientHeight + 2;
+					const sr = stage.getBoundingClientRect();
+					const vt = scrollable ? sr.top : 0;
+					const vb = scrollable ? sr.bottom : innerHeight;
+					if (top >= vt + 8 && bottom <= vb - 8) return;
+					const delta = top - (vt + (vb - vt) / 3);
+					(scrollable ? stage : window).scrollBy({ top: delta, behavior: 'smooth' });
+				}
+				$('pnlWidth').addEventListener('click', (e) => {
+					const b = e.target.closest('button');
+					if (!b) return;
+					width = +b.dataset.w;
+					paintTabs();
+					layout();
+				});
+				$('status').addEventListener('click', () => openTool('check'));
+				$('figBtn').addEventListener('click', () => openTool('figma'));
 
 				function showResult(result) {
 					const data = result?.structuredContent;
@@ -878,17 +2608,53 @@
 					variants = Array.isArray(data.variants) ? data.variants : [];
 					$('pager').hidden = $('vpick').hidden = variants.length < 2;
 					// Entwürfe sind einzelne Elemente: mittlere Breite zeigt sie größer als 1280
-					if (variants.length > 1 && width === 1280) width = 768;
+					if ((variants.length > 1 || hasDraft(data.html)) && width === 1280) width = 768;
 					paintControls();
 					layout();
 					current = 0;
 					last = { html: data.html, sprite: data.sprite ?? '' };
 					findings = data.findings ?? [];
+					TL.figma.data =
+						data.figma &&
+						(data.figma.targets?.length || data.figma.structure?.length || data.figma.note)
+							? data.figma
+							: null;
+					TL.figma.rows = [];
+					TL.figma.who.clear();
+					TL.figma.swho.clear();
+					TL.stress.ran = false;
 					showUses(data.usage);
 					toChild({ theme: mode === 'component' ? theme : '' });
 					toChild(last);
-					toChild({ play: true });
+					// Der Host baut die App neu auf, wenn man im Chat weg- und zurückscrollt, und schickt
+					// dasselbe Ergebnis noch einmal. Der Aufbau läuft nur beim ersten Mal; danach steht das Bild.
+					if (replayed(data)) {
+						toChild({ phase: 4 });
+						showCheck();
+						ED.built = true;
+					} else toChild({ play: true });
 					if (variants.length > 1) paintVariant();
+					requestAnimationFrame(placeEditChip);
+				}
+
+				// Schon einmal gezeigt? Gemerkt im Speicher des Fensters; geht der nicht (Sandbox), zählt:
+				// kein Mitschreiben gesehen und das Ergebnis kam gleich nach dem Start.
+				function replayed(data) {
+					let h = 2166136261;
+					const text = `${data.title ?? ''}|${data.html}`;
+					for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+					const key = (h >>> 0).toString(36);
+					const quick = !sawStream && performance.now() - initAt < 1500;
+					for (const store of ['sessionStorage', 'localStorage']) {
+						try {
+							const s = window[store];
+							const seen = JSON.parse(s.getItem('zds-preview-seen') || '[]');
+							if (seen.includes(key)) return true;
+							s.setItem('zds-preview-seen', JSON.stringify([key, ...seen].slice(0, 60)));
+							return false;
+						} catch {}
+					}
+					return quick;
 				}
 
 				addEventListener('message', (e) => {
@@ -906,7 +2672,47 @@
 						}
 						if (m.zdsPreview === 'step' && m.state === 'run')
 							setStatus(m.name, { busy: true, code: true });
-						if (m.zdsPreview === 'played') showCheck();
+						if (m.zdsPreview === 'played') {
+							showCheck();
+							ED.built = true;
+							placeEditChip();
+						}
+						if (m.zdsPreview === 'select') {
+							ED.sel = m;
+							ED.tokens = false;
+							renderPanel();
+						}
+						if (m.zdsPreview === 'moved') {
+							ED.moves.set(m.key, m);
+							renderPanel();
+						}
+						if (m.zdsPreview === 'pick') {
+							TL.sel = m.i;
+							toChild({ toolSel: m.i });
+							renderTool();
+						}
+						if (m.zdsPreview === 'focus') reveal(m.y, m.h);
+						if (m.zdsPreview === 'measure' && TL.mode === 'measure') {
+							TL.measure = m.none ? null : m;
+							renderTool();
+						}
+						if (m.zdsPreview === 'off') {
+							TL.off = { count: m.count, list: m.list ?? [] };
+							if (TL.mode === 'measure') renderTool();
+						}
+						if (m.zdsPreview === 'stress' && TL.mode === 'stress') {
+							TL.stress.issues = m.issues ?? [];
+							TL.stress.width = m.width;
+							if (TL.sel >= TL.stress.issues.length) TL.sel = -1;
+							renderTool();
+						}
+						if (m.zdsPreview === 'figma' && TL.mode === 'figma') {
+							TL.figma.rows = m.rows ?? [];
+							TL.figma.rows.forEach((r, i) => {
+								if (!r.ok && !TL.figma.who.has(i)) TL.figma.who.set(i, r.who ?? null);
+							});
+							renderTool();
+						}
 						return;
 					}
 					const m = e.data;
@@ -922,21 +2728,34 @@
 						case 'ui/notifications/tool-input-partial':
 						case 'ui/notifications/tool-input': {
 							sawPartial = true;
+							if (m.method.endsWith('partial')) sawStream = true;
 							const args = m.params?.arguments ?? {};
 							const nv = Array.isArray(args.variants) ? args.variants.length : 0;
 							const n = countNodes(args.plan);
+							const nt =
+								args.fill && typeof args.fill === 'object'
+									? Object.values(args.fill).reduce(
+											(s, v) => s + (Array.isArray(v) ? v.length : 1),
+											0
+										)
+									: 0;
 							setStatus(
 								nv
 									? `${nv} ${nv === 1 ? 'Fassung' : 'Fassungen'} geschrieben`
 									: n
 										? `${n} ${n === 1 ? 'Baustein' : 'Bausteine'} geschrieben`
-										: 'Claude schreibt',
+										: nt
+											? `${nt} ${nt === 1 ? 'Text' : 'Texte'} eingesetzt`
+											: 'Claude schreibt',
 								{ busy: true }
 							);
 							break;
 						}
 						case 'ui/notifications/tool-result':
 							showResult(m.params);
+							break;
+						case 'ui/notifications/host-context-changed':
+							setDisplayMode(m.params?.displayMode);
 							break;
 						case 'ui/notifications/tool-cancelled':
 							setStatus(`Abgebrochen${m.params?.reason ? `: ${m.params.reason}` : ''}`, {
@@ -963,6 +2782,7 @@
 				})
 					.then((res) => {
 						const ctx = res?.hostContext;
+						setDisplayMode(ctx?.displayMode);
 						if (ctx?.theme) {
 							document.documentElement.style.colorScheme = ctx.theme;
 							theme = ctx.theme === 'dark' ? 'dark' : 'light';
@@ -970,6 +2790,7 @@
 						}
 						hostNotify('ui/notifications/initialized', {});
 						hostReady = true;
+						initAt = performance.now();
 						// Erst jetzt darf die Größe raus; vorher verwirft hostNotify sie, und ohne Höhe bleibt die App unsichtbar
 						layout();
 					})

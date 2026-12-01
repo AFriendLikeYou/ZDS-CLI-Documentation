@@ -121,6 +121,10 @@ export function gapSummary(markdown) {
 }
 
 /** Regeln, die jeder Entwurf aus imagine einhält; check prüft die mit Klammer-Kürzel. */
+/** Ideen, für die eine Datengrafik aus zds_preview chart reicht. */
+const CHART_IDEA =
+	/sitzverteilung|parlament|bundestag|landtag|halbkreis|wahlergebnis|anteil|verteilung|rangliste|balken|diagramm|chart|grafik|prozent|umfrage|statistik/i;
+
 const DRAFT_RULES = [
 	'Name englisch in Kleinbuchstaben mit Bindestrich (stock-ticker), keine bestehende Komponente.',
 	'Wurzel mit class="z-<name>" und data-zds-draft="<name>"; Teile als z-<name>__teil, Varianten als z-<name>--wert (zds/draft).',
@@ -137,8 +141,9 @@ const DRAFT_RULES = [
  * Zusammensetzen, passende Tokens, Regeln und die Kennzeichnung; check erkennt den Entwurf
  * (data-zds-draft) und meldet ihn immer.
  * @param {string} idea  was das Element können soll
+ * @param {{ brief?: boolean }} [opts]  brief: Geschmack nur als Kernsatz, Verbote und Prüfliste
  */
-export function imagine(idea) {
+export function imagine(idea, { brief = false } = {}) {
 	const text = String(idea ?? '').trim();
 	if (!text)
 		throw new ZdsError(
@@ -185,8 +190,18 @@ export function imagine(idea) {
 			type: group(/fontsize-(12|14|16|18|20|22)$|lineheight/)
 		},
 		rules: DRAFT_RULES,
-		// Wie es aussehen soll: der Geschmack von zeit.de (taste.js), mit den Prüfungen dazu.
-		taste: tasteLines(text),
+		// Wie es aussehen soll: der Geschmack von zeit.de (taste.js), mit den Prüfungen dazu. Kurz
+		// (brief): nur Kernsatz, Verbote und Prüfliste, für den zweiten Entwurf im selben Gespräch.
+		taste: brief
+			? tasteLines(text).filter((l) => /^(Kernsatz|Nie|Vor der Abgabe):/.test(l))
+			: tasteLines(text),
+		// Datengrafiken baut der Server aus Daten: viel schneller als eigenes SVG-Markup
+		...(CHART_IDEA.test(text)
+			? {
+					chart:
+						'Datengrafik? Erst zds_preview mit chart { type: hemicycle | stacked | ranked, data: [{ name, value }] } versuchen: Der Server baut Geometrie und Markup aus Tokens. Eigenes Markup nur, wenn keine Art passt.'
+				}
+			: {}),
 		markup:
 			'<div class="z-<name>" data-zds-draft="<name>" role="…" aria-label="…">…</div> (Teile aus render einsetzen, eigenes CSS in <style> nur mit Tokens)',
 		next: 'Entwurf bauen, dann zds check (meldet den Entwurf, prüft Tokens und Barrierefreiheit) und zds inspect; im Bericht als Entwurf mit Vorschlag nennen. Auf Wunsch der Person mit zds gap festhalten.'

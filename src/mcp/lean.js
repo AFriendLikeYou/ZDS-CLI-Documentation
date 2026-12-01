@@ -266,6 +266,7 @@ const LEAN = {
 			? null
 			: {
 					idea: d.idea,
+					...(d.chart ? { chart: d.chart } : {}),
 					checkFirst: d.existing.map((/** @type {any} */ e) => e.slug),
 					compose: d.compose.map((/** @type {any} */ c) => ({ slug: c.slug, for: c.forPart })),
 					tokens: Object.fromEntries(
