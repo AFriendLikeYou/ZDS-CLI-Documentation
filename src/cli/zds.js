@@ -73,6 +73,7 @@ const OPTIONS = /** @type {const} */ ({
 	'from-plan': { type: 'string' },
 	bare: { type: 'boolean', default: false },
 	into: { type: 'string' },
+	only: { type: 'string', multiple: true },
 	after: { type: 'string' },
 	before: { type: 'string' },
 	replace: { type: 'string' },
@@ -1191,6 +1192,28 @@ const commands = {
 						`--repeat ${entry}: In der Vorlage ${args[0]} steht ${slug} nicht mehrfach in einer Liste, oder die Zahl fehlt.`,
 						[{ name: '--repeat teaser=6', reason: 'Form: <slug>=<Anzahl>' }]
 					);
+			}
+			// --only 1,Schlagzeilen,ranking-accordion: nur diese Abschnitte des Inhalts behalten.
+			if (opts.only)
+				api.keepInPlan(
+					plan,
+					[opts.only]
+						.flat()
+						.flatMap((v) => String(v).split(','))
+						.map((v) => v.trim())
+						.filter(Boolean)
+				);
+			// --into plan.json: den Block gleich in den Plan einer Seite setzen, statt das JSON von Hand zu mischen.
+			if (opts.into) {
+				const page = JSON.parse(readInput(opts.into));
+				const done = api.insertIntoPlan(page, plan, { after: opts.after, before: opts.before });
+				const merged = withAllowed(done.plan);
+				writeFileSync(resolve(opts.into), `${JSON.stringify(merged, null, 1)}\n`);
+				return out(
+					'template-plan',
+					{ name: args[0], file: opts.into, at: done.at + 1, count: done.count, plan: merged },
+					`${args[0]} ${done.where} in ${opts.into} gesetzt (${done.count} ${done.count === 1 ? 'Baustein' : 'Bausteine'}).\nJetzt bauen: zds render --from-plan ${opts.into} --document --out seite.html`
+				);
 			}
 			const full = withAllowed(plan);
 			return emit('template-plan', { name: args[0], plan: full }, JSON.stringify(full, null, 1));

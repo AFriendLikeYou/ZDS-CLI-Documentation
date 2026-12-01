@@ -38,6 +38,9 @@ export {
 export { listIcons, icon, iconGroups, iconSprite, iconsVersion } from './icon-lookup.js';
 export { tokens, themeContract } from './tokens.js';
 export {
+	insertIntoPlan,
+	keepInPlan,
+	planContent,
 	repeatInPlan,
 	planWarnings,
 	templatePlan,

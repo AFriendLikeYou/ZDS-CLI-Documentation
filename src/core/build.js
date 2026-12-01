@@ -1,7 +1,7 @@
 // @ts-check
 // Seite planen: build (Idee → Start, Teile, Rezept), repeatHint und buildPlan (Idee → Bauplan).
 // Die Bausteine der Planung stehen in build-parts.js, Baupläne von Vorlagen in plan.js.
-import { rankPages } from './suggest.js';
+import { generic, rankPages } from './suggest.js';
 import { formFields as formSkeleton, flowControl, skeletonPlan, countOf } from './skeleton.js';
 import { COMPONENTS, TEMPLATES } from './registry.js';
 import {
@@ -294,6 +294,10 @@ function repeatText({ slug, count, have }) {
  * @param {string} text
  * @returns {{ plan: any[], from: string } | null}
  */
+/** Wörter, mit denen eine Idee eine kleine Seite verlangt: nur das Genannte, nicht die ganze Vorlage. */
+const SMALL_PAGE =
+	/(?:^|[^a-zäöüß])(?:nur|klein(?:e[rnms]?)?|kompakt(?:e[rnms]?)?|schlank(?:e[rnms]?)?|reduziert(?:e[rnms]?)?|minimal(?:e[rnms]?)?)(?=$|[^a-zäöüß])/i;
+
 export function buildPlan(text) {
 	const kit = /** @type {any} */ (build(text));
 	if (kit.type !== 'kit' || !kit.skeleton) return null;
@@ -342,6 +346,41 @@ export function buildPlan(text) {
 					}
 				});
 				done.push(`${slug} ergänzt (am Ende des Inhalts, an die richtige Stelle schieben)`);
+			}
+		}
+		// Eine kleine Seite aus einer großen Vorlage: Nennt die Idee das („kleine Startseite“, „nur …“), bleiben
+		// die Abschnitte, die ihre Teile tragen; den Rest strich der Agent sonst von Hand (Runde 10).
+		if (inhalt && SMALL_PAGE.test(text)) {
+			const total = inhalt.length;
+			const own = (/** @type {any} */ n) =>
+				typeof n === 'string' ? '' : `${n.slug} ${JSON.stringify(n.values ?? {})}`.toLowerCase();
+			/** @type {Set<any>} */
+			const keep = new Set();
+			for (const p of kit.parts) {
+				// Erst nach dem Namen: ein Wort des Teils im Titel oder in den Werten des Abschnitts. Allgemeine
+				// Wörter („Artikel“) zählen nicht, sonst trüge jede Rangliste „drei Artikel“.
+				let named = false;
+				for (const word of partWords(p.part)) {
+					const stem = word.replace(/(innen|en|er|e|n|s)$/, '');
+					if (stem.length < 5 || generic(word)) continue;
+					for (const n of inhalt)
+						if (own(n).includes(stem)) {
+							keep.add(n);
+							named = true;
+						}
+				}
+				// Sonst nach dem Baustein: der erste Abschnitt, der ihn enthält.
+				const slug = p.top?.split(' ').pop();
+				if (!named && slug) {
+					const first = inhalt.find((n) => JSON.stringify(n).includes(`"slug":"${slug}"`));
+					if (first) keep.add(first);
+				}
+			}
+			if (keep.size && keep.size < total) {
+				inhalt.splice(0, total, ...inhalt.filter((n) => keep.has(n)));
+				done.push(
+					`auf ${keep.size} von ${total} Abschnitten gekürzt (kleine Seite; alle: zds template ${kit.start.name} --plan)`
+				);
 			}
 		}
 		return {

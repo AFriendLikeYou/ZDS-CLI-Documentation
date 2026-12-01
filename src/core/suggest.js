@@ -191,7 +191,7 @@ function commonTail(a, b) {
 const hits = (term, textWords, typos = false) => grade(term, textWords, typos) > 0;
 
 /** Ein Begriff, der allein wenig sagt (auch in gebeugter Form: „Artikels“). @param {string} t */
-const generic = (t) => GENERIC.has(t) || GENERIC.has(stem(t));
+export const generic = (t) => GENERIC.has(t) || GENERIC.has(stem(t));
 
 /** Zeilen eines Textes ohne Aufzählungszeichen. @param {string} text */
 const lines = (text) =>
@@ -574,7 +574,9 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 
 		// Bekannte Lücken aus der Redaktion: wie gut trifft die Anfrage den Satz?
 		for (const gap of gapLines) {
-			const gapScore = strongTerms.reduce((sum, t) => sum + grade(t, gap.words), 0);
+			// Gewichtet wie die Bausteine: Trifft der Lücken-Satz nur das Bestimmungswort („Entfernen-Knopf“
+			// und „entfernbare Filter“), schlägt er den Baustein nicht, den das Grundwort nennt.
+			const gapScore = strongTerms.reduce((sum, t) => sum + lead(t) * grade(t, gap.words), 0);
 			if (gapScore) gaps.push({ source: def.slug, text: gap.text, score: gapScore });
 		}
 
@@ -919,8 +921,9 @@ const RANK_STOP = new Set([
  * Verben, mit denen man eine bestehende Seite ändert. Auf dem Rohtext geprüft: Angeglichen wäre
  * „ändere“ dasselbe Wort wie „andere“.
  */
+// Vor einem Bindestrich ist das Verb Teil eines Namens („Entfernen-Knopf“), kein Auftrag.
 const EDIT_VERB =
-	/(?:^|[^a-zäöüß])(?:füge|fügen|ergänze|ergänzen|hinzu|hinzufügen|einbauen|einfügen|dazu|ersetze|ersetzen|tausche|entferne|entfernen|erweitere)(?=$|[^a-zäöüß])/i;
+	/(?:^|[^a-zäöüß])(?:füge|fügen|ergänze|ergänzen|hinzu|hinzufügen|einbauen|einfügen|dazu|ersetze|ersetzen|tausche|entferne|entfernen|erweitere)(?=$|[^a-zäöüß-])/i;
 
 /** Mengenangaben vor einem Wort (angeglichen): „vier Artikel“, „weitere Teaser“, „12 Folgen“. */
 const QUANTITY =

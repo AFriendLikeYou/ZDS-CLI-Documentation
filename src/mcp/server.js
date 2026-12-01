@@ -483,10 +483,33 @@ export const TOOLS = [
 					type: 'boolean',
 					description:
 						'true: Bauplan als JSON statt HTML, ein Baum aus Bausteinen mit Werten (rund ein Zehntel der Tokens). Texte und Werte darin ändern, dann mit zds_render bauen: {"plan": [...], "document": true}. Rohes Markup der Vorlage steht als Text im Plan.'
+				},
+				into: {
+					description:
+						'Mit plan true und einem Block: der Plan der Seite (Liste oder {"nodes": [...]}). Zurück kommt dieser Plan mit dem Block darin, am Ende des Inhalts oder an der Stelle aus after/before.'
+				},
+				after: {
+					type: 'string',
+					description:
+						'Mit into: hinter diesen Baustein im Inhalt (Slug, Titel eines Abschnitts oder Nummer)'
+				},
+				before: {
+					type: 'string',
+					description: 'Mit into: vor diesen Baustein (Slug, Titel oder Nummer)'
 				}
 			}
 		},
-		run: ({ name, type, document, skeleton, plan, file }) => {
+		run: ({ name, type, document, skeleton, plan, file, into, after, before }) => {
+			if (name && plan === true && into) {
+				const done = api.insertIntoPlan(into, api.templatePlan(name), { after, before });
+				return {
+					text: JSON.stringify(done.plan),
+					notes: [
+						`${name} ${done.where} gesetzt (${done.count} Bausteine). Mit zds_render und plan bauen.`
+					],
+					data: { name, plan: done.plan, at: done.at + 1, count: done.count }
+				};
+			}
 			if (name && plan === true) {
 				const items = api.templatePlan(name);
 				// Erlaubte Werte je Baustein gleich dabei: spart je Baustein einen Aufruf von zds_component.

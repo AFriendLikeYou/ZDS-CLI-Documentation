@@ -443,6 +443,30 @@ export const COMMANDS = [
 					'Nur mit --plan: Anzahl gleicher Bausteine ändern, etwa --repeat teaser=6 (mehrfach erlaubt); teaser@2=6 meint die zweite Liste, teaser@all=6 alle'
 			},
 			{
+				flag: '--only',
+				type: 'string',
+				repeatable: true,
+				description:
+					'Nur mit --plan: nur diese Abschnitte des Inhalts behalten, mit Komma getrennt: Nummer, Slug oder Titel (für eine kleine Seite aus einer großen Vorlage)'
+			},
+			{
+				flag: '--into',
+				type: 'string',
+				description:
+					'Nur mit --plan: den Block in diesen Seiten-Plan (JSON-Datei) setzen, ans Ende des Inhalts oder mit --after/--before an eine Stelle'
+			},
+			{
+				flag: '--after',
+				type: 'string',
+				description:
+					'Mit --into: hinter diesen Baustein im Inhalt (Slug, Titel eines Abschnitts oder Nummer)'
+			},
+			{
+				flag: '--before',
+				type: 'string',
+				description: 'Mit --into: vor diesen Baustein im Inhalt (Slug, Titel oder Nummer)'
+			},
+			{
 				flag: '--out',
 				type: 'string',
 				description: 'In diese Datei schreiben statt auf stdout (Plan, HTML oder Dokument)'
@@ -456,6 +480,8 @@ export const COMMANDS = [
 			'zds template --list --type block',
 			'zds template ressort --skeleton',
 			'zds template ressort --plan --out plan.json',
+			'zds template faq --plan --into plan.json --before pager',
+			'zds template homepage --plan --only 1,ranking-accordion,Schlagzeilen',
 			'zds template newsletter-form'
 		]
 	},

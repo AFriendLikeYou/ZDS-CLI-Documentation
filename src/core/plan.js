@@ -277,6 +277,128 @@ export function planWithLegend(plan) {
 }
 
 /**
+ * Einen Block-Plan in einen Seiten-Plan setzen: in den Inhalt der Seite (page → Inhalt; ohne page in die
+ * oberste Liste), ans Ende oder an eine genannte Stelle. Die Stelle nennt einen Baustein der obersten
+ * Ebene: seinen Slug („filter-chips“), den Titel eines Abschnitts („Meistgelesen“) oder seine Nummer
+ * (1 = erster). Steht der Slug oder Titel nur tiefer (ein pager in einem Abschnitt), kommt der Block dort daneben. Der Seiten-Plan wird nicht verändert; zurück kommt der neue Plan mit erlaubten Werten.
+ * @param {unknown} pagePlan  Plan der Seite (Liste oder { title, nodes })
+ * @param {unknown} blockPlan  Plan des Blocks oder einzelner Bausteine
+ * @param {{ after?: string | number, before?: string | number }} [place]
+ * @returns {{ plan: ReturnType<typeof planWithLegend>, at: number, count: number, where: string }}
+ */
+export function insertIntoPlan(pagePlan, blockPlan, { after, before } = {}) {
+	const page = structuredClone(planWithLegend(pagePlan));
+	const added = structuredClone(planNodes(blockPlan));
+	const host = /** @type {any} */ (
+		page.nodes.find((n) => typeof n !== 'string' && n.slug === 'page')
+	);
+	if (host) host.children = { ...host.children, Inhalt: host.children?.Inhalt ?? [] };
+	/** @type {any[]} */
+	const top = host ? host.children.Inhalt : page.nodes;
+	const target = after ?? before;
+	let list = top;
+	let at = top.length;
+	if (target !== undefined && target !== '') {
+		const text = String(target).trim();
+		const same = (/** @type {unknown} */ v) =>
+			String(v ?? '')
+				.trim()
+				.toLowerCase() === text.toLowerCase();
+		const named = (/** @type {any} */ n) =>
+			typeof n !== 'string' && (same(n.slug) || same(n.values?.title));
+		/** Erste Liste, die den Baustein enthält: erst die oberste Ebene, dann die Kinder der Reihe nach. */
+		const find = (/** @type {any[]} */ nodes) => {
+			const index = nodes.findIndex(named);
+			if (index >= 0) return { list: nodes, index };
+			for (const n of nodes)
+				for (const kids of Object.values((typeof n === 'string' ? null : n.children) ?? {})) {
+					const hit = find(/** @type {any[]} */ (kids));
+					if (hit) return hit;
+				}
+			return null;
+		};
+		const number = /^\d+$/.test(text) ? Number(text) - 1 : -1;
+		const found = number >= 0 && number < top.length ? { list: top, index: number } : find(top);
+		if (!found)
+			throw new ZdsError(
+				'ERR_INVALID_VALUE',
+				`Stelle „${text}“ steht nicht im Plan.`,
+				top.slice(0, 12).map((n, k) => ({
+					name: typeof n === 'string' ? String(k + 1) : String(n.values?.title ?? n.slug),
+					reason: `${k + 1}. im Inhalt${typeof n === 'string' ? ' (rohes Markup, nur über die Nummer)' : `: ${n.slug}`}`
+				}))
+			);
+		list = found.list;
+		at = after !== undefined ? found.index + 1 : found.index;
+	}
+	list.splice(at, 0, ...added);
+	const side = after !== undefined ? 'hinter' : 'vor';
+	const where =
+		target !== undefined && target !== ''
+			? `${side} „${String(target).trim()}“`
+			: 'am Ende des Inhalts';
+	return {
+		plan: planWithLegend(
+			page.title !== undefined ? { title: page.title, nodes: page.nodes } : page.nodes
+		),
+		at,
+		count: added.length,
+		where
+	};
+}
+
+/**
+ * Liste der Bausteine im Inhalt der Seite (page → Inhalt), ohne page die oberste Liste des Plans.
+ * @param {unknown} plan @returns {any[]}
+ */
+export function planContent(plan) {
+	const nodes = planNodes(plan);
+	const host = /** @type {any} */ (nodes.find((n) => typeof n !== 'string' && n.slug === 'page'));
+	return host ? (host.children?.Inhalt ?? []) : nodes;
+}
+
+/**
+ * Nur diese Abschnitte im Inhalt behalten, in der Reihenfolge der Vorlage: je Angabe die Nummer (1 =
+ * erster), der Slug oder der Titel eines Bausteins der obersten Ebene. Für kleine Seiten aus einer
+ * großen Vorlage (die Startseite hat 15 Abschnitte). Verändert den Plan.
+ * @param {PlanItem[]} plan @param {(string | number)[]} targets
+ * @returns {{ kept: number, total: number }}
+ */
+export function keepInPlan(plan, targets) {
+	const list = planContent(plan);
+	const total = list.length;
+	/** @type {Set<number>} */
+	const keep = new Set();
+	for (const target of targets) {
+		const text = String(target).trim().toLowerCase();
+		const same = (/** @type {unknown} */ v) =>
+			String(v ?? '')
+				.trim()
+				.toLowerCase() === text;
+		const hits = /^\d+$/.test(text)
+			? Number(text) >= 1 && Number(text) <= total
+				? [Number(text) - 1]
+				: []
+			: list.flatMap((n, i) =>
+					typeof n !== 'string' && (same(n.slug) || same(n.values?.title)) ? [i] : []
+				);
+		if (!hits.length)
+			throw new ZdsError(
+				'ERR_INVALID_VALUE',
+				`Abschnitt „${target}“ steht nicht im Inhalt des Plans.`,
+				list.slice(0, 16).map((n, i) => ({
+					name: typeof n === 'string' ? String(i + 1) : String(n.values?.title ?? n.slug),
+					reason: `${i + 1}. im Inhalt${typeof n === 'string' ? '' : `: ${n.slug}`}`
+				}))
+			);
+		for (const i of hits) keep.add(i);
+	}
+	const kept = list.filter((_, i) => keep.has(i));
+	list.splice(0, list.length, ...kept);
+	return { kept: kept.length, total };
+}
+
+/**
  * Jeden Baustein eines Bauplans besuchen, auch die in children, in der Reihenfolge des Plans (erst der
  * Baustein, dann seine Kinder). Rohes Markup zählt nicht.
  * @param {unknown} plan @param {(node: any) => void} fn

@@ -167,7 +167,7 @@ export function guideText({
 		`1. **Plan:** ganze Seite → zuerst \`${run} build "<was, Teile mit Komma>"\` (Startpunkt, Blocks, Lücken). Plan kurz nennen; bei Lücken oder mehreren Kandidaten fragen. Kannst du nicht fragen, hör nicht auf: entscheide selbst, setz Lücken als \`gap-marker\` und bau die Seite fertig; Annahmen und Alternativen in den Bericht. „Vorschläge“ nur als Frage.`,
 		'2. **Bauplan statt HTML** (neue Seite):',
 		`   1. Holen: \`${run} build "<dieselbe Idee>" --plan --out plan.json\` gibt den Plan der Vorlage oder, ohne passende Vorlage, des Gerüsts. Eine bestimmte Vorlage oder ein Block: \`template <name> --plan\`; andere Anzahl: \`--repeat teaser=6\` dazu, oder den Knoten im Array kopieren.`,
-		`   2. Füllen: Texte und \`values\` ändern. Erlaubte Werte stehen im Plan unter \`allowed\` (Vorgabe mit *); Näheres: \`${run} component <slug> --props\`. Platzhalter in eckigen Klammern zeigen die übliche Länge; alle ersetzen. Kein Bild: \`imageSrc\` leer lassen (graues Platzhalterbild). Eine Angabe weglassen: Wert \`""\` (Zahlen über ihren Schalter, etwa \`comments=false\`).`,
+		`   2. Füllen: Texte und \`values\` ändern. Erlaubte Werte: im Plan unter \`allowed\` (Vorgabe: *); Näheres: \`${run} component <slug> --props\`. Platzhalter in eckigen Klammern zeigen die Länge; alle ersetzen. Block: \`${run} template <block> --plan --into plan.json\`. Kein Bild: \`imageSrc\` leer oder \`gradient\`. Eine Angabe weglassen: Wert \`""\` (Zahlen über ihren Schalter, etwa \`comments=false\`).`,
 		'   3. Bausteine in `children` einfügen oder löschen (Form unten). Rahmen, Reihenfolge und Abstände behalten.',
 		`   4. Bauen: \`${run} render --from-plan plan.json --document --out seite.html --title "…"\`.`,
 		'',
