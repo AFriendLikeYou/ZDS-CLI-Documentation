@@ -28,7 +28,8 @@
 		</details>
 	</header>
 
-	<!-- Was die Seite ist, als ein Bild: drei Bereiche bilden eine Quelle, die an zwei Orten genutzt wird. -->
+	<!-- Was die Seite ist, als ein Bild: drei Bereiche bilden eine Quelle (das Paket), genutzt von Menschen,
+	     KI-Assistenten und – als möglicher Idealzustand – von den Produkten selbst. -->
 	<div class="home-flow">
 		<div class="home-flow__column">
 			<a class="home-flow__item" href="/brand"
@@ -71,7 +72,9 @@
 		<span class="home-flow__arrow" aria-hidden="true"></span>
 		<div class="home-flow__core">
 			<strong>Eine Quelle</strong>
-			<span>Regeln, Bausteine und Leitfäden der ZEIT</span>
+			<span
+				>Das Paket <code>@zeitonline/zds</code>: Bausteine, Vorlagen, Regeln und Leitfäden der ZEIT</span
+			>
 		</div>
 		<span class="home-flow__arrow" aria-hidden="true"></span>
 		<div class="home-flow__column">
@@ -79,7 +82,12 @@
 				><strong>Diese Website</strong>nachschlagen</span
 			>
 			<span class="home-flow__item home-flow__item--out"
-				><strong>Dein KI-Assistent</strong>fragen, bauen, prüfen</span
+				><strong>Dein KI-Assistent</strong>fragen, bauen, prüfen über CLI und MCP</span
+			>
+			<span class="home-flow__item home-flow__item--out home-flow__item--ideal"
+				><span class="home-flow__tag">Möglicher Idealzustand</span><strong
+					>zeit.de und Produkte</strong
+				>liefern aus dem Paket aus</span
 			>
 		</div>
 	</div>
@@ -254,6 +262,22 @@
 		font-size: var(--site-type-m);
 		font-weight: 400;
 		color: var(--site-muted);
+	}
+	/* Noch nicht Wirklichkeit: gestrichelt statt gefüllt, mit einer Marke. */
+	.home-flow__item--ideal {
+		background: transparent;
+		box-shadow: none;
+		outline: 1px dashed var(--site-border-strong, var(--site-muted));
+		outline-offset: -1px;
+	}
+	.home-flow__tag {
+		margin-bottom: 4px;
+		font-size: var(--site-type-s);
+		color: var(--site-soft);
+	}
+	.home-flow__core code {
+		font-family: var(--site-mono);
+		font-size: 0.92em;
 	}
 	.home-flow__item--out strong {
 		font-size: var(--site-type-m);

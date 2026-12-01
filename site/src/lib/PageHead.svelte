@@ -3,6 +3,7 @@
   (Stand, Aktionen, Zeile für Agenten). Übersichtsseiten nehmen stattdessen PageCover.
 -->
 <script>
+	import Clamp from '$lib/Clamp.svelte';
 	/**
 	 * @type {{
 	 *   crumbs?: { label: string, href?: string }[],
@@ -27,6 +28,6 @@
 {#if lead}
 	<p class="lead">{@render lead()}</p>
 {:else if summary}
-	<p class="lead">{summary}</p>
+	<p class="lead"><Clamp lines={3}>{summary}</Clamp></p>
 {/if}
 {@render children?.()}

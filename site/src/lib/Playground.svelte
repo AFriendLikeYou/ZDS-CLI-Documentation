@@ -12,7 +12,8 @@
   dist/zds-forced-states.css; im Code stehen sie nicht.
 -->
 <script>
-	import { instantiateState } from '@zeitonline/zds/instantiate';
+	import Clamp from '$lib/Clamp.svelte';
+	import { conditionText, instantiateState, onlyWithMet } from '@zeitonline/zds/instantiate';
 	import { highlight } from './highlight.js';
 	import CopyButton from './CopyButton.svelte';
 	import StageFrame from './StageFrame.svelte';
@@ -26,9 +27,26 @@
 	const propEntries = Object.entries(def.props).filter(
 		([, p]) => !(p.type === 'text' && p.internal)
 	);
-	// Reihenfolge der Tabelle: Inhalt, Auswahl, Schalter.
-	const ordered = ['text', 'enum', 'boolean'].flatMap((type) =>
-		propEntries.filter(([, p]) => p.type === type)
+	// Reihenfolge der Tabelle: erst, was die Form bestimmt (Auswahl), dann der Inhalt, dann die Schalter,
+	// jeder gefolgt von dem, was nur mit ihm gilt (Vorlesen → Dauer). Was an einer Auswahl hängt, steht am
+	// Ende und erscheint erst, wenn seine Bedingung zutrifft: Der Teaser hat 34 Eigenschaften, je Layout
+	// gelten rund 20.
+	const free = (/** @type {any} */ p) => !p.onlyWith;
+	const needs = (/** @type {any} */ p, /** @type {string} */ key) =>
+		[p.onlyWith ?? []]
+			.flat()
+			.some((c) => (typeof c === 'string' ? c === key : c && typeof c === 'object' && key in c));
+	const switches = propEntries.filter(([, p]) => p.type === 'boolean' && free(p));
+	const first = [
+		...propEntries.filter(([, p]) => p.type === 'enum' && free(p)),
+		...propEntries.filter(([, p]) => p.type === 'text' && free(p)),
+		...switches.flatMap((entry) => [
+			entry,
+			...propEntries.filter(([, p]) => !free(p) && needs(p, entry[0]))
+		])
+	];
+	const ordered = [...first, ...propEntries.filter((entry) => !first.includes(entry))].filter(
+		(entry, i, all) => all.indexOf(entry) === i
 	);
 	const states = Object.entries(def.states).filter(([, s]) => s.implemented);
 	const defaults = Object.fromEntries(Object.entries(def.props).map(([k, p]) => [k, p.default]));
@@ -38,6 +56,9 @@
 	const frame = def.preview === 'frame';
 
 	let values = $state({ ...defaults });
+	// Sichtbar ist, was bei den gewählten Werten gilt; der Rest steht eingeklappt mit seiner Bedingung.
+	const shown = $derived(ordered.filter(([key]) => onlyWithMet(def, key, values)));
+	const waiting = $derived(ordered.filter(([key]) => !onlyWithMet(def, key, values)));
 	let stateKey = $state(states[0][0]);
 	/** @type {'light' | 'dark'} */
 	let stageTheme = $state('light');
@@ -229,13 +250,13 @@
 				onclick={reset}>Zurücksetzen</button
 			>
 		</div>
-		{#each ordered as [key, p] (key)}
+		{#each shown as [key, p] (key)}
 			{@const t = typeLine(p)}
 			<div class="prop">
 				<span class="prop__name" id="l-{key}">{key}</span>
 				<div class="prop__info">
 					{#if t}<code class="prop__type">{t}</code>{/if}
-					<p>{p.description}</p>
+					<p><Clamp lines={3}>{p.description}</Clamp></p>
 				</div>
 				<div class="prop__control">
 					{#if p.type === 'enum'}
@@ -280,6 +301,20 @@
 				</div>
 			</div>
 		{/each}
+		{#if waiting.length}
+			<details class="props__waiting">
+				<summary
+					>{waiting.length}
+					{waiting.length === 1 ? 'weitere Eigenschaft gilt' : 'weitere Eigenschaften gelten'} nur mit
+					bestimmten Werten</summary
+				>
+				<ul>
+					{#each waiting as [key, p] (key)}
+						<li><code>{key}</code> nur mit {conditionText(p, def)}</li>
+					{/each}
+				</ul>
+			</details>
+		{/if}
 		{#if states.length > 1}
 			<p class="props__group">Nur in der Vorschau</p>
 			<div class="prop">
@@ -438,6 +473,25 @@
 		}
 	}
 
+	.props__waiting {
+		padding: 12px 0;
+		border-top: 1px solid var(--site-border);
+		font-size: var(--site-type-m);
+		color: var(--site-soft);
+	}
+	.props__waiting summary {
+		cursor: pointer;
+	}
+	.props__waiting ul {
+		margin: 8px 0 0;
+		padding: 0;
+		list-style: none;
+		line-height: 1.7;
+	}
+	.props__waiting code {
+		font-family: var(--site-mono);
+		color: var(--site-text);
+	}
 	/* Eigenschaften wie bei Astryx: Name / Typ und Erklärung / Regler */
 	.props {
 		padding: 4px 20px 8px;

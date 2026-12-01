@@ -1,4 +1,5 @@
 <script>
+	import Clamp from '$lib/Clamp.svelte';
 	import Blocks from '$lib/Blocks.svelte';
 	import PageBar from '$lib/PageBar.svelte';
 	import Code from '$lib/Code.svelte';
@@ -194,7 +195,7 @@
 			<dl class="facts">
 				{#each data.facts as f (f.key)}
 					<dt>{f.key}</dt>
-					<dd>{@html f.html}</dd>
+					<dd><Clamp lines={2} block>{@html f.html}</Clamp></dd>
 				{/each}
 			</dl>
 		</section>

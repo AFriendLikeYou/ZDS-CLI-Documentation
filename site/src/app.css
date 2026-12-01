@@ -2283,6 +2283,13 @@ h1.display {
 .facts dd > :last-child {
 	margin-bottom: 0;
 }
+/* Der gekürzte Eintrag (Clamp) trägt die Absätze eine Ebene tiefer. */
+.facts dd .clamp > :first-child {
+	margin-top: 0;
+}
+.facts dd .clamp > :last-child {
+	margin-bottom: 0;
+}
 @media (max-width: 600px) {
 	.facts {
 		grid-template-columns: minmax(0, 1fr);
