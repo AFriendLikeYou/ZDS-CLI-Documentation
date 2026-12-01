@@ -55,7 +55,7 @@ export function build(idea) {
 
 	// Ein Katalog je build: Die Läufe von resolveParts (nach den Teilen, nach der nächsten Vorlage, für
 	// den Start) teilen sich die Vorauswahl ohne Seitenbezug (pure), die nur vom Teil abhängt.
-	const catalog = { pages, blocks, entries, pure: new Map() };
+	const catalog = { pages, blocks, entries };
 	// Seite: die ganze Idee gegen die Seiten-Vorlagen.
 	const plan = rankPages(text, pages, { blocks, entries });
 	// Passt eine Vorlage nach den Wörtern nur ungefähr, entscheiden die Teile: Die Vorlage, die die

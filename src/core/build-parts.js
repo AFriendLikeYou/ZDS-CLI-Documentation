@@ -90,8 +90,7 @@ const GOOD_SCORE = 30;
 const PART_SHARE = 0.6;
 
 /**
- * @typedef {{ pages: any[], blocks: any[], entries: any[], pure?: Map<string, any> }} Catalog  Vorlagen
- *   und Komponenten für die Planung; pure ist der Zwischenspeicher der Vorauswahl ohne Seitenbezug
+ * @typedef {{ pages: any[], blocks: any[], entries: any[] }} Catalog  Vorlagen und Komponenten für die Planung
  * @typedef {{ part: string, query: string, result: string, candidates: any[], knownGaps: { source: string, text: string }[], viaPage?: boolean, frame?: string[] | null, field?: boolean, host?: string }} PartResult
  */
 
@@ -510,7 +509,7 @@ function slugsOf(c, blocks, common) {
  * @param {Catalog} catalog
  * @returns {PartResult[]}
  */
-export function resolveParts(plan, startTemplate, { pages, blocks, entries, pure: pureCache }) {
+export function resolveParts(plan, startTemplate, { pages, blocks, entries }) {
 	const text = plan.idea.parts.join(', ');
 	const startName = startTemplate?.name ?? 'page';
 	const context = {
@@ -546,94 +545,20 @@ export function resolveParts(plan, startTemplate, { pages, blocks, entries, pure
 		// Das Thema zählt schwach nur in den übrigen Teilen, nicht im Kopf der Idee selbst.
 		const own =
 			plan.idea.head && part.includes(plan.idea.head) ? { ...context, topic: [] } : context;
-		const s = suggestFor(query, entries, blocks, { limit: 3, context: own });
-		// Plan und Vorauswahl sollen dasselbe sagen (Runde 21/22: „Themen-Links in einer Reihe“ ergab in
-		// suggest topic-row, im Plan carousel, weil die Start-Vorlage carousel nutzt). Ist die Vorauswahl
-		// ohne Seitenbezug eindeutig oder sicherer, gewinnt sie; der Kandidat der Vorlage bleibt dahinter.
-		const plain = suggestFor(query, entries, blocks, {
+		// Ein Durchlauf je Teil. Was den Teil näher bestimmt (Anzahl, Formular, Auswahlmenü, wörtlicher
+		// Name, die Start-Vorlage selbst), wertet die Vorauswahl aus, nicht eine Korrektur danach.
+		const s = suggestFor(query, entries, blocks, {
 			limit: 3,
-			focus: { topic: own.topic, common: context.common, uses: context.uses }
+			context: { ...own, many: (countOf(part) ?? 0) >= 2, self: startName }
 		});
-		const rank = (/** @type {any} */ c) => ({ hoch: 3, mittel: 2, niedrig: 1 })[c?.confidence] ?? 0;
-		// Die Vorauswahl ganz ohne Seitenbezug, wie `zds suggest` sie gibt: Ist sie eindeutig und sicher
-		// (ein Name fällt wörtlich: „Kasten Mehr zum Thema“ → topicbox), gilt sie auch im Plan (Runde 8).
-		const pure = pureSuggest(query, entries, blocks, pureCache);
-		// Wörtlich heißt: Eine Wendung in Anführungszeichen aus dem Zweck des Bausteins („Mehr zum Thema“)
-		// steht so im Teil. „Box mit den wichtigsten Themen“ ist kein Name und bleibt beim Seitenbezug.
-		const quotedIn = (/** @type {any} */ c) =>
-			[...String(c?.reasons?.[0] ?? '').matchAll(/„([^“]+\s[^“]+)“/g)].some((m) =>
-				part.toLowerCase().includes(m[1].toLowerCase())
-			);
-		const literal =
-			pure.result === 'eindeutig' &&
-			pure.candidates[0]?.confidence === 'hoch' &&
-			quotedIn(pure.candidates[0])
-				? pure.candidates[0]
-				: null;
-		// Eine Anzahl ab zwei („zwölf Folgen“) meint nie einen Baustein, den es je Seite nur einmal gibt
-		// (Regel …/one: Seitenkopf, Autorenkopf). Runde 8: „zwölf Folgen“ ergab zwölf Seitenköpfe.
-		const many = (countOf(part) ?? 0) >= 2;
-		const single = (/** @type {any} */ c) =>
-			c?.kind === 'component' &&
-			(COMPONENTS.get(c.slug)?.def.rules ?? []).some((/** @type {any} */ r) =>
-				/\/one(?:-h1)?$/.test(r.id)
-			);
-		if (many) dropCandidates(single, s, plain);
-		// Eine Anzahl auf einer Seite ohne Formular zählt Inhalte („Auswahl der Redaktion mit drei
-		// Beiträgen“), keine Felder: Formular-Bausteine fallen dort heraus.
-		if (many && !context.form) {
-			dropCandidates(isFormComponent, s, plain, pure);
-			if (!s.candidates.length) s.result = 'keine';
-		}
-		// „Auswahl Sortieren“, „Land auswählen“, „Dropdown …“ nennt das Auswahlmenü beim Namen. Der
-		// Search Counter trägt die Sortierung nur über Suchtreffern (Runde 8: Sortieren auf einer Serienseite).
-		const menu =
-			(/dropdown|auswahlmen(?:ü|ue)|ausw(?:ä|ae)hlen/i.test(part) ||
-				(/(?:^|\s)auswahl(?:\s|$)/i.test(part) && part.trim().split(/\s+/).length <= 3)) &&
-			COMPONENTS.has('select')
-				? (pure.candidates.find((c) => c.slug === 'select') ??
-					componentCandidate('select', { confidence: 'mittel' }))
-				: null;
-		if (menu) {
-			const rest = [...plain.candidates, ...s.candidates].filter(
-				(c, i, all) => c.slug !== 'select' && all.findIndex((x) => x.slug === c.slug) === i
-			);
-			const result = {
-				part,
-				query,
-				result: 'mehrere',
-				candidates: [menu, ...rest].slice(0, 3),
-				knownGaps: s.knownGaps
-			};
-			asked.set(part, result);
-			return result;
-		}
-		// Ein Teil ist nie die Seite selbst: Trifft er nur über Wörter der Start-Vorlage („Tabs für Profil
-		// und Abo“ auf der Konto-Seite), ist die Vorlage kein Kandidat. Sonst verschwindet eine echte Lücke
-		// hinter „steckt in der Vorlage“.
-		const self = (/** @type {any} */ c) => c?.kind === 'template' && c.slug === startName;
-		if (s.candidates.some(self) || plain.candidates.some(self)) {
-			dropCandidates(self, s, plain);
-			if (!s.candidates.length) s.result = 'keine';
-			if (!plain.candidates.length) plain.result = 'keine';
-		}
-		const top = literal && !(many && single(literal)) ? literal : plain.candidates[0];
-		if (literal && top === literal) plain.result = 'eindeutig';
 		/** @type {PartResult} */
-		const result =
-			top &&
-			// Ausnahme: Formular-Bausteine auf Seiten ohne Formular („Name“ der Autorin ist Inhalt, kein Feld).
-			!(isFormComponent(top) && !context.form) &&
-			top.slug !== s.candidates[0]?.slug &&
-			(plain.result === 'eindeutig' || rank(top) > rank(s.candidates[0]))
-				? {
-						part,
-						query,
-						result: plain.result,
-						candidates: [top, ...s.candidates.filter((c) => c.slug !== top.slug)].slice(0, 3),
-						knownGaps: s.knownGaps
-					}
-				: { part, query, result: s.result, candidates: s.candidates, knownGaps: s.knownGaps };
+		const result = {
+			part,
+			query,
+			result: s.result,
+			candidates: s.candidates,
+			knownGaps: s.knownGaps
+		};
 		asked.set(part, result);
 		return result;
 	};
@@ -691,31 +616,9 @@ export function resolveParts(plan, startTemplate, { pages, blocks, entries, pure
 		.map((p) => (startTemplate ? p : withOverviewBlock(p, blocks, entries, pages)));
 }
 
-/**
- * Vorauswahl ohne Seitenbezug für einen Teil, mit Zwischenspeicher je build. Aus dem Speicher immer eine
- * Kopie: ask() filtert die Kandidaten danach an Ort und Stelle.
- * @param {string} query @param {any[]} entries @param {any[]} blocks @param {Map<string, any>} [cache]
- */
-function pureSuggest(query, entries, blocks, cache) {
-	let found = cache?.get(query);
-	if (!found) {
-		found = suggestFor(query, entries, blocks, { limit: 3 });
-		cache?.set(query, found);
-	}
-	return { ...found, candidates: found.candidates.map((/** @type {any} */ c) => ({ ...c })) };
-}
-
 /** Ist der Kandidat ein Formular-Baustein (Komponente der Kategorie Formular)? @param {any} c */
 const isFormComponent = (c) =>
 	c?.kind === 'component' && COMPONENTS.get(c.slug)?.def.category === 'Formular';
-
-/**
- * Kandidaten, auf die `drop` zutrifft, aus mehreren Ergebnissen der Vorauswahl streichen.
- * @param {(c: any) => boolean} drop @param {...{ candidates: any[] }} results
- */
-function dropCandidates(drop, ...results) {
-	for (const r of results) r.candidates = r.candidates.filter((c) => !drop(c));
-}
 
 /**
  * Kandidat für eine Komponente, die die Vorauswahl nicht (oder nicht vorn) hatte, aus ihrer Definition.

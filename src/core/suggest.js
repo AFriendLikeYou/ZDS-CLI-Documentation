@@ -114,6 +114,21 @@ export const queryTerms = (text) => [
  * @param {boolean} [typos]
  */
 function grade(term, textWords, typos = false) {
+	// Dieselbe Wortliste (Name, Zweck … eines Bausteins, siehe prepared) wird je Anfrage und je Teil
+	// wieder gefragt: je Liste und Begriff einmal rechnen.
+	let known = GRADES.get(textWords);
+	if (!known) GRADES.set(textWords, (known = new Map()));
+	const key = typos ? `${term}|t` : term;
+	let g = known.get(key);
+	if (g === undefined) known.set(key, (g = gradeOf(term, textWords, typos)));
+	return g;
+}
+
+/** @type {WeakMap<string[], Map<string, number>>} */
+const GRADES = new WeakMap();
+
+/** @param {string} term @param {string[]} textWords @param {boolean} typos */
+function gradeOf(term, textWords, typos) {
 	const s = stem(term);
 	// Weibliche Form: „Autorin“ und „Autorinnen“ sind Autoren.
 	const male = term.length >= 7 ? term.replace(/(?:innen|in)$/, '') : term;
@@ -202,6 +217,12 @@ function matchingLines(/** @type {string} */ text, /** @type {string[]} */ terms
  * dem Kopf der Idee stützen mit einem Viertel. Im Zusammenhang einer Seite verweist „Wann nicht“
  * nur weg, wenn die Anfrage mehr sagt als den Namen des Bausteins, und eine bekannte Lücke schlägt
  * einen Baustein der Vorlage nur, wenn sie besser trifft, nicht gleich gut.
+ *
+ * Ein Teil wird einmal gelesen und zweimal gewertet: mit dem Gewicht der Seite (score) und ohne
+ * (plain). Ist er ohne die Seite eindeutig oder sicherer, gewinnt dieser Baustein; die Seite ordnet,
+ * sie überstimmt keinen Namen. Bis 30.11.2026 waren das drei Durchläufe mit Nachkorrekturen in
+ * build-parts.js; gemessen an evals/build-cases.json und evals/build-holdout.json trifft ein
+ * Durchlauf gleich gut (Start 92/92, Teile 68/74, zurückgehalten 25/30).
  */
 const CONTEXT = { in: 1.2, out: 0.8, describedIn: 1.5, describedOut: 0.3 };
 const FORMLESS = 0.4;
@@ -251,6 +272,18 @@ function compoundOf(name, terms) {
 	);
 }
 
+/**
+ * Gibt es den Baustein je Seite nur einmal (Regel …/one: Seitenkopf, Autorenkopf)? Eine Anzahl ab
+ * zwei („zwölf Folgen“) meint ihn nie.
+ * @param {import('./types.js').ComponentDef} def
+ */
+const onlyOnce = (def) => (def.rules ?? []).some((r) => /\/one(?:-h1)?$/.test(r.id));
+
+/** Nennt der Teil das Auswahlmenü beim Namen („Dropdown“, „Land auswählen“, „Auswahl Sortieren“)? @param {string} part */
+const namesMenu = (part) =>
+	/dropdown|auswahlmen(?:ü|ue)|ausw(?:ä|ae)hlen/i.test(part) ||
+	(/(?:^|\s)auswahl(?:\s|$)/i.test(part) && part.trim().split(/\s+/).length <= 3);
+
 /** Sätze, mit denen die Redaktion eine fehlende Komponente benennt. */
 const KNOWN_GAP = /dafür gibt es (noch )?keine (eigene )?komponente|nicht teil des pakets/i;
 
@@ -271,11 +304,17 @@ const KNOWN_GAP = /dafür gibt es (noch )?keine (eigene )?komponente|nicht teil 
  *   raw?: number,
  *   factor?: number,
  *   phrase?: boolean,
- *   sure?: boolean
+ *   sure?: boolean,
+ *   exact?: boolean,
+ *   headInName?: boolean,
+ *   plain?: number,
+ *   page?: number
  * }} Candidate  quality, raw, factor, phrase und sure nur intern: Güte der Treffer in Name, Zweck
  *   und „Wann verwenden“; Punkte ohne den Faktor der Vorlage; der Faktor selbst; ein mehrteiliger
  *   Name steht wörtlich in der Anfrage; sicher genug für „eindeutig“ (siehe surely)
- * @typedef {{ uses?: string[], common?: string[], describes?: string, form?: boolean, terms?: string[], topic?: string[] }} PartContext
+ * @typedef {{ uses?: string[], common?: string[], describes?: string, form?: boolean, terms?: string[], topic?: string[], many?: boolean, self?: string, everyWord?: boolean }} PartContext
+ *   many: der Teil nennt eine Anzahl ab zwei; self: Name der Start-Vorlage, die nie selbst ein Teil ist;
+ *   everyWord: auch Wörter für Größe und Neuheit zählen (zweiter Versuch, wenn sonst nichts trifft)
  *   uses: Bausteine der Start-Vorlage; common: Bausteine fast jeder Seite (Seitenkopf, Fuß …), die
  *   nichts über die Vorlage sagen und neutral zählen; describes: ihre Beschreibung; form:
  *   Formular-Bezug; terms: Wörter aus dem Kopf der Idee; topic: ihr Kern, das Thema der Seite
@@ -289,6 +328,73 @@ const KNOWN_GAP = /dafür gibt es (noch )?keine (eigene )?komponente|nicht teil 
  *   next: string
  * }} Suggestion
  */
+
+/**
+ * Was die Vorauswahl von einem Baustein liest, in Wörtern: einmal je Baustein statt je Anfrage. Die
+ * Wortlisten bleiben dieselben Objekte, damit grade seine Treffer je Liste behalten kann.
+ * @param {Entry} entry
+ */
+function prepared(entry) {
+	const known = PREPARED.get(entry.def);
+	if (known) return known;
+	const { def, md } = entry;
+	const { decide } = editorialSections(md);
+	const when = decide.find((s) => s.title === 'Wann verwenden')?.text ?? '';
+	const whenNot = decide.find((s) => s.title === 'Wann nicht')?.text ?? '';
+	const aliases = aliasesOf(md);
+	const names = words([def.slug, def.name, ...aliases].join(' '));
+	const made = {
+		when,
+		whenNot,
+		aliases,
+		names,
+		fields: [
+			{ weight: 30, words: names, typos: true },
+			{ weight: 10, words: words(def.summary), typos: false },
+			{ weight: 7, words: words(when), typos: false },
+			{ weight: 4, words: words(def.category), typos: false },
+			{
+				weight: 4,
+				typos: false,
+				words: words(
+					Object.entries(def.props)
+						.flatMap(([key, p]) => [
+							key,
+							p.description ?? '',
+							...(p.type === 'enum'
+								? Object.entries(p.options).flatMap(([k, o]) => [k, o.label ?? ''])
+								: [])
+						])
+						.join(' ')
+				)
+			}
+		],
+		whenLines: lines(when).filter((l) => !l.startsWith('#')),
+		// Bekannte Lücken aus der Redaktion. Die Wörter des Lücken-Satzes selbst („nicht Teil des
+		// Pakets“) sagen nichts über den Fall.
+		gapLines: mdSections(md)
+			.flatMap((s) => lines(s.text))
+			.filter((line) => KNOWN_GAP.test(line))
+			.map((line) => ({
+				text: agentLinks(line),
+				words: words(line.replace(KNOWN_GAP, ' ').split(/:|;/)[0])
+			})),
+		// Sätze in „Wann nicht“, die auf eine andere Komponente zeigen.
+		redirectLines: whenNot
+			.split('\n')
+			.map((raw) => ({
+				words: words(raw),
+				links: linksOf(raw).filter((slug) => slug !== def.slug),
+				text: `${def.name}: ${agentLinks(raw.replace(/^[-*]\s*/, '').trim())}`
+			}))
+			.filter((line) => line.links.length)
+	};
+	PREPARED.set(entry.def, made);
+	return made;
+}
+
+/** @type {WeakMap<object, ReturnType<typeof prepared>>} */
+const PREPARED = new WeakMap();
 
 /**
  * Mit `context` (aus build) wird je Teil einer Seite gesucht: Bausteine, die die Start-Vorlage
@@ -306,7 +412,9 @@ const KNOWN_GAP = /dafür gibt es (noch )?keine (eigene )?komponente|nicht teil 
 export function suggestFor(text, entries, templates, { limit = 3, context, focus } = {}) {
 	const part = context ?? focus;
 	// Im Zusammenhang einer Seite sagen Menge, Lage und Größe („langem“, „oben“) nichts.
-	const terms = queryTerms(text).filter((t) => !context || !RANK_STOP.has(t));
+	const terms = queryTerms(text).filter(
+		(t) => !context || !RANK_STOP.has(t) || (context.everyWord && SIZE_WORD.has(t))
+	);
 	const strongTerms = terms.filter((t) => !generic(t));
 	const uses = context?.uses?.length ? new Set(context.uses) : null;
 	const contextTerms = (context?.terms ?? []).filter((t) => !terms.includes(t) && !generic(t));
@@ -403,35 +511,15 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 		if (def.status === 'test') continue;
 		// Im Bausatz steht eine Lücke als Ergebnis „keine“; der Gap Marker ist dann das Werkzeug, kein Teil.
 		if (part && def.slug === 'gap-marker') continue;
-		const { decide } = editorialSections(md);
-		const when = decide.find((s) => s.title === 'Wann verwenden')?.text ?? '';
-		const whenNot = decide.find((s) => s.title === 'Wann nicht')?.text ?? '';
-		const names = words([def.slug, def.name, ...aliasesOf(md)].join(' '));
-		const fields = [
-			{ weight: 30, words: names, typos: true },
-			{ weight: 10, words: words(def.summary), typos: false },
-			{ weight: 7, words: words(when), typos: false },
-			{ weight: 4, words: words(def.category), typos: false },
-			{
-				weight: 4,
-				typos: false,
-				words: words(
-					Object.entries(def.props)
-						.flatMap(([key, p]) => [
-							key,
-							p.description ?? '',
-							...(p.type === 'enum'
-								? Object.entries(p.options).flatMap(([k, o]) => [k, o.label ?? ''])
-								: [])
-						])
-						.join(' ')
-				)
-			}
-		];
+		if (context?.many && (onlyOnce(def) || (!context.form && def.category === 'Formular')))
+			continue;
+		const { when, whenNot, names, aliases, fields, whenLines, gapLines, redirectLines } = prepared({
+			def,
+			md
+		});
 		const inside = Boolean(uses?.has(def.slug)) && !common.has(def.slug);
 		// Nur für Artikel gedacht („Wann verwenden“ nennt in jeder Zeile den Artikel): auf einer
 		// anderen Seite schwächer.
-		const whenLines = lines(when).filter((l) => !l.startsWith('#'));
 		const articleOnly =
 			Boolean(part?.uses) &&
 			!(part?.uses ?? []).includes('article') &&
@@ -464,16 +552,17 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 		const coverage = total ? covered / total : 1;
 		// Ein mehrteiliger anderer Name („Mehr zum Thema“), der wörtlich in der Anfrage steht, ist ein
 		// starker Treffer, auch wenn seine Wörter einzeln Füllwörter oder allgemein sind.
-		const phrase = aliasesOf(md).some(
-			(a) => (/\s/.test(a.trim()) && phraseOf(text).includes(phraseOf(a))) || compoundOf(a, terms)
+		const literalName = aliases.some(
+			(a) => /\s/.test(a.trim()) && phraseOf(text).includes(phraseOf(a))
 		);
+		const phrase = literalName || aliases.some((a) => compoundOf(a, terms));
 		const raw =
 			Math.round(terms.reduce((sum, t) => sum + weightOf(t), 0) * (0.5 + coverage / 2)) +
 			(phrase ? 30 : 0);
 		const formless = Boolean(context) && !context?.form && def.category === 'Formular';
 		const support = raw ? contextTerms.reduce((sum, t) => sum + weightOf(t), 0) * CONTEXT_TERM : 0;
-		const factor =
-			fitsPage(inside, def.slug) * (formless ? FORMLESS : 1) * (articleOnly ? ARTICLE_ONLY : 1);
+		const page = fitsPage(inside, def.slug);
+		const factor = page * (formless ? FORMLESS : 1) * (articleOnly ? ARTICLE_ONLY : 1);
 		const score = Math.round((raw + support) * factor);
 		// Güte des besten Treffers je Wort in Name, Zweck oder „Wann verwenden“. Nur solche Treffer
 		// machen eine Komponente zum Kandidaten.
@@ -484,33 +573,30 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 			) + (phrase ? 1 : 0);
 
 		// Bekannte Lücken aus der Redaktion: wie gut trifft die Anfrage den Satz?
-		for (const line of mdSections(md).flatMap((s) => lines(s.text)))
-			if (KNOWN_GAP.test(line)) {
-				// Die Wörter des Lücken-Satzes selbst („nicht Teil des Pakets“) sagen nichts über den Fall.
-				const gapWords = words(line.replace(KNOWN_GAP, ' ').split(/:|;/)[0]);
-				const gapScore = strongTerms.reduce((sum, t) => sum + grade(t, gapWords), 0);
-				if (gapScore) gaps.push({ source: def.slug, text: agentLinks(line), score: gapScore });
-			}
+		for (const gap of gapLines) {
+			const gapScore = strongTerms.reduce((sum, t) => sum + grade(t, gap.words), 0);
+			if (gapScore) gaps.push({ source: def.slug, text: gap.text, score: gapScore });
+		}
 
 		// Ein Satz in „Wann nicht“, der auf eine andere Komponente zeigt, ist ein Fingerzeig dorthin.
-		for (const raw of whenNot.split('\n'))
-			if (strongTerms.some((t) => hits(t, words(raw)) && !(context && grade(t, names, true) === 1)))
-				for (const slug of linksOf(raw))
-					if (slug !== def.slug) {
-						redirectFrom.set(slug, [...(redirectFrom.get(slug) ?? []), def.slug]);
-						redirects.set(slug, [
-							...(redirects.get(slug) ?? []),
-							`${def.name}: ${agentLinks(raw.replace(/^[-*]\s*/, '').trim())}`
-						]);
-					}
+		for (const line of redirectLines)
+			if (strongTerms.some((t) => hits(t, line.words) && !(context && grade(t, names, true) === 1)))
+				for (const slug of line.links) {
+					redirectFrom.set(slug, [...(redirectFrom.get(slug) ?? []), def.slug]);
+					redirects.set(slug, [...(redirects.get(slug) ?? []), line.text]);
+				}
 		if (!score || !quality) continue;
 		const strong = (/** @type {string} */ t) =>
 			Math.max(0, ...fields.slice(0, 3).map((f) => grade(t, f.words, f.typos))) >= 0.5;
 		// Beschreibt die Vorlage den Teil und enthält sie die Komponente, reicht ein allgemeines Wort
 		// („Liste der Episoden“ auf der Podcast-Serie sind ihre Teaser).
 		const vouched = described && inside;
-		if (part && !vouched && own.length && !own.some((t) => weightOf(t) > 0)) continue;
-		if (headOwn.length && !headOwn.some(strong)) continue;
+		// Steht ein mehrteiliger Name wörtlich da („Kasten Mehr zum Thema“), ist der Baustein genannt,
+		// auch wenn das Kopfwort („Kasten“) ihn nicht trifft. Ein zusammengesetzter Name aus zwei
+		// Wörtern des Teils („Box mit den Themen“ für Themenbox) reicht dafür nicht.
+		const named = Boolean(context) && literalName;
+		if (part && !vouched && !named && own.length && !own.some((t) => weightOf(t) > 0)) continue;
+		if (headOwn.length && !named && !headOwn.some(strong)) continue;
 		// Bausteine des Seitenrahmens (Kopf, Fuß …) nur beim ganzen Namen: Eine „Zeile“ ist keine
 		// „Kopfzeile“, und Kopf und Fuß stecken ohnehin in jeder Vorlage.
 		if (part && FRAME.includes(def.slug) && !own.every((t) => grade(t, names, true) === 1))
@@ -521,7 +607,7 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 		const boost = headInName && own.length > headOwn.length ? HEAD_NAME : 1;
 		// Nennt die Anfrage genau den Namen oder einen anderen Namen der Komponente („Seitenkopf“), kann kein
 		// Lücken-Satz einer anderen Komponente sie verdrängen, der das Wort nur erwähnt.
-		const exact = [def.slug, def.name, ...aliasesOf(md)].some(
+		const exact = [def.slug, def.name, ...aliases].some(
 			(a) => phraseOf(a).trim() === phraseOf(text).trim()
 		);
 		found.set(def.slug, {
@@ -534,6 +620,11 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 			name: def.name,
 			status: def.status,
 			score: Math.round(score * boost),
+			// Ohne das Gewicht der Seite; ein wörtlich genannter Baustein auch ohne jede Abwertung.
+			plain: named
+				? raw + Math.round(support)
+				: Math.round(Math.round(((raw + support) * factor) / page) * boost),
+			page,
 			raw,
 			factor: factor * boost,
 			quality,
@@ -549,16 +640,22 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 		const c = found.get(slug);
 		if (!c) continue;
 		c.score += Math.round(8 * (c.factor ?? 1));
+		c.plain = (c.plain ?? 0) + Math.round((8 * (c.factor ?? 1)) / (c.page ?? 1));
 		c.reasons = [...c.reasons, ...refs.map((l) => `Verweis aus „Wann nicht“: ${l}`)].slice(0, 4);
 		// Und gegen die Komponente, die selbst wegverweist: Ihr „Wann nicht“ trifft den Fall.
 		if (part)
 			for (const from of new Set(redirectFrom.get(slug) ?? [])) {
 				const source = found.get(from);
-				if (source) source.score = Math.round(source.score * WHEN_NOT);
+				if (source) {
+					source.score = Math.round(source.score * WHEN_NOT);
+					source.plain = Math.round((source.plain ?? 0) * WHEN_NOT);
+				}
 			}
 	}
 
 	for (const t of templates) {
+		// Ein Teil ist nie die Seite selbst (siehe PartContext.self).
+		if (context?.self && t.name === context.self) continue;
 		// Schlüsselwörter zählen wie der Name: Sie sind die Wörter, die man tippt, bevor man den Namen kennt.
 		// Im Zusammenhang einer Seite zählt eine Wendung („meistgelesene Artikel“) als Ganzes; ihre
 		// Wörter einzeln nur wie die Beschreibung, sonst wäre jeder „Artikel“ eine Rangliste.
@@ -592,6 +689,7 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 		const support = contextTerms.reduce((sum, term) => sum + weight(term), 0) * CONTEXT_TERM;
 		const score = Math.round((raw + support) * fitsPage(inside));
 		found.set(`template:${t.name}`, {
+			plain: Math.round(raw + support),
 			kind: t.kind === 'block' ? 'block' : 'template',
 			slug: t.name,
 			name: t.title,
@@ -620,11 +718,15 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 		const group = found.get('button-group');
 		if (group) {
 			group.score *= 0.4;
+			group.plain = (group.plain ?? 0) * 0.4;
 			group.cautions.push('Zum Filtern einer Liste nach Kategorien: Filter Chips.');
 		}
 		const best = Math.max(0, ...[...found.values()].map((c) => c.score));
-		if (chips) chips.score = Math.max(chips.score * 1.5, best + 1, 30);
-		else {
+		const bestPlain = Math.max(0, ...[...found.values()].map((c) => c.plain ?? 0));
+		if (chips) {
+			chips.score = Math.max(chips.score * 1.5, best + 1, 30);
+			chips.plain = Math.max((chips.plain ?? 0) * 1.5, bestPlain + 1, 30);
+		} else {
 			// Die Wörter der Auswahl selbst („Politik“, „Wissen“) treffen sonst Ressort-Vorlagen.
 			const entry = [...entries].find((e) => e.def.slug === 'filter-chips');
 			if (entry)
@@ -636,6 +738,7 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 					name: entry.def.name,
 					status: entry.def.status,
 					score: Math.max(best + 1, 30),
+					plain: Math.max(bestPlain + 1, 30),
 					raw: 30,
 					factor: 1,
 					quality: 1,
@@ -647,43 +750,104 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 				});
 		}
 	}
-	const all = [...found.values()].sort((a, b) => b.score - a.score);
-	const top = all[0]?.score ?? 0;
-	const near = all.filter((c) => Math.max(c.score, c.raw ?? 0) >= 15 && c.score >= top / 2);
-	// Steht ein mehrteiliger Name wörtlich in der Anfrage („Kasten Mehr zum Thema unter dem
-	// Artikel“), ist das der Baustein: Treffer über einzelne Wörter („Kasten“) treten zurück.
-	const literal = near.filter((c) => c.phrase);
-	const ranked = literal.length ? literal : near;
-	for (const c of ranked)
-		c.confidence =
-			ranked.length === 1 && c.score >= 30 && c.sure
-				? 'hoch'
-				: c.score >= 30
-					? 'mittel'
-					: 'niedrig';
-
-	// Eine bekannte Lücke, die mindestens so gut trifft wie der beste Kandidat, gewinnt: „Tabs“
-	// trifft den Satz „Tabs: dafür gibt es keine Komponente“ genauer als jede Komponente.
 	const bestGap = gaps.sort((a, b) => b.score - a.score)[0];
-	const topInside = (ranked[0]?.factor ?? 1) > 1;
-	const gapWins =
-		Boolean(bestGap) &&
-		// Ein Name, der wörtlich dasteht („Liste von Autoren“ = Autorenliste), schlägt jeden
-		// Lücken-Satz, der eins seiner Wörter nur erwähnt.
-		!ranked.some((c) => c.exact || c.phrase) &&
-		(topInside
-			? bestGap.score > (ranked[0]?.quality ?? 0)
-			: bestGap.score >= Math.max(0.5, ranked[0]?.quality ?? 0));
-
-	/** @type {Suggestion['result']} */
-	const result =
-		gapWins || !ranked.length
-			? 'keine'
-			: ranked.length > 1
-				? 'mehrere'
-				: top >= 30 && ranked[0].sure
-					? 'eindeutig'
-					: 'unsicher';
+	/**
+	 * Rangfolge und Ergebnis für eine Wertung: mit dem Gewicht der Seite (score) oder ohne (plain).
+	 * @param {(c: Candidate) => number} scoreOf
+	 */
+	const judge = (scoreOf) => {
+		const all = [...found.values()]
+			.map((c) => ({ ...c, score: scoreOf(c) }))
+			.sort((a, b) => b.score - a.score);
+		const top = all[0]?.score ?? 0;
+		const near = all.filter((c) => Math.max(c.score, c.raw ?? 0) >= 15 && c.score >= top / 2);
+		// Steht ein mehrteiliger Name wörtlich in der Anfrage („Kasten Mehr zum Thema unter dem
+		// Artikel“), ist das der Baustein: Treffer über einzelne Wörter („Kasten“) treten zurück.
+		const literal = near.filter((c) => c.phrase);
+		const ranked = literal.length ? literal : near;
+		for (const c of ranked)
+			c.confidence =
+				ranked.length === 1 && c.score >= 30 && c.sure
+					? 'hoch'
+					: c.score >= 30
+						? 'mittel'
+						: 'niedrig';
+		// Eine bekannte Lücke, die mindestens so gut trifft wie der beste Kandidat, gewinnt: „Tabs“
+		// trifft den Satz „Tabs: dafür gibt es keine Komponente“ genauer als jede Komponente.
+		const topInside = scoreOf === paged && (ranked[0]?.factor ?? 1) > 1;
+		const gapWins =
+			Boolean(bestGap) &&
+			// Ein Name, der wörtlich dasteht („Liste von Autoren“ = Autorenliste), schlägt jeden
+			// Lücken-Satz, der eins seiner Wörter nur erwähnt.
+			!ranked.some((c) => c.exact || c.phrase) &&
+			(topInside
+				? bestGap.score > (ranked[0]?.quality ?? 0)
+				: bestGap.score >= Math.max(0.5, ranked[0]?.quality ?? 0));
+		/** @type {Suggestion['result']} */
+		const result =
+			gapWins || !ranked.length
+				? 'keine'
+				: ranked.length > 1
+					? 'mehrere'
+					: top >= 30 && ranked[0].sure
+						? 'eindeutig'
+						: 'unsicher';
+		return { ranked: result === 'keine' ? [] : ranked, result };
+	};
+	const paged = (/** @type {Candidate} */ c) => c.score;
+	let { ranked, result } = judge(paged);
+	if (context) {
+		// Eine Lesart, zwei Wertungen: Ist der Teil ohne das Gewicht der Seite eindeutig oder sicherer
+		// (ein Name fällt: „Themen-Links in einer Reihe“, „Kasten Mehr zum Thema“), gewinnt dieser
+		// Baustein; der Kandidat der Vorlage bleibt dahinter.
+		const free = judge((c) => c.plain ?? c.score);
+		const rank = (/** @type {Candidate | undefined} */ c) =>
+			c ? { hoch: 3, mittel: 2, niedrig: 1 }[c.confidence] : 0;
+		const named = free.ranked[0];
+		if (
+			named &&
+			named.slug !== ranked[0]?.slug &&
+			(free.result === 'eindeutig' || rank(named) > rank(ranked[0]))
+		) {
+			ranked = [named, ...ranked.filter((c) => c.slug !== named.slug)];
+			result = free.result;
+		}
+		// „Auswahl Sortieren“, „Land auswählen“, „Dropdown …“ nennt das Auswahlmenü beim Namen. Der
+		// Search Counter trägt die Sortierung nur über Suchtreffern.
+		const select = entries.find((e) => e.def.slug === 'select');
+		if (select && namesMenu(String(text))) {
+			const own = found.get('select') ?? {
+				kind: 'component',
+				slug: 'select',
+				name: select.def.name,
+				status: select.def.status,
+				score: 1,
+				confidence: 'mittel',
+				matched: [],
+				reasons: [select.def.summary],
+				cautions: []
+			};
+			ranked = [/** @type {Candidate} */ (own), ...ranked.filter((c) => c.slug !== 'select')];
+			result = 'mehrere';
+		}
+	}
+	// Größe und Neuheit sagen im Zusammenhang einer Seite nichts, außer der Teil sagt sonst nichts
+	// Sicheres („großes Bild oben“, „die neuesten Berichte“): Dann zählen sie mit, und das Ergebnis
+	// gilt, wenn es sicherer ist. Menge und Lage zählen nie.
+	if (
+		context &&
+		!context.everyWord &&
+		!bestGap &&
+		(ranked[0]?.confidence ?? 'niedrig') === 'niedrig' &&
+		queryTerms(text).some((t) => SIZE_WORD.has(t))
+	) {
+		const again = suggestFor(text, entries, templates, {
+			limit,
+			context: { ...context, everyWord: true }
+		});
+		if (again.candidates.length && (!ranked.length || again.candidates[0].confidence !== 'niedrig'))
+			return again;
+	}
 	const candidates =
 		result === 'keine'
 			? []
@@ -698,6 +862,8 @@ export function suggestFor(text, entries, templates, { limit = 3, context, focus
 							headInName: _headInName,
 							phrase: _phrase,
 							sure: _sure,
+							plain: _plain,
+							page: _page,
 							...c
 						}) => c
 					);
@@ -737,11 +903,17 @@ const barePage = (w) => {
  * „großes“). Sie stehen in Vorlagen-Titeln („Alle Schlagzeilen“), meinen in einer Idee aber nie
  * die Vorlage.
  */
-const RANK_STOP = new Set(
+const SIZE_WORD = new Set(
 	words(
-		'alle allen aller alles einzeln einzelne einzelnen einzelner neu neue neuen neuer neues neueste neuesten groß große großer großes großem großen klein kleine kleiner kleinen darunter daneben oben unten blick unser unsere unseren eigene eigenen jeweils je seine seinen ihre ihren lang lange langer langem langen kurz kurze'
+		'neu neue neuen neuer neues neueste neuesten groß große großer großes großem großen klein kleine kleiner kleinen lang lange langer langem langen kurz kurze'
 	)
 );
+const RANK_STOP = new Set([
+	...SIZE_WORD,
+	...words(
+		'alle allen aller alles einzeln einzelne einzelnen einzelner darunter daneben oben unten blick unser unsere unseren eigene eigenen jeweils je seine seinen ihre ihren'
+	)
+]);
 
 /**
  * Verben, mit denen man eine bestehende Seite ändert. Auf dem Rohtext geprüft: Angeglichen wäre
