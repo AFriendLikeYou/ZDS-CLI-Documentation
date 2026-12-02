@@ -480,6 +480,7 @@ html:has(.zds-piece),body:has(.zds-piece){background:transparent!important}
 .zds-solo{justify-content:safe center}
 .zds-solo>:has(.z-carousel,[class*="scroll-container"]){flex:1 1 auto;min-width:0}
 .zds-solo .z-notification{position:relative;inset:auto;margin:0 auto}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 [data-zds-panel][hidden]{display:none!important}
 [data-zds-changed]{outline:2px solid #0d99ff;outline-offset:2px;border-radius:2px}
 @media (prefers-reduced-motion:no-preference){[data-zds-changed]{animation:zds-changed 1.4s ease-out both}@keyframes zds-changed{0%,60%{outline-color:#0d99ff}100%{outline-color:transparent}}}

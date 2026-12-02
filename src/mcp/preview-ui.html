@@ -2429,6 +2429,11 @@
 			.shell--back.shell--done .status {
 				left: 44px;
 			}
+			/* Schrift geglättet wie in Claude und auf zeit.de (macOS), in der Karte und in jeder Vorschau */
+			html {
+				-webkit-font-smoothing: antialiased;
+				-moz-osx-font-smoothing: grayscale;
+			}
 			html.is-full #pnlFull svg {
 				rotate: 180deg;
 			}

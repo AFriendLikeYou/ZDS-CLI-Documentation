@@ -18,7 +18,7 @@ Nach dem Stylesheet und der gespeicherten Themenseite von zeit.de (30.11.2026). 
 
 ### Andere Namen
 
-Mehr anzeigen, Weiterlesen, Text aufklappen, Einleitung kürzen
+Mehr anzeigen, Weiterlesen, Text aufklappen, Einleitung kürzen, Zusammenfassung aufklappen, Kernpunkte, Das Wichtigste in Kürze, Liveblog-Zusammenfassung
 
 ### Nicht verwechseln mit
 

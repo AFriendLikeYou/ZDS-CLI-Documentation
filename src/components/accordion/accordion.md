@@ -25,6 +25,7 @@ Aufklapper, Akkordeon, Ausklappbereich, Disclosure
 ### Nicht verwechseln mit
 
 Tabs: wechseln zwischen gleichrangigen Ansichten; dafür gibt es noch keine Komponente.
+Wrappable (`wrappable`, über `text-block` mit `collapsible=true`): zeigt den Anfang eines Textes und versteckt nur den Rest („Mehr anzeigen“), etwa für Kernpunkte oder eine Zusammenfassung oben im Artikel.
 
 ## Wann verwenden
 
@@ -35,6 +36,7 @@ Tabs: wechseln zwischen gleichrangigen Ansichten; dafür gibt es noch keine Komp
 
 - Für primäre Inhalte einer Seite: die stehen offen.
 - Für Navigation zwischen gleichrangigen Ansichten: dafür Tabs.
+- Für eine Zusammenfassung oder Kernpunkte, deren Anfang sichtbar bleiben soll (etwa „Das Wichtigste in Kürze“ über einem Liveblog): dafür den Text Block mit `collapsible=true` (Wrappable).
 
 ## Häufige Fragen
 

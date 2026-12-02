@@ -89,6 +89,43 @@ export default {
 	},
 	rules: [
 		{
+			// Zusammenfassungen sollen ihren Anfang zeigen: Das Accordion versteckt alles bis auf die Überschrift.
+			// Erkannt an der Überschrift („Zusammenfassung“, „Das Wichtigste“, „Kernpunkte“ …) oder an einer
+			// Stichpunktliste ganz oben im Artikeltext.
+			id: 'accordion/summary-wrappable',
+			fix: 'Für eine Zusammenfassung mit sichtbarem Anfang den Text Block mit collapsible=true nehmen (Wrappable: „Mehr anzeigen“).',
+			level: 'warn',
+			text: 'Eine Zusammenfassung soll ihren Anfang zeigen; das Accordion versteckt alles bis auf die Überschrift. Dafür gibt es den Wrappable.',
+			check: ({ byClass, line }) =>
+				byClass('z-accordion').flatMap((section) => {
+					const title = String(
+						section.querySelector('.z-accordion__title, .z-accordion__button')?.textContent ?? ''
+					);
+					const content = section.querySelector('.z-accordion__content');
+					const named =
+						/zusammenfassung|das wichtigste|wichtigste in kürze|kernpunkte|überblick|kurz gesagt|auf einen blick/i.test(
+							title
+						);
+					const parent = section.parentNode;
+					const firstInArticle =
+						!!parent?.classList?.contains('z-article__body') &&
+						(parent.childNodes ?? []).find((/** @type {any} */ c) => c.nodeType === 1) === section;
+					const bullets = !!content?.querySelector('ul, ol');
+					if (!named && !(firstInArticle && bullets)) return [];
+					return [
+						{
+							rule: 'accordion/summary-wrappable',
+							level: /** @type {const} */ ('warn'),
+							line: line(section),
+							message:
+								'Accordion als Zusammenfassung: Es versteckt alles bis auf die Überschrift. Eine Zusammenfassung soll ihren Anfang zeigen.',
+							suggestion:
+								'zds render text-block --set collapsible=true (Wrappable: zeigt den Anfang, darunter „Mehr anzeigen“)'
+						}
+					];
+				})
+		},
+		{
 			id: 'accordion/expanded-sync',
 			fix: 'Beides gemeinsam setzen — offen: is-active + aria-expanded="true".',
 			level: 'error',
