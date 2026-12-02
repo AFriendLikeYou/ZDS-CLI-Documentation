@@ -4,7 +4,7 @@
 -->
 <script>
 	import { page } from '$app/state';
-	import { FOUNDATIONS } from '$lib/nav.js';
+	import { CORE, FOUNDATIONS, PRESENTATION } from '$lib/nav.js';
 
 	/**
 	 * @type {{
@@ -23,6 +23,14 @@
 		(!hash || page.url.hash === `#${hash}` || (!page.url.hash && hash === 'farben'))
 			? 'page'
 			: undefined;
+
+	// Kern-Komponenten (Auswahl CORE in nav.js) in einer Liste von A bis Z.
+	const core = $derived(
+		nav.componentLevels
+			.flatMap((l) => l.groups.flatMap((g) => g.items))
+			.filter((c) => CORE.includes(c.slug))
+			.sort((a, b) => a.name.localeCompare(b.name, 'de'))
+	);
 </script>
 
 <nav
@@ -65,33 +73,43 @@
 				aria-current={current(`/components/${c.slug}`)}>{c.name}</a
 			>
 		{/each}
-		{#each nav.componentLevels as l (l.level)}
-			<h3>{l.title}</h3>
-			<a href="/levels/{l.level}" aria-current={current(`/levels/${l.level}`)}>Übersicht</a>
-			{#each l.groups as g (g.title)}
-				<h4>{g.title}</h4>
-				{#each g.items as c (c.slug)}
-					<a href="/components/{c.slug}" aria-current={current(`/components/${c.slug}`)}
-						>{c.name}{#if c.proposal}<span class="site-side__note">Entwurf</span>{/if}</a
-					>
+		{#if PRESENTATION}
+			<h3>Komponenten</h3>
+			{#each core as c (c.slug)}
+				<a href="/components/{c.slug}" aria-current={current(`/components/${c.slug}`)}
+					>{c.name}{#if c.proposal}<span class="site-side__note">Entwurf</span>{/if}</a
+				>
+			{/each}
+		{:else}
+			{#each nav.componentLevels as l (l.level)}
+				<h3>{l.title}</h3>
+				<a href="/levels/{l.level}" aria-current={current(`/levels/${l.level}`)}>Übersicht</a>
+				{#each l.groups as g (g.title)}
+					<h4>{g.title}</h4>
+					{#each g.items as c (c.slug)}
+						<a href="/components/{c.slug}" aria-current={current(`/components/${c.slug}`)}
+							>{c.name}{#if c.proposal}<span class="site-side__note">Entwurf</span>{/if}</a
+						>
+					{/each}
 				{/each}
 			{/each}
-		{/each}
-		<h3>Vorlagen</h3>
-		<a href="/templates" aria-current={current('/templates')}>Übersicht</a>
-		<h4>Seiten</h4>
-		{#each nav.templates.pages as t (t.name)}
-			<a href="/templates/{t.name}" aria-current={current(`/templates/${t.name}`)}>{t.title}</a>
-		{/each}
-		<h4>Blocks</h4>
-		{#each nav.templates.blocks as t (t.name)}
-			<a href="/templates/{t.name}" aria-current={current(`/templates/${t.name}`)}>{t.title}</a>
-		{/each}
-		{#if nav.tools.length}
-			<h3>Werkzeug</h3>
-			{#each nav.tools as c (c.slug)}
-				<a href="/components/{c.slug}" aria-current={current(`/components/${c.slug}`)}>{c.name}</a>
+			<h3>Vorlagen</h3>
+			<a href="/templates" aria-current={current('/templates')}>Übersicht</a>
+			<h4>Seiten</h4>
+			{#each nav.templates.pages as t (t.name)}
+				<a href="/templates/{t.name}" aria-current={current(`/templates/${t.name}`)}>{t.title}</a>
 			{/each}
+			<h4>Blocks</h4>
+			{#each nav.templates.blocks as t (t.name)}
+				<a href="/templates/{t.name}" aria-current={current(`/templates/${t.name}`)}>{t.title}</a>
+			{/each}
+			{#if nav.tools.length}
+				<h3>Werkzeug</h3>
+				{#each nav.tools as c (c.slug)}
+					<a href="/components/{c.slug}" aria-current={current(`/components/${c.slug}`)}>{c.name}</a
+					>
+				{/each}
+			{/if}
 		{/if}
 	{/if}
 </nav>

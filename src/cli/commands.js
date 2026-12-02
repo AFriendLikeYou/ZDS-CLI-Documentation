@@ -622,10 +622,20 @@ export const COMMANDS = [
 		examples: ['zds doctor', 'zds doctor --json']
 	},
 	{
+		name: 'info',
+		cliOnly: 'liest Dateien im Projekt und im Home-Ordner',
+		summary:
+			'Lage auf einen Blick für Assistenten: Fassung des Pakets, ob und wie es im Projekt eingebunden ist, wo Stylesheet, Tokens und Sprite liegen, was das Paket enthält und was eingerichtet ist. Als erster Aufruf gedacht, damit niemand raten muss.',
+		args: [],
+		options: [],
+		responseType: 'info',
+		examples: ['zds info', 'zds info --json']
+	},
+	{
 		name: 'skill',
 		cliOnly: 'schreibt eine Skill-Datei; die Anleitung gibt es als zds_guide',
 		summary:
-			'Skill-Datei für KI-Assistenten ausgeben; mit „install“ nach ~/.claude/skills/zds schreiben.',
+			'Skill-Datei für KI-Assistenten ausgeben; mit „install“ nach ~/.claude/skills/zds schreiben, zusammen mit guide.md (die Anleitung zum Nachlesen, falls kein Terminal da ist).',
 		args: [
 			{
 				name: 'action',

@@ -72,6 +72,8 @@ export function component(slug, { detail = DEFAULT_DETAIL } = {}) {
 		anatomy: anatomy(def, e.css),
 		tokens: componentTokens(e.css),
 		figma: figmaInfo(e),
+		// Zielbild aus Figma, von Hand abgelesen; fehlt bei den meisten Komponenten.
+		...(def.figmaTokens ? { figmaTokens: def.figmaTokens } : {}),
 		zeitde: zeitdeInfo(e),
 		css: e.css
 	};

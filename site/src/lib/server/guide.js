@@ -51,13 +51,14 @@ const CLOSE = '\u0002';
  */
 export const usageCards = (html, blocks) =>
 	html.replace(
-		/<h2>Wann verwenden<\/h2>\s*(<ul>[\s\S]*?<\/ul>)\s*<h2>Wann nicht<\/h2>\s*(<ul>[\s\S]*?<\/ul>)/,
-		(_, yes, no) =>
-			`<h2>Wann verwenden, wann nicht</h2>${blocks.add({
+		// Absätze vor oder nach den Listen bleiben als Text über dem Kartenpaar stehen.
+		/<h2>Wann verwenden<\/h2>\s*((?:<p>.*?<\/p>\s*)*)(<ul>[\s\S]*?<\/ul>)\s*((?:<p>.*?<\/p>\s*)*)<h2>Wann nicht<\/h2>\s*((?:<p>.*?<\/p>\s*)*)(<ul>[\s\S]*?<\/ul>)/,
+		(_, before, yes, after, beforeNo, no) =>
+			`<h2>Verwenden</h2>${before}${after}${beforeNo}${blocks.add({
 				type: 'dodont',
 				cards: [
-					{ tone: 'do', label: 'Verwenden', note: yes, variant: 'text' },
-					{ tone: 'dont', label: 'Nicht verwenden', note: no, variant: 'text' }
+					{ tone: 'do', label: 'Verwenden, wenn', note: yes, variant: 'text' },
+					{ tone: 'dont', label: 'Nicht verwenden, wenn', note: no, variant: 'text' }
 				]
 			})}`
 	);

@@ -47,6 +47,7 @@ function propClass(p) {
  */
 export const DECIDE = ['Steckbrief', 'Wann verwenden', 'Wann nicht'];
 export const GUIDE = [
+	'Abgrenzung',
 	'Noch nicht umgesetzt',
 	'Varianten',
 	'Wording',

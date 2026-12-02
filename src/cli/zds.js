@@ -463,6 +463,17 @@ function skillTarget(root) {
 	return { part: 'skill', file, before: readOrNull(file), after: api.skill({ run: SKILL_RUN }) };
 }
 
+/**
+ * Die Anleitung als Datei neben dem Skill: Wo kein Terminal läuft (Chat-Clients), kann der Assistent
+ * `zds guide` nicht ausführen und liest stattdessen diese Fassung. Sie entsteht aus derselben Quelle
+ * und veraltet mit dem Skill; init und doctor führen sie als eigenes Ziel.
+ * @param {string} root  Ordner der Skills, darin zds/guide.md @returns {Target}
+ */
+function skillGuideTarget(root) {
+	const file = join(root, 'zds', 'guide.md');
+	return { part: 'skill', file, before: readOrNull(file), after: api.guide({ run: SKILL_RUN }) };
+}
+
 /** @param {string} file @param {string | null} text */
 function parseJsonFile(file, text) {
 	try {
@@ -529,7 +540,12 @@ function setupTargets() {
 	const settings = resolve('.claude', 'settings.json');
 	return [
 		...(skip.has('index') ? [] : [indexTarget(resolve('AGENTS.md'))]),
-		...(skip.has('skill') ? [] : [skillTarget(join(homedir(), '.claude', 'skills'))]),
+		...(skip.has('skill')
+			? []
+			: [
+					skillTarget(join(homedir(), '.claude', 'skills')),
+					skillGuideTarget(join(homedir(), '.claude', 'skills'))
+				]),
 		...(skip.has('hook') ? [] : safe(() => [hookTarget(settings)], 'hook', settings)),
 		...(skip.has('agents') ? [] : agentTargets(resolve('.claude', 'agents'))),
 		...(skip.has('mcp') ? [] : mcpTargets())
@@ -1474,11 +1490,14 @@ const commands = {
 				`${file} gibt es schon mit anderem Inhalt. Mit --force überschreiben.`
 			);
 		writeTarget(t);
+		const guideFile = skillGuideTarget(resolve(opts.to ?? join(homedir(), '.claude', 'skills')));
+		writeTarget(guideFile);
 		out(
 			'skill',
-			{ file, markdown: text },
+			{ file, guide: guideFile.file, markdown: text },
 			[
 				`+ ${file}`,
+				`+ ${guideFile.file}`,
 				'',
 				'Fertig. Der Assistent kennt das Designsystem ab der nächsten Sitzung.',
 				'Zum Ausprobieren fragen: „Welche Button-Variante nehme ich für die Hauptaktion?“'
@@ -1560,6 +1579,91 @@ const commands = {
 			].join('\n')
 		);
 		if (open.length) process.exitCode = 1;
+	},
+	info() {
+		const self = fileURLToPath(import.meta.url);
+		const root = fileURLToPath(new URL('../../', import.meta.url));
+		// Name und Fassung aus der package.json des Pakets: Das Manifest führt nur den Kurznamen.
+		const m = parseJsonFile('package.json', readOrNull(join(root, 'package.json')));
+		const dist = join(root, 'dist');
+		// Eingebunden: steht das Paket in der package.json des Projekts, und liegt es in node_modules?
+		const projectPkg = parseJsonFile('package.json', readOrNull(resolve('package.json')));
+		const declared =
+			projectPkg.dependencies?.[m.name] ?? projectPkg.devDependencies?.[m.name] ?? null;
+		const installedPath = resolve('node_modules', ...m.name.split('/'));
+		const where = self.includes(`${sep}node_modules${sep}`)
+			? 'node_modules'
+			: projectPkg.name === m.name
+				? 'repo'
+				: 'extern';
+		const file = (/** @type {string} */ name) => {
+			const path = join(dist, name);
+			return existsSync(path) ? path : null;
+		};
+		const setup = setupTargets().map((t) => ({
+			part: t.part,
+			file: t.file,
+			status: targetStatus(t)
+		}));
+		const open = setup.filter((r) => r.status === 'fehlt' || r.status === 'veraltet');
+		const data = {
+			name: m.name,
+			version: m.version,
+			node: process.version,
+			run: cliCall(),
+			project: {
+				root: process.cwd(),
+				packageJson: existsSync(resolve('package.json')),
+				declared,
+				installed: existsSync(installedPath),
+				runsFrom: where
+			},
+			files: {
+				css: file('zds.css'),
+				tokens: file('tokens.css'),
+				sprite: file('icons-sprite.svg'),
+				manifest: file('manifest.json'),
+				llms: file('llms.txt')
+			},
+			contains: {
+				components: api.listComponents().length,
+				templates: api.listTemplates().length,
+				docs: api.listDocs().length,
+				icons: api.listIcons().length
+			},
+			setup: { ok: open.length === 0, targets: setup },
+			next: open.length
+				? `${cliCall()} init richtet ${open.length} offene Stelle(n) ein.`
+				: `${cliCall()} guide nennt Ablauf, Regeln und Befehle.`
+		};
+		const built = Object.values(data.files).every(Boolean);
+		out(
+			'info',
+			data,
+			[
+				`${data.name} ${data.version} (Node ${data.node})`,
+				`Aufruf: ${data.run}`,
+				'',
+				`Projekt: ${shortPath(data.project.root) || '.'}`,
+				`  Paket eingetragen: ${declared ?? 'nein'}`,
+				`  Paket installiert: ${data.project.installed ? 'ja' : 'nein'}`,
+				`  läuft aus: ${where === 'repo' ? 'dem Repo des Designsystems' : where === 'node_modules' ? 'node_modules des Projekts' : 'einem Ordner außerhalb des Projekts'}`,
+				'',
+				built
+					? 'Dateien des Pakets:'
+					: 'Dateien des Pakets (einige fehlen; im Repo zuerst npm run build):',
+				...Object.entries(data.files).map(
+					([k, v]) => `  ${k.padEnd(9)} ${v ? shortPath(v) : 'fehlt'}`
+				),
+				'',
+				`Enthält: ${data.contains.components} Komponenten, ${data.contains.templates} Vorlagen, ${data.contains.docs} Leitfäden, ${data.contains.icons} Icons`,
+				'',
+				'Eingerichtet:',
+				...setup.map((r) => `  ${r.status.padEnd(10)} ${r.part.padEnd(20)} ${shortPath(r.file)}`),
+				'',
+				data.next
+			].join('\n')
+		);
 	},
 	manifest() {
 		const m = api.manifest();

@@ -7,8 +7,9 @@
   ändert sich das CSS, wandern Rahmen und Zahlen von selbst mit.
 
   Zwei Ansichten: „Bauteile“ (Nummern am Bauteil, darunter Name und ein Satz; der Rahmen erscheint
-  erst beim Zeigen auf einen Eintrag) und „Maße“ (Breite, Höhe, Innenabstand und Radius als
-  Maßlinien am Wurzelelement, dazu Größe und CSS je Bauteil). Kleine Komponenten werden doppelt so groß gezeigt,
+  erst beim Zeigen auf einen Eintrag) und „Maße“ (wie die Dev-Ansicht in Figma: Umriss, Größe als
+  Marke darunter, Innenabstand und Abstände zwischen den Teilen schraffiert mit ihrem Wert; dazu
+  Größe und CSS je Bauteil). Kleine Komponenten werden doppelt so groß gezeigt,
   damit die Maßlinien Platz haben; die Zahlen nennen immer die echten Pixel.
 -->
 <script>
@@ -73,7 +74,7 @@
 	let mode = $state('parts');
 	// Vergrößerung der Vorschau (1, 2 oder 3); Messwerte werden damit zurückgerechnet.
 	let zoom = $state(1);
-	/** @type {{ x: number, y: number, w: number, h: number, pad: number[], radius: number } | null} */
+	/** @type {{ x: number, y: number, w: number, h: number, pad: number[], radius: number, gaps: { x: number, w: number }[] } | null} */
 	let dims = $state(null);
 	const px = (/** @type {number} */ n) => Math.round(n / zoom);
 	const note = $derived(
@@ -89,7 +90,7 @@
 	const measured = $derived.by(() => {
 		const part = active === null ? null : boxes.find((b) => b?.nr === active);
 		return part
-			? { x: part.x, y: part.y, w: part.w, h: part.h, pad: [0, 0, 0, 0], radius: 0 }
+			? { x: part.x, y: part.y, w: part.w, h: part.h, pad: [0, 0, 0, 0], radius: 0, gaps: [] }
 			: dims;
 	});
 
@@ -103,7 +104,7 @@
 			// kleinteilige Bauteile (Schalter, Kästchen) lesbare Maßlinien bekommen.
 			const natural = { w: rect.width / zoom, h: rect.height / zoom };
 			const free = c.preview !== 'fill' && c.preview !== 'frame';
-			const fits = (/** @type {number} */ z) => natural.w * z <= base.width - 160;
+			const fits = (/** @type {number} */ z) => natural.w * z <= base.width - 80;
 			const wanted =
 				free && fits(3) && natural.h <= 60 ? 3 : free && fits(2) && natural.h <= 90 ? 2 : 1;
 			if (wanted !== zoom) {
@@ -112,7 +113,18 @@
 				return;
 			}
 			const cs = getComputedStyle(root);
+			// Abstände zwischen den Teilen, die nebeneinander im Fluss stehen (gap oder margin).
+			const kids = [...root.children]
+				.filter((k) => !/absolute|fixed/.test(getComputedStyle(k).position))
+				.map((k) => k.getBoundingClientRect())
+				.filter((r) => r.width && r.height)
+				.sort((a, b) => a.left - b.left);
+			const gaps = kids
+				.slice(1)
+				.map((r, i) => ({ x: kids[i].right - base.left, w: r.left - kids[i].right }))
+				.filter((g) => g.w >= 2 * zoom);
 			dims = {
+				gaps,
 				x: rect.left - base.left,
 				y: rect.top - base.top,
 				w: rect.width,
@@ -304,93 +316,127 @@
 		</div>
 		{#if mode === 'dims' && measured}
 			{@const d = measured}
-			{@const hx = d.x >= 60 ? d.x - 16 : d.x + 16}
 			<!-- Maßlinien: rein visuell; dieselben Werte stehen als Text in der Liste darunter. -->
 			<svg class="anatomy__dims" aria-hidden="true">
-				<!-- Innenabstand als getönte Bänder, nur solange man auf die Zahl zeigt: sonst verdecken
-				     sie die echte Farbe der Komponente. -->
-				{#if band === 'x' && d.pad[3] > 0}<rect
-						x={d.x}
-						y={d.y}
-						width={d.pad[3]}
-						height={d.h}
-					/>{/if}
-				{#if band === 'x' && d.pad[1] > 0}<rect
-						x={d.x + d.w - d.pad[1]}
-						y={d.y}
-						width={d.pad[1]}
-						height={d.h}
-					/>{/if}
-				{#if band === 'y' && d.pad[0] > 0}<rect
-						x={d.x + d.pad[3]}
-						y={d.y}
-						width={d.w - d.pad[3] - d.pad[1]}
-						height={d.pad[0]}
-					/>{/if}
-				{#if band === 'y' && d.pad[2] > 0}<rect
-						x={d.x + d.pad[3]}
-						y={d.y + d.h - d.pad[2]}
-						width={d.w - d.pad[3] - d.pad[1]}
-						height={d.pad[2]}
-					/>{/if}
-				<!-- Höhe: links vom Element; fehlt dort der Platz, innen am linken Rand -->
-				<path d="M{hx} {d.y}v{d.h}M{hx - 5} {d.y}h10M{hx - 5} {d.y + d.h}h10" />
-				<text
-					x={d.x >= 60 ? hx - 10 : hx + 10}
-					y={d.y + d.h / 2}
-					text-anchor={d.x >= 60 ? 'end' : 'start'}
-					dominant-baseline="middle">{px(d.h)}</text
-				>
-				<!-- Breite unten -->
-				<path
-					d="M{d.x} {d.y + d.h + 16}h{d.w}M{d.x} {d.y + d.h + 11}v10M{d.x + d.w} {d.y +
-						d.h +
-						11}v10"
-				/>
-				<text x={d.x + d.w / 2} y={d.y + d.h + 34} text-anchor="middle">{px(d.w)}</text>
+				<defs>
+					<pattern
+						id="anatomy-hatch-{c.slug}"
+						width="6"
+						height="6"
+						patternUnits="userSpaceOnUse"
+						patternTransform="rotate(45)"
+					>
+						<line x1="0" y1="0" x2="0" y2="6" />
+					</pattern>
+				</defs>
+				<!-- Innenabstand und Abstände zwischen den Teilen: schraffiert wie in der Dev-Ansicht von
+				     Figma. Die Flächen liegen nur über Leerraum, verdecken also nichts. -->
+				<g fill="url(#anatomy-hatch-{c.slug})">
+					{#if d.pad[3] > 0}<rect
+							class:is-lit={band === 'x'}
+							x={d.x}
+							y={d.y}
+							width={d.pad[3]}
+							height={d.h}
+						/>{/if}
+					{#if d.pad[1] > 0}<rect
+							class:is-lit={band === 'x'}
+							x={d.x + d.w - d.pad[1]}
+							y={d.y}
+							width={d.pad[1]}
+							height={d.h}
+						/>{/if}
+					{#if d.pad[0] > 0}<rect
+							class:is-lit={band === 'y'}
+							x={d.x + d.pad[3]}
+							y={d.y}
+							width={d.w - d.pad[3] - d.pad[1]}
+							height={d.pad[0]}
+						/>{/if}
+					{#if d.pad[2] > 0}<rect
+							class:is-lit={band === 'y'}
+							x={d.x + d.pad[3]}
+							y={d.y + d.h - d.pad[2]}
+							width={d.w - d.pad[3] - d.pad[1]}
+							height={d.pad[2]}
+						/>{/if}
+					{#each d.gaps as g (g.x)}
+						<rect
+							class="anatomy__gap"
+							x={g.x}
+							y={d.y + d.pad[0]}
+							width={g.w}
+							height={d.h - d.pad[0] - d.pad[2]}
+						/>
+					{/each}
+				</g>
+				<!-- Umriss des gemessenen Elements -->
+				<rect class="anatomy__outline" x={d.x} y={d.y} width={d.w} height={d.h} />
 			</svg>
-			<!-- Innenabstand und Radius als kleine Marken: beim Zeigen erscheinen Token und Band.
-			     Dieselben Werte stehen als Text in der Liste darunter, deshalb aria-hidden. -->
+			<!-- Größe als Marke unter dem Element, Radius dahinter. Dieselben Werte stehen als Text in
+			     der Liste darunter, deshalb aria-hidden. -->
+			<span
+				class="anatomy__sizes"
+				style:left="{d.x + d.w / 2}px"
+				style:top="{d.y + d.h + 18}px"
+				aria-hidden="true"
+				><span class="anatomy__mark anatomy__mark--size">{px(d.w)} × {px(d.h)}</span
+				>{#if d.radius > 0}<span class="anatomy__mark anatomy__mark--radius"
+						>{d.radius * zoom >= Math.min(d.w, d.h) / 2 ? 'rund' : `r ${d.radius}`}</span
+					>{/if}</span
+			>
+			<!-- Werte auf den schraffierten Flächen; beim Zeigen erscheint der Token. -->
 			{#if active === null}
+				{@const above = d.y - 12}
+				{@const inside = (/** @type {number} */ w) => (w >= 26 ? d.y + d.h / 2 : above)}
 				{@const marks = [
 					d.pad[3] > 0 && {
 						key: 'l',
 						x: d.x + d.pad[3] / 2,
-						y: d.y - 14,
+						y: inside(d.pad[3]),
 						text: px(d.pad[3]),
 						token: sideTokens.left,
 						band: 'x'
 					},
-					d.pad[1] > 0 &&
-						d.pad[1] !== d.pad[3] && {
-							key: 'r',
-							x: d.x + d.w - d.pad[1] / 2,
-							y: d.y - 14,
-							text: px(d.pad[1]),
-							token: sideTokens.right,
-							band: 'x'
-						},
+					d.pad[1] > 0 && {
+						key: 'r',
+						x: d.x + d.w - d.pad[1] / 2,
+						y: inside(d.pad[1]),
+						text: px(d.pad[1]),
+						token: sideTokens.right,
+						band: 'x'
+					},
 					d.pad[0] > 0 && {
 						key: 't',
-						x: d.x + d.w + 22,
+						x: d.x + d.w + 18,
 						y: d.y + d.pad[0] / 2,
 						text: px(d.pad[0]),
 						token: sideTokens.top,
 						band: 'y'
 					},
-					d.radius > 0 && {
-						key: 'radius',
-						x: d.x + d.w + 22,
-						y: d.y - 14,
-						// 9999 px heißt „ganz rund“, die Zahl sagt niemandem etwas.
-						text: d.radius * zoom >= Math.min(d.w, d.h) / 2 ? 'rund' : `r ${d.radius}`,
-						token: sideTokens.radius,
-						band: null
-					}
+					d.pad[2] > 0 &&
+						d.pad[2] !== d.pad[0] && {
+							key: 'b',
+							x: d.x + d.w + 18,
+							y: d.y + d.h - d.pad[2] / 2,
+							text: px(d.pad[2]),
+							token: sideTokens.bottom,
+							band: 'y'
+						},
+					...d.gaps.map((g, i) => ({
+						key: `g${i}`,
+						x: g.x + g.w / 2,
+						y: inside(g.w),
+						text: px(g.w),
+						token: null,
+						band: null,
+						gap: true
+					}))
 				].filter(Boolean)}
 				{#each marks as m (m.key)}
 					<span
 						class="anatomy__mark"
+						class:anatomy__mark--gap={m.gap}
 						style:left="{m.x}px"
 						style:top="{m.y}px"
 						onpointerenter={() => (band = m.band)}
@@ -514,26 +560,42 @@
 		overflow: visible;
 		pointer-events: none;
 	}
-	.anatomy__dims rect {
-		fill: color-mix(in srgb, var(--site-annotation) 22%, transparent);
+	/* Farben der Maße, je Sorte eine, wie in der Dev-Ansicht von Figma: Größe blau, Innenabstand
+	   grün schraffiert, Abstand zwischen Teilen pink gefüllt, Radius orange. Feste Werkzeugfarben,
+	   die auf heller wie dunkler Bühne lesbar sind. */
+	.anatomy {
+		--dim-size: #0d99ff;
+		--dim-pad: #14a86b;
+		--dim-gap: #e5399b;
+		--dim-radius: #e8890c;
 	}
-	.anatomy__dims path {
-		fill: none;
-		stroke: var(--site-annotation);
+	.anatomy__dims pattern line {
+		stroke: var(--dim-pad);
 		stroke-width: 1.5;
+		opacity: 0.8;
 	}
-	.anatomy__dims text {
-		fill: var(--site-annotation);
-		font-family: var(--site-font);
-		font-size: var(--site-type-s);
-		font-weight: 600;
-		font-variant-numeric: tabular-nums;
+	.anatomy__dims g rect.anatomy__gap {
+		fill: color-mix(in srgb, var(--dim-gap) 45%, transparent);
+	}
+	.anatomy__dims g rect {
+		opacity: 0.8;
+		transition: opacity 120ms var(--site-ease);
+	}
+	.anatomy__dims g rect.is-lit {
+		opacity: 1;
+		stroke: var(--dim-pad);
+		stroke-width: 1;
+	}
+	.anatomy__dims .anatomy__outline {
+		fill: none;
+		stroke: var(--dim-size);
+		stroke-width: 1;
 	}
 	/* Bühne über die volle Breite, oben und unten Platz für die Nummern */
 	.anatomy__stage {
 		position: relative;
-		min-height: 280px;
-		padding: 72px 32px 72px;
+		min-height: 220px;
+		padding: 56px 32px 64px;
 		border-bottom: 1px solid var(--site-border);
 		/* Punktraster kommt von .stage (app.css) */
 	}
@@ -610,8 +672,13 @@
 		padding: 16px;
 		list-style: none;
 	}
+	/* Maße: zwei Spalten, solange die drei Spalten der Angaben hineinpassen. */
 	.anatomy__parts--dims {
-		grid-template-columns: minmax(0, 1fr);
+		grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+	}
+	.anatomy__parts--dims .anatomy__decl {
+		gap: 2px 12px;
+		margin-top: 6px;
 	}
 	.anatomy__parts > li {
 		display: grid;
@@ -678,7 +745,7 @@
 	/* Angaben in drei sauberen Spalten: Eigenschaft, Wert, Pixel */
 	.anatomy__decl {
 		display: grid;
-		grid-template-columns: minmax(120px, max-content) minmax(0, 1fr) auto;
+		grid-template-columns: minmax(104px, max-content) minmax(0, 1fr) max-content;
 		align-items: center;
 		gap: 4px 16px;
 		margin: 8px 0 0;
@@ -713,6 +780,7 @@
 		color: var(--site-code-token);
 		font-family: var(--site-mono);
 		font-size: var(--site-type-s);
+		white-space: nowrap;
 		cursor: pointer;
 		transition: background-color 150ms var(--site-ease);
 	}
@@ -731,18 +799,41 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		height: 20px;
-		padding: 0 8px;
+		height: 16px;
+		padding: 0 5px;
 		translate: -50% -50%;
 		border-radius: var(--site-radius-field);
-		background: var(--site-annotation);
-		color: var(--site-on-annotation);
+		background: var(--dim-pad);
+		color: #fff;
 		font-family: var(--site-font);
 		font-size: var(--site-type-s);
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 		cursor: default;
+	}
+	.anatomy__mark--gap {
+		background: var(--dim-gap);
+	}
+	/* Größe und Radius stehen nebeneinander unter dem Element. */
+	.anatomy__sizes {
+		position: absolute;
+		z-index: 2;
+		display: inline-flex;
+		gap: 4px;
+		translate: -50% -50%;
+		pointer-events: none;
+	}
+	.anatomy__sizes .anatomy__mark {
+		position: static;
+		height: 20px;
+		translate: none;
+	}
+	.anatomy__mark--size {
+		background: var(--dim-size);
+	}
+	.anatomy__mark--radius {
+		background: var(--dim-radius);
 	}
 	.anatomy__mark small {
 		display: none;

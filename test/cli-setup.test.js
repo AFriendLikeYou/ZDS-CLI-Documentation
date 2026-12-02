@@ -247,3 +247,30 @@ test('init und doctor stehen in der Befehlsliste', () => {
 	const names = api.manifest().commands.map((/** @type {any} */ c) => c.name);
 	assert.ok(names.includes('init') && names.includes('doctor'));
 });
+
+test('info nennt Fassung, Dateien, Inhalt und was eingerichtet ist; skill install legt guide.md daneben', () => {
+	const dir = temp();
+	try {
+		const r = run(dir, ['info', '--json']);
+		assert.equal(r.status, 0, r.stderr);
+		const { type, data } = JSON.parse(r.stdout);
+		assert.equal(type, 'info');
+		assert.equal(data.name, '@zeitonline/zds');
+		assert.match(data.version, /^\d+\.\d+\.\d+/);
+		assert.equal(data.project.declared, null);
+		assert.ok(data.contains.components > 50 && data.contains.templates > 10);
+		assert.equal(data.setup.ok, false);
+		assert.ok(data.setup.targets.some((t) => t.file.endsWith('guide.md') && t.status === 'fehlt'));
+		assert.match(data.next, /init/);
+
+		const to = join(dir, 'skills');
+		const s = run(dir, ['skill', 'install', '--to', to]);
+		assert.equal(s.status, 0, s.stderr);
+		const skill = readFileSync(join(to, 'zds', 'SKILL.md'), 'utf8');
+		const guide = readFileSync(join(to, 'zds', 'guide.md'), 'utf8');
+		assert.match(skill, /guide\.md/);
+		assert.match(guide, /zds check/);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});

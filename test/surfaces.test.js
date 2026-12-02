@@ -435,7 +435,21 @@ test('CLI und MCP deckungsgleich: jeder Befehl ist ein Werkzeug, außer denen, d
 	assert.deepEqual(
 		[...JSON.parse(r.result.content[0].text).cliOnly].sort(),
 		// text (30.11.): ändert eine Datei im Projekt, wie render --into; im MCP schreibt der Client selbst.
-		['add', 'agents', 'doctor', 'figma', 'hook', 'index', 'init', 'mcp', 'new', 'skill', 'text'],
+		// info (01.12.): liest das Projekt und den Home-Ordner, wie doctor.
+		[
+			'add',
+			'agents',
+			'doctor',
+			'figma',
+			'hook',
+			'index',
+			'info',
+			'init',
+			'mcp',
+			'new',
+			'skill',
+			'text'
+		],
 		'Neuer Befehl? Werkzeug in src/mcp/server.js ergänzen oder bewusst hier aufnehmen.'
 	);
 });

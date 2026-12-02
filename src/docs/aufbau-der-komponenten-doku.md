@@ -34,6 +34,7 @@ Die Datei wird an ihren Überschriften (`## …`) aufgeteilt. Jede Überschrift 
 | `## Steckbrief` | nein | auswählen | im Überblick, als Tabelle | ab `brief`, ganz vorn |
 | `## Wann verwenden` | ja | auswählen | Guidelines | ab `brief`, vor dem Code |
 | `## Wann nicht` | ja | auswählen | Guidelines | ab `brief`, vor dem Code |
+| `## Abgrenzung` | nein | einbauen | Guidelines | ab `compact` |
 | `## Noch nicht umgesetzt` | nein | einbauen | Guidelines | ab `compact` |
 | `## Varianten`, `## Wording`, `## Verhalten`, `## Im Code einbinden` | nein | einbauen | Guidelines | ab `compact` |
 | `## Häufige Fragen` | nein | einbauen | Guidelines, als Aufklapper | ab `compact` |
@@ -42,6 +43,7 @@ Die Datei wird an ihren Überschriften (`## …`) aufgeteilt. Jede Überschrift 
 Andere Überschriften gibt es nicht; der Test lehnt sie ab. So landet nichts aus Versehen an der falschen Stelle, etwa ein „Verlauf“ beim Assistenten.
 
 - **Steckbrief:** je Eintrag `### Begriff` und darunter der Text. Zwei Einträge haben eine feste Aufgabe: `### Andere Namen` (durch Kommas getrennt, Zusätze in Klammern) wertet die Suche fast wie den Namen der Komponente. `### Nicht verwechseln mit` nennt ähnliche Komponenten und wann die andere passt; die Anleitung für Assistenten sammelt diese Einträge unter „Leicht zu verwechseln“.
+- **Abgrenzung:** Entscheidungsstützen gegenüber ähnlichen Komponenten, mit Do und Don’t. Die kurze Fassung („Situation: stattdessen …“) steht weiter unter „Wann nicht“, weil der Assistent sie dort schon in der kürzesten Stufe liest.
 - **Noch nicht umgesetzt:** was Figma oder die Guidelines vorsehen, der Code aber noch nicht kann. Ein Assistent muss das wissen, sonst verlässt er sich darauf.
 - **Varianten, Wording, Verhalten, Im Code einbinden:** wofür es die Varianten gibt, Regeln für Texte, Dauer, Stapeln und Bewegung, Einbindung in Frameworks.
 
@@ -127,6 +129,25 @@ Was daran typisch ist:
 - **Pflege-Fragen nach hinten.** „Woher kommt das Markup?“ oder „Warum weicht es von Figma ab?“ gehören nach „Entscheidungen und Verlauf“.
 - **Nichts doppelt schreiben,** was der Code schon weiß: Varianten, Zustände, Tokens und Bauteile zeigt die Seite von selbst.
 - **Nur die Überschriften aus der Tabelle oben.**
+
+## Bausteine im Text
+
+Der Text bleibt reines Markdown. Die Website erkennt zehn Schreibweisen und zeichnet daraus feste Bausteine; ein Assistent liest dieselben Zeilen als Text.
+
+| Schreibweise | Baustein auf der Website |
+|---|---|
+| `### Begriff` und darunter ein Absatz | Lesetext mit dem Begriff als eigener Zeile |
+| Nummerierte Liste, jeder Punkt beginnt fett: `1. **Titel.** Text` | Regel mit Nummer |
+| Zitatblock, erste Zeile `**Do**` oder `**Don’t**` | Do und Don’t, aufeinanderfolgende Blöcke als Paar nebeneinander |
+| Zitatblock mit anderem fettem Titel, etwa `**Reduced Motion**` | Hinweis auf getönter Fläche; beginnt der Titel mit „Offen“, wird es eine Warnung |
+| Absatz nur aus Code: `` `toast-message message="Link kopiert"` `` | Beispiel als Kasten mit Vorschau, Befehl und HTML, aus dem Paket erzeugt |
+| Kursive Zeile direkt über einer Tabelle: `*Container Width*` | Tabelle als Karte mit Titelzeile |
+| Liste, in der jeder Punkt mit „Begriff: “ beginnt | Zeilen aus Begriff und Angabe |
+| `### Name` unter `## Varianten` | je Variante eine Karte mit Zähler („1 von 5“) |
+| Absatz nur aus einem Bild: `![Web: Position unter 520 px](/media/…/position.jpg)` | Abbildung mit dem Alt-Text als Unterzeile; beginnt er mit „Web“ oder „App“, zeigt die Seite das Bild nur für diese Plattform |
+| Absatz nur aus `` `demo:stacking` `` oder `` `demo:motion` `` | Vorführung der Toast Message zum Ausprobieren (nur dort) |
+
+In einem Do oder Don’t steht das Beispiel als Code-Zeile: mit dem Namen einer Komponente wird es echt gezeichnet, sonst als Text (`[Wort]` wird eine Action). `action="…"` ist die Kurzform für „mit Action und diesem Text“.
 
 ## Was der Assistent bekommt
 

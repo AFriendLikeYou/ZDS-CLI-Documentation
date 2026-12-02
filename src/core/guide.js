@@ -344,6 +344,8 @@ export function skillText({ run }) {
 		`Führe \`${run} guide\` aus und folge der Anleitung, die der Befehl ausgibt.`,
 		'',
 		'Die Anleitung kommt aus der installierten Fassung des Designsystems und ist damit immer aktuell. Sie nennt die Befehle zum Nachschlagen, Erzeugen und Prüfen und wo das Verzeichnis aller Bausteine steht.',
+		'',
+		`Kannst du keinen Befehl ausführen (kein Terminal, Paket nicht installiert), lies \`guide.md\` neben dieser Datei: dieselbe Anleitung mit dem Stand vom Einrichten. Mit Terminal zeigt \`${run} info\` zuerst, was im Projekt vorhanden ist.`,
 		''
 	].join('\n');
 }

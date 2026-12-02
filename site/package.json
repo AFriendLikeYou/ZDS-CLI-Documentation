@@ -21,6 +21,7 @@
 		"@sveltejs/kit": "^2.70.3",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@sveltia/cms": "^0.227.2",
+		"dialkit": "^2.2.1",
 		"marked": "^18.0.14",
 		"svelte": "^5.57.1",
 		"vite": "^8.3.2"

@@ -5,6 +5,9 @@
 <script>
 	import Blocks from './Blocks.svelte';
 	import DoDont from './DoDont.svelte';
+	import Example from './Example.svelte';
+	import ToastMotion from './demos/ToastMotion.svelte';
+	import ToastStacking from './demos/ToastStacking.svelte';
 	import FontPlayground from './FontPlayground.svelte';
 
 	/** @type {{ blocks: import('$lib/server/blocks.js').Block[] }} */
@@ -24,6 +27,19 @@
 		<div class="do-dont-group">
 			{#each block.cards as card, j (j)}<DoDont {...card} />{/each}
 		</div>
+	{:else if block.type === 'demo' && block.name === 'stacking'}
+		<ToastStacking items={block.items} />
+	{:else if block.type === 'demo' && block.name === 'motion'}
+		<ToastMotion enter={block.enter} timer={block.timer} />
+	{:else if block.type === 'group'}
+		<!-- Eine Variante als Karte: Zähler, Name, darunter ihr Inhalt -->
+		<section class="doc-card">
+			<p class="doc-card__count">{block.label}</p>
+			<h3>{block.title}</h3>
+			<Blocks blocks={block.body} />
+		</section>
+	{:else if block.type === 'example'}
+		<Example {...block} />
 	{:else if block.type === 'gallery'}
 		<div
 			class="image-gallery"

@@ -9,6 +9,10 @@
  *   | { type: 'row', topic: string, body: Block[] }
  *   | { type: 'dodont', cards: Card[] }
  *   | { type: 'gallery', ratio?: string, items: { card?: Card, image: string, caption: string }[] }
+ *   | { type: 'example', values: Record<string, unknown>, action: string, preview: string, command: string, markup: string, note: string }
+ *   | { type: 'demo', name: 'stacking', items: { label: string, html: string, lasting: boolean }[] }
+ *   | { type: 'demo', name: 'motion', enter: string, timer: string }
+ *   | { type: 'group', label: string, title: string, body: Block[] }
  *   | { type: 'fontPlayground' }} Block
  */
 

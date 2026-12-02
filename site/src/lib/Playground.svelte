@@ -18,7 +18,14 @@
 	import CopyButton from './CopyButton.svelte';
 	import StageFrame from './StageFrame.svelte';
 
-	let { component } = $props();
+	/** compact: nur die Bühne; Eigenschaften und Code klappen über zwei Knöpfe darunter auf. */
+	/**
+	 * presets: Voreinstellungen der Bühne (etwa die Inhaltstypen der Toast Message) als Auswahl.
+	 * @type {{ component: any, compact?: boolean, presets?: { label: string, values: Record<string, any>, action: string }[] }}
+	 */
+	let { component, compact = false, presets = [] } = $props();
+	let showProps = $state(false);
+	let showCode = $state(false);
 
 	// Die Definition wechselt nur mit der Seite, und die Seite baut den
 	// Playground dafür per {#key} neu auf. Einmal lesen genügt deshalb.
@@ -55,7 +62,19 @@
 	// und im Raster eine Zeile je Kombination, weil sie breiter sind als eine Rasterzelle.
 	const frame = def.preview === 'frame';
 
-	let values = $state({ ...defaults });
+	// svelte-ignore state_referenced_locally
+	const startPreset = presets[0];
+	let presetIndex = $state(startPreset ? 0 : -1);
+	let values = $state({ ...defaults, ...(startPreset?.values ?? {}) });
+	/** @param {number} i */
+	function applyPreset(i) {
+		presetIndex = i;
+		values = { ...defaults, ...presets[i].values };
+	}
+	// Mittig, solange die Position auf ihrem Standard steht; wer sie ändert, sieht sie am Rand.
+	const centered = $derived(
+		compact && frame && 'position' in def.props && values.position === defaults.position
+	);
 	// Sichtbar ist, was bei den gewählten Werten gilt; der Rest steht eingeklappt mit seiner Bedingung.
 	const shown = $derived(ordered.filter(([key]) => onlyWithMet(def, key, values)));
 	const waiting = $derived(ordered.filter(([key]) => !onlyWithMet(def, key, values)));
@@ -75,6 +94,7 @@
 
 	const markup = $derived(instantiateState(def, stateKey, values));
 	const code = $derived(markup.replace(/ zds-force-\w+/g, ''));
+	const stageMarkup = $derived(markup);
 	const dirty = $derived(
 		stateKey !== states[0][0] || Object.keys(defaults).some((k) => values[k] !== defaults[k])
 	);
@@ -165,6 +185,49 @@
 	});
 </script>
 
+{#snippet tools()}
+	<div class="playground__tools" role="toolbar" aria-label="Bühne">
+		<span class="seg seg--small" role="group" aria-label="Hintergrund">
+			{#each [['light', 'Hell'], ['dark', 'Dunkel']] as [v, label] (v)}
+				<button type="button" aria-pressed={stageTheme === v} onclick={() => (stageTheme = v)}
+					>{label}</button
+				>
+			{/each}
+		</span>
+		<span class="playground__sep" aria-hidden="true"></span>
+		<span class="seg seg--small" role="group" aria-label="Breite">
+			{#each WIDTHS as w (w.value)}
+				<button
+					type="button"
+					title={w.value ? `${w.value} px breit` : 'So breit wie die Bühne'}
+					aria-pressed={stageWidth === w.value}
+					onclick={() => (stageWidth = w.value)}>{w.label}</button
+				>
+			{/each}
+		</span>
+		{#if !stageWidth}
+			<span class="playground__sep" aria-hidden="true"></span>
+			<span class="seg seg--small" role="group" aria-label="Zoom">
+				{#each [1, 2] as z (z)}
+					<button type="button" aria-pressed={zoom === z} onclick={() => (zoom = z)}>{z}×</button>
+				{/each}
+			</span>
+			<button
+				type="button"
+				class="playground__icon"
+				aria-pressed={outline}
+				aria-label="Umrisse zeigen"
+				title="Umrisse zeigen"
+				onclick={() => (outline = !outline)}
+			>
+				<svg viewBox="0 0 16 16" aria-hidden="true"
+					><rect x="2.5" y="2.5" width="11" height="11" rx="2" stroke-dasharray="2 2" /></svg
+				>
+			</button>
+		{/if}
+	</div>
+{/snippet}
+
 <div class="panel playground" class:playground--outline={outline}>
 	<div class="playground__stage" bind:this={stageEl}>
 		{#if facts}
@@ -179,7 +242,7 @@
 		{/if}
 		{#if stageWidth}
 			<StageFrame
-				{markup}
+				markup={stageMarkup}
 				width={stageWidth}
 				theme={stageTheme}
 				{fill}
@@ -192,54 +255,40 @@
 				class:stage--fill={fill}
 				class:stage--frame={frame}
 			>
-				<div class="playground__render" style:zoom>
+				<div class="playground__render" class:playground__render--centered={centered} style:zoom>
 					<!-- Markup aus der Paket-Definition (vertrauenswürdig); Texteingaben maskiert instantiate selbst. -->
-					{@html markup}
+					{@html stageMarkup}
 				</div>
 			</div>
 		{/if}
-		<div class="playground__tools" role="toolbar" aria-label="Bühne">
-			<span class="seg seg--small" role="group" aria-label="Hintergrund">
-				{#each [['light', 'Hell'], ['dark', 'Dunkel']] as [v, label] (v)}
-					<button type="button" aria-pressed={stageTheme === v} onclick={() => (stageTheme = v)}
-						>{label}</button
-					>
-				{/each}
-			</span>
-			<span class="playground__sep" aria-hidden="true"></span>
-			<span class="seg seg--small" role="group" aria-label="Breite">
-				{#each WIDTHS as w (w.value)}
-					<button
-						type="button"
-						title={w.value ? `${w.value} px breit` : 'So breit wie die Bühne'}
-						aria-pressed={stageWidth === w.value}
-						onclick={() => (stageWidth = w.value)}>{w.label}</button
-					>
-				{/each}
-			</span>
-			{#if !stageWidth}
-				<span class="playground__sep" aria-hidden="true"></span>
-				<span class="seg seg--small" role="group" aria-label="Zoom">
-					{#each [1, 2] as z (z)}
-						<button type="button" aria-pressed={zoom === z} onclick={() => (zoom = z)}>{z}×</button>
-					{/each}
-				</span>
-				<button
-					type="button"
-					class="playground__icon"
-					aria-pressed={outline}
-					aria-label="Umrisse zeigen"
-					title="Umrisse zeigen"
-					onclick={() => (outline = !outline)}
-				>
-					<svg viewBox="0 0 16 16" aria-hidden="true"
-						><rect x="2.5" y="2.5" width="11" height="11" rx="2" stroke-dasharray="2 2" /></svg
-					>
-				</button>
-			{/if}
-		</div>
+		{#if !compact}{@render tools()}{/if}
 	</div>
-	<div class="props" role="group" aria-label="Eigenschaften der Komponente">
+	{#if compact}
+		<div class="playground__more">
+			{#if presets.length}
+				<label class="playground__preset">
+					<span>Variante</span>
+					<select value={presetIndex} onchange={(e) => applyPreset(Number(e.currentTarget.value))}>
+						{#each presets as p, i (p.label)}<option value={i}>{p.label}</option>{/each}
+					</select>
+				</label>
+			{/if}
+			{@render tools()}
+			<span class="playground__spacer"></span>
+			<button type="button" aria-expanded={showProps} onclick={() => (showProps = !showProps)}
+				>Alle Eigenschaften</button
+			>
+			<button type="button" aria-expanded={showCode} onclick={() => (showCode = !showCode)}
+				>Code</button
+			>
+		</div>
+	{/if}
+	<div
+		class="props"
+		role="group"
+		aria-label="Eigenschaften der Komponente"
+		hidden={compact && !showProps}
+	>
 		<div class="props__head">
 			<h3>Eigenschaften</h3>
 			<button
@@ -333,7 +382,7 @@
 		{/if}
 	</div>
 
-	<div class="codeblock">
+	<div class="codeblock" hidden={compact && !showCode}>
 		<div class="codeblock__head">
 			<span class="code-title">HTML</span>
 			<CopyButton text={code} class="codeblock__copy"
@@ -376,6 +425,15 @@
 	.playground__canvas.stage--frame .playground__render {
 		position: absolute;
 		inset: 64px 0 16px;
+	}
+	.playground__canvas.stage--frame .playground__render--centered {
+		display: grid;
+		place-items: center;
+	}
+	.playground__render--centered > :global(*) {
+		position: relative;
+		inset: auto;
+		margin: 0;
 	}
 	.playground__canvas.stage--fill .playground__render {
 		flex: 1;

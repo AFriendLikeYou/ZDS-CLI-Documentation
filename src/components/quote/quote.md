@@ -31,6 +31,44 @@ Zitat, Pull Quote, Pullquote, herausgehobenes Zitat, Blockzitat, Zitatkasten, `.
 - Für Hinweise oder Erklärungen: dafür die [Box](box).
 - Mehrmals kurz hintereinander: Ein Zitat wirkt, weil es selten ist.
 
+## Varianten
+
+Drei Ausrichtungen. Links folgt dem Text des Artikels, die beiden mittigen setzen das Zitat ab.
+
+### Links
+
+Wie der Text des Artikels. Vor der Quelle steht ein Gedankenstrich; er kommt von selbst.
+
+`quote align=left`
+
+### Mittig
+
+Zitat und Quelle stehen mittig, die Quelle ohne Gedankenstrich.
+
+`quote align=center`
+
+### Mittig mit Linien
+
+Mittig, mit feinen Linien darüber und darunter.
+
+`quote align=divider`
+
+## Wording
+
+1. **Ohne Anführungszeichen schreiben.** » und « kommen aus dem CSS. Stehen sie auch im Text, erscheinen sie doppelt, und ein Screenreader liest sie doppelt vor.
+2. **Ein Satz, höchstens zwei.** Längere Passagen gehören in den Text.
+3. **Die Quelle nennt, wer spricht, mit Funktion.** Sie entfällt nur, wenn aus dem Umfeld klar ist, wer spricht.
+
+> **Don’t**
+>
+> `quote text="»Schlaf ist keine Zeitverschwendung, sondern die Voraussetzung für alles andere«"`
+>
+> Anführungszeichen im Text: Sie stehen doppelt da.
+
+> **Do**
+>
+> `quote text="Schlaf ist keine Zeitverschwendung, sondern die Voraussetzung für alles andere"`
+
 ## Im Code einbinden
 
 - Im Artikel direkt in `.z-article__body`, zwischen den Absätzen.

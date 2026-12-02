@@ -2,6 +2,44 @@
 // Einträge der Navigation, die nicht aus dem Manifest kommen. Seitenleiste und Suche lesen beide von hier.
 
 /**
+ * Für die Präsentation zeigt die Seitenleiste des Design-Systems vorerst nur Erste Schritte,
+ * Grundlagen und die Kern-Komponenten (Atome und Moleküle) als eine Liste von A bis Z, ohne
+ * Zwischenüberschriften. Organismen, Vorlagen und Werkzeug bleiben über Suche und Übersicht
+ * erreichbar. Auf false stellen, und die Leiste zeigt wieder alles nach Ebene und Zweck.
+ */
+export const PRESENTATION = true;
+
+/**
+ * Kern-Komponenten für die Leiste der Präsentation: allgemeine Bausteine, die auch andere
+ * Designsysteme (Carbon, Primer, Polaris, Material) als Grundausstattung führen, unabhängig vom
+ * Inhalt. Redaktionelle und zusammengesetzte Bausteine (Teaser, Autorenliste, Player …) fehlen
+ * hier bewusst; ihre Seiten gibt es weiter. Auswahl vom 02.12.2026, Ebene egal.
+ */
+export const CORE = [
+	'accordion',
+	'breadcrumbs',
+	'button',
+	'button-group',
+	'checkbox',
+	'date-picker',
+	'filter-chips',
+	'icon',
+	'modal',
+	'pager',
+	'popover',
+	'radio',
+	'search-form',
+	'select',
+	'skip-link',
+	'stepper',
+	'tag',
+	'text-button',
+	'textarea',
+	'toast-message',
+	'toggle'
+];
+
+/**
  * Grundlagen: die Abschnitte der Token-Seite als eigene Einträge, dazu Icons, Logos, Bewegung und Layout.
  * @type {[path: string, hash: string, label: string][]}
  */

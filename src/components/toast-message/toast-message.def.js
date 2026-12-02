@@ -54,8 +54,10 @@ export default {
 				'Art der Rückmeldung; bestimmt die Hintergrundfarbe: info neutral, success Erfolg, warning Warnung (mit schwarzer Schrift), error Fehler.',
 			options: {
 				info: { label: 'Info', class: 'z-notification--info' },
-				success: { label: 'Erfolg', class: 'z-notification--success' },
-				warning: { label: 'Warnung', class: 'z-notification--warning' },
+				// figma: false = steht im CSS von zeit.de, kommt in Figma aber nicht vor (dort gibt es nur
+				// die Standardfassung und Fehler). Die Doku-Website blendet diese Werte aus.
+				success: { label: 'Erfolg', class: 'z-notification--success', figma: false },
+				warning: { label: 'Warnung', class: 'z-notification--warning', figma: false },
 				error: { label: 'Fehler', class: 'z-notification--error' }
 			}
 		},
@@ -85,13 +87,21 @@ export default {
 			type: 'boolean',
 			aliases: ['action'],
 			default: false,
-			description: 'Link zu einer Folgeaktion, hier zur Merkliste (Beispiel-Adresse).',
+			description:
+				'Link zu einer Folgeaktion, beschriftet mit actionLabel; die Adresse ist ein Beispiel (Merkliste).',
 			vars: {
 				action: [
 					'',
-					'\t<a class="z-notification__action-btn" href="https://www.zeit.de/konto/merkliste">Zur Merkliste</a>\n'
+					'\t<a class="z-notification__action-btn" href="https://www.zeit.de/konto/merkliste">{actionLabel}</a>\n'
 				]
 			}
+		},
+		actionLabel: {
+			type: 'text',
+			onlyWith: 'withAction',
+			default: 'Merkliste öffnen',
+			description:
+				'Beschriftung der Action (nur mit withAction): Verb plus Ziel, höchstens zwei Wörter, nie „OK“. „Rückgängig“ ist die Ausnahme.'
 		},
 		countdown: {
 			type: 'boolean',
@@ -348,6 +358,78 @@ export default {
 		notHandled: ['kein Escape zum Schließen']
 	},
 	related: ['button', 'icon'],
+	// Variablen, an denen die Komponente „Toast“ in Figma hängt (abgelesen am 02.12.2026). Zielbild:
+	// Das CSS nutzt noch die Namen von zeit.de, siehe „Noch nicht umgesetzt“ in der Redaktion.
+	figmaTokens: {
+		read: '2026-12-02',
+		note: 'Die Sammlungen heißen in Figma noch „Primitives (will be removed)“ und „Semantic (will be neu gebindet)“; die Namen können sich ändern.',
+		groups: [
+			{
+				group: 'Farben',
+				tokens: [
+					{
+						name: 'color/surface/inverse/overlay',
+						use: 'Fläche',
+						light: '#232323',
+						dark: '#ffffff'
+					},
+					{
+						name: 'color/surface/error',
+						use: 'Fläche bei Fehler, über der Fläche',
+						light: 'rgb(191 64 64 / 0.4)',
+						dark: 'rgb(241 54 56 / 0.4)'
+					},
+					{
+						name: 'color/text/on-tint-inverse/primary',
+						use: 'Event-Text',
+						light: '#ffffff',
+						dark: '#252525'
+					},
+					{
+						name: 'color/text/on-tint-inverse/secondary',
+						use: 'Action',
+						light: 'rgb(255 255 255 / 0.8)',
+						dark: 'rgb(0 0 0 / 0.8)'
+					},
+					{
+						name: 'color/Icon/on-tint-inverse/secondary',
+						use: 'Icon, Kreuz, Timer',
+						light: 'rgb(255 255 255 / 0.8)',
+						dark: 'rgb(0 0 0 / 0.8)'
+					},
+					{
+						name: 'Color/White/40%',
+						use: 'Ring des Timers (Grund)',
+						light: 'rgb(255 255 255 / 0.4)',
+						dark: 'rgb(255 255 255 / 0.4)'
+					}
+				]
+			},
+			{
+				group: 'Abstände',
+				tokens: [
+					{ name: 'dimension/16', use: 'Innenabstand, alle vier Seiten', light: '16px' },
+					{ name: 'dimension/8', use: 'Abstand zwischen den Teilen', light: '8px' },
+					{ name: 'space/12', use: 'Abstand Text zu Kreuz ab 520 px', light: '12px' },
+					{ name: 'space/8', use: 'Abstand Text zu Kreuz unter 520 px', light: '8px' }
+				]
+			},
+			{
+				group: 'Schrift',
+				tokens: [
+					{ name: 'Label / Regular / 14px', use: 'Action (Textstil)', light: '14px' },
+					{ name: 'Tablet Gothic Bold 14', use: 'Event-Text (ohne Textstil)', light: '14px' }
+				]
+			},
+			{
+				group: 'Radien und Schatten',
+				tokens: [
+					{ name: 'radius/4', use: 'Fläche', light: '4px' },
+					{ name: 'Status Message', use: 'Schatten (Effektstil)' }
+				]
+			}
+		]
+	},
 	provenance: {
 		source:
 			'zeit.de-Stylesheet (base.css), übernommen am 2026-10-13; Markup aus den Klassen abgeleitet'

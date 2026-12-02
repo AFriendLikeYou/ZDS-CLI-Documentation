@@ -1,4 +1,5 @@
 <script>
+	import { scrollSpy } from '$lib/scroll-spy.js';
 	import PageBar from '$lib/PageBar.svelte';
 	import PageHead from '$lib/PageHead.svelte';
 	import EasingCurve from '$lib/EasingCurve.svelte';
@@ -210,7 +211,7 @@
 	<div>
 		<div>
 			<p class="rail-title">Auf dieser Seite</p>
-			<nav class="toc">
+			<nav class="toc" {@attach scrollSpy}>
 				{#each toc as [id, label] (id)}<a href="#{id}">{label}</a>{/each}
 			</nav>
 		</div>
