@@ -153,7 +153,7 @@ export function answerMarkup(/** @type {ReturnType<typeof answerFor>} */ a) {
 		return `<article class="zds-ans__item">
 <div class="zds-ans__pic"><div class="zds-ans__fit">${i.html || '<span class="zds-ans__none">Keine Vorschau</span>'}</div></div>
 <div class="zds-ans__txt"><span class="zds-ans__name"><b>${esc(i.name)}</b>${status ? `<span class="zds-ans__status zds-ans__status--${i.status === 'ready' ? 'ready' : 'draft'}">${esc(status)}</span>` : ''}</span>${meta ? `<span class="zds-ans__meta">${esc(meta)}</span>` : ''}</div>
-<div class="zds-ans__act"><button type="button" class="zds-ans__btn" data-zds-ask="${esc(`Zeig mir ${i.name} mit allen Varianten.`)}">Varianten</button>${i.figma ? `<a href="#" class="zds-ans__btn" data-zds-open="${esc(i.figma)}" aria-label="${esc(`${i.name} in Figma öffnen`)}">Figma<svg class="zds-ans__ext" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2h6v6M10 2 2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}</div>
+<div class="zds-ans__act"><button type="button" class="zds-ans__btn" data-zds-ask="${esc(`Zeig mir ${i.name} mit allen Varianten.`)}" data-zds-call="${esc(JSON.stringify({ slug: i.slug, states: true, title: i.name }))}">Varianten</button>${i.figma ? `<a href="#" class="zds-ans__btn" data-zds-open="${esc(i.figma)}" aria-label="${esc(`${i.name} in Figma öffnen`)}">Figma<svg class="zds-ans__ext" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2h6v6M10 2 2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}</div>
 </article>`;
 	};
 	const main = a.items.filter((i) => i.role !== 'nearest');

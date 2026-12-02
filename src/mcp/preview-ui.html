@@ -2418,6 +2418,17 @@
 				align-items: flex-start;
 				gap: 8px;
 			}
+			/* Zurück aus einer direkt geladenen Ansicht: links in der Fußzeile, der Status rückt nach rechts */
+			.shell--done .back-chip {
+				left: 8px;
+				bottom: 8px;
+				width: 32px;
+				padding: 0;
+				justify-content: center;
+			}
+			.shell--back.shell--done .status {
+				left: 44px;
+			}
 			html.is-full #pnlFull svg {
 				rotate: 180deg;
 			}
@@ -2464,6 +2475,18 @@
 				<div class="seg" id="seg"></div>
 			</div>
 
+			<button
+				type="button"
+				class="chip back-chip"
+				id="backBtn"
+				aria-label="Zurück zur Ansicht davor"
+				title="Zurück"
+				hidden
+			>
+				<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+					<path d="M10 3.5 5.5 8l4.5 4.5" />
+				</svg>
+			</button>
 			<button type="button" class="chip status" id="status" title="Befunde, Maße und Stresstest">
 				<span class="spin" id="statusSpin"></span><span id="statusText">Wartet auf den Bauplan</span
 				><span class="status__use" id="statusUse"></span
@@ -3108,16 +3131,31 @@
 					showCheck();
 					showUses(v.usage);
 				}
+				// Gleiche Elemente in gleicher Reihenfolge (Tags und Klassen), nur Texte oder Werte anders
+				function sameStructure(a, b) {
+					if (!a || !b || a === b) return false;
+					const sig = (h) =>
+						[...new DOMParser().parseFromString(h, 'text/html').body.querySelectorAll('*')]
+							.map((e) => `${e.tagName}.${e.className}`)
+							.join('|');
+					try {
+						return sig(a) === sig(b);
+					} catch {
+						return false;
+					}
+				}
 				function setVariant(i) {
 					if (!variants.length) return;
 					current = (i + variants.length) % variants.length;
 					const v = variants[current];
+					// Gleicher Aufbau wie die gezeigte Fassung (nur andere Texte oder Werte): Teil-Update ohne Aufbau
+					const same = sameStructure(last?.html, v.html);
 					last = { html: v.html, sprite: v.sprite ?? '', links: v.links ?? [] };
 					paintVariant();
-					toChild(last);
+					toChild(same ? { ...last, patch: true } : last);
 					// Schnell durchklicken: kein kurzer Aufbau, sonst wartet man bei jeder Fassung
 					const now = performance.now();
-					toChild(now - lastSwitch < 1500 ? { phase: DONE } : { morph: true });
+					if (!same) toChild(now - lastSwitch < 1500 ? { phase: DONE } : { morph: true });
 					lastSwitch = now;
 					// Stil-Änderungen gehören zur vorigen Fassung: verwerfen, sonst gingen sie an die falsche.
 					// Die Vorschau zeigt schon die neue Fassung im Original (toChild(last) oben).
@@ -4877,7 +4915,34 @@
 				$('status').addEventListener('click', () => openTool('check'));
 				$('figBtn').addEventListener('click', () => openTool('figma'));
 
-				function showResult(result) {
+				// ---- Direktweg (Idee aus A2UI): Die Karte ruft den Server selbst (Werkzeug zds_preview_app, für das
+				// Modell unsichtbar) und zeigt das Ergebnis in derselben Karte; „Zurück“ führt zur Ansicht davor.
+				// Kann der Host das nicht, geht die Bitte wie bisher als Nachricht an Claude.
+				const backStack = [];
+				let currentResult = null;
+				async function openDirect(args, text) {
+					try {
+						const r = await Promise.race([
+							new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000)),
+							hostRequest('tools/call', { name: 'zds_preview_app', arguments: args })
+						]);
+						if (!r || r.isError || !r.structuredContent?.html) throw new Error('leer');
+						if (currentResult) backStack.push(currentResult);
+						showResult(r);
+					} catch {
+						hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text }] })
+							.then(() => said('An Claude geschickt', 'ok'))
+							.catch(() => said('Nicht gesendet', 'warn'));
+					}
+				}
+				$('backBtn').addEventListener('click', () => {
+					const prev = backStack.pop();
+					if (prev) showResult(prev, { back: true });
+				});
+				function showResult(result, { back = false } = {}) {
+					currentResult = result;
+					$('shell').classList.toggle('shell--back', backStack.length > 0);
+					$('backBtn').hidden = !backStack.length;
 					const data = result?.structuredContent;
 					if (!data?.html) {
 						setStatus(
@@ -5033,9 +5098,14 @@
 							});
 						}
 						if (m.zdsPreview === 'ask' && m.text) {
-							hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text: m.text }] })
-								.then(() => said('An Claude geschickt', 'ok'))
-								.catch(() => said('Nicht gesendet', 'warn'));
+							if (m.call && typeof m.call === 'object') openDirect(m.call, m.text);
+							else
+								hostRequest('ui/message', {
+									role: 'user',
+									content: [{ type: 'text', text: m.text }]
+								})
+									.then(() => said('An Claude geschickt', 'ok'))
+									.catch(() => said('Nicht gesendet', 'warn'));
 						}
 						if (m.zdsPreview === 'step' && m.state === 'run')
 							setStatus(stepText(m.name), { busy: true });

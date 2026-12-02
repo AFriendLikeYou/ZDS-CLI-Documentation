@@ -845,7 +845,14 @@ html.zds-tool #root a,html.zds-tool #root button{pointer-events:auto}`;
 			e.preventDefault();
 			e.stopPropagation();
 			if (open) toApp({ type: 'open', url: open.getAttribute('data-zds-open') });
-			else toApp({ type: 'ask', text: ask.getAttribute('data-zds-ask') });
+			else {
+				// data-zds-call: dieselbe Bitte als Aufruf, den die Karte direkt an den Server schicken kann
+				let call = null;
+				try {
+					call = JSON.parse(ask.getAttribute('data-zds-call') || 'null');
+				} catch {}
+				toApp({ type: 'ask', text: ask.getAttribute('data-zds-ask'), call });
+			}
 		},
 		true
 	);
@@ -1890,6 +1897,51 @@ html.zds-tool #root a,html.zds-tool #root button{pointer-events:auto}`;
 		true
 	);
 
+	// Teil-Update: Nur bei gleichem Aufbau (gleiche Elemente in gleicher Reihenfolge). Attribute und eigener
+	// Text der Elemente werden übernommen; geänderte Elemente leuchten kurz auf. Sonst false (ganz neu).
+	function patchRoot(html) {
+		const tpl = document.createElement('template');
+		tpl.innerHTML = html;
+		const now = [...root.querySelectorAll('*')];
+		const next = [...tpl.content.querySelectorAll('*')];
+		if (now.length !== next.length || now.some((x, i) => x.tagName !== next[i].tagName))
+			return false;
+		const changed = [];
+		now.forEach((x, i) => {
+			const y = next[i];
+			let diff = false;
+			for (const at of [...y.attributes])
+				if (x.getAttribute(at.name) !== at.value) {
+					x.setAttribute(at.name, at.value);
+					diff = true;
+				}
+			for (const at of [...x.attributes])
+				// Eigene Markierungen der Vorschau (data-zds-…) bleiben, sie stehen nicht im neuen Markup
+				if (!y.hasAttribute(at.name) && !at.name.startsWith('data-zds-')) {
+					x.removeAttribute(at.name);
+					diff = true;
+				}
+			const tx = [...x.childNodes].filter((n) => n.nodeType === 3);
+			const ty = [...y.childNodes].filter((n) => n.nodeType === 3);
+			tx.forEach((n, k) => {
+				if (ty[k] && n.data !== ty[k].data) {
+					n.data = ty[k].data;
+					diff = true;
+				}
+			});
+			// Unsichtbare Klickflächen (Faux-Link über dem ganzen Teaser) nicht markieren, sonst leuchtet alles auf
+			if (diff && !x.matches('[aria-hidden="true"],[class*="faux"]')) changed.push(x);
+		});
+		for (const el of changed) {
+			// Nur das äußerste geänderte Element markieren, damit nicht alles aufleuchtet
+			if (changed.some((o) => o !== el && o.contains(el))) continue;
+			el.setAttribute('data-zds-changed', '');
+			setTimeout(() => el.removeAttribute('data-zds-changed'), 1400);
+		}
+		toApp({ type: 'patched', count: changed.length });
+		return true;
+	}
+
 	// Prototypen: data-zds-show="x" an einem Knopf, Link, Chip oder Radio zeigt das Element mit
 	// data-zds-panel="x" und blendet dessen Geschwister mit data-zds-panel aus (Tabs, Filter, Ansichten)
 	// Nach jedem Wechsel: Zähler (data-zds-count="CSS-Selektor" zählt sichtbare Treffer) und Toasts in
@@ -2008,7 +2060,15 @@ html.zds-tool #root a,html.zds-tool #root button{pointer-events:auto}`;
 			document.documentElement.style.setProperty('--zds-vp-top', `${m.viewport.top}px`);
 			document.documentElement.style.setProperty('--zds-vp-h', `${m.viewport.height}px`);
 		}
-		if (m.html !== undefined) {
+		// Gleicher Aufbau, andere Daten (Idee aus A2UI: Teil-Updates): nur Geändertes ersetzen und kurz markieren
+		if (m.html !== undefined && m.patch && patchRoot(m.html)) {
+			tl.base = m.html;
+			tl.dirty = false;
+			tl.maps = null;
+			markLinks();
+			syncProto();
+			mark();
+		} else if (m.html !== undefined) {
 			root.innerHTML = m.html;
 			tl.base = m.html;
 			tl.dirty = false;

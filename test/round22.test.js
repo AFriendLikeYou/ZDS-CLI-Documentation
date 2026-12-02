@@ -99,7 +99,10 @@ test('Astryx: Lücken mit Art und Slack-Text, Zählung, Nur-Lesen-Modus, Anzeige
 		assert.ok(!tools.some((/** @type {any} */ t) => t.name === 'zds_inspect'));
 		// Die Vorschau heißt nur „Vorschau“: Ihr Titel steht im Kopf der Karte hinter dem Namen des Servers
 		assert.ok(
-			tools.every((/** @type {any} */ t) => t.title.startsWith('ZDS: ') || t.name === 'zds_preview')
+			tools.every(
+				(/** @type {any} */ t) =>
+					t.title.startsWith('ZDS: ') || t.name === 'zds_preview' || t.name === 'zds_preview_app'
+			)
 		);
 		const init = /** @type {any} */ (
 			handle({ jsonrpc: '2.0', id: 2, method: 'initialize', params: {} })

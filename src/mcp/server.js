@@ -1022,7 +1022,8 @@ export const TITLES = /** @type {Record<string, string>} */ ({
 	zds_imagine: 'ZDS: Entwurf für ein fehlendes Element',
 	zds_gap: 'ZDS: Lücke melden',
 	// Steht im Kopf der Karte hinter dem Namen des Servers: „ZEIT Designsystem / Vorschau“
-	zds_preview: 'Vorschau'
+	zds_preview: 'Vorschau',
+	zds_preview_app: 'Vorschau (nur Oberfläche)'
 });
 
 /**

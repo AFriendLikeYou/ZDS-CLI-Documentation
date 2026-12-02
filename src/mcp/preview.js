@@ -81,7 +81,7 @@ const INPUT = {
 		variants: {
 			type: 'array',
 			description:
-				'Mehrere Fassungen zum Durchklicken, je { name, note, template + fill | plan | slug | html }. Für Entwürfe aus zds_imagine: drei bis fünf deutlich verschiedene Ansätze, nicht Farbvarianten. Die Person wählt im Bild, ihre Wahl kommt als Nachricht zurück.',
+				'Mehrere Fassungen zum Durchklicken, je { name, note, template + fill | plan | slug | html }; mit template/plan/slug oben genügt je Fassung fill bzw. values (ein Aufbau, mehrere Datensätze). Für Entwürfe aus zds_imagine: drei bis fünf deutlich verschiedene Ansätze, nicht Farbvarianten. Die Person wählt im Bild, ihre Wahl kommt als Nachricht zurück.',
 			items: {
 				type: 'object',
 				properties: {
@@ -371,6 +371,8 @@ html:has(.zds-piece),body:has(.zds-piece){background:transparent!important}
 .zds-solo>:has(.z-carousel,[class*="scroll-container"]){flex:1 1 auto;min-width:0}
 .zds-solo .z-notification{position:relative;inset:auto;margin:0 auto}
 [data-zds-panel][hidden]{display:none!important}
+[data-zds-changed]{outline:2px solid #0d99ff;outline-offset:2px;border-radius:2px}
+@media (prefers-reduced-motion:no-preference){[data-zds-changed]{animation:zds-changed 1.4s ease-out both}@keyframes zds-changed{0%,60%{outline-color:#0d99ff}100%{outline-color:transparent}}}
 .z-notification[popover]:popover-open{top:calc(var(--zds-vp-top,0px) + var(--zds-vp-h,100vh) - var(--z-ds-space-16));bottom:auto;translate:0 -100%}
 .z-notification--top[popover]:popover-open,.z-notification--top-right[popover]:popover-open{top:calc(var(--zds-vp-top,0px) + var(--z-ds-space-16));translate:none}
 .zds-piece{box-sizing:border-box;max-width:720px;margin:16px auto 0;padding:24px;border-radius:12px;background:var(--z-ds-color-background-0);color:var(--z-ds-color-text-100)}
@@ -806,7 +808,26 @@ export const PREVIEW_TOOLS = [
 					}
 				};
 			}
-			const list = Array.isArray(args.variants) && args.variants.length ? args.variants : [args];
+			// Fassungen ohne eigenen Aufbau übernehmen template/plan/slug von oben und bringen nur ihre Daten
+			// (fill, values) mit: ein Aufbau, mehrere Datensätze (Idee aus A2UI: Daten getrennt von Struktur)
+			const structure = (/** @type {any} */ v) =>
+				v && (v.template || v.plan || v.slug || typeof v.html === 'string' || v.chart);
+			const list = (
+				Array.isArray(args.variants) && args.variants.length ? args.variants : [args]
+			).map((/** @type {any} */ v) =>
+				v === args || structure(v)
+					? v
+					: {
+							...v,
+							template: args.template,
+							plan: args.plan,
+							slug: args.slug,
+							examples: v.examples ?? args.examples,
+							fill: { ...(args.fill ?? {}), ...(v.fill ?? {}) },
+							values: { ...(args.values ?? {}), ...(v.values ?? {}) },
+							children: v.children ?? args.children
+						}
+			);
 			// Gemeinsames CSS der Fassungen einmal geschrieben, jeder html-Fassung vorangestellt
 			const shared =
 				typeof args.css === 'string' && args.css.trim()
@@ -908,6 +929,17 @@ export const PREVIEW_TOOLS = [
 				}
 			};
 		}
+	},
+	// Nur für die Oberfläche (Idee aus A2UI: Aktionen gehen direkt an den Server): Die Karte lädt damit
+	// etwa „Varianten“ ohne Umweg über das Modell. Das Modell sieht das Werkzeug nicht (visibility app).
+	{
+		name: 'zds_preview_app',
+		title: 'Vorschau (nur Oberfläche)',
+		description:
+			'Nur für die Vorschau-Oberfläche: lädt eine Ansicht direkt in die Karte, ohne Umweg über das Modell. Eingaben wie zds_preview.',
+		inputSchema: INPUT,
+		_meta: { ui: { resourceUri: UI_URI, visibility: ['app'] } },
+		run: (/** @type {any} */ args) => PREVIEW_TOOLS[0].run(args)
 	}
 ];
 
