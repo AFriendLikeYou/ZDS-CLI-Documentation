@@ -40,7 +40,6 @@ export default {
 			render('carousel', { variant: 'gallery', label: 'Bildergalerie', id: 'galerie' }),
 			[1, 2, 3, 4].map((n) =>
 				render('gallery-image', {
-					caption: `[Bild ${n}]`,
 					copyright: '[Fotografin]',
 					alt: `[Was auf Bild ${n} zu sehen ist]`
 				})

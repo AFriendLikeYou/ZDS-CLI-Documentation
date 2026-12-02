@@ -5,6 +5,7 @@ import { ZdsError, similar } from './errors.js';
 import { conditionText, onlyWithMet } from './instantiate.js';
 import { COMPONENTS, TEMPLATES } from './registry.js';
 import { render, renderWarnings } from './render.js';
+import { childrenText } from './slot-rules.js';
 
 /**
  * Anzahl gleicher Bausteine in einem Bauplan ändern: In der ersten Liste, die den Baustein mehrfach
@@ -208,9 +209,10 @@ export const renderPlan = (plan) =>
 
 /**
  * Erlaubte Werte je Baustein eines Plans, knapp: Auswahl mit allen Werten (Vorgabe mit *), Schalter,
- * Texte mit Namen. Steht mit im Plan (`{ "allowed": …, "nodes": … }`), damit niemand je Baustein
- * einzeln nachschlagen muss: In den Runden 7 und 8 waren 5 bis 9 von 16 bis 26 Aufrufen solche
- * Nachschlage-Aufrufe (`component <slug> --props`).
+ * Texte mit Namen, bei Behältern mit festen Stellen die erlaubten Kinder (slot-rules.js). Steht mit
+ * im Plan (`{ "allowed": …, "nodes": … }`), damit niemand je Baustein einzeln nachschlagen muss: In
+ * den Runden 7 und 8 waren 5 bis 9 von 16 bis 26 Aufrufen solche Nachschlage-Aufrufe
+ * (`component <slug> --props`).
  * @param {unknown} plan
  * @returns {Record<string, string>}
  */
@@ -238,6 +240,9 @@ export function planLegend(plan) {
 			if (prop.list) return `${key}: [[${prop.list.join(', ')}], …]${tail}`;
 			return `${key}${tail}`;
 		});
+		// Behälter mit festen Stellen nennen ihre erlaubten Kinder (page › Kopf nur skip-link|header).
+		const children = childrenText(slug, { fixedOnly: true });
+		if (children) parts.push(`children: ${children}`);
 		if (parts.length) out[slug] = parts.join('; ');
 	}
 	return out;

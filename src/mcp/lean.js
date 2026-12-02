@@ -85,6 +85,7 @@ const LEAN = {
 			return {
 				slug: d.slug,
 				values: Object.fromEntries(doc.props.map((p) => [p.name, p.line.slice(p.name.length + 2)])),
+				...(doc.children ? { children: doc.children } : {}),
 				...(doc.behavior ? { behavior: doc.behavior } : {})
 			};
 		}
@@ -95,6 +96,8 @@ const LEAN = {
 			...(d.proposal ? { proposal: d.proposal } : {}),
 			summary: d.summary,
 			props: props(d.props),
+			// Behälter: erlaubte Kinder je Stelle, dieselbe Regel, die zds_preview am Bauplan prüft.
+			...(api.childrenText(d.slug) ? { children: api.childrenText(d.slug) } : {}),
 			...(d.behaviorNote ? { behaviorNote: d.behaviorNote } : {}),
 			use: section(d, 'Wann verwenden'),
 			whenNot: section(d, 'Wann nicht'),

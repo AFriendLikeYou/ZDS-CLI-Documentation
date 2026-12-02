@@ -50,7 +50,7 @@ const INPUT = {
 		plan: {
 			type: 'array',
 			description:
-				'Nur wenn sich der Aufbau ändert: Bauplan aus zds_template (plan true), geändert. Sonst template und fill.'
+				'Nur wenn sich der Aufbau ändert: Bauplan aus zds_template (plan true), geändert. Sonst template und fill. Wird vor dem Rendern geprüft (Befunde plan/…): Kinder nur in Stellen, die sie nehmen (allowed: children), Atome ohne Kinder.'
 		},
 		chart: {
 			type: 'object',
@@ -211,6 +211,8 @@ export function tolerantPlan(plan) {
  */
 export function previewMarkup(args, { tolerant = false } = {}) {
 	let html = '';
+	/** @type {ReturnType<typeof api.checkPlan>['findings']} */
+	let planFindings = [];
 	let plan =
 		typeof args.template === 'string' && args.template
 			? fillPlan(api.templatePlan(args.template), args.fill)
@@ -222,13 +224,35 @@ export function previewMarkup(args, { tolerant = false } = {}) {
 		if (args.examples === true) plan = fillPlan(plan, exampleFill(plan));
 		plan = solidHeader(plan);
 	}
+	/**
+	 * Bauplan vor dem Rendern prüfen (checkPlan): Befunde kommen zu denen der Vorschau. Gerendert wird
+	 * trotzdem, ohne die Teile, an denen render abbräche; nur ein unbekannter Baustein bricht ab.
+	 * @param {any[]} nodes @param {{ skip?: string[] }} [opts]
+	 */
+	const checked = (nodes, { skip = [] } = {}) => {
+		const result = api.checkPlan(nodes);
+		planFindings = result.findings.filter((f) => !skip.includes(f.rule));
+		const unknown = planFindings.filter((f) => f.rule === 'plan/unknown-component');
+		if (unknown.length)
+			throw new api.ZdsError(
+				'ERR_UNKNOWN_COMPONENT',
+				unknown.map((f) => f.message).join(' '),
+				unknown.map((f) => ({ name: f.slug, reason: f.suggestion }))
+			);
+		return result.ok ? nodes : api.renderablePlan(nodes);
+	};
 	if (args.chart && typeof args.chart === 'object') html = chartMarkup(args.chart);
 	else if (typeof args.html === 'string') html = args.html;
-	else if (Array.isArray(plan)) html = api.renderPlan(tolerant ? tolerantPlan(plan) : plan);
+	else if (Array.isArray(plan))
+		html = api.renderPlan(tolerant ? tolerantPlan(plan) : checked(plan));
 	else if (args.slug) {
+		const node = { slug: args.slug, values: args.values ?? {}, children: args.children };
+		// Eine einzelne Komponente zeigt ihre Vorgaben mit Absicht: kein Befund für fehlende Werte.
 		const [item] = tolerant
-			? tolerantPlan([{ slug: args.slug, values: args.values, children: args.children }])
-			: [{ slug: args.slug, values: args.values ?? {}, children: args.children }];
+			? tolerantPlan([node])
+			: args.children
+				? checked([node], { skip: ['plan/missing-value'] })
+				: [node];
 		if (item)
 			html = api.render(item.slug, item.values ?? {}, {
 				children: withSlides(item.children) ?? sampleSlides(item.slug, item.values)
@@ -239,7 +263,18 @@ export function previewMarkup(args, { tolerant = false } = {}) {
 			'zds_preview braucht template mit fill, plan (Bauplan), slug (Komponente), html (Entwurf) oder variants.'
 		);
 	const names = [...new Set([...html.matchAll(/href="#svg-([\w-]+)"/g)].map((m) => m[1]))];
-	return { html, sprite: names.length ? api.iconSprite({ names }) : '' };
+	return {
+		html,
+		sprite: names.length ? api.iconSprite({ names }) : '',
+		// Im Format von api.check (rule, level, line, message, suggestion); line 1, der Pfad steht in message.
+		planFindings: planFindings.map(({ rule, level, line, message, suggestion }) => ({
+			rule,
+			level,
+			line,
+			message,
+			suggestion
+		}))
+	};
 }
 
 /**
@@ -841,7 +876,10 @@ export const PREVIEW_TOOLS = [
 				// Prototyp: keine echten Bildadressen und Links (prototype-only.js).
 				const shown = prototypeOnly(built.html);
 				const { html } = shown;
-				const { sprite } = built;
+				const { sprite, planFindings } = built;
+				// Befunde zum Bauplan hinter denen des Markups: Sie haben keine Stelle im Markup, die Nummern
+				// der Nadeln (markFindings) bleiben so gleich.
+				const findings = [...(result.findings ?? []), ...planFindings];
 				return {
 					replaced: prototypeNote(shown),
 					name: String(v.name ?? (list.length > 1 ? `Fassung ${i + 1}` : '')),
@@ -851,18 +889,27 @@ export const PREVIEW_TOOLS = [
 						.map((/** @type {any} */ l) => ({ text: String(l.text), to: String(l.to) })),
 					html: markFindings(html, result.findings ?? []),
 					sprite,
-					findings: result.findings ?? [],
-					ok: result.ok,
+					findings,
+					ok: result.ok && !planFindings.some((f) => f.level === 'error'),
 					usage: usageSummary(html)
 				};
 			});
 			const summary = (/** @type {any} */ v) => {
 				const count = (/** @type {string} */ level) =>
 					v.findings.filter((/** @type {any} */ f) => f.level === level).length;
+				// Befunde zum Bauplan zuerst: Sie betreffen den Aufbau, und der Agent ändert den Plan, nicht das Markup.
+				const isPlan = (/** @type {any} */ f) => String(f.rule).startsWith('plan/');
 				return v.findings.length
-					? `zds_check: ${count('error')} Fehler, ${count('warn')} Hinweise. ${v.findings
+					? `zds_check: ${count('error')} Fehler, ${count('warn')} Hinweise. ${[
+							...v.findings.filter(isPlan),
+							...v.findings.filter((/** @type {any} */ f) => !isPlan(f))
+						]
 							.slice(0, 5)
-							.map((/** @type {any} */ f) => `${f.rule} (Zeile ${f.line}): ${f.message}`)
+							.map((/** @type {any} */ f) =>
+								isPlan(f)
+									? `${f.rule}: ${f.message} → ${f.suggestion}`
+									: `${f.rule} (Zeile ${f.line}): ${f.message}`
+							)
 							.join(' · ')}`
 					: 'zds_check: keine Befunde.';
 			};

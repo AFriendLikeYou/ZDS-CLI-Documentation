@@ -8,6 +8,7 @@ import { componentMarkdown, editorialSections, examplesFor } from './markdown.js
 import { COMPONENTS } from './registry.js';
 import { assertDetail, entry } from './entry.js';
 import { render } from './render.js';
+import { childrenText } from './slot-rules.js';
 import { figmaInfo, zeitdeInfo } from './alignment.js';
 
 /**
@@ -210,12 +211,15 @@ export function propsDoc(slug) {
 		};
 	});
 	const behavior = behaviorNote(slug);
+	// Behälter: erlaubte Kinder je Stelle (slot-rules.js), damit ein Bauplan sie richtig setzt.
+	const children = childrenText(slug);
 	const text = [
 		`${def.slug} — Werte für values (* = Vorgabe):`,
 		...props.map((p) => p.line),
+		...(children ? [`children (je Stelle erlaubt): ${children}`] : []),
 		...(behavior ? [`Bedienung: ${behavior}`] : [])
 	].join('\n');
-	return { slug: def.slug, behavior, props, text };
+	return { slug: def.slug, behavior, props, ...(children ? { children } : {}), text };
 }
 
 export function componentDoc(slug, { detail = DEFAULT_DETAIL } = {}) {

@@ -50,6 +50,8 @@ export {
 	planTitle,
 	longPlaceholder
 } from './plan.js';
+export { checkPlan, renderablePlan } from './plan-check.js';
+export { childrenText } from './slot-rules.js';
 export {
 	recipesOn,
 	listRecipes,
