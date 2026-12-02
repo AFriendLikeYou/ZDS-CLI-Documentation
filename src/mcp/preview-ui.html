@@ -3430,12 +3430,18 @@
 						: v === '0'
 							? '0'
 							: `--z-ds-${{ size: 'fontsize', pad: 'space', rad: 'border-radius' }[prop]}-${v}`;
+				// Was die Seite wirklich zeigt, meldet sie selbst (scheme); bis dahin die Annahme aus Chat und Gerät
+				let pageDark = null;
 				const isDark = () =>
 					(ED.theme ||
 						(mode === 'component'
 							? theme
-							: document.documentElement.style.colorScheme ||
-								(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))) ===
+							: pageDark !== null
+								? pageDark
+									? 'dark'
+									: 'light'
+								: document.documentElement.style.colorScheme ||
+									(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))) ===
 					'dark';
 				const swatch = (k) =>
 					k === 'none' || !ZDS_EDIT.colors?.[k]
@@ -5109,6 +5115,10 @@
 						}
 						if (m.zdsPreview === 'step' && m.state === 'run')
 							setStatus(stepText(m.name), { busy: true });
+						if (m.zdsPreview === 'scheme') {
+							pageDark = !!m.dark;
+							paintControls();
+						}
 						if (m.zdsPreview === 'played') {
 							showCheck();
 							ED.built = true;

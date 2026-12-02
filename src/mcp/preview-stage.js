@@ -2218,6 +2218,7 @@ html.zds-tool #root a,html.zds-tool #root button{pointer-events:auto}`;
 			// Gleiches Farbschema wie die App: nur dann bleibt ein durchsichtiger Grund durchsichtig
 			document.documentElement.style.colorScheme = m.theme || '';
 			html.toggle('zds-on-card', m.ground === 'card');
+			requestAnimationFrame(() => toApp({ type: 'scheme', dark: pageIsDark() }));
 		}
 		if (m.chrome) {
 			document.documentElement.style.setProperty('--zds-host-ink', m.chrome.ink || '');
@@ -2259,6 +2260,8 @@ html.zds-tool #root a,html.zds-tool #root button{pointer-events:auto}`;
 			document.fonts?.ready.then(fitSamples);
 			markLinks();
 			syncProto();
+			// Welches Schema die Seite wirklich zeigt (Seiten folgen dem Gerät, nicht dem Chat): für das Symbol
+			requestAnimationFrame(() => toApp({ type: 'scheme', dark: pageIsDark() }));
 			ed.el = null;
 			mark();
 		}
