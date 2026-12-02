@@ -2204,6 +2204,10 @@ html.zds-tool #root a,html.zds-tool #root button{pointer-events:auto}`;
 	addEventListener('resize', () => tl.mode && requestAnimationFrame(drawTool));
 	addEventListener('message', (e) => {
 		const m = e.data || {};
+		if (m.anchor) {
+			const el = root.querySelector(String(m.anchor));
+			if (el) toApp({ type: 'anchor', top: el.getBoundingClientRect().top + scrollY });
+		}
 		if (m.scale) {
 			viewScale = +m.scale;
 			if (tl.mode) requestAnimationFrame(drawTool);

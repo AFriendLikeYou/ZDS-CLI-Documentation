@@ -3149,7 +3149,9 @@
 						return false;
 					}
 				}
+				let anchor = '';
 				function setVariant(i) {
+					if (anchor) setTimeout(() => toChild({ anchor }), 300);
 					if (!variants.length) return;
 					current = (i + variants.length) % variants.length;
 					const v = variants[current];
@@ -3223,7 +3225,8 @@
 					Array.isArray(data.variants) &&
 					data.variants.length > 1 &&
 					data.variants.length <= BOARD_MAX &&
-					!data.flow;
+					!data.flow &&
+					data.overview !== false;
 				const tileTheme = () => ED.theme || (mode === 'component' || BD.piece ? theme : '');
 				function buildBoard() {
 					const box = $('boardIn');
@@ -5034,6 +5037,9 @@
 						setTimeout(autoFigma, 300);
 					} else toChild({ play: true });
 					if (variants.length > 1) paintVariant();
+					// Element in einer Seite (context): die Karte rollt dorthin, sobald die Seite steht
+					anchor = data.anchor ?? '';
+					if (anchor) setTimeout(() => toChild({ anchor }), 400);
 					// Mehrere Fassungen: zuerst alle nebeneinander, statt sie einzeln durchzublättern
 					if (boardable(data)) enterBoard();
 					requestAnimationFrame(placeEditChip);
@@ -5120,6 +5126,17 @@
 						}
 						if (m.zdsPreview === 'step' && m.state === 'run')
 							setStatus(stepText(m.name), { busy: true });
+						// Lage des Ankers in der Seite: die Bühne so rollen, dass er oben mit etwas Luft steht
+						if (m.zdsPreview === 'anchor' && typeof m.top === 'number') {
+							const top = Math.max(0, m.top * (lastScale || 1) - 24);
+							if (stage.scrollHeight > stage.clientHeight + 2)
+								stage.scrollTo({
+									top,
+									behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+										? 'auto'
+										: 'smooth'
+								});
+						}
 						if (m.zdsPreview === 'scheme') {
 							pageDark = !!m.dark;
 							paintControls();

@@ -167,6 +167,11 @@ const INPUT = {
 				}
 			]
 		},
+		overview: {
+			type: 'boolean',
+			description:
+				'Mit variants: false startet in der Einzelansicht statt mit allen Fassungen nebeneinander (mit context automatisch).'
+		},
 		examples: {
 			type: 'boolean',
 			description:
@@ -1055,7 +1060,10 @@ export const PREVIEW_TOOLS = [
 					...(figma ? { figma } : {}),
 					...(variants.length > 1 ? { variants } : {}),
 					...(args.flow === true && variants.length > 1 ? { flow: true } : {}),
-					...([320, 768, 1280].includes(args.width) ? { width: args.width } : {})
+					...([320, 768, 1280].includes(args.width) ? { width: args.width } : {}),
+					// Element in einer Seite: einzeln starten und gleich dorthin rollen, nicht die Seitenköpfe nebeneinander
+					...(args.context || args.overview === false ? { overview: false } : {}),
+					...(args.context ? { anchor: '[data-zds-draft]' } : {})
 				}
 			};
 		}
