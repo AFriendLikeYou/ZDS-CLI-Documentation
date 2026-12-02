@@ -4983,7 +4983,8 @@
 					$('boardIn').innerHTML = '';
 					$('board').hidden = true;
 					$('shell').classList.remove('shell--board');
-					$('vboard').hidden = !boardable(data);
+					// Die Übersicht bleibt über das Symbol erreichbar, auch wenn die Karte einzeln startet
+					$('vboard').hidden = !boardable({ ...data, overview: true });
 					$('pager').hidden = variants.length < 2;
 					// Strecke: Seiten eines Prototyps, da gibt es nichts auszuwählen
 					$('vpick').hidden = variants.length < 2 || !!data.flow;
