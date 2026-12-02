@@ -57,6 +57,10 @@
 			.shell--done .stage {
 				padding-bottom: 54px;
 			}
+			/* Antwortkarte: kein Status, keine Fassungen, also auch kein Streifen */
+			.shell--answer .stage {
+				padding-bottom: 0;
+			}
 			.frame {
 				position: relative;
 				transform-origin: 0 0;
@@ -136,7 +140,7 @@
 				width: 9px;
 				height: 9px;
 				flex: none;
-				border: 1.5px solid var(--pink);
+				border: 1.5px solid var(--ui-muted, #8a8a8a);
 				border-right-color: transparent;
 				border-radius: 50%;
 				animation: spin 0.8s linear infinite;
@@ -160,12 +164,18 @@
 				transform: translateY(-4px);
 				pointer-events: none;
 			}
-			.shell:hover .ctl,
 			.shell:focus-within .ctl,
 			.ctl--pinned {
 				opacity: 1;
 				transform: none;
 				pointer-events: auto;
+			}
+			@media (hover: hover) {
+				.shell:hover .ctl {
+					opacity: 1;
+					transform: none;
+					pointer-events: auto;
+				}
 			}
 			@media (hover: none) {
 				.ctl {
@@ -253,8 +263,13 @@
 				height: 24px;
 				border-radius: 99px;
 			}
-			.pager button:hover {
-				background: var(--hair);
+			.pager button[hidden] {
+				display: none;
+			}
+			@media (hover: hover) {
+				.pager button:hover {
+					background: var(--hair);
+				}
 			}
 			.pager__count {
 				font: 11px/1 var(--mono);
@@ -321,8 +336,10 @@
 				text-overflow: ellipsis;
 				white-space: nowrap;
 			}
-			.uses__head:hover span {
-				color: var(--ink);
+			@media (hover: hover) {
+				.uses__head:hover span {
+					color: var(--ink);
+				}
 			}
 			.uses__head:focus-visible {
 				outline: 2px solid var(--pink);
@@ -355,6 +372,51 @@
 			.uses--open .uses__body > div {
 				opacity: 1;
 				padding-top: 8px;
+			}
+			.uses__head em {
+				font-style: normal;
+				color: var(--warn);
+			}
+			.uses__list {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+				gap: 0 24px;
+				margin: 0;
+				padding: 0;
+				list-style: none;
+			}
+			.uses__list li {
+				display: flex;
+				align-items: baseline;
+				gap: 8px;
+				padding: 7px 0;
+				border-top: 1px solid var(--hair);
+				min-width: 0;
+			}
+			.uses__name {
+				font-weight: 500;
+				white-space: nowrap;
+			}
+			.uses__vars {
+				color: var(--muted);
+				font-size: 11.5px;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+			.uses__n {
+				margin-left: auto;
+				color: var(--muted);
+				font-variant-numeric: tabular-nums;
+			}
+			.uses__list li.is-warn .uses__name,
+			.uses__list li.is-warn .uses__vars {
+				color: var(--warn);
+			}
+			.uses__frame {
+				margin: 8px 0 2px;
+				color: var(--muted);
+				font-size: 11.5px;
 			}
 			.uses__chips {
 				display: flex;
@@ -408,9 +470,7 @@
 				vertical-align: top;
 			}
 			.uses th {
-				font: 500 10px/14px var(--mono);
-				letter-spacing: 0.05em;
-				text-transform: uppercase;
+				font: 400 12px/16px inherit;
 				color: var(--muted);
 				border-top: 0;
 			}
@@ -431,7 +491,7 @@
 				z-index: 2;
 				overflow: hidden;
 				background: var(--card);
-				transition: opacity 0.6s ease;
+				transition: opacity 0.5s ease;
 			}
 			.preview-work canvas {
 				display: block;
@@ -441,6 +501,10 @@
 			.preview-work--out {
 				opacity: 0;
 				pointer-events: none;
+			}
+			.theme-swap,
+			.theme-swap * {
+				transition: none !important;
 			}
 			@media (prefers-reduced-motion: reduce) {
 				.uses__body,
@@ -501,8 +565,10 @@
 			.pager button {
 				border-radius: 7px;
 			}
-			.pager button:hover {
-				background: var(--ui-3);
+			@media (hover: hover) {
+				.pager button:hover {
+					background: var(--ui-3);
+				}
 			}
 			.pager__count {
 				font:
@@ -514,8 +580,8 @@
 				color: var(--ui-muted);
 			}
 			button.chip.pick {
-				background: #fff;
-				color: #151515 !important;
+				background: var(--ui-ink);
+				color: var(--ui) !important;
 			}
 			button.chip.pick[aria-pressed='true'] {
 				background: var(--ui);
@@ -695,7 +761,7 @@
 				height: 18px;
 				flex: none;
 				border-radius: 5px;
-				box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+				box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-ink) 16%, transparent);
 			}
 			.pnl-dots {
 				margin-left: auto;
@@ -723,8 +789,10 @@
 				background: var(--ui-muted);
 				opacity: 0.55;
 			}
-			.pnl-dots button:hover::before {
-				opacity: 1;
+			@media (hover: hover) {
+				.pnl-dots button:hover::before {
+					opacity: 1;
+				}
 			}
 			.pnl-dots button span {
 				display: none;
@@ -783,9 +851,13 @@
 				text-align: left;
 				cursor: pointer;
 			}
-			.pnl-menu button:hover,
 			.pnl-menu button[aria-selected='true'] {
 				background: var(--ui-3);
+			}
+			@media (hover: hover) {
+				.pnl-menu button:hover {
+					background: var(--ui-3);
+				}
 			}
 			.pnl-menu em {
 				margin-left: auto;
@@ -850,8 +922,8 @@
 				cursor: default;
 			}
 			.pnl-apply:not(:disabled) {
-				background: #fff;
-				color: #151515 !important;
+				background: var(--ui-ink);
+				color: var(--ui) !important;
 				font-weight: 600 !important;
 				cursor: pointer;
 			}
@@ -934,6 +1006,7 @@
 				flex: none;
 			}
 			.pnl-sum::before {
+				display: none;
 				content: '';
 				width: 8px;
 				height: 8px;
@@ -956,6 +1029,138 @@
 			}
 			.pnl-sum.e::before {
 				background: #f2555a;
+			}
+			/* Befunde: ruhig, gruppiert nach Regel */
+			.pnl-wipe {
+				gap: 10px;
+			}
+			.pnl-wipe span {
+				color: var(--ui-muted);
+				font-size: 12px;
+			}
+			.pnl-wipe input {
+				flex: 1;
+				accent-color: #a259ff;
+			}
+			.chk-head {
+				padding: 2px 4px 6px;
+				flex: none;
+			}
+			.chk-head b {
+				font-size: 13px;
+				font-weight: 600;
+				font-variant-numeric: tabular-nums;
+			}
+			.chk-lead {
+				margin: 3px 0 0;
+				color: var(--ui-muted);
+				font-size: 12px;
+				line-height: 1.45;
+			}
+			.chk-g {
+				flex: none;
+				border-top: 1px solid var(--ui-2);
+			}
+			.chk-gh {
+				display: flex;
+				align-items: center;
+				gap: 9px;
+				width: 100%;
+				min-height: 38px;
+				padding: 0 4px;
+				border: 0;
+				background: none;
+				color: var(--ui-ink);
+				font-size: 13px;
+				text-align: left;
+				cursor: pointer;
+			}
+			.chk-gh i {
+				display: none;
+				width: 6px;
+				height: 6px;
+				border-radius: 50%;
+				background: #d9a24f;
+				flex: none;
+			}
+			.chk-g.e .chk-gh i {
+				background: #e5484d;
+			}
+			.chk-gh span {
+				flex: 1;
+				min-width: 0;
+			}
+			.chk-gh em {
+				font-style: normal;
+				color: var(--ui-muted);
+				font-size: 12px;
+				font-variant-numeric: tabular-nums;
+			}
+			.chk-gh svg {
+				width: 14px;
+				height: 14px;
+				color: var(--ui-muted);
+				transition: transform 0.2s ease;
+				flex: none;
+			}
+			.chk-g.is-open .chk-gh svg {
+				transform: rotate(180deg);
+			}
+			.chk-why {
+				margin: -2px 0 8px;
+				padding: 0 4px 0 19px;
+				color: var(--ui-muted);
+				font-size: 12px;
+				line-height: 1.45;
+			}
+			.chk-list {
+				display: flex;
+				flex-direction: column;
+				padding: 0 0 8px 15px;
+			}
+			.chk-i {
+				display: flex;
+				align-items: baseline;
+				gap: 10px;
+				width: 100%;
+				padding: 5px 6px;
+				border: 0;
+				border-radius: 6px;
+				background: none;
+				color: var(--ui-ink);
+				font-size: 12.5px;
+				line-height: 1.4;
+				text-align: left;
+				cursor: pointer;
+				opacity: 0.86;
+			}
+			@media (hover: hover) {
+				.chk-i:hover {
+					background: var(--ui-2);
+					opacity: 1;
+				}
+			}
+			.chk-i[aria-selected='true'] {
+				background: var(--ui-2);
+				box-shadow: inset 2px 0 0 #6f6cf3;
+				opacity: 1;
+			}
+			.chk-i span {
+				flex: 1;
+				min-width: 0;
+				overflow-wrap: anywhere;
+			}
+			.chk-i small {
+				color: var(--ui-muted);
+				font-size: 11px;
+				font-variant-numeric: tabular-nums;
+				white-space: nowrap;
+			}
+			.chk-fix {
+				margin: 2px 6px 6px;
+				color: var(--ui-muted);
+				font-size: 12px;
+				line-height: 1.45;
 			}
 			.pnl-f {
 				display: flex;
@@ -1046,6 +1251,34 @@
 				background: var(--ui-3);
 				color: var(--ui-ink) !important;
 				box-shadow: inset 0 0 0 1px #4a4a4a;
+			}
+			.pnl-code {
+				flex: none;
+				max-height: 320px;
+				margin: 0;
+				padding: 12px;
+				overflow: auto;
+				overscroll-behavior: contain;
+				border-radius: 10px;
+				background: var(--ui-2);
+				color: var(--ui-ink);
+				font:
+					400 11.5px/1.55 ui-monospace,
+					Menlo,
+					monospace;
+				white-space: pre;
+				tab-size: 2;
+			}
+			.pnl-link {
+				align-self: flex-start;
+				padding: 4px;
+				border: 0;
+				background: none;
+				color: var(--ui-muted) !important;
+				font-size: 12.5px !important;
+				text-decoration: underline;
+				text-underline-offset: 3px;
+				cursor: pointer;
 			}
 			.pnl-kv {
 				display: grid;
@@ -1174,6 +1407,1045 @@
 					overflow: visible;
 				}
 			}
+
+			/* ---- Feinschliff (1.12. nachmittags): stringent, kaum Farbe, klare Hierarchie.
+			   Flächen statt Umrandungen, eine Akzentfarbe nur für die Auswahl, Status als Symbol. */
+			:root {
+				--sel: #8f8cf7;
+			}
+			.chip,
+			button.chip {
+				height: 32px;
+				padding: 0 12px;
+				border-radius: 8px;
+				box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+				font-size: 12.5px;
+				font-weight: 500;
+			}
+			button.chip.status--ok,
+			button.chip.status--warn {
+				color: var(--ui-ink);
+			}
+			.status .ico {
+				display: block;
+				width: 13px;
+				height: 13px;
+			}
+			.status--ok .ico {
+				color: #5fcf8c;
+			}
+			.status--warn .ico {
+				color: #f0b35a;
+			}
+			.fig-chip i {
+				display: none;
+			}
+			.pnl {
+				gap: 12px;
+				padding: 16px 14px 14px;
+				font-size: 13px;
+			}
+			.pnl-h h2 {
+				font-size: 14px;
+			}
+			.pnl-ib {
+				height: 32px;
+				border-radius: 8px;
+			}
+			.pnl-tabs {
+				padding: 2px;
+				border-radius: 8px;
+			}
+			.pnl-tabs button {
+				height: 28px;
+				border-radius: 6px;
+			}
+			.pnl-body {
+				gap: 4px;
+			}
+			.pnl-r {
+				min-height: 34px;
+				padding: 0 2px;
+				border-radius: 0;
+				background: none;
+			}
+			.pnl-r > span:first-child {
+				color: var(--ui-muted);
+			}
+			.pnl-opts {
+				margin-right: 0;
+				padding: 2px;
+				border-radius: 8px;
+				background: var(--ui-2);
+			}
+			.pnl-opts button {
+				height: 26px;
+				padding: 0 9px;
+				border-radius: 6px;
+				color: var(--ui-muted) !important;
+				font-size: 12.5px !important;
+			}
+			.pnl-opts button[aria-pressed='true'] {
+				background: var(--ui-3);
+				color: var(--ui-ink) !important;
+			}
+			.pnl-sum {
+				min-height: 0;
+				padding: 2px 2px 6px;
+				border-radius: 0;
+				background: none;
+				font-size: 13px;
+			}
+			.pnl-note {
+				padding: 0 2px;
+				line-height: 1.45;
+			}
+			.pnl-f {
+				padding: 9px 6px;
+				border-radius: 6px;
+				background: none;
+			}
+			@media (hover: hover) {
+				.pnl-f:hover {
+					background: var(--ui-2);
+				}
+			}
+			.pnl-f[aria-selected='true'] {
+				background: var(--ui-2);
+				box-shadow: inset 2px 0 0 var(--sel);
+			}
+			.pnl-f + .pnl-f {
+				margin-top: 0;
+			}
+			.pnl-foot {
+				gap: 8px;
+				padding-top: 12px;
+			}
+			.pnl-apply,
+			.pnl-apply:not(:disabled) {
+				height: 36px;
+				border-radius: 8px;
+			}
+			.pnl-tabs button:focus-visible,
+			.pnl button:focus-visible,
+			.pnl-f:focus-visible {
+				outline-color: var(--sel);
+			}
+			.chk-g {
+				border-top-color: var(--ui-2);
+			}
+			.chk-i[aria-selected='true'] {
+				box-shadow: inset 2px 0 0 var(--sel);
+			}
+			/* Eine Schriftgröße im Bedienfeld (13 px), zwei Schnitte (400, 600); keine Versalien */
+			.pnl,
+			.pnl button,
+			.pnl input,
+			.pnl small,
+			.pnl em,
+			.pnl b,
+			.pnl-tabs button,
+			.pnl-opts button,
+			.chk-gh,
+			.chk-i,
+			.chk-i small,
+			.chk-why,
+			.chk-fix,
+			.chk-head b,
+			.pnl-note,
+			.pnl-f b,
+			.pnl-f small,
+			.pnl-sum {
+				font-size: 13px !important;
+				letter-spacing: 0 !important;
+				text-transform: none !important;
+			}
+			.pnl b,
+			.pnl-f b {
+				font-weight: 600;
+			}
+			.pnl-h h2 {
+				font-size: 15px !important;
+				font-weight: 600;
+			}
+			.pnl-vs .lbl {
+				font-style: normal;
+				color: var(--ui-muted);
+				margin-right: 2px;
+			}
+			.pnl-vs .lbl + b ~ .lbl {
+				margin-left: 8px;
+			}
+			.pnl-no,
+			.pnl-no.n {
+				background: var(--ui-3);
+				color: var(--ui-ink);
+			}
+			.pnl-no.e {
+				background: #f2555a;
+				color: #151515;
+			}
+
+			/* Raster 4/8 im Bedienfeld: Abstände, Höhen und Zeilen in Vielfachen von 4 */
+			.pnl {
+				gap: 12px;
+				padding: 16px 12px 12px;
+				line-height: 20px;
+			}
+			.pnl-h {
+				min-height: 32px;
+				padding: 0 4px;
+			}
+			.pnl-body {
+				gap: 4px;
+			}
+			.pnl-r {
+				min-height: 32px;
+				padding: 0 4px;
+			}
+			.pnl-opts {
+				padding: 2px;
+			}
+			.pnl-opts button {
+				height: 28px;
+				padding: 0 8px;
+			}
+			.pnl-tabs button {
+				height: 28px;
+				padding: 0 8px;
+			}
+			.pnl-sum,
+			.pnl-note,
+			.chk-head {
+				padding: 0 4px;
+			}
+			.chk-head {
+				padding-bottom: 8px;
+			}
+			.chk-lead {
+				margin-top: 4px;
+				line-height: 20px;
+			}
+			.chk-gh {
+				min-height: 40px;
+				gap: 8px;
+				padding: 0 4px;
+			}
+			.chk-why {
+				margin: 0 0 8px;
+				padding: 0 4px;
+				line-height: 20px;
+			}
+			.chk-list {
+				padding: 0 0 8px;
+			}
+			.chk-i {
+				padding: 4px;
+				gap: 8px;
+				line-height: 20px;
+			}
+			.chk-fix {
+				margin: 0 4px 8px;
+				line-height: 20px;
+			}
+			.pnl-f {
+				gap: 8px;
+				padding: 8px 4px;
+			}
+			.pnl-f > span {
+				gap: 4px;
+			}
+			.pnl-foot {
+				gap: 8px;
+				padding-top: 12px;
+			}
+			.pnl-apply,
+			.pnl-apply:not(:disabled) {
+				height: 40px;
+			}
+			.chip,
+			button.chip {
+				height: 32px;
+				padding: 0 12px;
+				gap: 8px;
+			}
+			.status {
+				left: 12px;
+				bottom: 12px;
+			}
+
+			/* Look D: warme Grautöne wie Claude (1.12.) */
+			:root {
+				--ui: #1f1e1d;
+				--ui-2: #30302e;
+				--ui-3: #3a3935;
+				--ui-ink: #ecebe6;
+				--ui-muted: #9c9a92;
+				--stage: light-dark(#e8e7e3, #262624);
+			}
+
+			/* Look E: keine eigene Farbwelt (1.12. abends). Die Vorschau soll in Claude wie ein Teil des Chats
+			   wirken und in ChatGPT oder Langdock nicht auffallen: Grund durchsichtig, Töne aus der Schriftfarbe
+			   gemischt. Liefert der Host Stil-Variablen (hostContext.styles.variables), gehen sie vor. */
+			:root {
+				--ink: var(--color-text-primary, light-dark(#1f1e1d, #ecebe6));
+				--muted: var(--color-text-secondary, light-dark(#6f6e69, #a3a29c));
+				--hair: var(--color-border-primary, color-mix(in srgb, var(--ink) 12%, transparent));
+				--card: var(--color-background-primary, light-dark(#ffffff, #2b2a28));
+				--stage: color-mix(in srgb, var(--ink) 5%, transparent);
+				/* Chips und Bedienfeld folgen dem Chat: hell im hellen, dunkel im dunklen, Töne aus der Schriftfarbe */
+				--ui: var(--card);
+				--ui-2: color-mix(in srgb, var(--ink) 7%, var(--card));
+				--ui-3: color-mix(in srgb, var(--ink) 14%, var(--card));
+				--ui-ink: var(--ink);
+				--ui-muted: var(--muted);
+			}
+			html,
+			body {
+				background: transparent;
+			}
+			body {
+				font-family: var(--font-sans, ui-sans-serif, system-ui, -apple-system, sans-serif);
+			}
+			.shell--done .stage {
+				background: var(--stage);
+			}
+			/* Antwortkarte: reine Auskunft, also ohne Bühne, ohne Breiten und ohne Hell/Dunkel */
+			.shell--answer .stage,
+			.shell--answer .frame iframe,
+			.shell--piece .frame iframe {
+				background: transparent;
+			}
+			.shell--piece .frame--device iframe {
+				box-shadow: none;
+			}
+			/* Streifen unten: Chip 32 hoch, oben und unten je 12 Luft */
+			.shell--done .stage {
+				padding-bottom: 56px;
+			}
+			.shell--answer .stage {
+				padding-bottom: 0;
+			}
+			/* Umschalter im Chip: gleichmäßig 4 Abstand, Rundung innen = außen (10) minus Abstand */
+			.ctl {
+				padding: 0 4px;
+			}
+			.seg button {
+				border-radius: 6px;
+			}
+			/* Druck-Rückmeldung: kurz auf 0,96, nie bei gesperrten Knöpfen */
+			@media (prefers-reduced-motion: no-preference) {
+				button.chip,
+				.pnl-apply {
+					transition:
+						scale 0.15s ease-out,
+						opacity 0.25s ease;
+				}
+				button.chip:not(:disabled):active,
+				.pnl-apply:not(:disabled):active {
+					scale: 0.96;
+				}
+			}
+			/* Aufklappfelder und Bedienfeld: am Ende nicht den Chat dahinter mitscrollen */
+			.pop,
+			.pnl,
+			.pnl-body {
+				overscroll-behavior: contain;
+			}
+			.shell--answer .ctl {
+				display: none;
+			}
+			/* Komponente neben offenem Bedienfeld: mittig auf ihrem eigenen Grund, keine leere graue Fläche darunter */
+			.shell--component.shell--edit .stage {
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+			}
+			/* ---- Ruhiger Look: Maße nur 8 / 12 / 16 / 24, Rundungen 16 / 12 / 8, feine Linie statt Schatten.
+			   Karte: 16 ringsum, darunter eine Fußzeile (Ergebnis links, Eingang zu den Werkzeugen rechts). */
+			.shell--done:not(.shell--answer) .stage {
+				padding-bottom: 48px;
+			}
+			/* Die Fußzeile hat einen eigenen Grund: Lange Seiten rollen in der Karte und liefen sonst darunter durch */
+			.shell--done:not(.shell--answer):not(.shell--edit)::after {
+				content: '';
+				position: absolute;
+				z-index: 2;
+				left: 0;
+				right: 0;
+				bottom: 0;
+				height: 48px;
+				box-sizing: border-box;
+				border-top: 1px solid var(--hair);
+				background: light-dark(var(--card), color-mix(in srgb, var(--card), #000 26%));
+				pointer-events: none;
+			}
+			.shell--done .chip {
+				bottom: 8px;
+				height: 32px;
+				border-radius: 8px;
+				box-shadow: none;
+				background: transparent;
+			}
+			.shell--done .status {
+				left: 8px;
+				padding: 0 8px;
+			}
+			.shell--done .pick {
+				right: 8px;
+				background: var(--ink);
+			}
+			/* Ergebnis in Schriftfarbe; nur das Symbol trägt den Ton */
+			.shell--done button.chip.status {
+				color: var(--ink);
+			}
+			.shell--done .status--warn .ico {
+				color: var(--warn);
+			}
+			.shell--done .status--ok .ico {
+				color: var(--ok);
+			}
+			.status__use {
+				color: var(--muted);
+				font-weight: 400;
+			}
+			.status__use:empty {
+				display: none;
+			}
+			.tools-chip {
+				right: 8px;
+				padding: 0 8px 0 12px;
+				font-weight: 500;
+			}
+			@media (hover: hover) {
+				.shell--done button.chip:not(.pick):hover {
+					background: color-mix(in srgb, var(--ink) 7%, transparent);
+				}
+			}
+			.shell--edit .tools-chip,
+			.edit-chip,
+			.fig-chip,
+			.uses {
+				display: none !important;
+			}
+			@media (max-width: 560px) {
+				.tools-chip span,
+				.status__use {
+					display: none;
+				}
+			}
+			/* Handy: Status nur als Symbol und Zahl, „Damit weiterarbeiten“ kurz, damit nichts den Blätterer überdeckt */
+			.status__short,
+			.pick__short {
+				display: none;
+			}
+			@media (max-width: 560px) {
+				.status--short .status__long,
+				.pick__long {
+					display: none;
+				}
+				.status--short .status__short,
+				.pick__short {
+					display: inline;
+				}
+				.status--short {
+					gap: 6px;
+				}
+			}
+			/* Wie in der Skizze: keine graue Bühne, Flächen nur eine Spur heller als der Grund, feine Ränder */
+			.stage {
+				background: transparent;
+			}
+			/* Dunkel eine Spur tiefer als der Chat: ein Schleier über dessen Grund, der Farbton bleibt seiner */
+			body {
+				background: transparent;
+			}
+			.pnl {
+				background: transparent;
+				gap: 16px;
+				padding: 20px 16px 16px;
+				border-left: 1px solid var(--hair);
+				--ui-2: color-mix(in srgb, var(--ink) 6%, transparent);
+			}
+			.pnl-tabs .pnl-seg button[aria-selected='true'] {
+				background: light-dark(var(--card), rgba(0, 0, 0, 0.3));
+				box-shadow: 0 0 0 1px var(--hair);
+			}
+			.pnl-foot {
+				border-top: 0;
+				padding-top: 0;
+			}
+			/* Neben dem Werkzeugfeld: 16 über und unter der Seite (der frühere Platz für die Chips entfällt) */
+			html.is-full .shell--edit .stage,
+			html:not(.is-full) .shell--edit .stage {
+				padding: 16px 0 !important;
+			}
+			/* Antwortkarte: die Rückmeldung nach einem Klick steht unter der Karte, nicht über ihrem Text */
+			.shell--answer.shell--said .stage {
+				padding-bottom: 48px;
+			}
+			.shell--answer .status__more {
+				display: none;
+			}
+			/* Werkzeugfeld: drei Gruppen, darunter die Werkzeuge der Gruppe als Unterstrich-Reiter */
+			.pnl-tabs {
+				display: flex;
+				flex-direction: column;
+				gap: 16px;
+				padding: 0;
+				background: none;
+				overflow: visible;
+			}
+			.pnl-seg {
+				display: flex;
+				gap: 2px;
+				padding: 3px;
+				border-radius: 10px;
+				background: var(--ui-2);
+			}
+			.pnl-tabs .pnl-seg button {
+				flex: 1;
+				min-width: 0;
+				padding: 0 4px;
+				height: 30px;
+				border-radius: 7px;
+			}
+			.pnl-sub {
+				display: flex;
+				gap: 16px;
+				padding: 0 4px;
+				border-bottom: 1px solid var(--ui-2);
+			}
+			.pnl-tabs .pnl-sub button {
+				flex: none;
+				height: 32px;
+				padding: 0;
+				margin-bottom: -1px;
+				border-radius: 0;
+				border-bottom: 1.5px solid transparent;
+				background: none !important;
+				box-shadow: none !important;
+			}
+			.pnl-tabs .pnl-sub button[aria-selected='true'] {
+				border-bottom-color: var(--ui-ink);
+			}
+			.pnl-body {
+				gap: 8px;
+				padding-top: 8px;
+			}
+			.pnl-g {
+				margin: 16px 0 0;
+				padding: 0 4px;
+				border-top: 0;
+				font-weight: 500;
+			}
+			/* Zeilen einer Liste bilden eine geteilte Fläche: gemeinsame Rundung, feine Linie dazwischen */
+			.pnl-f {
+				gap: 12px;
+				padding: 12px;
+				border-radius: 0;
+				background: color-mix(in srgb, var(--ui-ink) 4%, transparent);
+			}
+			.pnl-f + .pnl-f {
+				margin-top: -8px;
+				box-shadow: inset 0 1px 0 var(--hair);
+			}
+			.pnl-f:not(.pnl-f + .pnl-f) {
+				border-top-left-radius: 12px;
+				border-top-right-radius: 12px;
+			}
+			.pnl-f:not(:has(+ .pnl-f)) {
+				border-bottom-left-radius: 12px;
+				border-bottom-right-radius: 12px;
+			}
+			.pnl-f[aria-selected='true'] {
+				box-shadow: inset 0 0 0 1.5px var(--ui-ink);
+			}
+			/* Nummern und Ausrufezeichen in kleinen Kreisen, neutral; nur Auffälliges trägt Farbe */
+			.pnl-no {
+				min-width: 18px;
+				height: 18px;
+				padding: 0 4px;
+				border-radius: 9px;
+				background: var(--ui-2);
+				color: var(--ui-muted);
+				font-weight: 600;
+				font-size: 10.5px;
+			}
+			.pnl-no.w,
+			.pnl-no.e {
+				background: var(--ui-2);
+				color: var(--warn);
+			}
+			.pnl-sum {
+				min-height: 0;
+				padding: 0 4px;
+				background: none;
+				font-weight: 500;
+			}
+			.pnl-apply {
+				height: 40px;
+				border-radius: 10px;
+			}
+			.pnl-code,
+			.pnl-cases button {
+				border-radius: 8px;
+			}
+			.pnl-code {
+				border-radius: 12px;
+			}
+			/* ---- In der Karte (nicht groß geöffnet): Das Werkzeugfeld liegt als flacher Streifen unter der
+			   Vorschau statt daneben. Gruppen und Werkzeuge in einer Zeile, Inhalt mit eigener Rollhöhe,
+			   Einstellungen und Hauptknopf in einer Fußzeile. */
+			html:not(.is-full) .shell--edit {
+				grid-template-columns: minmax(0, 1fr);
+			}
+			html:not(.is-full) .shell.shell--edit .stage {
+				max-height: 440px;
+				padding: 0 !important;
+			}
+			html:not(.is-full) .shell--edit .pnl {
+				position: relative;
+				height: auto;
+				gap: 12px;
+				padding: 12px 16px 16px;
+				border-left: 0;
+				border-top: 1px solid var(--hair);
+			}
+			html:not(.is-full) .pnl-h {
+				position: absolute;
+				top: 12px;
+				right: 12px;
+				z-index: 1;
+			}
+			html:not(.is-full) #pnlTitle,
+			html:not(.is-full) #pnlKind,
+			html:not(.is-full) .pnl-sp {
+				display: none;
+			}
+			html:not(.is-full) .pnl-tabs {
+				flex-direction: row;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 8px 20px;
+				padding-right: 72px;
+			}
+			html:not(.is-full) .pnl-tabs .pnl-seg button {
+				flex: none;
+				padding: 0 12px;
+			}
+			html:not(.is-full) .pnl-sub {
+				border-bottom: 0;
+				padding: 0;
+			}
+			html:not(.is-full) .shell--edit .pnl-body {
+				flex: none;
+				max-height: 236px;
+				overflow: auto;
+				padding-top: 0;
+			}
+			/* Fußzeile: nur der Hauptknopf, linksbündig unter dem Inhalt; ohne Aufgabe entfällt sie
+			   (beim Bearbeiten bleibt der Knopf stehen, er füllt sich mit den Änderungen) */
+			html:not(.is-full) .pnl-foot {
+				flex-direction: row;
+			}
+			html:not(.is-full) .pnl-apply {
+				flex: none;
+				width: auto;
+				height: 32px;
+				padding: 0 14px;
+				border-radius: 8px;
+			}
+			.pnl:not([data-tool='edit']) .pnl-foot:has(.pnl-apply:disabled) {
+				display: none;
+			}
+			/* Im Streifen läuft der Inhalt über die ganze Breite; Schalter stehen ganz rechts, bündig mit Schließen */
+			html:not(.is-full) .shell--edit .pnl-body > * {
+				max-width: none;
+			}
+			/* In der Karte keine eigene Rollhöhe: der Streifen wächst mit dem Inhalt, die Karte mit ihm */
+			html:not(.is-full) .shell--edit .pnl-body {
+				max-height: none;
+				overflow: visible;
+			}
+			html:not(.is-full) .pnl-sum,
+			html:not(.is-full) .pnl-note,
+			html:not(.is-full) .pnl-body > .pnl-r:not(button),
+			html:not(.is-full) .pnl-g {
+				padding-left: 0;
+				padding-right: 0;
+			}
+			/* Ansicht (Breite, Hell/Dunkel) schwebt oben rechts in der Bühne, mit eigenem Grund; offen bleibt sie stehen */
+			/* Leise: keine Fläche, kein Rand; nur über einer verkleinerten Seite ein Grund, damit es lesbar bleibt */
+			.shell--done .ctl {
+				top: 12px;
+				bottom: auto;
+				right: 12px;
+				z-index: 3;
+				height: 32px;
+				padding: 0 4px;
+				border-radius: 10px;
+				background: none;
+				box-shadow: none;
+			}
+			.shell--done:not(.shell--component):not(.shell--piece):not(.shell--board) .ctl {
+				background: var(--card);
+			}
+			.shell--done .seg button {
+				background: none;
+				color: var(--muted);
+			}
+			.shell--done .seg button[aria-pressed='true'] {
+				background: none;
+				color: var(--ink);
+			}
+			@media (hover: hover) {
+				.shell--done .seg button:hover {
+					color: var(--ink);
+				}
+			}
+			.seg__theme .ico {
+				width: 15px;
+				height: 15px;
+			}
+			.shell--edit .ctl {
+				display: flex;
+				opacity: 1;
+				transform: none;
+				pointer-events: auto;
+			}
+			html.is-full .shell--edit .ctl {
+				right: calc(304px + 12px);
+			}
+			.seg {
+				align-items: center;
+			}
+			.seg button {
+				min-width: 28px;
+				height: 24px;
+				padding: 0;
+			}
+			.seg__rule {
+				width: 1px;
+				height: 16px;
+				margin: 0 4px;
+				background: var(--hair);
+			}
+			/* ---- Übersicht: mehrere Fassungen nebeneinander. In der Karte ein ruhiges Raster, groß geöffnet eine
+			   Leinwand zum Verschieben und Zoomen. Ein Klick öffnet eine Fassung einzeln. */
+			.board[hidden] {
+				display: none;
+			}
+			.board {
+				position: relative;
+				padding: 16px 16px 64px;
+				overflow: hidden;
+			}
+			.board__in {
+				display: grid;
+				gap: 24px 16px;
+				align-items: start;
+			}
+			.board__tile {
+				display: flex;
+				flex-direction: column;
+				gap: 12px;
+			}
+			.board__shot {
+				position: relative;
+				display: block;
+				width: 100%;
+				padding: 0;
+				border: 0;
+				border-radius: 12px;
+				overflow: hidden;
+				background: light-dark(#fff, #121212);
+				box-shadow: 0 0 0 1px var(--hair);
+				cursor: pointer;
+			}
+			.board__shot iframe {
+				position: absolute;
+				left: 0;
+				top: 0;
+				border: 0;
+				transform-origin: 0 0;
+				pointer-events: none;
+			}
+			.board__shot:focus-visible {
+				outline: 2px solid var(--sel);
+				outline-offset: 2px;
+			}
+			@media (hover: hover) {
+				.board__shot:hover {
+					box-shadow: 0 0 0 1.5px var(--ink);
+				}
+			}
+			.board__tile--chosen .board__shot {
+				box-shadow: 0 0 0 1.5px var(--ink);
+			}
+			.board__caption {
+				display: flex;
+				align-items: flex-start;
+				gap: 12px;
+			}
+			.board__text {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				gap: 2px;
+			}
+			.board__name {
+				color: var(--ink);
+				font-size: 13px;
+				font-weight: 600;
+			}
+			.board__note {
+				color: var(--muted);
+			}
+			.board__pick {
+				flex: none;
+				height: 28px;
+				padding: 0 10px;
+				border: 0;
+				border-radius: 8px;
+				background: color-mix(in srgb, var(--ink) 8%, transparent);
+				color: var(--ink);
+				font: inherit;
+				font-weight: 500;
+				cursor: pointer;
+			}
+			.board__pick[aria-pressed='true'] {
+				background: var(--ink);
+				color: var(--card);
+			}
+			.shell--board .stage,
+			.shell--board .preview-work {
+				display: none;
+			}
+			.shell--board .chip:not(.ctl):not(.board-chip) {
+				display: none !important;
+			}
+			.board-chip {
+				display: none;
+			}
+			.shell--board .board-chip {
+				display: inline-flex;
+			}
+			.shell--done .board-chip--info {
+				left: 8px;
+				color: var(--muted);
+			}
+			.shell--done .board-chip--full {
+				right: 8px;
+				font-weight: 500;
+			}
+			.shell--board .seg [data-width],
+			.shell--board .seg__rule {
+				display: none;
+			}
+			html.is-full .board {
+				height: 100vh;
+				padding: 0;
+				cursor: grab;
+				touch-action: none;
+			}
+			html.is-full .board__in {
+				position: absolute;
+				left: 0;
+				top: 0;
+				display: flex;
+				gap: 48px;
+				transform-origin: 0 0;
+			}
+			html.is-full .board__tile {
+				flex: none;
+				width: 560px;
+			}
+			/* Eine flache Reiterzeile; Groß öffnen bietet in der Karte schon der Kopf von Claude */
+			.pnl-tabs .pnl-sub--flat {
+				border-bottom: 0;
+				padding: 0;
+			}
+			html:not(.is-full) #pnlFull {
+				display: none;
+			}
+			html:not(.is-full) .pnl-tabs {
+				padding-right: 40px;
+			}
+			.pnl-sum {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+			}
+			.pnl-sum.ok .ico {
+				color: var(--ok);
+			}
+			.pnl-cases--acts {
+				gap: 8px;
+			}
+			.pnl-cases--acts button {
+				color: var(--ui-ink) !important;
+				font-weight: 500;
+			}
+			.pnl-cases--acts button.is-main {
+				background: var(--ui-ink);
+				color: var(--ui) !important;
+			}
+			.pnl-body > .pnl-note .pnl-link {
+				display: inline;
+				height: auto;
+				padding: 0;
+				font-size: inherit;
+			}
+			/* Baustein im Schema des Chats: Bühne und Rahmen ohne eigenen Ton, es bleibt der Grund der Karte */
+			.shell--on-card .stage,
+			.shell--on-card .frame iframe {
+				background: transparent !important;
+			}
+			/* Fußzeile und Werkzeugfeld im echten Ton der Karte (wie ihr Kopf): kein Schleier, kein eigener Grund.
+			   Nur die Bühne einer Seite liegt im Dunkeln eine Spur tiefer. Damit lange Seiten nicht unter der
+			   Fußzeile durchrollen, endet die Bühne über ihr (Abstand außen statt innen). */
+			.stage {
+				background: light-dark(transparent, rgba(0, 0, 0, 0.16));
+			}
+			.shell--done:not(.shell--answer):not(.shell--edit) .stage {
+				padding-bottom: 0;
+			}
+			.shell--done:not(.shell--answer):not(.shell--edit) {
+				padding-bottom: 48px;
+			}
+			.shell--done:not(.shell--answer):not(.shell--edit)::after {
+				background: transparent;
+			}
+			.shell--answer .stage,
+			.shell--piece .stage {
+				background: transparent;
+			}
+			/* Schalter für An/Aus: Beschriftung links, Schalter rechts, die ganze Zeile klickbar */
+			.pnl-r--switch {
+				padding: 0;
+				background: none;
+			}
+			.pnl-switch {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				width: 100%;
+				min-height: 32px;
+				padding: 0;
+				border: 0;
+				background: none;
+				color: var(--ui-muted);
+				font: inherit;
+				text-align: left;
+				cursor: pointer;
+			}
+			.pnl-switch span {
+				flex: 1;
+			}
+			.pnl-switch i {
+				position: relative;
+				flex: none;
+				width: 32px;
+				height: 18px;
+				border-radius: 9px;
+				background: var(--ui-2);
+				box-shadow: inset 0 0 0 1px var(--hair);
+			}
+			.pnl-switch i::after {
+				content: '';
+				position: absolute;
+				top: 2px;
+				left: 2px;
+				width: 14px;
+				height: 14px;
+				border-radius: 50%;
+				background: var(--ui-muted);
+			}
+			.pnl-switch[aria-checked='true'] i {
+				background: var(--ui-ink);
+				box-shadow: none;
+			}
+			.pnl-switch[aria-checked='true'] i::after {
+				left: 16px;
+				background: var(--ui);
+			}
+			@media (prefers-reduced-motion: no-preference) {
+				.pnl-switch i::after {
+					transition: left 0.15s ease-out;
+				}
+			}
+			.pnl-switch:focus-visible {
+				outline: 2px solid var(--sel);
+				outline-offset: 2px;
+				border-radius: 6px;
+			}
+			/* Reiterzeile: eine Zeile; wird es eng, rollt sie seitlich statt umzubrechen */
+			.pnl-tabs .pnl-sub--flat {
+				flex-wrap: nowrap;
+				overflow-x: auto;
+				scrollbar-width: none;
+			}
+			.pnl-tabs .pnl-sub--flat button {
+				white-space: nowrap;
+			}
+			/* Groß geöffnet: die Karte füllt das Fenster, der Inhalt steht mittig, die Fußzeile unten */
+			html.is-full .shell:not(.shell--edit):not(.shell--board) {
+				display: flex;
+				flex-direction: column;
+				height: 100vh;
+				box-sizing: border-box;
+			}
+			html.is-full .shell:not(.shell--edit):not(.shell--board) .stage {
+				flex: 1;
+				max-height: none;
+				display: flex;
+				flex-direction: column;
+				justify-content: safe center;
+			}
+			/* Auch während des Aufbaus: Das Raster endet über der Fußzeile, die Chips dort haben keinen eigenen
+			   Grund. So ist die Fußzeile von Anfang an eine durchgehende Fläche. */
+			.shell:not(.shell--answer):not(.shell--edit) .preview-work {
+				bottom: 48px;
+			}
+			.shell:not(.shell--answer) .chip:not(.ctl):not(.pick) {
+				background: transparent;
+				box-shadow: none;
+			}
+			/* Übersicht: Name und Satz über die ganze Kachelbreite, der Knopf darunter */
+			.board__caption {
+				flex-direction: column;
+				align-items: flex-start;
+				gap: 8px;
+			}
+			html.is-full #pnlFull svg {
+				rotate: 180deg;
+			}
+			/* Übersicht: Hell/Dunkel in die Mitte der Fußzeile (dort steht sonst nichts), damit der Chip
+			   oben rechts keine Fassung verdeckt. Komponenten bringen oben eigene Luft für ihn mit (zds-solo). */
+			.shell--board .ctl {
+				top: auto;
+				bottom: 8px;
+				right: auto;
+				left: 50%;
+				translate: -50% 0;
+			}
+			/* Seiten bei offenem Werkzeugfeld: Der Chip bleibt dann stehen und bekommt oben einen eigenen
+			   Streifen, statt Kopf und Markierungen der Seite zu verdecken. Beim bloßen Darüberfahren liegt er
+			   über der verkleinerten Seite; ein fester Streifen kostete jede Seitenvorschau 48 px Höhe. */
+			html .shell.shell--edit:not(.shell--component) .stage {
+				padding-top: 48px !important;
+			}
+			/* Eine Komponente bringt oben und unten je 56 Luft mit: Ein Karussell mit Postern (rund 580 hoch)
+			   passt so ganz hinein, statt unten 16 px abgeschnitten zu rollen */
+			.shell--component:not(.shell--edit) .stage {
+				max-height: 760px;
+			}
+			@media (max-width: 560px) {
+				.shell--board .board-chip--info {
+					display: none;
+				}
+			}
 		</style>
 	</head>
 	<body>
@@ -1182,6 +2454,11 @@
 				<div class="frame" id="frame"><iframe id="view" title="Vorschau"></iframe></div>
 			</div>
 			<div class="preview-work" id="work" aria-hidden="true"></div>
+			<div class="board" id="board" hidden><div class="board__in" id="boardIn"></div></div>
+			<span class="chip board-chip board-chip--info" id="boardInfo"></span>
+			<button type="button" class="chip board-chip board-chip--full" id="boardFull">
+				Groß öffnen
+			</button>
 
 			<div class="chip ctl" id="ctl" role="group" aria-label="Ansicht">
 				<div class="seg" id="seg"></div>
@@ -1189,6 +2466,7 @@
 
 			<button type="button" class="chip status" id="status" title="Befunde, Maße und Stresstest">
 				<span class="spin" id="statusSpin"></span><span id="statusText">Wartet auf den Bauplan</span
+				><span class="status__use" id="statusUse"></span
 				><svg
 					class="status__more"
 					viewBox="0 0 16 16"
@@ -1202,6 +2480,17 @@
 			</button>
 
 			<div class="chip pager" id="pager" role="group" aria-label="Fassungen" hidden>
+				<button
+					type="button"
+					id="vboard"
+					aria-label="Alle Fassungen nebeneinander"
+					title="Alle Fassungen nebeneinander"
+				>
+					<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+						<rect x="2" y="3" width="5" height="10" rx="1" />
+						<rect x="9" y="3" width="5" height="10" rx="1" />
+					</svg>
+				</button>
 				<button type="button" id="vprev" aria-label="Vorige Fassung">
 					<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
 						<path d="M10 3.5 5.5 8l4.5 4.5" />
@@ -1216,7 +2505,7 @@
 				</button>
 			</div>
 			<button type="button" class="chip pick" id="vpick" aria-pressed="false" hidden>
-				Diese nehmen
+				Damit weiterarbeiten
 			</button>
 			<button
 				type="button"
@@ -1247,10 +2536,33 @@
 			>
 				<i aria-hidden="true"></i>Mit Figma vergleichen
 			</button>
+			<button type="button" class="chip tools-chip" id="toolsBtn" hidden>
+				<span>Prüfen und messen</span>
+				<svg
+					class="ico"
+					viewBox="0 0 16 16"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.6"
+					aria-hidden="true"
+				>
+					<path d="M6 4l4 4-4 4" />
+				</svg>
+			</button>
 			<aside class="pnl" id="pnl" aria-label="Werkzeuge der Vorschau" hidden>
 				<div class="pnl-h">
 					<h2 id="pnlTitle">Element wählen</h2>
 					<span id="pnlKind"></span><span class="pnl-sp"></span
+					><button
+						type="button"
+						class="pnl-ib"
+						id="pnlFull"
+						aria-label="Groß öffnen"
+						title="Groß öffnen"
+					>
+						<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+							<path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" />
+						</svg></button
 					><button type="button" class="pnl-ib" id="pnlClose" aria-label="Werkzeuge schließen">
 						<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
 							<path d="M4 4l8 8M12 4l-8 8" />
@@ -1283,21 +2595,6 @@
 				</div>
 				<div class="pnl-body" id="pnlBody"></div>
 				<div class="pnl-foot">
-					<div class="pnl-r" id="pnlWidthRow">
-						<span>Breite</span>
-						<div class="pnl-opts" id="pnlWidth">
-							<button type="button" data-w="320">320</button
-							><button type="button" data-w="768">768</button
-							><button type="button" data-w="1280">1280</button>
-						</div>
-					</div>
-					<div class="pnl-r">
-						<span>Vorschau</span>
-						<div class="pnl-opts" id="pnlTheme">
-							<button type="button" data-t="light">Hell</button
-							><button type="button" data-t="dark">Dunkel</button>
-						</div>
-					</div>
 					<button type="button" class="pnl-apply" id="pnlApply" disabled>Übernehmen</button>
 				</div>
 			</aside>
@@ -1321,7 +2618,10 @@
 					1280: '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="3" width="13" height="8.5" rx="1"/><path d="M5.5 14h5"/></svg>',
 					check:
 						'<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5l3 3 7-7"/></svg>',
-					warn: '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2.5 14 13H2L8 2.5Z"/><path d="M8 6.5v3M8 11.2v.1"/></svg>'
+					warn: '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2.5 14 13H2L8 2.5Z"/><path d="M8 6.5v3M8 11.2v.1"/></svg>',
+					light:
+						'<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5M3.6 3.6l1.05 1.05M11.35 11.35l1.05 1.05M3.6 12.4l1.05-1.05M11.35 4.65l1.05-1.05"/></svg>',
+					dark: '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M13.25 9.6A5.5 5.5 0 0 1 6.4 2.75a5.5 5.5 0 1 0 6.85 6.85Z"/></svg>'
 				};
 				let mode = 'page'; // page | component
 				let width = 1280,
@@ -1343,28 +2643,20 @@
 
 				let childReady = false;
 				const backlog = [];
-				const toChild = (m) =>
+				// Komponenten im Farbschema des Chats liegen auf dem Grund der Karte; im anderen Schema behalten
+				// sie ihren eigenen Grund, sonst stünde etwa ein heller Baustein auf dunkler Karte
+				const hostScheme = () =>
+					document.documentElement.style.colorScheme ||
+					(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+				const toChild = (m) => {
+					if ('theme' in m) {
+						m = { ...m, ground: m.theme && m.theme === hostScheme() ? 'card' : 'own' };
+						$('shell').classList.toggle('shell--on-card', m.ground === 'card');
+					}
 					childReady ? view.contentWindow.postMessage(m, '*') : backlog.push(m);
+				};
 
-				function layout() {
-					const avail = stage.clientWidth;
-					// Komponenten: so breit wie die Karte; Seiten: in der gewählten Breite, verkleinert
-					// Komponenten und Bearbeiten: so breit wie die Fläche, damit der Entwurf lesbar bleibt
-					// Bearbeiten: so breit wie die Fläche; die anderen Werkzeuge messen in der gewählten Breite
-					const w = mode === 'component' || ED.on ? avail : width;
-					const scale = Math.min(1, avail / w);
-					const device = mode === 'page' && w * scale < avail - 24;
-					if (scale !== lastScale) toChild({ scale: (lastScale = scale) });
-					frame.classList.toggle('frame--device', device);
-					const shrink = docHeight * scale - docHeight;
-					Object.assign(frame.style, {
-						width: `${w}px`,
-						height: `${docHeight}px`,
-						transform: `scale(${scale})`,
-						left: `${Math.max(0, (avail - w * scale) / 2)}px`,
-						marginTop: device ? '16px' : '0',
-						marginBottom: `${shrink + (device ? 56 : 0)}px`
-					});
+				function tellSize() {
 					// Höhe der Karte, nicht des Dokuments: das ist nie kleiner als der Rahmen, den der Host
 					// gesetzt hat, und so würde die Karte nach dem Wachsen nie wieder schrumpfen
 					hostNotify('ui/notifications/size-changed', {
@@ -1374,7 +2666,56 @@
 						)
 					});
 				}
+				function layout() {
+					if (BD.on) {
+						layoutBoard();
+						tellSize();
+						return;
+					}
+					const avail = stage.clientWidth;
+					// Komponenten: so breit wie die Karte; Seiten: in der gewählten Breite, verkleinert
+					// Komponenten und Bearbeiten: so breit wie die Fläche, damit der Entwurf lesbar bleibt
+					// Bearbeiten: so breit wie die Fläche; die anderen Werkzeuge messen in der gewählten Breite
+					const w = mode === 'component' || mode === 'answer' || ED.on ? avail : width;
+					const scale = Math.min(1, avail / w);
+					const device = mode === 'page' && w * scale < avail - 24;
+					if (scale !== lastScale) toChild({ scale: (lastScale = scale) });
+					requestAnimationFrame(sendViewport);
+					frame.classList.toggle('frame--device', device);
+					const shrink = docHeight * scale - docHeight;
+					Object.assign(frame.style, {
+						width: `${w}px`,
+						height: `${docHeight}px`,
+						transform: `scale(${scale})`,
+						left: `${Math.max(0, (avail - w * scale) / 2)}px`,
+						marginTop: device ? '16px' : '0',
+						marginBottom: `${shrink + (device ? 16 : 0)}px`
+					});
+					tellSize();
+				}
 				new ResizeObserver(layout).observe(stage);
+				// Der Seite sagen, welcher Ausschnitt gerade zu sehen ist (Toasts erscheinen an dessen unterem Rand)
+				let vpQueued = false;
+				function sendViewport() {
+					vpQueued = false;
+					const sc = lastScale || 1;
+					const r = stage.getBoundingClientRect();
+					const visible = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+					toChild({
+						viewport: {
+							top: Math.round(stage.scrollTop / sc),
+							height: Math.round(Math.max(120, Math.min(stage.clientHeight, visible)) / sc)
+						}
+					});
+				}
+				stage.addEventListener('scroll', () => {
+					if (!vpQueued) {
+						vpQueued = true;
+						requestAnimationFrame(sendViewport);
+					}
+				});
+				new ResizeObserver(layout).observe($('board'));
+				new ResizeObserver(layout).observe($('pnl'));
 
 				// Anzeigeart des Hosts (inline | fullscreen): steuert, ob das Panel die Fensterhöhe nimmt
 				let displayMode = 'inline';
@@ -1382,46 +2723,59 @@
 					if (!m || m === displayMode) return;
 					displayMode = m;
 					document.documentElement.classList.toggle('is-full', m === 'fullscreen');
+					$('boardFull').textContent = m === 'fullscreen' ? 'Verkleinern' : 'Groß öffnen';
+					BD.fit = false;
 					layout();
 				}
 
-				// ---- Steuerung: Breiten bei Seiten, Hell/Dunkel bei Komponenten
+				// ---- Steuerung, schwebend oben rechts in der Bühne: Breiten bei Seiten, Hell/Dunkel überall
 				function paintControls() {
-					const seg = $('seg');
-					if (mode === 'component')
-						seg.innerHTML = ['light', 'dark']
-							.map(
-								(t) =>
-									`<button type="button" data-theme="${t}" aria-pressed="${t === theme}">${t === 'light' ? 'Hell' : 'Dunkel'}</button>`
-							)
-							.join('');
-					else
-						seg.innerHTML = [320, 768, 1280]
-							.map(
-								(w) =>
-									`<button type="button" data-width="${w}" aria-pressed="${w === width}" aria-label="${w} px" title="${w} px">${ICON[w]}</button>`
-							)
-							.join('');
+					const dark = isDark();
+					const widths =
+						mode === 'page'
+							? [320, 768, 1280]
+									.map(
+										(w) =>
+											`<button type="button" data-width="${w}" aria-pressed="${w === width}" aria-label="${w} px" title="${w} px">${ICON[w]}</button>`
+									)
+									.join('') + '<i class="seg__rule" aria-hidden="true"></i>'
+							: '';
+					// Ein Symbol zeigt das aktuelle Schema, ein Klick wechselt ins andere
+					const next = dark ? 'light' : 'dark';
+					const label = dark ? 'Hell zeigen' : 'Dunkel zeigen';
+					$('seg').innerHTML =
+						widths +
+						`<button type="button" class="seg__theme" data-theme="${next}" aria-label="${label}" title="${label}">${ICON[dark ? 'dark' : 'light']}</button>`;
 				}
 				$('seg').addEventListener('click', (e) => {
 					const b = e.target.closest('button');
 					if (!b) return;
 					if (b.dataset.width) {
 						width = +b.dataset.width;
+						paintControls();
 						layout();
-						if (finalShown) setTimeout(() => toChild({ phase: DONE }), 50);
+						if (finalShown && !TL.mode) setTimeout(() => toChild({ phase: DONE }), 50);
 					}
 					if (b.dataset.theme) {
-						theme = b.dataset.theme;
-						toChild({ theme });
+						// Komponenten folgen sonst dem Chat, Seiten dem Gerät: die Wahl hier gilt, bis ein neues Ergebnis kommt
+						if (mode === 'component') theme = b.dataset.theme;
+						else ED.theme = b.dataset.theme;
+						toChild({ theme: b.dataset.theme });
+						for (const t of BD.tiles)
+							t.frame.contentWindow?.postMessage({ theme: b.dataset.theme }, '*');
+						swapTheme(paintControls);
+						// Hell und Dunkel lösen Farben anders auf: Werkzeuge neu messen
+						if (TL.mode && TL.mode !== 'edit') toChild({ tool: toolPayload() });
+						if (TL.mode) renderTool();
 					}
-					paintControls();
 				});
 
 				// ---- Status unten links: Schritt beim Bauen, danach das Ergebnis der Prüfung
-				function setStatus(text, { busy = false, code = false, tone = '' } = {}) {
+				function setStatus(text, { busy = false, code = false, tone = '', short = '' } = {}) {
 					const s = $('status');
-					s.className = `chip status${tone ? ` status--${tone}` : ''}`;
+					s.hidden = !text && !busy;
+					s.className = `chip status${tone ? ` status--${tone}` : ''}${short ? ' status--short' : ''}`;
+					s.setAttribute('aria-label', text);
 					$('statusSpin').hidden = !busy;
 					const t = $('statusText');
 					t.textContent = '';
@@ -1429,18 +2783,86 @@
 						const c = document.createElement('code');
 						c.textContent = text;
 						t.append(c);
+					} else if (short) {
+						// Auf dem Handy nur Symbol und Zahl, sonst überlappt der Chip den Blätterer
+						const long = document.createElement('span');
+						long.className = 'status__long';
+						long.textContent = text;
+						const brief = document.createElement('span');
+						brief.className = 'status__short';
+						brief.textContent = short;
+						t.append(long, brief);
 					} else t.textContent = text;
 					s.querySelector('.ico')?.remove();
 					if (tone) s.insertAdjacentHTML('afterbegin', tone === 'ok' ? ICON.check : ICON.warn);
+					// Neues Symbol blendet ein statt umzuspringen (nur beim Wechsel, nicht bei jedem neuen Text)
+					if (
+						tone &&
+						tone !== statusTone &&
+						!matchMedia('(prefers-reduced-motion: reduce)').matches
+					)
+						s.querySelector('.ico')?.animate(
+							[
+								{ opacity: 0, scale: 0.25, filter: 'blur(4px)' },
+								{ opacity: 1, scale: 1, filter: 'blur(0)' }
+							],
+							{ duration: 300, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+						);
+					statusTone = tone;
+				}
+				let statusTone = '';
+				let sentTimer = 0;
+				// Rückmeldung nach einem Klick in der Seite. In der Antwortkarte gibt es keine Fußzeile:
+				// dort bekommt die Meldung kurz eigenen Platz unter der Karte und geht dann wieder.
+				let saidTimer = 0;
+				function said(text, tone) {
+					setStatus(text, { tone });
+					if (mode !== 'answer') return;
+					$('shell').classList.add('shell--said');
+					layout();
+					clearTimeout(saidTimer);
+					saidTimer = setTimeout(() => {
+						setStatus('');
+						$('shell').classList.remove('shell--said');
+						layout();
+					}, 2600);
+				}
+				// Themenwechsel: alle Übergänge für einen Moment aus, sonst ziehen die Farben einzeln nach
+				function swapTheme(change) {
+					const root = document.documentElement;
+					root.classList.add('theme-swap');
+					change();
+					void root.offsetWidth;
+					requestAnimationFrame(() =>
+						requestAnimationFrame(() => root.classList.remove('theme-swap'))
+					);
 				}
 				function showCheck() {
+					clearTimeout(sentTimer);
 					const n = findings.length;
 					const errors = findings.filter((f) => f.level === 'error').length;
-					if (!n) setStatus('Geprüft', { tone: 'ok' });
-					else
-						setStatus(errors ? `${errors} Fehler` : `${n} ${n === 1 ? 'Hinweis' : 'Hinweise'}`, {
-							tone: 'warn'
+					const hints = n - errors;
+					const open = ED.on ? 0 : changeCount();
+					// Stil-Änderungen, die noch nicht an Claude gingen, gehen vor: sonst vergisst man sie
+					if (open)
+						setStatus(`${open} ${open === 1 ? 'Änderung' : 'Änderungen'} offen`, {
+							tone: 'warn',
+							short: String(open)
 						});
+					else if (!n) setStatus('Geprüft', { tone: 'ok', short: ' ' });
+					// Nur offene Platzhalter aus der Vorlage: kein Warnton, das ist der erwartete Stand
+					else if (findings.every((f) => f.rule === 'zds/placeholder-text'))
+						setStatus(`Geprüft, ${n} Platzhalter offen`, { tone: 'ok', short: String(n) });
+					else
+						setStatus(
+							[
+								errors ? `${errors} Fehler` : '',
+								hints ? `${hints} ${hints === 1 ? 'Hinweis' : 'Hinweise'}` : ''
+							]
+								.filter(Boolean)
+								.join(', '),
+							{ tone: 'warn', short: String(n) }
+						);
 					if (TL.mode === 'check') renderTool();
 				}
 				addEventListener('keydown', (e) => {
@@ -1471,9 +2893,9 @@
 					const cv = document.createElement('canvas');
 					work.append(cv);
 					const ctx = cv.getContext('2d');
-					// Nur das 8-px-Raster, auf dem gleich grid.build() die Seite zeichnet: gleicher Grund wie
-					// die Seite (hell oder dunkel), ein weiches Licht wandert langsam darüber
-					const U = 8;
+					// Nur das ruhige 4-px-Raster, auf dem gleich grid.build() die Seite zeichnet: gleicher Grund wie
+					// die Seite (hell oder dunkel), ruhig, ohne Bewegung
+					const U = 4;
 					let W = 0,
 						H = 0,
 						dpr = 1;
@@ -1490,49 +2912,100 @@
 						const cs = document.documentElement.style.colorScheme;
 						return cs ? cs === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 					};
-					const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-					function lines(style) {
-						ctx.strokeStyle = style;
-						ctx.beginPath();
-						for (let x = 0.5; x < W; x += U) {
-							ctx.moveTo(x, 0);
-							ctx.lineTo(x, H);
+					// Dasselbe Raster wie gleich in der Seite (preview-stage.js, gridLayer): 4 px, im verkleinerten
+					// Bild gröber, ohne kräftigere Zwischenlinien, am Rahmen der Seite ausgerichtet. Kommt die Seite,
+					// liegt ihr Raster genau hier, und der Wechsel ist nicht zu sehen.
+					function lines(c, color) {
+						const s = lastScale || 1;
+						let G = 4;
+						while (G * s < 5) G *= 2;
+						const step = G * s;
+						const fr = $('frame').getBoundingClientRect();
+						const wr = work.getBoundingClientRect();
+						const x0 = fr.left - wr.left;
+						const y0 = fr.top - wr.top;
+						// Ein gleichmäßiges Raster ohne kräftigere Zwischenlinien, wie in der Seite
+						c.strokeStyle = color;
+						c.lineWidth = 1;
+						c.beginPath();
+						for (let k = Math.floor(-x0 / step); x0 + k * step < W; k++) {
+							const x = Math.round(x0 + k * step) + 0.5;
+							c.moveTo(x, 0);
+							c.lineTo(x, H);
 						}
-						for (let y = 0.5; y < H; y += U) {
-							ctx.moveTo(0, y);
-							ctx.lineTo(W, y);
+						for (let k = Math.floor(-y0 / step); y0 + k * step < H; k++) {
+							if (k === 0) continue;
+							const y = Math.round(y0 + k * step) + 0.5;
+							c.moveTo(0, y);
+							c.lineTo(W, y);
 						}
-						ctx.stroke();
+						c.stroke();
 					}
-					function frame(t) {
+					// Aufbau als Welle: von oben links breitet sich das Raster in einem weichen Bogen aus; an der
+					// Wellenfront leuchten die Linien kurz etwas heller und setzen sich dann auf ihren ruhigen Ton
+					const WAVE = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2400;
+					const FEATHER = 140;
+					let t0 = 0;
+					const off = document.createElement('canvas');
+					const oc = off.getContext('2d');
+					const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+					function masked(color, inner, outer, stops) {
+						if (off.width !== cv.width || off.height !== cv.height) {
+							off.width = cv.width;
+							off.height = cv.height;
+						}
+						oc.setTransform(dpr, 0, 0, dpr, 0, 0);
+						oc.globalCompositeOperation = 'source-over';
+						oc.clearRect(0, 0, W, H);
+						lines(oc, color);
+						oc.globalCompositeOperation = 'destination-in';
+						const g = oc.createRadialGradient(
+							0,
+							0,
+							Math.max(0, inner),
+							0,
+							0,
+							Math.max(inner + 1, outer)
+						);
+						for (const [at, a] of stops) g.addColorStop(at, `rgba(0,0,0,${a})`);
+						oc.fillStyle = g;
+						oc.fillRect(0, 0, W, H);
+						ctx.setTransform(1, 0, 0, 1, 0, 0);
+						ctx.drawImage(off, 0, 0);
+						ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+					}
+					function frame() {
 						const dark = isDark();
 						ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 						// Grund wie --z-ds-color-background-0 der Seite
 						ctx.fillStyle = dark ? '#121212' : '#ffffff';
 						ctx.fillRect(0, 0, W, H);
-						ctx.lineWidth = 1;
-						lines(dark ? 'rgba(150,165,240,.13)' : 'rgba(183,192,240,.45)');
-						if (!still) {
-							// Ein breites, weiches Licht zieht schräg über das Raster, dann eine Pause
-							const p = ((t % 3200) / 3200) * 1.6 - 0.3;
-							const g = ctx.createLinearGradient(0, 0, W, H * 0.6);
-							const c = dark ? '160,175,255' : '120,135,230';
-							const peak = dark ? 0.42 : 0.6;
-							for (const [o, a] of [
-								[p - 0.22, 0],
-								[p - 0.08, peak * 0.55],
-								[p, peak],
-								[p + 0.08, peak * 0.55],
-								[p + 0.22, 0]
-							])
-								if (o >= 0 && o <= 1) g.addColorStop(o, `rgba(${c},${a})`);
-							lines(g);
+						const calm = dark ? 'rgba(150,165,240,.08)' : 'rgba(130,145,235,.13)';
+						// Die Welle startet, sobald die Fläche wirklich zu sehen ist
+						if (!t0 && W > 0 && work.getBoundingClientRect().height > 40) t0 = performance.now();
+						const p = WAVE && t0 ? Math.min(1, (performance.now() - t0) / WAVE) : WAVE ? 0 : 1;
+						if (p >= 1) lines(ctx, calm);
+						else {
+							const R = ease(p) * (Math.hypot(W, H) + FEATHER * 2);
+							// Hinter der Front: ruhiges Raster, das zur Front hin weich ausläuft
+							masked(calm, R - FEATHER * 1.4, R, [
+								[0, 1],
+								[1, 0]
+							]);
+							// Die Front selbst: ein schmaler, etwas hellerer Saum
+							const crest = dark ? 'rgba(170,180,245,.22)' : 'rgba(120,135,230,.3)';
+							masked(crest, R - FEATHER, R + 10, [
+								[0, 0],
+								[0.65, 1],
+								[1, 0]
+							]);
 						}
 						if (!work.classList.contains('preview-work--out'))
 							workRaf = requestAnimationFrame(frame);
 					}
 					workRaf = requestAnimationFrame(frame);
 				}
+				let gotPhase = false;
 				function hideWork() {
 					const work = $('work');
 					work.classList.add('preview-work--out');
@@ -1554,45 +3027,48 @@
 				const FRAME = new Set(['page', 'header', 'footer', 'skip-link']);
 				const escHtml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 				let usesOpen = false;
+				let usage = null;
 				function showUses(u) {
+					if (u) usage = u;
 					const box = $('uses');
 					if (!u) return (box.hidden = true);
 					box.hidden = false;
 					const own = u.components.filter((c) => !FRAME.has(c.slug));
 					const frameParts = u.components.filter((c) => FRAME.has(c.slug));
-					const li = (cls, label, n) =>
-						`<li${cls ? ` class="${cls}"` : ''}>${escHtml(label)}${n ? `<em>${escHtml(n)}</em>` : ''}</li>`;
-					const chips = [
-						...own.map((c) =>
-							li(
-								'',
-								c.name,
-								// In der Matrix zählt jede Zelle: dort lieber die Varianten nennen
-								mode === 'component'
-									? ['default', ...c.variants].join(' · ')
-									: c.total > 1
-										? `×${c.total}`
-										: c.variants.join(' · ')
-							)
-						),
-						...u.blocks.map((b) => li('is-block', b, 'Block')),
-						...u.drafts.map((d) => li('is-draft', d.name, 'Entwurf')),
-						...u.plain.map((p) => li('is-plain', `<${p.tag}>`, p.count > 1 ? `×${p.count}` : '')),
-						...frameParts.map((c) => li('is-frame', c.name, ''))
-					].join('');
-					const sum = [`${own.length} ${own.length === 1 ? 'Baustein' : 'Bausteine'}`];
-					if (u.blocks.length)
-						sum.push(`${u.blocks.length} ${u.blocks.length === 1 ? 'Block' : 'Blocks'}`);
+					// Kopfzeile in Klartext: wie viel aus dem System kommt und ob etwas nicht daraus kommt
+					const extra = [];
 					if (u.drafts.length)
-						sum.push(`${u.drafts.length} ${u.drafts.length === 1 ? 'Entwurf' : 'Entwürfe'}`);
-					sum.push(u.plain.length ? 'einfaches HTML' : 'kein eigenes HTML');
-					const rows = u.components
-						.map(
-							(c) =>
-								`<tr><td><code>${escHtml(c.slug)}</code></td><td class="n">${c.count}${c.total > c.count ? ` (${c.total})` : ''}</td><td class="parts">${c.parts.length ? escHtml(c.parts.slice(0, 6).join(', ')) + (c.parts.length > 6 ? ` … (${c.parts.length})` : '') : '–'}</td><td class="parts">${c.variants.length ? escHtml(c.variants.join(', ')) : '–'}</td></tr>`
-						)
-						.join('');
-					box.innerHTML = `<button type="button" class="uses__head" id="usesToggle" aria-expanded="${usesOpen}" aria-controls="usesBody"><b>Benutzt</b><span>${sum.join(' · ')}</span><svg class="ico uses__chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button><div class="uses__body" id="usesBody"><div><ul class="uses__chips">${chips}</ul><table><thead><tr><th>Baustein</th><th>Stellen</th><th>Teile</th><th>Varianten</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+						extra.push(`${u.drafts.length} ${u.drafts.length === 1 ? 'Entwurf' : 'Entwürfe'}`);
+					if (u.blocks.length)
+						extra.push(`${u.blocks.length} ${u.blocks.length === 1 ? 'Block' : 'Blocks'}`);
+					const plainCount = u.plain.reduce((n, p) => n + (p.count || 1), 0);
+					if (plainCount) extra.push(`${plainCount}× eigenes HTML`);
+					const sum = `${own.length} ${own.length === 1 ? 'Baustein' : 'Bausteine'} aus dem ZDS${extra.length ? '' : ', kein eigenes HTML'}`;
+					const row = (name, vars, n, cls = '') =>
+						`<li${cls ? ` class="${cls}"` : ''}><span class="uses__name">${escHtml(name)}</span>${vars ? `<span class="uses__vars">${escHtml(vars)}</span>` : ''}${n ? `<span class="uses__n">${escHtml(n)}</span>` : ''}</li>`;
+					const rows = [
+						...own
+							.slice()
+							.sort((a, b) => b.total - a.total)
+							.map((c) =>
+								row(
+									c.name,
+									mode === 'component'
+										? ['default', ...c.variants].join(' · ')
+										: c.variants.join(' · '),
+									mode === 'component' ? '' : `${c.total}×`
+								)
+							),
+						...u.drafts.map((d) =>
+							row(d.name, 'Entwurf, nicht im System', d.count > 1 ? `${d.count}×` : '', 'is-warn')
+						),
+						...u.blocks.map((b) => row(b, 'Block', '', '')),
+						...u.plain.map((p) => row(`<${p.tag}>`, 'eigenes HTML', `${p.count || 1}×`, 'is-warn'))
+					].join('');
+					const frameLine = frameParts.length
+						? `<p class="uses__frame">Rahmen: ${escHtml(frameParts.map((c) => c.name).join(', '))}</p>`
+						: '';
+					box.innerHTML = `<button type="button" class="uses__head" id="usesToggle" aria-expanded="${usesOpen}" aria-controls="usesBody"><b>Benutzt</b><span>${escHtml(sum)}${extra.length ? ` · <em>${escHtml(extra.join(' · '))}</em>` : ''}</span><svg class="ico uses__chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button><div class="uses__body" id="usesBody"><div><ul class="uses__list">${rows}</ul>${frameLine}</div></div>`;
 					box.classList.toggle('uses--open', usesOpen);
 					$('usesToggle').addEventListener('click', () => {
 						usesOpen = !usesOpen;
@@ -1622,7 +3098,12 @@
 					$('pager').title = v.note;
 					const pick = $('vpick');
 					pick.setAttribute('aria-pressed', String(chosen === current));
-					pick.textContent = chosen === current ? 'Gewählt' : 'Diese nehmen';
+					// Auf dem Handy kurz, sonst verdeckt der Knopf den Pfeil zur nächsten Fassung
+					pick.innerHTML =
+						chosen === current
+							? 'Ausgewählt'
+							: '<span class="pick__long">Damit weiterarbeiten</span><span class="pick__short">Auswählen</span>';
+					pick.title = pickTitle(current);
 					findings = v.findings ?? [];
 					showCheck();
 					showUses(v.usage);
@@ -1631,13 +3112,20 @@
 					if (!variants.length) return;
 					current = (i + variants.length) % variants.length;
 					const v = variants[current];
-					last = { html: v.html, sprite: v.sprite ?? '' };
+					last = { html: v.html, sprite: v.sprite ?? '', links: v.links ?? [] };
 					paintVariant();
 					toChild(last);
 					// Schnell durchklicken: kein kurzer Aufbau, sonst wartet man bei jeder Fassung
 					const now = performance.now();
 					toChild(now - lastSwitch < 1500 ? { phase: DONE } : { morph: true });
 					lastSwitch = now;
+					// Stil-Änderungen gehören zur vorigen Fassung: verwerfen, sonst gingen sie an die falsche.
+					// Die Vorschau zeigt schon die neue Fassung im Original (toChild(last) oben).
+					ED.changes.clear();
+					ED.moves.clear();
+					ED.sel = null;
+					TL.measure = null;
+					TL.offAll = false;
 					if (TL.mode) closeTool();
 					placeEditChip();
 				}
@@ -1648,17 +3136,207 @@
 					if (e.key === 'ArrowLeft') setVariant(current - 1);
 					if (e.key === 'ArrowRight') setVariant(current + 1);
 				});
-				$('vpick').addEventListener('click', async () => {
-					const v = variants[current];
-					const text = `Nimm Fassung ${current + 1} „${v.name}“${resultTitle ? ` für ${resultTitle}` : ''} und arbeite damit weiter.`;
+				const pickText = (i) =>
+					`Nimm Fassung ${i + 1} „${variants[i].name}“${resultTitle ? ` für ${resultTitle}` : ''} und arbeite damit weiter.`;
+				const pickTitle = (i) =>
+					chosen === i ? 'Schon an Claude geschickt' : `Schickt Claude: ${pickText(i)}`;
+				async function pickVariant(i) {
+					// Schon gewählt: nicht noch einmal schicken
+					if (chosen === i) return;
+					const text = pickText(i);
 					try {
 						// MCP Apps: ui/message legt eine Nachricht der Person in den Chat
 						await hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text }] });
-						chosen = current;
+						chosen = i;
 						paintVariant();
+						paintBoard();
 					} catch {
-						setStatus('Wahl nicht gesendet, bitte im Chat schreiben', { tone: 'warn' });
+						if (BD.on) $('boardInfo').textContent = 'Wahl nicht gesendet, bitte im Chat schreiben';
+						else setStatus('Wahl nicht gesendet, bitte im Chat schreiben', { tone: 'warn' });
 					}
+				}
+				$('vpick').addEventListener('click', () => pickVariant(current));
+
+				// ---- Übersicht: alle Fassungen nebeneinander, jede in einem eigenen kleinen Dokument.
+				// In der Karte ein festes Raster; groß geöffnet eine Leinwand (Ziehen oder Scrollen verschiebt,
+				// Strg/Cmd + Scrollen zoomt). Klick auf ein Bild öffnet die Fassung einzeln.
+				const BD = {
+					on: false,
+					tiles: [],
+					piece: false,
+					fit: false,
+					x: 0,
+					y: 0,
+					z: 1,
+					dragged: false
+				};
+				const BOARD_MAX = 6;
+				const TILE_FULL = 560;
+				const boardable = (data) =>
+					Array.isArray(data.variants) &&
+					data.variants.length > 1 &&
+					data.variants.length <= BOARD_MAX &&
+					!data.flow;
+				const tileTheme = () => ED.theme || (mode === 'component' || BD.piece ? theme : '');
+				function buildBoard() {
+					const box = $('boardIn');
+					box.innerHTML = '';
+					BD.tiles = variants.map((v, i) => {
+						const tile = node('article', 'board__tile');
+						const shot = node('button', 'board__shot');
+						shot.type = 'button';
+						shot.setAttribute('aria-label', `Fassung ${i + 1} „${v.name}“ einzeln öffnen`);
+						const f = document.createElement('iframe');
+						f.tabIndex = -1;
+						f.setAttribute('aria-hidden', 'true');
+						f.srcdoc = SRC;
+						shot.append(f);
+						shot.onclick = () => !BD.dragged && leaveBoard(i);
+						const caption = node('div', 'board__caption');
+						const text = node('div', 'board__text');
+						const name = node('span', 'board__name');
+						name.textContent = v.name;
+						const note = node('span', 'board__note');
+						note.textContent = v.note ?? '';
+						text.append(name, note);
+						const pick = node('button', 'board__pick');
+						pick.type = 'button';
+						pick.onclick = () => pickVariant(i);
+						caption.append(text, pick);
+						tile.append(shot, caption);
+						box.append(tile);
+						return { tile, shot, frame: f, pick, height: 0 };
+					});
+					paintBoard();
+				}
+				function paintBoard() {
+					BD.tiles.forEach((t, i) => {
+						t.tile.classList.toggle('board__tile--chosen', chosen === i);
+						t.pick.setAttribute('aria-pressed', String(chosen === i));
+						t.pick.textContent = chosen === i ? 'Ausgewählt' : 'Damit weiterarbeiten';
+						t.pick.title = pickTitle(i);
+					});
+					$('boardInfo').textContent = `${variants.length} Fassungen / Klick öffnet eine einzeln`;
+				}
+				function layoutBoard() {
+					const full = displayMode === 'fullscreen';
+					const n = BD.tiles.length;
+					const box = $('boardIn');
+					const cols = full ? n : innerWidth <= 560 ? 1 : Math.min(n, 3);
+					box.style.gridTemplateColumns = full ? '' : `repeat(${cols}, minmax(0, 1fr))`;
+					const tileW = full ? TILE_FULL : (BD.tiles[0]?.shot.clientWidth ?? 0);
+					if (!tileW) return;
+					// Einzelne Entwürfe schmal rechnen, damit sie im kleinen Bild lesbar bleiben; Seiten in ihrer Breite
+					const w = BD.piece || mode === 'component' ? Math.max(tileW, 440) : width;
+					const scale = tileW / w;
+					// Alle Bilder gleich hoch (so hoch wie die längste Fassung), damit Namen und Knöpfe auf einer Linie stehen.
+					// In der Karte nur der Anfang jeder Fassung, sonst wird die Karte bei Seiten endlos
+					const tallest = Math.max(...BD.tiles.map((t) => t.height || 600));
+					const shown = Math.min(tallest * scale, full ? 1600 : 340);
+					for (const t of BD.tiles) {
+						const h = t.height || 600;
+						t.shot.style.height = `${Math.round(shown)}px`;
+						// Komponenten stehen mittig im Bild, nicht oben mit leerer Fläche darunter; Seiten beginnen oben
+						const centered = mode === 'component' && h * scale < shown;
+						Object.assign(t.frame.style, {
+							width: `${w}px`,
+							height: `${centered ? h : Math.max(h, shown / scale)}px`,
+							top: centered ? `${Math.round((shown - h * scale) / 2)}px` : '0',
+							transform: `scale(${scale})`
+						});
+					}
+					if (!full) box.style.transform = '';
+					else {
+						if (!BD.fit) {
+							// Beim Öffnen alle Fassungen mittig und ganz im Bild
+							const w = n * TILE_FULL + (n - 1) * 48;
+							BD.z = Math.min(1, (innerWidth - 96) / w);
+							BD.x = (innerWidth - w * BD.z) / 2;
+							BD.y = 48;
+							BD.fit = true;
+						}
+						box.style.transform = `translate(${BD.x}px, ${BD.y}px) scale(${BD.z})`;
+					}
+				}
+				function enterBoard() {
+					if (variants.length < 2) return;
+					if (TL.mode) closeTool();
+					BD.on = true;
+					$('shell').classList.add('shell--board');
+					$('board').hidden = false;
+					if (!BD.tiles.length) buildBoard();
+					paintControls();
+					layout();
+				}
+				function leaveBoard(i) {
+					BD.on = false;
+					$('shell').classList.remove('shell--board');
+					$('board').hidden = true;
+					setVariant(i);
+					toChild({ phase: DONE });
+					paintControls();
+					layout();
+				}
+				$('vboard').addEventListener('click', enterBoard);
+				$('boardFull').onclick = () => $('pnlFull').onclick();
+				addEventListener('message', (e) => {
+					const i = BD.tiles.findIndex((t) => t.frame.contentWindow === e.source);
+					if (i < 0) return;
+					const t = BD.tiles[i];
+					const m = e.data || {};
+					if (m.zdsPreview === 'ready') {
+						const v = variants[i];
+						const send = (x) => t.frame.contentWindow.postMessage(x, '*');
+						send({ theme: tileTheme() });
+						send({ html: v.html, sprite: v.sprite ?? '', links: [] });
+						send({ phase: DONE });
+					}
+					if (m.zdsPreview === 'size' && m.height && m.height !== t.height) {
+						t.height = m.height;
+						layout();
+					}
+				});
+				// Leinwand (nur groß geöffnet): Scrollen und Ziehen verschieben, Strg/Cmd + Scrollen zoomt um den Zeiger
+				$('board').addEventListener(
+					'wheel',
+					(e) => {
+						if (displayMode !== 'fullscreen') return;
+						e.preventDefault();
+						if (e.ctrlKey || e.metaKey) {
+							const z = Math.min(2, Math.max(0.2, BD.z * Math.exp(-e.deltaY * 0.01)));
+							BD.x = e.clientX - ((e.clientX - BD.x) * z) / BD.z;
+							BD.y = e.clientY - ((e.clientY - BD.y) * z) / BD.z;
+							BD.z = z;
+						} else {
+							BD.x -= e.deltaX;
+							BD.y -= e.deltaY;
+						}
+						layoutBoard();
+					},
+					{ passive: false }
+				);
+				$('board').addEventListener('pointerdown', (e) => {
+					if (displayMode !== 'fullscreen' || e.button !== 0 || e.target.closest('.board__pick'))
+						return;
+					const from = { x: e.clientX, y: e.clientY, bx: BD.x, by: BD.y };
+					BD.dragged = false;
+					const move = (ev) => {
+						const dx = ev.clientX - from.x;
+						const dy = ev.clientY - from.y;
+						if (!BD.dragged && Math.hypot(dx, dy) < 4) return;
+						BD.dragged = true;
+						BD.x = from.bx + dx;
+						BD.y = from.by + dy;
+						layoutBoard();
+					};
+					const up = () => {
+						removeEventListener('pointermove', move);
+						removeEventListener('pointerup', up);
+						// Der Klick nach dem Ziehen soll keine Fassung öffnen
+						setTimeout(() => (BD.dragged = false), 0);
+					};
+					addEventListener('pointermove', move);
+					addEventListener('pointerup', up);
 				});
 
 				// ---- Bearbeiten: Entwürfe mit Tokens nachjustieren. Ein Klick wählt ein Element (alle derselben
@@ -1724,8 +3402,18 @@
 							? ZDS_EDIT.colors[k][1]
 							: ZDS_EDIT.colors[k][0];
 				const hasDraft = (html) => /data-zds-draft/.test(html ?? '');
-				// Chips unten rechts nebeneinander: Diese nehmen, Bearbeiten, Mit Figma vergleichen
+				// Chips unten rechts nebeneinander: Damit weiterarbeiten, Bearbeiten, Mit Figma vergleichen
+				function useText() {
+					// Mit Fassungen oder einer Strecke steht in der Mitte der Blätterer: dann nur das Ergebnis
+					if (!usage || mode === 'answer' || variants.length > 1) return '';
+					const n = usage.components.filter((c) => !FRAME.has(c.slug)).length;
+					const d = usage.drafts.length;
+					return ` / ${[d ? `${d} ${d === 1 ? 'Entwurf' : 'Entwürfe'}` : '', n ? `${n} ${n === 1 ? 'Baustein' : 'Bausteine'}` : 'kein Baustein'].filter(Boolean).join(', ')}`;
+				}
 				function placeEditChip() {
+					$('statusUse').textContent = ED.built ? useText() : '';
+					const tools = $('toolsBtn');
+					tools.hidden = !ED.built || mode === 'answer' || !$('vpick').hidden;
 					const edit = $('editBtn');
 					const fig = $('figBtn');
 					edit.hidden = !ED.built || !hasDraft(last?.html);
@@ -1736,6 +3424,13 @@
 					if (!edit.hidden) right += edit.offsetWidth + 8;
 					fig.style.right = `${right}px`;
 				}
+				$('toolsBtn').onclick = () => openTool('check');
+				$('pnlFull').onclick = () => {
+					const to = displayMode === 'fullscreen' ? 'inline' : 'fullscreen';
+					hostRequest('ui/request-display-mode', { mode: to })
+						.then((r) => setDisplayMode(r?.mode))
+						.catch(() => {});
+				};
 				function changeCount() {
 					let n = ED.moves.size;
 					for (const c of ED.changes.values()) n += Object.keys(c.props).length;
@@ -1802,6 +3497,21 @@
 					return r;
 				}
 				function rowChoice(label, opts, cur, onPick) {
+					// An oder aus: ein Schalter wie in den Einstellungen, nicht zwei Knöpfe
+					if (opts.length === 2 && opts[0][1] === 'Aus' && opts[1][1] === 'An') {
+						const r = node('div', 'pnl-r pnl-r--switch');
+						const b = node(
+							'button',
+							'pnl-switch',
+							`<span>${label}</span><i aria-hidden="true"></i>`
+						);
+						b.type = 'button';
+						b.setAttribute('role', 'switch');
+						b.setAttribute('aria-checked', String(cur === opts[1][0]));
+						b.onclick = () => onPick(cur === opts[1][0] ? opts[0][0] : opts[1][0]);
+						r.append(b);
+						return r;
+					}
 					const r = node('div', 'pnl-r', `<span>${label}</span>`);
 					const o = node('div', 'pnl-opts');
 					for (const [k, l] of opts) {
@@ -1822,8 +3532,6 @@
 						? `Fassung ${current + 1} · ${v.name}`
 						: resultTitle || 'Entwurf';
 					$('pnlTok').setAttribute('aria-pressed', String(ED.tokens));
-					for (const b of $('pnlTheme').children)
-						b.setAttribute('aria-pressed', String((b.dataset.t === 'dark') === isDark()));
 					const n = changeCount();
 					$('pnlApply').disabled = !n;
 					$('pnlApply').textContent = n ? `Übernehmen · ${n}` : 'Übernehmen';
@@ -2005,6 +3713,7 @@
 						ED.moves.clear();
 						exitEdit();
 						setStatus('Änderungen an Claude geschickt', { tone: 'ok' });
+						sentTimer = setTimeout(showCheck, 4000);
 					} catch {
 						$('pnlApply').textContent = 'Nicht gesendet, bitte erneut';
 					}
@@ -2015,15 +3724,6 @@
 				$('pnlTok').addEventListener('click', () => {
 					ED.tokens = !ED.tokens;
 					renderPanel();
-				});
-				$('pnlTheme').addEventListener('click', (e) => {
-					const t = e.target.closest('button')?.dataset.t;
-					if (!t) return;
-					ED.theme = t;
-					toChild({ theme: t });
-					// Hell und Dunkel lösen Farben anders auf: Werkzeuge neu messen
-					if (TL.mode && TL.mode !== 'edit') toChild({ tool: toolPayload() });
-					renderTool();
 				});
 				addEventListener('click', () => {
 					if (ED.open) {
@@ -2041,14 +3741,28 @@
 					off: { count: 0, list: [] },
 					offAll: false,
 					stress: { cases: new Set(['long', 'max', 'names']), issues: [], width: 0, ran: false },
-					figma: { data: null, rows: [], show: 'code', who: new Map(), swho: new Map() }
+					figma: {
+						data: null,
+						rows: [],
+						show: 'code',
+						who: new Map(),
+						swho: new Map(),
+						cmp: 'side',
+						pos: 50
+					},
+					a11y: { order: [], issues: [] },
+					codeAll: false,
+					open: new Map()
 				};
+				// Eine Reiterzeile für alle Karten, immer in dieser Reihenfolge; was nicht passt, fällt weg
 				const TABS = [
 					['check', 'Befunde'],
-					['measure', 'Maße'],
+					['a11y', 'A11y'],
 					['stress', 'Stresstest'],
+					['measure', 'Maße'],
 					['figma', 'Figma'],
-					['edit', 'Stil']
+					['edit', 'Stil'],
+					['code', 'Code']
 				];
 				const CASES = [
 					['long', 'Lange Wörter'],
@@ -2074,20 +3788,28 @@
 							? !!TL.figma.data
 							: k === 'edit'
 								? hasDraft(last?.html)
-								: true;
+								: k === 'code'
+									? !/class="zds-matrix/.test(last?.html ?? '')
+									: true;
 				const whereText = () => {
 					const v = variants[current];
 					return v
 						? `Fassung ${current + 1} „${v.name}“${resultTitle ? ` für ${resultTitle}` : ''}`
 						: resultTitle || 'die Vorschau';
 				};
-				async function sendToClaude(text, okText) {
+				// button: der geklickte Knopf; dort steht ein Fehler, nicht am (oft gesperrten) Fußknopf
+				async function sendToClaude(text, okText, button = $('pnlApply')) {
 					try {
 						await hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text }] });
 						closeTool();
-						setStatus(okText, { tone: 'ok' });
+						said(okText, 'ok');
+						// Die Bestätigung steht kurz, danach wieder der Stand der Prüfung
+						if (mode !== 'answer') sentTimer = setTimeout(showCheck, 4000);
 					} catch {
-						$('pnlApply').textContent = 'Nicht gesendet, bitte erneut';
+						const label = button.textContent;
+						button.textContent = 'Nicht gesendet, bitte erneut';
+						if (button !== $('pnlApply'))
+							setTimeout(() => button.isConnected && (button.textContent = label), 4000);
 					}
 				}
 				function toolPayload() {
@@ -2101,16 +3823,27 @@
 					if (TL.mode === 'measure') return { ...base, offAll: TL.offAll };
 					if (TL.mode === 'stress') return { ...base, cases: [...TL.stress.cases] };
 					if (TL.mode === 'figma')
-						return { ...base, targets: TL.figma.data?.targets ?? [], show: TL.figma.show };
+						return {
+							...base,
+							targets: TL.figma.data?.targets ?? [],
+							show: TL.figma.show,
+							cmp: TL.figma.cmp,
+							pos: TL.figma.pos
+						};
 					return base;
 				}
-				function openTool(key) {
-					if (!finalShown || !tabOk(key)) return;
+				// auto: von selbst geöffnet (die Person hat nach dem Vergleich gefragt): bleibt in der Karte, kein Vollbild
+				function openTool(key, auto = false) {
+					if (!finalShown || !tabOk(key) || mode === 'answer') return;
 					const first = !TL.mode;
 					TL.mode = key;
 					TL.sel = -1;
+					// Maße gehören zum vorigen Reiter: neu messen statt alte Werte zeigen
+					TL.measure = null;
 					$('shell').classList.add('shell--edit');
 					$('pnl').hidden = false;
+					// Läuft der Aufbau noch, endet er hier: sonst bleibt sein Raster über der Seite stehen
+					if (!$('work').hidden) hideWork();
 					toChild({ phase: DONE });
 					if (key === 'edit') {
 						ED.on = true;
@@ -2132,13 +3865,14 @@
 						if (first && mode === 'page' && innerWidth <= 640) width = 320;
 						toChild({ tool: toolPayload() });
 					}
-					// Mehr Platz: Vollbild beim Host anfragen; geht das nicht, bleibt es in der Karte
-					if (first)
-						hostRequest('ui/request-display-mode', { mode: 'fullscreen' })
-							.then((r) => setDisplayMode(r?.mode))
-							.catch(() => {});
+					// Die Vorschau bleibt in der Karte; groß öffnet die Person selbst über den Chat (oder „Groß“ im Feld)
 					renderTool();
 					layout();
+				}
+				// Kam ein Figma-Abgleich mit, war er gefragt: gleich zeigen statt hinter einem Knopf
+				function autoFigma() {
+					if (TL.figma.data?.targets?.length && !TL.mode && variants.length < 2)
+						openTool('figma', true);
 				}
 				function closeTool() {
 					if (!TL.mode) return;
@@ -2149,38 +3883,85 @@
 					toChild({ tool: { mode: '' } });
 					toChild({ edit: { on: false } });
 					setTimeout(() => toChild({ phase: DONE }), 50);
-					if (ED.theme) {
-						ED.theme = '';
-						toChild({ theme: mode === 'component' ? theme : '' });
-					}
-					hostRequest('ui/request-display-mode', { mode: 'inline' })
-						.then((r) => setDisplayMode(r?.mode || 'inline'))
-						.catch(() => setDisplayMode('inline'));
 					paintControls();
 					layout();
 					placeEditChip();
+					// Mit ✕ geschlossen, aber noch nicht übernommen: der Status sagt es
+					if (changeCount()) showCheck();
 				}
+				// Drei Gruppen statt einer langen Reiterleiste; darunter die Werkzeuge der gewählten Gruppe
+				const GROUPS = [
+					['Prüfen', ['check', 'a11y', 'stress']],
+					['Messen', ['measure', 'figma', 'edit']],
+					['Weitergeben', ['code']]
+				];
 				function paintTabs() {
 					const box = $('pnlTabs');
 					box.innerHTML = '';
-					for (const [k, l] of TABS) {
-						if (!tabOk(k)) continue;
-						const b = node('button', '', l);
+					const tab = (label, on, onClick) => {
+						const b = node('button', '', label);
 						b.type = 'button';
 						b.setAttribute('role', 'tab');
-						b.setAttribute('aria-selected', String(k === TL.mode));
-						b.onclick = () => k !== TL.mode && openTool(k);
-						box.append(b);
+						b.setAttribute('aria-selected', String(on));
+						b.onclick = onClick;
+						return b;
+					};
+					const all = TABS.map((t) => t[0]).filter(tabOk);
+					{
+						const sub = node('div', 'pnl-sub pnl-sub--flat');
+						sub.setAttribute('role', 'tablist');
+						sub.setAttribute('aria-label', 'Werkzeug');
+						for (const k of all)
+							sub.append(
+								tab(
+									TABS.find((t) => t[0] === k)[1],
+									k === TL.mode,
+									() => k !== TL.mode && openTool(k)
+								)
+							);
+						box.append(sub);
+						$('pnlTools').hidden = TL.mode !== 'edit';
+						$('pnl').dataset.tool = TL.mode;
+						paintControls();
+						return;
+					}
+					const seg = node('div', 'pnl-seg');
+					seg.setAttribute('role', 'tablist');
+					seg.setAttribute('aria-label', 'Gruppe');
+					let mine = [];
+					for (const [name, keys] of GROUPS) {
+						const ok = keys.filter(tabOk);
+						if (!ok.length) continue;
+						const on = ok.includes(TL.mode);
+						if (on) mine = ok;
+						seg.append(tab(name, on, () => !on && openTool(ok[0])));
+					}
+					box.append(seg);
+					if (mine.length > 1) {
+						const sub = node('div', 'pnl-sub');
+						sub.setAttribute('role', 'tablist');
+						sub.setAttribute('aria-label', 'Werkzeug');
+						for (const k of mine)
+							sub.append(
+								tab(
+									TABS.find((t) => t[0] === k)[1],
+									k === TL.mode,
+									() => k !== TL.mode && openTool(k)
+								)
+							);
+						box.append(sub);
 					}
 					$('pnlTools').hidden = TL.mode !== 'edit';
-					$('pnlWidthRow').hidden = mode !== 'page' || TL.mode === 'edit';
-					for (const b of $('pnlWidth').children)
-						b.setAttribute('aria-pressed', String(+b.dataset.w === width));
-					for (const b of $('pnlTheme').children)
-						b.setAttribute('aria-pressed', String((b.dataset.t === 'dark') === isDark()));
+					$('pnl').dataset.tool = TL.mode;
+					paintControls();
 				}
 				const badge = (n, lv) => `<i class="pnl-no${lv ? ` ${lv}` : ''}">${n}</i>`;
-				const sum = (text, tone) => node('div', `pnl-sum${tone ? ` ${tone}` : ''}`, text);
+				const sum = (text, tone) =>
+					node(
+						'div',
+						`pnl-sum${tone ? ` ${tone}` : ''}`,
+						(tone === 'ok' ? ICON.check : '') + escHtml(text)
+					);
 				const apply = (label, n, onClick) => {
 					const a = $('pnlApply');
 					a.disabled = !n;
@@ -2188,12 +3969,272 @@
 					a.onclick = n ? onClick : null;
 				};
 				// Liste mit Auswahl: Klick wählt die Stelle, die Seite scrollt dorthin
+				// Befunde in Klartext: Titel je Regel, kurze Erklärung, und wie eine Stelle in der Liste heißt
+				const RULES = {
+					'zds/placeholder-text': {
+						title: 'Platzhalter aus der Vorlage',
+						text: 'Texte in eckigen Klammern stammen noch aus der Vorlage. Mit echten Inhalten verschwinden die Hinweise.',
+						short: (m) => m.replace(/^.*?:\s*/, '')
+					},
+					'zds/default-text': {
+						title: 'Vorgabetext stehen gelassen',
+						short: (m) => m.replace(/^.*?:\s*/, '')
+					},
+					'zds/foreign-content': { title: 'Füll- oder Fremdinhalt' },
+					'style/fixed-color': {
+						title: 'Feste Farbe statt Token',
+						text: 'Den passenden Farb-Token wählen; zds_tokens zeigt sie mit Zweck.'
+					},
+					'style/fixed-spacing': {
+						title: 'Fester Abstand statt Token',
+						text: 'Die Stufe der Abstands-Skala nach Absicht wählen.'
+					},
+					'style/restyle-component': {
+						title: 'Baustein mit eigenem CSS verändert',
+						text: 'Besser eine Variante oder Eigenschaft nehmen; fehlt sie, die Lücke nennen.'
+					},
+					'zds/unknown-class': { title: 'Unbekannte Klasse' }
+				};
+				// Häufige Regeln in Alltagssprache, nach dem Ende ihres Namens; der Rest behält den Regelnamen
+				const RULE_WORDS = {
+					'missing-part': 'Pflichtteil fehlt',
+					unclosed: 'Element nicht geschlossen',
+					'accessible-name': 'Name für Screenreader fehlt',
+					'controls-target': 'Verweis zeigt ins Leere',
+					'link-purpose': 'Linktext sagt nicht, wohin',
+					draft: 'Entwurf, nicht im Designsystem',
+					'proposal-token': 'Token im Entwurfsstand',
+					'unknown-token': 'Unbekanntes Token',
+					'close-label': 'Schließen-Knopf ohne Namen',
+					'dialog-name': 'Dialog ohne Namen',
+					'error-text': 'Fehlertext fehlt',
+					legend: 'Gruppenüberschrift fehlt',
+					label: 'Beschriftung fehlt',
+					name: 'Name fehlt',
+					link: 'Link fehlt',
+					heading: 'Überschrift stimmt nicht',
+					element: 'Falsches Element',
+					'text-length': 'Text zu lang',
+					shadow: 'Eigener Schatten',
+					'transition-all': 'Übergang auf alle Eigenschaften',
+					'reduced-motion': 'Bewegung trotz „weniger Bewegung“',
+					'tabindex-positive': 'Feste Tab-Reihenfolge',
+					// style-check.js
+					'accent-surface': 'Fläche in Akzent- oder dunkler Farbe',
+					'animation-on-state': 'Animation statt Übergang am Zustand',
+					breakpoint: 'Eigene Umbruchstufe',
+					caps: 'Versalien oder Sperrsatz',
+					'fixed-font-size': 'Feste Schriftgröße statt Token',
+					'fixed-radius': 'Fester Radius statt Token',
+					'foreign-font': 'Fremde Schrift',
+					gradient: 'Farbverlauf als Schmuck',
+					'hidden-mobile': 'Auf dem Handy ausgeblendet',
+					'hover-media': 'Hover ohne @media (hover: hover)',
+					hyphens: 'Überschrift wird getrennt',
+					important: 'Mit !important erzwungen',
+					'motion-duration': 'Rückmeldung zu langsam',
+					'outline-none': 'Fokusrahmen entfernt',
+					'overlay-rebuilt': 'Eigene Fläche über der Seite',
+					'own-layout': 'Eigenes Seitenraster',
+					pill: 'Eigene Pille',
+					'private-property': 'Interner Wert von außen gesetzt',
+					reorder: 'Per CSS umsortiert',
+					'side-edge': 'Farbige Kante an einer Seite',
+					'tabular-nums': 'Tabellenziffern an Prozentwerten',
+					'theme-override': 'Eigene Farbe für den Dunkelmodus',
+					'token-fallback': 'Ersatzwert am Token',
+					// check.js
+					'aria-hidden-focusable': 'Versteckt, aber fokussierbar',
+					'asset-missing': 'Datei fehlt',
+					autoplay: 'Startet von selbst',
+					'draft-exists': 'Entwurf gibt es schon im System',
+					'duplicate-id': 'ID doppelt vergeben',
+					'fake-control': 'Bedienelement nachgebaut',
+					'foreign-asset': 'Fremde Datei',
+					'foreign-icon': 'Fremdes Icon',
+					'heading-order': 'Überschriften springen',
+					'icon-button-label': 'Icon-Knopf ohne Namen',
+					'icon-color': 'Eigene Icon-Farbe',
+					'icon-sprite': 'Icon-Sprite fehlt',
+					'icon-stroke-on-fill': 'Linien-Icon auf gefülltem Grund',
+					'iframe-title': 'Iframe ohne Titel',
+					'ignore-not-allowed': 'Ausnahme nicht erlaubt',
+					'ignore-scope': 'Ausnahme am falschen Ort',
+					'ignore-unknown-rule': 'Ausnahme für unbekannte Regel',
+					'ignore-unused': 'Ausnahme ohne Wirkung',
+					'ignore-without-reason': 'Ausnahme ohne Grund',
+					'img-alt': 'Bild ohne Alternativtext',
+					'img-alt-filename': 'Dateiname als Alternativtext',
+					'input-label': 'Eingabefeld ohne Beschriftung',
+					'legend-hint': 'Gruppenüberschrift zu lang',
+					proposal: 'Entwurf ohne Figma-Vorlage',
+					'rebuilt-element': 'Baustein nachgebaut',
+					replaced: 'Veralteter Baustein',
+					'table-header': 'Tabelle ohne Kopfzellen',
+					'tokens-missing': 'Tokens fehlen',
+					'variant-conflict': 'Varianten widersprechen sich',
+					// Seiten- und Baustein-Regeln
+					'house-fonts': 'Hausschriften fehlen',
+					lang: 'Sprache der Seite fehlt',
+					'breadcrumbs-place': 'Brotkrumen am falschen Platz',
+					'site-header': 'Kopf der Seite fehlt',
+					'site-footer': 'Fuß der Seite fehlt',
+					'before-list': 'Register A bis Z nicht über der Liste',
+					'placeholder-only': 'Nur Platzhalter als Beschriftung',
+					last: 'Blättern nicht am Ende der Liste',
+					'follow-order': 'Gefolgtes nicht über den Vorschlägen',
+					'list-headings': 'Zwischenüberschrift in der Liste',
+					'second-wide': 'Mehr als ein breiter Teaser',
+					'topic-rhythm': 'Takt der Teaser stimmt nicht'
+				};
+				const ruleTitle = (r) => {
+					const key = r.replace(/^[\w-]+\//, '');
+					if (RULE_WORDS[key]) return RULE_WORDS[key];
+					const t = key.replace(/-/g, ' ');
+					return t.charAt(0).toUpperCase() + t.slice(1);
+				};
+				// Markup ohne die Hüllen der Vorschau (Karte um Einzelteile, Bühne um einen einzelnen Baustein)
+				function codeSource() {
+					let html = (variants[current]?.html ?? last?.html ?? '').trim();
+					const inner = html.match(
+						/^<div class="zds-(?:piece|solo)[^>]*>(?:<p class="zds-piece__tag">[^<]*<\/p>)?([\s\S]*)<\/div>$/
+					);
+					if (inner) html = inner[1].trim();
+					return tidyMarkup(html);
+				}
+				// Attribute, die nur die Vorschau braucht (Links der Strecke, Fragen an Claude …); Entwurf und
+				// Prototyp (draft, show, panel) gehören zum Markup und bleiben
+				const KEEP_ATTR = new Set(['data-zds-draft', 'data-zds-show', 'data-zds-panel']);
+				const BLOCK =
+					/^(address|article|aside|blockquote|details|dialog|div|dl|dd|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hgroup|hr|li|main|menu|nav|ol|p|pre|section|summary|table|tbody|td|tfoot|th|thead|tr|ul|select|option|optgroup|template|style|script|link|meta)$/;
+				// Ohne interne Attribute und eingerückt: eine Ebene je verschachteltem Blockelement, Tabs
+				function tidyMarkup(html) {
+					const box = document.createElement('template');
+					box.innerHTML = html;
+					for (const el of box.content.querySelectorAll('*'))
+						for (const { name } of [...el.attributes])
+							if (name.startsWith('data-zds-') && !KEEP_ATTR.has(name)) el.removeAttribute(name);
+					const isBlock = (n) => n.nodeType === 1 && BLOCK.test(n.localName);
+					const flat = (n) =>
+						n.nodeType === 1
+							? n.outerHTML.replace(/\s*\n\s*/g, ' ')
+							: n.nodeType === 3
+								? escHtml(n.data).replace(/>/g, '&gt;').replace(/\s+/g, ' ')
+								: n.nodeType === 8
+									? `<!--${n.data}-->`
+									: '';
+					const out = [];
+					const walk = (nodes, depth) => {
+						const pad = '\t'.repeat(depth);
+						let run = '';
+						const flush = () => {
+							if (run.trim()) out.push(pad + run.trim());
+							run = '';
+						};
+						for (const n of nodes) {
+							if (!isBlock(n)) {
+								run += flat(n);
+								continue;
+							}
+							flush();
+							const kids = [...n.childNodes];
+							if (n.localName === 'pre' || !kids.some(isBlock)) {
+								out.push(
+									pad +
+										(n.localName === 'pre'
+											? n.outerHTML
+											: flat(n)
+													.trim()
+													// Leerraum direkt innen am Rand der Zeile trägt nichts
+													.replace(/^(<[^>]*>)\s+/, '$1')
+													.replace(/\s+(<\/[\w-]+>)$/, '$1'))
+								);
+								continue;
+							}
+							const tag = n.outerHTML.slice(
+								0,
+								n.outerHTML.length - n.innerHTML.length - n.localName.length - 3
+							);
+							out.push(pad + tag);
+							walk(kids, depth + 1);
+							out.push(`${pad}</${n.localName}>`);
+						}
+						flush();
+					};
+					walk([...box.content.childNodes], 0);
+					return out.join('\n');
+				}
+				function ticketText(src, used) {
+					const errs = findings.filter((f) => f.level === 'error').length;
+					const warns = findings.length - errs;
+					return [
+						`Umsetzung: ${resultTitle || 'Vorschau aus dem ZEIT Designsystem'}`,
+						'',
+						used.length
+							? `Bausteine aus dem ZEIT Designsystem: ${used.map((c) => (c.count > 1 ? `${c.name} (${c.count}×)` : c.name)).join(', ')}`
+							: 'Bausteine aus dem ZEIT Designsystem: keine',
+						usage?.drafts?.length
+							? `Nicht im Designsystem (Entwurf, vor Livegang klären): ${usage.drafts.map((d) => d.name).join(', ')}`
+							: '',
+						`Prüfung: ${findings.length ? [errs ? `${errs} Fehler` : '', warns ? `${warns} Hinweise` : ''].filter(Boolean).join(', ') : 'keine Befunde'}`,
+						'',
+						'Markup:',
+						'```html',
+						src,
+						'```'
+					]
+						.filter((l, i, all) => l !== '' || all[i - 1] !== '')
+						.join('\n');
+				}
+				// Zwischenablage: im eingebetteten Rahmen ist die neue Schnittstelle oft gesperrt, dann der alte Weg
+				async function copyText(text, button) {
+					const label = button.textContent;
+					let ok = false;
+					try {
+						await navigator.clipboard.writeText(text);
+						ok = true;
+					} catch {
+						const t = document.createElement('textarea');
+						t.value = text;
+						t.style.cssText = 'position:fixed;opacity:0';
+						document.body.append(t);
+						t.select();
+						try {
+							ok = document.execCommand('copy');
+						} catch {}
+						t.remove();
+					}
+					button.textContent = ok ? 'Kopiert' : 'Kopieren nicht erlaubt';
+					setTimeout(() => (button.textContent = label), 1600);
+				}
 				function pickRow(i) {
 					TL.sel = TL.sel === i ? -1 : i;
 					toChild({ toolSel: TL.sel });
 					renderTool();
 				}
+				// Neuer Inhalt im Werkzeugfeld: die Höhe gleitet vom alten zum neuen Maß statt zu springen
+				function glide(box, from) {
+					const to = box.offsetHeight;
+					if (
+						!from ||
+						Math.abs(to - from) < 2 ||
+						matchMedia('(prefers-reduced-motion: reduce)').matches
+					)
+						return;
+					box.animate(
+						[
+							{ height: `${from}px`, overflow: 'hidden' },
+							{ height: `${to}px`, overflow: 'hidden' }
+						],
+						{ duration: 220, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+					);
+				}
 				function renderTool() {
+					const before = $('pnl').hidden ? 0 : $('pnlBody').offsetHeight;
+					renderToolNow();
+					glide($('pnlBody'), before);
+				}
+				function renderToolNow() {
 					paintTabs();
 					if (TL.mode === 'edit') return renderPanel();
 					const body = $('pnlBody');
@@ -2202,44 +4243,74 @@
 					const note = (t) => body.append(node('p', 'pnl-note', t));
 					if (TL.mode === 'check') {
 						$('pnlTitle').textContent = 'Befunde';
-						$('pnlKind').textContent = 'zds_check';
+						$('pnlKind').textContent = 'automatisch geprüft';
+						// Ruhig und gruppiert: je Regel eine Zeile in Klartext mit Anzahl; aufgeklappt die Stellen
+						// als schlichte Liste. Fehler zuerst, dann Hinweise.
 						const errs = findings.filter((f) => f.level === 'error').length;
 						const warns = findings.length - errs;
-						body.append(
-							findings.length
-								? sum(
-										[
-											errs ? `${errs} ${errs === 1 ? 'Fehler' : 'Fehler'}` : '',
-											warns ? `${warns} ${warns === 1 ? 'Hinweis' : 'Hinweise'}` : ''
-										]
-											.filter(Boolean)
-											.join(' · '),
-										errs ? 'e' : 'w'
-									)
-								: sum('Keine Befunde', 'ok')
-						);
-						if (!findings.length)
-							note(
-								'zds_check hat nichts gefunden. Maße und Stresstest prüfen, was der Check nicht sieht.'
-							);
+						const head = node('div', 'chk-head');
+						if (findings.length) {
+							head.innerHTML = `<b>${[errs ? `${errs} Fehler` : '', warns ? `${warns} ${warns === 1 ? 'Hinweis' : 'Hinweise'}` : ''].filter(Boolean).join(' · ')}</b>`;
+							body.append(head);
+						} else body.append(sum('Keine Befunde, alles nach den Regeln des Designsystems', 'ok'));
+						const groups = new Map();
 						findings.forEach((f, i) => {
-							const r = node(
-								'button',
-								'pnl-f',
-								`${badge(i + 1, f.level === 'error' ? 'e' : 'w')}<span><b></b><small></small></span>`
-							);
-							r.type = 'button';
-							r.setAttribute('aria-selected', String(i === TL.sel));
-							r.querySelector('b').textContent = f.message;
-							r.querySelector('small').textContent = `${f.rule} · Zeile ${f.line}`;
-							if (i === TL.sel && f.suggestion) {
-								const s = node('em');
-								s.textContent = f.suggestion;
-								r.querySelector('span').append(s);
-							}
-							r.onclick = () => pickRow(i);
-							body.append(r);
+							const g = groups.get(f.rule) ?? { rule: f.rule, level: f.level, items: [] };
+							if (f.level === 'error') g.level = 'error';
+							g.items.push(i);
+							groups.set(f.rule, g);
 						});
+						const list = [...groups.values()].sort(
+							(x, y) =>
+								(x.level === 'error' ? 0 : 1) - (y.level === 'error' ? 0 : 1) ||
+								y.items.length - x.items.length
+						);
+						const only = list.length === 1;
+						if (only && list[0].rule === 'zds/placeholder-text')
+							head.append(node('p', 'chk-lead', 'Nur Platzhalter aus der Vorlage.'));
+						for (const g of list) {
+							const info = RULES[g.rule] ?? { title: ruleTitle(g.rule) };
+							const open = TL.open.has(g.rule)
+								? TL.open.get(g.rule)
+								: (only && g.items.length <= 6) || g.items.includes(TL.sel);
+							const box = node(
+								'section',
+								`chk-g${open ? ' is-open' : ''}${g.level === 'error' ? ' e' : ''}`
+							);
+							const hd = node(
+								'button',
+								'chk-gh',
+								`<i></i><span></span><em>${g.items.length}</em><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 6.5 8 9.5l3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+							);
+							hd.type = 'button';
+							hd.setAttribute('aria-expanded', String(open));
+							hd.querySelector('span').textContent = info.title;
+							hd.onclick = () => {
+								TL.open.set(g.rule, !open);
+								renderTool();
+							};
+							box.append(hd);
+							if (open) {
+								if (info.text) box.append(node('p', 'chk-why', info.text));
+								const ul = node('div', 'chk-list');
+								for (const i of g.items) {
+									const f = findings[i];
+									const r = node('button', 'chk-i', '<span></span><small></small>');
+									r.type = 'button';
+									r.setAttribute('aria-selected', String(i === TL.sel));
+									r.querySelector('span').textContent = info.short
+										? info.short(f.message)
+										: f.message;
+									r.querySelector('small').textContent = `Z. ${f.line}`;
+									r.onclick = () => pickRow(i);
+									ul.append(r);
+									if (i === TL.sel && f.suggestion)
+										ul.append(node('p', 'chk-fix', escHtml(f.suggestion)));
+								}
+								box.append(ul);
+							}
+							body.append(box);
+						}
 						apply('An Claude: beheben', findings.length, () =>
 							sendToClaude(
 								`Behebe diese Befunde in ${whereText()} (aus der Vorschau):\n${findings
@@ -2252,6 +4323,145 @@
 							)
 						);
 					}
+					if (TL.mode === 'a11y') {
+						const { order, issues } = TL.a11y;
+						$('pnlTitle').textContent = 'A11y';
+						$('pnlKind').textContent = 'Barrierefreiheit';
+						body.append(
+							issues.length
+								? sum(
+										`${issues.length} ${issues.length === 1 ? 'Stelle fällt' : 'Stellen fallen'} auf`,
+										'w'
+									)
+								: sum(
+										order.length
+											? 'Nichts Auffälliges gemessen'
+											: 'Nichts Auffälliges, nichts zum Ansteuern oder Vorlesen',
+										'ok'
+									)
+						);
+						issues.forEach((x, j) => {
+							const i = order.length + j;
+							const r = node(
+								'button',
+								'pnl-f',
+								`${badge('!', 'w')}<span><b></b><small></small></span>`
+							);
+							r.type = 'button';
+							r.setAttribute('aria-selected', String(i === TL.sel));
+							r.querySelector('b').textContent = x.label;
+							r.querySelector('small').textContent = x.text;
+							if (i === TL.sel) {
+								const e = node('em');
+								e.textContent = `Vorschlag: ${x.fix}.`;
+								r.querySelector('span').append(e);
+							}
+							r.onclick = () => pickRow(i);
+							body.append(r);
+						});
+						if (order.length) {
+							group('Reihenfolge beim Vorlesen');
+						}
+						const bad = new Set(issues.filter((x) => x.at >= 0).map((x) => x.at));
+						order.slice(0, 40).forEach((o, i) => {
+							const r = node(
+								'button',
+								'pnl-f',
+								`${badge(i + 1, bad.has(i) ? 'e' : '')}<span><b></b><small></small></span>`
+							);
+							r.type = 'button';
+							r.setAttribute('aria-selected', String(i === TL.sel));
+							r.querySelector('b').textContent = o.name || 'ohne Namen';
+							r.querySelector('small').textContent = o.kind;
+							r.onclick = () => pickRow(i);
+							body.append(r);
+						});
+						if (order.length > 40)
+							note(`und ${order.length - 40} weitere, an der Seite nummeriert`);
+						note('Gemessen, nicht mit einem Screenreader getestet.');
+						apply('An Claude: beheben', issues.length, () =>
+							sendToClaude(
+								`Behebe diese Punkte zur Barrierefreiheit in ${whereText()} (aus der Vorschau gemessen):\n${issues
+									.map((x) => `– ${x.label}: ${x.text} → ${x.fix}`)
+									.join('\n')}`,
+								'A11y-Punkte an Claude geschickt'
+							)
+						);
+					}
+					if (TL.mode === 'code') {
+						const src = codeSource();
+						const lines = src.split('\n');
+						const used = (usage?.components ?? []).filter((c) => !FRAME.has(c.slug));
+						$('pnlTitle').textContent = 'Code';
+						$('pnlKind').textContent = `${lines.length} ${lines.length === 1 ? 'Zeile' : 'Zeilen'}`;
+						// Erst die Aktionen in einer Reihe, darunter der Code über die ganze Breite
+						const acts = node('div', 'pnl-cases pnl-cases--acts');
+						const act = (label, run, main = false) => {
+							const b = node('button', main ? 'is-main' : '', label);
+							b.type = 'button';
+							b.onclick = () => run(b);
+							acts.append(b);
+						};
+						act('Markup kopieren', (b) => copyText(src, b), true);
+						act('Text fürs Ticket', (b) => copyText(ticketText(src, used), b));
+						act('Als HTML-Datei', (b) =>
+							sendToClaude(
+								`Speichere ${whereText()} als eigenständige HTML-Datei und nenn mir den Pfad.`,
+								'An Claude geschickt',
+								b
+							)
+						);
+						act('Nach Figma', (b) =>
+							sendToClaude(
+								`Leg ${whereText()} in Figma an, als Frames mit den echten Komponenten aus der Library. Sag mir vorher, falls dir der Schreibzugriff auf Figma fehlt.`,
+								'An Claude geschickt',
+								b
+							)
+						);
+						body.append(acts);
+						const pre = node('pre', 'pnl-code');
+						const cap = displayMode === 'fullscreen' ? 14 : 6;
+						pre.textContent = (TL.codeAll ? lines : lines.slice(0, cap)).join('\n');
+						pre.tabIndex = 0;
+						body.append(pre);
+						const foot = node('p', 'pnl-note');
+						foot.textContent = `${lines.length} ${lines.length === 1 ? 'Zeile' : 'Zeilen'}${lines.length > cap ? ' / ' : '. '}`;
+						if (lines.length > cap) {
+							const more = node(
+								'button',
+								'pnl-link',
+								TL.codeAll ? 'Weniger zeigen' : 'Alles zeigen'
+							);
+							more.type = 'button';
+							more.onclick = () => {
+								TL.codeAll = !TL.codeAll;
+								renderTool();
+							};
+							foot.append(more, '. ');
+						}
+
+						body.append(foot);
+						// Benutzt nur, wenn es mehr zu sagen hat als den einen gezeigten Baustein
+						if (used.length > 1 || usage?.drafts?.length) {
+							group('Benutzt');
+							const chips = node('div', 'pnl-cases');
+							for (const c of used) {
+								const b = node('button', '');
+								b.type = 'button';
+								b.textContent = c.count > 1 ? `${c.name} / ${c.count}` : c.name;
+								b.title = `Nach ${c.name} fragen`;
+								b.onclick = () =>
+									sendToClaude(`Zeig mir ${c.name} mit allen Varianten`, 'An Claude geschickt', b);
+								chips.append(b);
+							}
+							body.append(chips);
+							if (usage?.drafts?.length)
+								note(
+									`Nicht aus dem Designsystem: ${usage.drafts.map((d) => d.name).join(', ')} (Entwurf).`
+								);
+						}
+						$('pnlApply').disabled = true;
+					}
 					if (TL.mode === 'measure') {
 						$('pnlTitle').textContent = 'Maße';
 						$('pnlKind').textContent = 'in Tokens';
@@ -2263,27 +4473,25 @@
 									)
 								: sum('Alle Werte auf Tokens', 'ok')
 						);
-						body.append(
-							rowChoice(
-								'Ohne Token zeigen',
-								[
-									['off', 'Aus'],
-									['on', 'An']
-								],
-								TL.offAll ? 'on' : 'off',
-								(k) => {
-									TL.offAll = k === 'on';
-									toChild({ tool: { mode: 'measure', offAll: TL.offAll } });
-									renderTool();
-								}
-							)
-						);
-						const m = TL.measure;
-						if (!m)
-							note(
-								'Fahr über die Seite: Innenabstand grün, Außenabstand gelb, Lücke lila. Klick hält ein Element fest, dann zeigt das nächste den Abstand dazwischen. Rot: Wert ohne Token.'
+						// Der Schalter markiert die Stellen ohne Token; gibt es keine, hätte er keine Wirkung
+						if (TL.off.count)
+							body.append(
+								rowChoice(
+									'Ohne Token zeigen',
+									[
+										['off', 'Aus'],
+										['on', 'An']
+									],
+									TL.offAll ? 'on' : 'off',
+									(k) => {
+										TL.offAll = k === 'on';
+										toChild({ tool: { mode: 'measure', offAll: TL.offAll } });
+										renderTool();
+									}
+								)
 							);
-						else {
+						const m = TL.measure;
+						if (m) {
 							group(m.label);
 							const tokChip = (x, kind) =>
 								x.v === 0 || x.v === '0'
@@ -2369,28 +4577,25 @@
 									: sum('Hält stand', 'ok')
 						);
 						if (!s.issues.length && s.cases.size)
-							note(
-								'Probier weitere Fälle oder eine andere Breite. Höchstlängen kommen aus den Inhaltsmaßen von zeit.de.'
-							);
-						s.issues.forEach((x, i) => {
-							const r = node(
-								'button',
-								'pnl-f',
-								`${badge(i + 1, x.sev === 'e' ? 'e' : 'w')}<span><b></b><small></small></span>`
-							);
-							r.type = 'button';
-							r.setAttribute('aria-selected', String(i === TL.sel));
-							r.querySelector('b').textContent = x.label;
-							r.querySelector('small').textContent =
-								`${x.where}${x.sample ? ` · „${x.sample}“` : ''}`;
-							if (i === TL.sel) {
-								const e = node('em');
-								e.textContent = `${x.text} Vorschlag: ${FIX[x.kind]}.`;
-								r.querySelector('span').append(e);
-							}
-							r.onclick = () => pickRow(i);
-							body.append(r);
-						});
+							s.issues.forEach((x, i) => {
+								const r = node(
+									'button',
+									'pnl-f',
+									`${badge(i + 1, x.sev === 'e' ? 'e' : 'w')}<span><b></b><small></small></span>`
+								);
+								r.type = 'button';
+								r.setAttribute('aria-selected', String(i === TL.sel));
+								r.querySelector('b').textContent = x.label;
+								r.querySelector('small').textContent =
+									`${x.where}${x.sample ? ` · „${x.sample}“` : ''}`;
+								if (i === TL.sel) {
+									const e = node('em');
+									e.textContent = `${x.text} Vorschlag: ${FIX[x.kind]}.`;
+									r.querySelector('span').append(e);
+								}
+								r.onclick = () => pickRow(i);
+								body.append(r);
+							});
 						const label = (k) => CASES.find((c) => c[0] === k)?.[1] ?? k;
 						apply('An Claude: robust machen', s.issues.length, () => {
 							const kinds = [...new Map(s.issues.map((x) => [x.kind, x])).values()];
@@ -2413,12 +4618,34 @@
 							? `Stand ${d.fetchedAt.split('-').reverse().join('.')}`
 							: d.node;
 						if (d.note) note(d.note);
+						// Bild der Figma-Fassung: nebeneinander oder übereinander mit Schieberegler
+						const pic = d.targets.find((t) => t.picture)?.picture;
+						if (pic) {
+							body.append(
+								rowChoice(
+									'Vergleich',
+									[
+										['side', 'Daneben'],
+										['wipe', 'Darüber'],
+										['', 'Aus']
+									],
+									F.cmp,
+									(k) => {
+										F.cmp = k;
+										toChild({ tool: toolPayload() });
+										renderTool();
+									}
+								)
+							);
+							if (F.cmp === 'wipe')
+								note('Den Strich in der Vorschau ziehen: links Code, rechts Figma.');
+						}
 						body.append(
 							rowChoice(
-								'Zeigen',
+								'Werte',
 								[
 									['code', 'Code'],
-									['figma', 'Figma-Werte']
+									['figma', 'Figma']
 								],
 								F.show,
 								(k) => {
@@ -2430,10 +4657,7 @@
 						);
 						const diffs = F.rows.map((r, i) => ({ ...r, i })).filter((r) => !r.ok);
 						const same = F.rows.filter((r) => r.ok).length;
-						const open = [
-							...diffs.filter((r) => !F.who.get(r.i)),
-							...d.structure.filter((_, j) => !F.swho.get(j))
-						].length;
+						const open = 0;
 						const total = diffs.length + d.structure.length;
 						const s = total
 							? sum(
@@ -2482,7 +4706,7 @@
 							row.setAttribute('role', 'button');
 							row.setAttribute('aria-selected', String(r.i === TL.sel));
 							const t = d.targets[r.ti];
-							row.innerHTML = `${badge(n + 1, r.sev === 'e' ? 'e' : r.sev === 'n' ? 'n' : 'w')}<span><b></b>${multi ? '<small></small>' : ''}<span class="pnl-vs"><i class="dot"></i><b class="fv"></b><em class="ft"></em><i class="dot c"></i><b class="cv"></b><em class="ct"></em></span></span>`;
+							row.innerHTML = `${badge(n + 1, r.sev === 'e' ? 'e' : r.sev === 'n' ? 'n' : 'w')}<span><b></b>${multi ? '<small></small>' : ''}<span class="pnl-vs"><i class="lbl">Figma</i><b class="fv"></b><em class="ft"></em><i class="lbl">Code</i><b class="cv"></b><em class="ct"></em></span></span>`;
 							row.querySelector('b').textContent = r.label;
 							if (multi) row.querySelector('small').textContent = t?.label ?? '';
 							row.querySelector('.fv').textContent = r.figma.text;
@@ -2497,7 +4721,6 @@
 								e.textContent = r.verdict;
 								row.lastElementChild.append(e);
 							}
-							row.lastElementChild.append(decide(F.who, r.i, F.who.get(r.i)));
 							row.onclick = () => pickRow(r.i);
 							row.onkeydown = (e) =>
 								(e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pickRow(r.i));
@@ -2507,14 +4730,13 @@
 							group('Aufbau');
 							d.structure.forEach((x, j) => {
 								const row = node('div', 'pnl-f pnl-fig is-static');
-								row.innerHTML = `${badge('·', 'n')}<span><b></b><small></small><span class="pnl-vs"><i class="dot"></i><b class="fv"></b><i class="dot c"></i><b class="cv"></b></span></span>`;
+								row.innerHTML = `${badge('·', 'n')}<span><b></b><small></small><span class="pnl-vs"><i class="lbl">Figma</i><b class="fv"></b><i class="lbl">Code</i><b class="cv"></b></span></span>`;
 								row.querySelector('b').textContent = x.label;
 								row.querySelector('small').textContent = [x.status, x.note]
 									.filter(Boolean)
 									.join(' · ');
 								row.querySelector('.fv').textContent = x.figma;
 								row.querySelector('.cv').textContent = x.code;
-								row.lastElementChild.append(decide(F.swho, j, F.swho.get(j)));
 								body.append(row);
 							});
 						}
@@ -2524,43 +4746,21 @@
 								: /color|background/i.test(key)
 									? `--z-ds-color-${tok}`
 									: `--z-ds-${tok.replace(/^radius-/, 'border-radius-')}`;
-						apply('Abgleich senden', total, () => {
-							const toCode = [];
-							const toFig = [];
-							const ask = [];
-							diffs.forEach((r) => {
-								const w = F.who.get(r.i);
-								const where = multi ? ` (${d.targets[r.ti]?.label})` : '';
-								if (w === 'figma')
-									toCode.push(
-										`– ${r.label}${where}: ${r.figma.tok ? tokVar(r.key, r.figma.tok) : r.figma.text} statt ${r.code.text}${r.code.tok ? '' : ' (ohne Token)'}`
-									);
-								else if (w === 'code')
-									toFig.push(
-										`– ${r.label}${where}: ${r.figma.text} → ${r.code.tok ? tokVar(r.key, r.code.tok) : r.code.text}`
-									);
-								else ask.push(`${r.label}${where} (Figma ${r.figma.text}, Code ${r.code.text})`);
-							});
-							d.structure.forEach((x, j) => {
-								const w = F.swho.get(j);
-								if (w === 'figma') toCode.push(`– ${x.label}: wie in Figma umsetzen (${x.status})`);
-								else if (w === 'code') toFig.push(`– ${x.label}: ${x.status}`);
-								else ask.push(`${x.label} (${x.status})`);
-							});
+						// Nur zeigen, was abweicht: keine Entscheidung nötig. Wer will, schickt die Liste an Claude.
+						apply('Unterschiede an Claude', total, () =>
 							sendToClaude(
 								[
-									`Gleich „${d.name}“${d.node ? ` (Figma ${d.node})` : ''} mit ${whereText()} ab.`,
-									toCode.length ? `Im Code ändern:\n${toCode.join('\n')}` : '',
-									toFig.length
-										? `Für Figma notieren (nur als Notiz, nichts in Figma schreiben):\n${toFig.join('\n')}`
-										: '',
-									ask.length ? `Offen, bitte nachfragen: ${ask.join('; ')}` : ''
-								]
-									.filter(Boolean)
-									.join('\n'),
-								'Abgleich an Claude geschickt'
-							);
-						});
+									`Unterschiede zwischen „${d.name}“${d.node ? ` (Figma ${d.node})` : ''} und ${whereText()}:`,
+									...diffs.map(
+										(r) =>
+											`– ${r.label}${multi ? ` (${d.targets[r.ti]?.label})` : ''}: Figma ${r.figma.tok ? tokVar(r.key, r.figma.tok) : r.figma.text}, Code ${r.code.tok ? tokVar(r.key, r.code.tok) : r.code.text}`
+									),
+									...d.structure.map((x) => `– ${x.label}: ${x.status}`),
+									'Nichts ändern, bevor ich sage, was gilt. In Figma wird nichts geschrieben.'
+								].join('\n'),
+								'Unterschiede an Claude geschickt'
+							)
+						);
 					}
 					requestAnimationFrame(() =>
 						$('pnlBody')
@@ -2581,13 +4781,6 @@
 					const delta = top - (vt + (vb - vt) / 3);
 					(scrollable ? stage : window).scrollBy({ top: delta, behavior: 'smooth' });
 				}
-				$('pnlWidth').addEventListener('click', (e) => {
-					const b = e.target.closest('button');
-					if (!b) return;
-					width = +b.dataset.w;
-					paintTabs();
-					layout();
-				});
 				$('status').addEventListener('click', () => openTool('check'));
 				$('figBtn').addEventListener('click', () => openTool('figma'));
 
@@ -2601,18 +4794,36 @@
 						return;
 					}
 					finalShown = true;
-					hideWork();
+					ED.theme = '';
 					$('shell').classList.add('shell--done');
 					resultTitle = data.title ?? '';
-					mode = data.matrix ? 'component' : 'page';
+					mode = data.answer ? 'answer' : data.matrix || data.single ? 'component' : 'page';
+					$('shell').classList.toggle('shell--answer', mode === 'answer');
+					$('shell').classList.toggle('shell--component', mode === 'component');
+					const piece = /class="zds-piece[ "]/.test(data.html);
+					$('shell').classList.toggle('shell--piece', piece);
+					// Antwortkarte: kein Aufbau, keine Befunde, kein „Benutzt“; mittlere Breite, damit sie groß steht
 					variants = Array.isArray(data.variants) ? data.variants : [];
-					$('pager').hidden = $('vpick').hidden = variants.length < 2;
+					BD.on = false;
+					BD.tiles = [];
+					BD.piece = piece;
+					BD.fit = false;
+					$('boardIn').innerHTML = '';
+					$('board').hidden = true;
+					$('shell').classList.remove('shell--board');
+					$('vboard').hidden = !boardable(data);
+					$('pager').hidden = variants.length < 2;
+					// Strecke: Seiten eines Prototyps, da gibt es nichts auszuwählen
+					$('vpick').hidden = variants.length < 2 || !!data.flow;
 					// Entwürfe sind einzelne Elemente: mittlere Breite zeigt sie größer als 1280
-					if ((variants.length > 1 || hasDraft(data.html)) && width === 1280) width = 768;
+					if (((variants.length > 1 && !data.flow) || hasDraft(data.html)) && width === 1280)
+						width = 768;
+					// Gefragte Breite (etwa 320 für Handy und App) geht vor
+					if (data.width) width = data.width;
 					paintControls();
 					layout();
 					current = 0;
-					last = { html: data.html, sprite: data.sprite ?? '' };
+					last = { html: data.html, sprite: data.sprite ?? '', links: variants[0]?.links ?? [] };
 					findings = data.findings ?? [];
 					TL.figma.data =
 						data.figma &&
@@ -2624,18 +4835,48 @@
 					TL.figma.swho.clear();
 					TL.stress.ran = false;
 					showUses(data.usage);
-					toChild({ theme: mode === 'component' ? theme : '' });
+					toChild(
+						mode === 'answer'
+							? { theme, chrome: chrome() }
+							: { theme: mode === 'component' || piece ? theme : '' }
+					);
 					toChild(last);
 					// Der Host baut die App neu auf, wenn man im Chat weg- und zurückscrollt, und schickt
 					// dasselbe Ergebnis noch einmal. Der Aufbau läuft nur beim ersten Mal; danach steht das Bild.
-					if (replayed(data)) {
+					// Falls die Seite ihr Raster nicht meldet: nach kurzer Zeit trotzdem ausblenden
+					setTimeout(() => !gotPhase && !$('work').hidden && hideWork(), 2500);
+					if (mode === 'answer') {
+						// Nichts Passendes: Claude antwortet in Worten, die Karte bleibt leer und klappt zu
+						if (data.answer?.textOnly) {
+							document.body.style.display = 'none';
+							hostNotify('ui/notifications/size-changed', { width: 0, height: 0 });
+							return;
+						}
+						hideWork();
+						toChild({ phase: 4 });
+						// Kein Status-Chip: Claude sagt das Ergebnis schon im Text
+						setStatus('');
+						showUses(null);
+					} else if (replayed(data) || boardable(data)) {
+						hideWork();
 						toChild({ phase: 4 });
 						showCheck();
 						ED.built = true;
+						setTimeout(autoFigma, 300);
 					} else toChild({ play: true });
 					if (variants.length > 1) paintVariant();
+					// Mehrere Fassungen: zuerst alle nebeneinander, statt sie einzeln durchzublättern
+					if (boardable(data)) enterBoard();
 					requestAnimationFrame(placeEditChip);
 				}
+
+				// Schritte des Aufbaus in Worten statt als Funktionsaufruf
+				const stepText = (name) =>
+					/^grid\./.test(name)
+						? 'Legt das Raster an'
+						: /defineAreas/.test(name)
+							? 'Teilt die Flächen ein'
+							: 'Baut die Seite';
 
 				// Schon einmal gezeigt? Gemerkt im Speicher des Fensters; geht der nicht (Sandbox), zählt:
 				// kein Mitschreiben gesehen und das Ergebnis kam gleich nach dem Start.
@@ -2670,12 +4911,46 @@
 							if (finalShown) $('shell').classList.remove('shell--working');
 							layout();
 						}
+						// Die Seite zeigt ihr Raster: das Raster der App geht ohne Übergang (es liegt deckungsgleich)
+						// Die Seite zeigt ihr Raster: über der Seite liegt ab jetzt ihr eigenes (deckungsgleich), daneben
+						// läuft das Raster der App bis zum Aufbau weiter und blendet erst mit dem Raster der Seite aus
+						if (m.zdsPreview === 'phase' && !$('work').hidden) {
+							gotPhase = true;
+							const w = $('work');
+							if (m.phase >= 1 && !w.style.clipPath) {
+								const wr = w.getBoundingClientRect();
+								const fr = frame.getBoundingClientRect();
+								const x = fr.left - wr.left;
+								const y = fr.top - wr.top;
+								w.style.clipPath = `path(evenodd, 'M0 0H${wr.width}V${wr.height}H0Z M${x} ${y}h${fr.width}v${Math.max(fr.height, wr.height)}h${-fr.width}Z')`;
+							}
+							if (m.phase >= 3) hideWork();
+						}
+						if (m.zdsPreview === 'figpos') TL.figma.pos = m.pos;
+						// Strecke: Klick auf einen verknüpften Link wechselt zur Zielseite
+						if (m.zdsPreview === 'goto') {
+							const i = variants.findIndex((v) => v.name === m.to);
+							if (i >= 0 && i !== current) setVariant(i);
+						}
+						if (m.zdsPreview === 'open' && /^https:\/\//.test(m.url || '')) {
+							hostRequest('ui/open-link', { url: m.url }).catch(() => {
+								try {
+									window.open(m.url, '_blank', 'noopener');
+								} catch {}
+							});
+						}
+						if (m.zdsPreview === 'ask' && m.text) {
+							hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text: m.text }] })
+								.then(() => said('An Claude geschickt', 'ok'))
+								.catch(() => said('Nicht gesendet', 'warn'));
+						}
 						if (m.zdsPreview === 'step' && m.state === 'run')
-							setStatus(m.name, { busy: true, code: true });
+							setStatus(stepText(m.name), { busy: true });
 						if (m.zdsPreview === 'played') {
 							showCheck();
 							ED.built = true;
 							placeEditChip();
+							autoFigma();
 						}
 						if (m.zdsPreview === 'select') {
 							ED.sel = m;
@@ -2694,6 +4969,10 @@
 						if (m.zdsPreview === 'focus') reveal(m.y, m.h);
 						if (m.zdsPreview === 'measure' && TL.mode === 'measure') {
 							TL.measure = m.none ? null : m;
+							renderTool();
+						}
+						if (m.zdsPreview === 'a11y' && TL.mode === 'a11y') {
+							TL.a11y = { order: m.order ?? [], issues: m.issues ?? [] };
 							renderTool();
 						}
 						if (m.zdsPreview === 'off') {
@@ -2739,6 +5018,10 @@
 											0
 										)
 									: 0;
+							if (typeof args.ask === 'string') {
+								setStatus('Sucht im Designsystem', { busy: true });
+								break;
+							}
 							setStatus(
 								nv
 									? `${nv} ${nv === 1 ? 'Fassung' : 'Fassungen'} geschrieben`
@@ -2756,6 +5039,7 @@
 							break;
 						case 'ui/notifications/host-context-changed':
 							setDisplayMode(m.params?.displayMode);
+							applyHost(m.params);
 							break;
 						case 'ui/notifications/tool-cancelled':
 							setStatus(`Abgebrochen${m.params?.reason ? `: ${m.params.reason}` : ''}`, {
@@ -2768,6 +5052,26 @@
 								parent.postMessage({ jsonrpc: '2.0', id: m.id, result: {} }, '*');
 					}
 				});
+
+				// Thema und Stil-Variablen des Hosts übernehmen, auch wenn er sie später ändert
+				function applyHost(ctx) {
+					for (const [k, v] of Object.entries(ctx?.styles?.variables ?? {}))
+						if (/^--[\w-]+$/.test(k) && typeof v === 'string')
+							document.documentElement.style.setProperty(k, v);
+					if (ctx?.theme !== 'dark' && ctx?.theme !== 'light') return;
+					swapTheme(() => {
+						document.documentElement.style.colorScheme = ctx.theme;
+						theme = ctx.theme;
+						paintControls();
+					});
+					if (finalShown && (mode === 'component' || mode === 'answer'))
+						toChild({ theme, chrome: chrome() });
+				}
+				// Schrift und Töne der App für die Antwortkarte in der Seite (sie liegt in einem eigenen Rahmen)
+				function chrome() {
+					const cs = getComputedStyle(document.body);
+					return { ink: cs.color, font: cs.fontFamily };
+				}
 
 				paintControls();
 				layout();
@@ -2783,11 +5087,7 @@
 					.then((res) => {
 						const ctx = res?.hostContext;
 						setDisplayMode(ctx?.displayMode);
-						if (ctx?.theme) {
-							document.documentElement.style.colorScheme = ctx.theme;
-							theme = ctx.theme === 'dark' ? 'dark' : 'light';
-							paintControls();
-						}
+						applyHost(ctx);
 						hostNotify('ui/notifications/initialized', {});
 						hostReady = true;
 						initAt = performance.now();

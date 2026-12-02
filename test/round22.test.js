@@ -97,7 +97,14 @@ test('Astryx: Lücken mit Art und Slack-Text, Zählung, Nur-Lesen-Modus, Anzeige
 		const tools = /** @type {any} */ (handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))
 			.result.tools;
 		assert.ok(!tools.some((/** @type {any} */ t) => t.name === 'zds_inspect'));
-		assert.ok(tools.every((/** @type {any} */ t) => t.title.startsWith('ZDS: ')));
+		// Die Vorschau heißt nur „Vorschau“: Ihr Titel steht im Kopf der Karte hinter dem Namen des Servers
+		assert.ok(
+			tools.every((/** @type {any} */ t) => t.title.startsWith('ZDS: ') || t.name === 'zds_preview')
+		);
+		const init = /** @type {any} */ (
+			handle({ jsonrpc: '2.0', id: 2, method: 'initialize', params: {} })
+		);
+		assert.equal(init.result.serverInfo.title, 'ZEIT Designsystem');
 	} finally {
 		setDocsOnly(false);
 	}

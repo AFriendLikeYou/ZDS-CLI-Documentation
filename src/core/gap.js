@@ -199,7 +199,7 @@ export function imagine(idea, { brief = false } = {}) {
 		...(CHART_IDEA.test(text)
 			? {
 					chart:
-						'Datengrafik? Erst zds_preview mit chart { type: hemicycle | stacked | ranked, data: [{ name, value }] } versuchen: Der Server baut Geometrie und Markup aus Tokens. Eigenes Markup nur, wenn keine Art passt.'
+						'Datengrafik? Erst zds_preview mit chart { type: hemicycle | stacked | ranked, data: [{ name, value }] } versuchen: Der Server baut Geometrie und Markup aus Tokens. Bundestag mit echten Zahlen: chart { preset: "bundestag-21" }. Eigenes Markup nur, wenn keine Art passt.'
 				}
 			: {}),
 		markup:

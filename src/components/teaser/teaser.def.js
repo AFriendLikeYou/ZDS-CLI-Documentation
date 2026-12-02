@@ -669,8 +669,20 @@ export default {
 			vars: {
 				bookmarkButton: [
 					'',
-					'\t\t\t<button type="button" class="z-bookmark z-text-button" aria-label="Artikel merken" title="Artikel merken" aria-pressed="false"><svg class="svg-symbol z-bookmark__icon z-icon z-icon-stroke" aria-hidden="true"><use href="#svg-bookmark"></use></svg></button>\n'
+					'\t\t\t<button type="button" class="z-bookmark z-text-button{bookmarkActive}" aria-label="{bookmarkLabel}" title="{bookmarkLabel}" aria-pressed="{bookmarkPressed}"><svg class="svg-symbol z-bookmark__icon z-icon z-icon-stroke" aria-hidden="true"><use href="#svg-bookmark"></use></svg></button>\n'
 				]
+			}
+		},
+		bookmarked: {
+			type: 'boolean',
+			default: false,
+			onlyWith: 'bookmark',
+			description:
+				'Schon gemerkt (etwa auf der Merkliste): Lesezeichen gefüllt, aria-pressed="true", Beschriftung „Von der Merkliste entfernen“.',
+			vars: {
+				bookmarkActive: ['', ' z-bookmark--active'],
+				bookmarkPressed: ['false', 'true'],
+				bookmarkLabel: ['Artikel merken', 'Von der Merkliste entfernen']
 			}
 		},
 		imageSrc: {

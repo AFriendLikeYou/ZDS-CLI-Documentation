@@ -90,6 +90,12 @@
 		aspect-ratio: 16/9;
 	}
 }
+/* Paket: Hat die Fläche ein festes Seitenverhältnis, füllt das Bild sie. Sonst bestimmt ein Bild mit
+   anderem Format (etwa ein quadratischer Farbverlauf als Platzhalter) die Höhe und sprengt das Format. */
+.z-teaser__media[class*='z-teaser__media--'] > .z-teaser__media-item {
+	height: 100%;
+	object-fit: cover;
+}
 .z-teaser__media-item {
 	display: block;
 	/* Paket: Höhe aus dem Seitenverhältnis. Mit width/height-Attributen am <img> (gegen Springen

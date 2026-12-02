@@ -38,6 +38,7 @@ export default {
 			render('teaser', {
 				image: ![2, 5].includes(n),
 				withDate: false,
+				bookmarked: true,
 				kicker: `[Kicker ${n}]`,
 				title: `[Titel ${n}]`,
 				summary: `[Anriss ${n}]`,

@@ -50,8 +50,10 @@ const LEAN = {
 			status: c.status,
 			confidence: c.confidence,
 			why: c.reasons,
-			...(c.cautions?.length ? { whenNot: c.cautions } : {})
+			...(c.cautions?.length ? { whenNot: c.cautions } : {}),
+			...(c.figma ? { figma: c.figma } : {})
 		})),
+		...(d.appearance ? { appearance: d.appearance } : {}),
 		next: d.next
 	}),
 	// Mit contract kommt der Vertrag als Markdown (null: der Text gilt), sonst die knappe Liste
@@ -68,7 +70,12 @@ const LEAN = {
 					...(t.usedIn?.length ? { usedIn: t.usedIn.slice(0, 2) } : {})
 				})),
 	zds_search: (d) =>
-		d.results.map((/** @type {any} */ r) => ({ kind: r.kind, name: r.name, summary: r.summary })),
+		d.results.map((/** @type {any} */ r) => ({
+			kind: r.kind,
+			name: r.name,
+			summary: r.summary,
+			...(r.figma ? { figma: r.figma } : {})
+		})),
 	zds_component: (d, args) => {
 		const detail = args?.detail ?? 'compact';
 		// props: nur die erlaubten Werte für values im Bauplan, je Eigenschaft eine kurze Angabe (* = Vorgabe).

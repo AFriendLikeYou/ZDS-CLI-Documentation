@@ -53,7 +53,7 @@ export const TOOLS = [
 	{
 		name: 'zds_suggest',
 		description:
-			'Vor dem Bauen je Element aufrufen, das nicht aus zds_build oder der Vorlage kommt. Text: der Zweck, nicht das Aussehen (z. B. "Meldung nach dem Speichern"). Liefert Komponenten und Vorlagen mit Begründung, „Wann nicht“ und Sicherheit. Nur unter diesen Kandidaten wählen; result "keine" heißt: nichts nachbauen, Lücke nennen und fragen.',
+			'Je Element, das nicht aus zds_build oder der Vorlage kommt, und für Fragen wie „Wo finde ich einen kleinen runden Button?“. Text: der Zweck; Formwörter (rund, nur Icon) beantwortet appearance. Liefert Kandidaten mit Grund, „Wann nicht“, Sicherheit und Figma-Link (als Link nennen). Nur unter diesen wählen; „keine“: nichts nachbauen, Lücke nennen.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -1021,7 +1021,8 @@ export const TITLES = /** @type {Record<string, string>} */ ({
 	zds_inspect: 'ZDS: Seite im Browser ansehen',
 	zds_imagine: 'ZDS: Entwurf für ein fehlendes Element',
 	zds_gap: 'ZDS: Lücke melden',
-	zds_preview: 'ZDS: Vorschau im Chat'
+	// Steht im Kopf der Karte hinter dem Namen des Servers: „ZEIT Designsystem / Vorschau“
+	zds_preview: 'Vorschau'
 });
 
 /**
@@ -1065,6 +1066,8 @@ function instructions() {
 		'Neue Seite als Datei: 1. zds_build, Plan in wenigen Zeilen nennen, bei Lücken fragen. Kannst du nicht fragen: nicht aufhören, Annahmen treffen und im Bericht nennen, Lücken als gap-marker setzen, fertig bauen. 2. zds_template mit plan true, Texte und values ändern. 3. zds_render mit plan, document true, title und file "page.html" (schreibt die Seite, statt sie zu schicken). Weitere Elemente: zds_suggest, dann zds_component (detail "props" für die Werte). Markup nur aus zds_render.',
 		'Bestehende Seite ändern: nicht neu bauen; den neuen Teil mit zds_render und into ({"file", "after"|"before"|"replace": Selektor}) an die Stelle setzen, alles andere behalten.',
 		'Vor der Abgabe: zds_check (Fehler beheben), dann zds_inspect und die Bilder ansehen (320 und 1280 px, dazu dunkel); bei Dateien beide mit file. Passt nichts: nicht nachbauen, gap-marker setzen und nennen; zds_gap und zds_imagine nur auf Wunsch der Person. Eigenes CSS nur zum Platzieren und nur mit Tokens (zds_tokens).',
+		'Bild oder Figma-Frame: zds_preview mit identify oder review. Texte beurteilen: texts. Mehrere Seiten als Prototyp: variants mit flow.',
+		'Mit der Person reden wie mit Redaktion oder Produkt: Alltagssprache, kurze Sätze; Werkzeug-, Klassen- und Token-Namen nur, wenn sie danach fragt oder im Code arbeitet. Fragen wie „Haben wir …?“: zuerst klar ja oder nein, dann zeigen statt beschreiben: zds_preview mit ask (ihre Frage), dazu ein, zwei Sätze.',
 		'Selbstkontrolle und Bericht (geprüft, ungeprüft, Lücken) stehen in zds_guide; Arbeitsaufträge als Prompts zds-bauen, zds-vorschlagen, zds-pruefen.',
 		...(docsOnly
 			? [
@@ -1182,7 +1185,7 @@ export function handle(msg) {
 					prompts: {},
 					extensions: { 'io.modelcontextprotocol/ui': {} }
 				},
-				serverInfo: { name: 'zds', version: PACKAGE.version },
+				serverInfo: { name: 'zds', title: 'ZEIT Designsystem', version: PACKAGE.version },
 				instructions: instructions()
 			});
 		case 'ping':

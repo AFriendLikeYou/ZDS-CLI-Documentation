@@ -6,6 +6,7 @@ import { ZdsError } from './errors.js';
 import { editorialSections, factsOf } from './markdown.js';
 import { COMPONENTS, DOCS, ICONS, TEMPLATES } from './registry.js';
 import { listTemplates } from './templates.js';
+import { lookFor, withoutLooks } from './appearance.js';
 
 /**
  * @param {string} query
@@ -47,6 +48,7 @@ export function search(query, { limit = 10 } = {}) {
 				name: def.slug,
 				title: def.name,
 				summary: def.summary,
+				...(def.figma?.url ? { figma: def.figma.url } : {}),
 				score
 			});
 	}
@@ -98,10 +100,20 @@ export function suggest(text, { limit = 3 } = {}) {
 		);
 	const entries = [...COMPONENTS.values()];
 	const templates = listTemplates();
-	return headFirst(String(text), suggestFor(text, entries, templates, { limit }), limit, {
+	// Nach dem Aussehen gefragt: der Zweck ohne Formwörter, die Form beantwortet appearance
+	const look = lookFor(String(text));
+	const plain = look ? withoutLooks(String(text)) : '';
+	if (look && plain) text = plain;
+	const found = headFirst(String(text), suggestFor(text, entries, templates, { limit }), limit, {
 		entries,
 		templates
 	});
+	// Figma-Link je Baustein, damit man ihn dort findet; dazu Formen, wenn nach dem Aussehen gefragt ist
+	const candidates = found.candidates.map((c) => {
+		const url = c.kind === 'component' ? COMPONENTS.get(c.slug)?.def.figma?.url : undefined;
+		return url ? { ...c, figma: url } : c;
+	});
+	return { ...found, candidates, ...(look ? { appearance: look } : {}) };
 }
 
 /**

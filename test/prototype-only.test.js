@@ -13,8 +13,9 @@ test('prototypeOnly: Bildadressen werden Verläufe, data:-Bilder bleiben', () =>
 	assert.equal(r.images, 2);
 	assert.ok(!/example\.org|\/bilder\//.test(r.html));
 	const srcs = [...r.html.matchAll(/src="([^"]*)"/g)].map((m) => m[1]);
-	assert.equal(srcs[0], srcs[1], 'dieselbe Adresse, derselbe Verlauf');
-	assert.notEqual(srcs[0], srcs[2]);
+	assert.equal(srcs[0], srcs[1]);
+	assert.equal(srcs[0], srcs[2], 'überall das festgelegte Ersatzbild (heller Fliederverlauf)');
+	assert.match(decodeURIComponent(srcs[0]), /#e3ddf3/);
 	assert.equal(srcs[3], 'data:image/svg+xml,%3Csvg%3E%3C/svg%3E');
 	assert.ok(srcs.slice(0, 3).every((s) => /linearGradient/.test(decodeURIComponent(s))));
 });

@@ -46,8 +46,9 @@ test('Vorschau: Oberfläche als mcp-app-Resource mit eingebettetem CSS', async (
 	assert.ok(content.text.includes('data:font/woff2;base64,'), 'Schriften eingebettet');
 	assert.ok(content.text.includes("'ui/initialize'"), 'spricht das App-Protokoll');
 	assert.ok(
-		content.text.includes('typography.placeHierarchy()'),
-		'Struktur als eigene Phase wie in der Factory'
+		content.text.includes('layout.defineAreas()') &&
+			!content.text.includes("phase: 3 });\n\t\tov.classList.add('p-struct')"),
+		'Flächen nacheinander, danach direkt der Inhalt (keine graue Zwischenansicht)'
 	);
 	assert.ok(content.text.includes('Schichten'), 'Schichten-Ansicht');
 	assert.equal(previewApp(), content.text);
@@ -210,7 +211,7 @@ test('Vorschau: zds_preview liefert markierte Befunde und Daten für Maße und S
 	assert.ok(e.tokens.colors.includes('text-100'));
 	assert.ok(e.lengths.title >= 70 && e.lengths.kicker >= 40);
 	const app = previewApp();
-	for (const id of ['pnlTabs', 'pnlWidth', 'figBtn']) assert.ok(app.includes(`id="${id}"`), id);
+	for (const id of ['pnlTabs', 'seg', 'figBtn']) assert.ok(app.includes(`id="${id}"`), id);
 	for (const m of ["openTool('check')", 'Stresstest', 'Figma-Werte', 'elementsFromPoint'])
 		assert.ok(app.includes(m), m);
 });
@@ -297,4 +298,22 @@ test('imagine: kurz ohne ausführlichen Geschmack, bei Datengrafik der Hinweis a
 	assert.ok(brief.taste.length < full.taste.length / 2);
 	assert.ok(brief.taste.some((l) => l.startsWith('Kernsatz')));
 	assert.ok(!api.imagine('Kommentar-Zähler mit Icon').chart);
+});
+
+test('Datengrafik: Vorlage mit echten Zahlen, Typ und Hervorhebung überschreibbar', async () => {
+	const { result } = await rpc(40, 'tools/call', {
+		name: 'zds_preview',
+		arguments: { chart: { preset: 'bundestag-21', type: 'stacked', highlight: ['SPD'] } }
+	});
+	assert.ok(!result.isError);
+	const { html } = result.structuredContent;
+	assert.match(html, /Sitzverteilung im 21\. Bundestag/);
+	assert.match(html, /Mehrheit 316/);
+	assert.match(html, /Bundeswahlleiterin/);
+	assert.match(html, /z-data-chart__part--marker/);
+	const bad = await rpc(41, 'tools/call', {
+		name: 'zds_preview',
+		arguments: { chart: { preset: 'landtag-x' } }
+	});
+	assert.match(JSON.stringify(bad), /bundestag-21/);
 });

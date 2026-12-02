@@ -4,7 +4,7 @@
  *
  * Zwei Werkzeuge und eine Oberfläche:
  * - zds_preview (für den Agenten): Bauplan, Komponente oder Entwurf bauen, prüfen, im Chat zeigen.
- *   Mit variants mehrere Fassungen (etwa aus zds_imagine) zum Durchklicken; „Diese nehmen“ schickt
+ *   Mit variants mehrere Fassungen (etwa aus zds_imagine) zum Durchklicken; „Damit weiterarbeiten“ schickt
  *   die Wahl als Nachricht in den Chat (ui/message).
  * - ui://zds/preview.html: die Oberfläche mit ZDS-CSS und Hausschriften, alles eingebettet, damit die
  *   Sandbox des Hosts keine fremden Herkünfte freigeben muss.
@@ -12,12 +12,16 @@
  * Die Oberfläche baut die Seite in der Reihenfolge aus „Seiten bauen“ auf: Rahmen, Aufbau,
  * Abstände, Inhalte (wie die Aufbau-Animation der Component Factory).
  */
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import * as api from '../core/api.js';
 import { COMPONENTS, PACKAGE } from '../core/registry.js';
 
+import { answerFor, answerMarkup, answerText } from './answer.js';
+import { gapsCard, identifyCard, optionsCard, reviewCard, textsCard } from './cards.js';
+import { exampleFill } from './sample-texts.js';
 import { prototypeNote, prototypeOnly } from './prototype-only.js';
 import { chartMarkup, CHART_TYPES } from '../core/chart.js';
+import { CHART_PRESETS } from '../core/chart-presets.js';
 
 export const UI_URI = 'ui://zds/preview.html';
 export const UI_MIME = 'text/html;profile=mcp-app';
@@ -28,6 +32,11 @@ const read = (/** @type {string} */ file) => readFileSync(dist(file), 'utf8');
 const INPUT = {
 	type: 'object',
 	properties: {
+		ask: {
+			type: 'string',
+			description:
+				'Frage der Person nach einem Baustein in ihren Worten, z. B. „Haben wir einen kleinen runden Button?“: zeigt eine Antwortkarte (ja / teilweise / nein, Bausteine gerendert, Zweck, Figma-Link). Allein, ohne template, slug oder html.'
+		},
 		template: {
 			type: 'string',
 			description:
@@ -46,8 +55,9 @@ const INPUT = {
 		chart: {
 			type: 'object',
 			description:
-				'Für Datengrafiken (Sitzverteilung, Anteile, Rangliste, Ergebnis) statt eigenem Markup: { type: "hemicycle" | "stacked" | "ranked", title, note, source, unit, majority, start, end, data: [{ name, value, highlight }] }. Der Server baut Geometrie und Markup aus Tokens; nur die Daten schreiben. Für Fassungen je eine chart in variants.',
+				'Für Datengrafiken (Sitzverteilung, Anteile, Rangliste, Ergebnis) statt eigenem Markup: { type: "hemicycle" | "stacked" | "ranked", title, note, source, unit, majority, start, end, data: [{ name, value, highlight }] }. Der Server baut Geometrie und Markup aus Tokens; nur die Daten schreiben. Mit echten Zahlen fertig: { preset: "bundestag-21" } (auch bundestag-20), dazu nach Wunsch type und highlight: ["SPD"]. Für Fassungen je eine chart in variants.',
 			properties: {
+				preset: { type: 'string', enum: Object.keys(CHART_PRESETS) },
 				type: { type: 'string', enum: CHART_TYPES },
 				data: { type: 'array', items: { type: 'object' } }
 			}
@@ -66,7 +76,7 @@ const INPUT = {
 		html: {
 			type: 'string',
 			description:
-				'Statt plan oder slug: fertiges Markup, etwa ein Entwurf aus zds_imagine (mit data-zds-draft)'
+				'Statt plan oder slug: fertiges Markup, etwa ein Entwurf aus zds_imagine (mit data-zds-draft). Für echte Interaktion: <details> klappt auf, data-zds-show="x" an Knopf oder Radio zeigt das Geschwister mit data-zds-panel="x" (Tabs, Filter)'
 		},
 		variants: {
 			type: 'array',
@@ -84,7 +94,8 @@ const INPUT = {
 					slug: { type: 'string' },
 					values: { type: 'object' },
 					children: { anyOf: [{ type: 'array' }, { type: 'object' }] },
-					html: { type: 'string' }
+					html: { type: 'string' },
+					links: { type: 'array', items: { type: 'object' } }
 				}
 			}
 		},
@@ -95,8 +106,56 @@ const INPUT = {
 		},
 		figma: {
 			description:
-				'Abgleich mit Figma in der Vorschau. Mit slug: true nimmt die Figma-Momentaufnahme des Bausteins (Varianten, Zustände, Werte). Für andere Frames ein Objekt { name, node, url, targets: [{ selector, label, values: { padding: [oben, rechts, unten, links], gap, radius, fontSize, fontWeight, height, background, color }, tokens: { background: "background-10", … } }] } mit Werten aus dem Figma-MCP (get_design_context, get_variable_defs). Die Vorschau misst die Seite und zeigt die Abweichungen; die Person entscheidet je Wert, ob Figma oder Code gilt.',
+				'Abgleich mit Figma in der Vorschau. Mit slug: true nimmt die Figma-Momentaufnahme des Bausteins (Varianten, Zustände, Werte). Für andere Frames ein Objekt { name, node, url, targets: [{ selector, label, values: { padding: [oben, rechts, unten, links], gap, radius, fontSize, fontWeight, height, background, color }, tokens: { background: "background-10", … }, image: "data:image/png;base64,…" (optional, aus get_screenshot) }] } mit Werten aus dem Figma-MCP (get_design_context, get_variable_defs). Mit Bild (oder aus der Momentaufnahme) zeigt die Vorschau Figma und Code nebeneinander und übereinander mit Schieberegler. Die Vorschau misst die Seite und zeigt die Abweichungen; die Person entscheidet je Wert, ob Figma oder Code gilt.',
 			anyOf: [{ type: 'boolean' }, { type: 'object' }]
+		},
+		identify: {
+			type: 'object',
+			description:
+				'Was ist das? Du hast auf einem Bild einen Baustein erkannt: { slug, variant } zeigt ihn als Karte mit Stand, Zweck und Figma.',
+			properties: { slug: { type: 'string' }, variant: { type: 'string' } }
+		},
+		review: {
+			type: 'object',
+			description:
+				'Passt ein Entwurf (Bild, Figma-Frame) zum System? { parts: Namen der Teile, die du siehst, values: [{ kind: space | fontsize | radius | color, value, where }] }. Zeigt: aus dem System, weicht ab (mit nächster Stufe), fehlt.',
+			properties: {
+				parts: { type: 'array', items: { type: 'string' } },
+				values: { type: 'array', items: { type: 'object' } }
+			}
+		},
+		texts: {
+			type: 'array',
+			description:
+				'Texte prüfen: Beschriftungen gegen die Wording-Regeln der Bausteine lesen (zds_component), dann [{ where, now, better, why }] als Karte zeigen.',
+			items: { type: 'object' }
+		},
+		options: {
+			type: 'array',
+			description:
+				'Mehrere Wege zur Wahl als Karte statt als Liste im Text: [{ title, text, cost }]; dazu lead (was belegt ist) und note.',
+			items: { type: 'object' }
+		},
+		lead: { type: 'string', description: 'Mit options: ein Satz davor, was im System belegt ist' },
+		note: { type: 'string', description: 'Mit options: ein Satz darunter, etwa wer entscheidet' },
+		gaps: {
+			type: 'boolean',
+			description: 'true: Rangliste der gemeldeten Lücken (zds-luecken.md), häufigste zuerst'
+		},
+		flow: {
+			type: 'boolean',
+			description:
+				'Mit variants: die Fassungen sind Seiten einer Strecke (Prototyp). Je Seite links: [{ text: sichtbarer Text des Links oder Knopfs, to: Name der Zielseite }]; ein Klick darauf wechselt die Seite.'
+		},
+		examples: {
+			type: 'boolean',
+			description:
+				'Mit template oder plan: Platzhalter, die fill nicht füllt, bekommen erfundene, echt wirkende Beispieltexte (für Prototyp und Präsentation)'
+		},
+		width: {
+			type: 'number',
+			enum: [320, 768, 1280],
+			description: 'Breite, in der Seiten zuerst erscheinen; 320 für Handy und App'
 		},
 		title: { type: 'string', description: 'Kurzer Titel über der Vorschau' }
 	},
@@ -152,12 +211,17 @@ export function tolerantPlan(plan) {
  */
 export function previewMarkup(args, { tolerant = false } = {}) {
 	let html = '';
-	const plan =
+	let plan =
 		typeof args.template === 'string' && args.template
 			? fillPlan(api.templatePlan(args.template), args.fill)
 			: Array.isArray(args.plan) && args.fill
 				? fillPlan(args.plan, args.fill)
 				: args.plan;
+	if (Array.isArray(plan)) {
+		// Beispieltexte für alles, was noch Platzhalter ist (eigene Texte aus fill bleiben)
+		if (args.examples === true) plan = fillPlan(plan, exampleFill(plan));
+		plan = solidHeader(plan);
+	}
 	if (args.chart && typeof args.chart === 'object') html = chartMarkup(args.chart);
 	else if (typeof args.html === 'string') html = args.html;
 	else if (Array.isArray(plan)) html = api.renderPlan(tolerant ? tolerantPlan(plan) : plan);
@@ -165,7 +229,10 @@ export function previewMarkup(args, { tolerant = false } = {}) {
 		const [item] = tolerant
 			? tolerantPlan([{ slug: args.slug, values: args.values, children: args.children }])
 			: [{ slug: args.slug, values: args.values ?? {}, children: args.children }];
-		if (item) html = api.render(item.slug, item.values ?? {}, { children: item.children });
+		if (item)
+			html = api.render(item.slug, item.values ?? {}, {
+				children: withSlides(item.children) ?? sampleSlides(item.slug, item.values)
+			});
 	} else if (!tolerant)
 		throw new api.ZdsError(
 			'ERR_NO_INPUT',
@@ -173,6 +240,75 @@ export function previewMarkup(args, { tolerant = false } = {}) {
 		);
 	const names = [...new Set([...html.matchAll(/href="#svg-([\w-]+)"/g)].map((m) => m[1]))];
 	return { html, sprite: names.length ? api.iconSprite({ names }) : '' };
+}
+
+/**
+ * Ein durchsichtiger Seitenkopf liegt nur über einem großen Aufmacherbild (Artikelkopf fullwidth).
+ * Fehlt das Bild, liefe der Inhalt darunter durch den Kopf: dann ist er normal.
+ * @param {any[]} plan
+ */
+function solidHeader(plan) {
+	const json = JSON.stringify(plan);
+	if (!/"transparent":true/.test(json) || /"layout":"fullwidth"/.test(json)) return plan;
+	const walk = (/** @type {any} */ n) => {
+		if (Array.isArray(n)) return n.map(walk);
+		if (!n || typeof n !== 'object') return n;
+		const out = { ...n };
+		if (out.slug === 'header' && out.values?.transparent)
+			out.values = { ...out.values, transparent: false };
+		if (out.children)
+			out.children = Array.isArray(out.children)
+				? out.children.map(walk)
+				: Object.fromEntries(Object.entries(out.children).map(([k, v]) => [k, walk(v)]));
+		return out;
+	};
+	return walk(plan);
+}
+
+/**
+ * Dasselbe für Karussells weiter innen, etwa in einer Section: leere bekommen Beispiel-Folien.
+ * @param {any} children
+ * @returns {any}
+ */
+function withSlides(children) {
+	if (Array.isArray(children))
+		return children.map((n) =>
+			n && typeof n === 'object' && typeof n.slug === 'string'
+				? { ...n, children: withSlides(n.children) ?? sampleSlides(n.slug, n.values) }
+				: n
+		);
+	if (children && typeof children === 'object' && !children.slug)
+		return Object.fromEntries(Object.entries(children).map(([k, v]) => [k, withSlides(v)]));
+	return children;
+}
+
+/**
+ * Ein Karussell ohne Folien zeigt nur seine zwei Knöpfe, rechts in einer leeren Fläche. In der
+ * Vorschau bekommt es deshalb Folien wie auf den Seiten-Vorlagen: die Folie, die dort in derselben
+ * Variante steht, sonst die des Standard-Karussells. Mit eigenen Kindern bleibt alles, wie es ist.
+ * @param {string} slug
+ * @param {any} [values]
+ * @returns {any[] | undefined}
+ */
+export function sampleSlides(slug, values) {
+	if (slug !== 'carousel') return undefined;
+	const { carousels } = api.layoutDecisions();
+	const variant = String(values?.variant ?? 'default');
+	const fact =
+		carousels.find((c) => c.vars.includes(`variant=${variant}`)) ??
+		carousels.find((c) => !c.vars.length);
+	if (!fact) return undefined;
+	const [slide, ...vars] = fact.slide.split(' ');
+	const slideValues = Object.fromEntries(
+		vars.map((v) => {
+			const at = v.indexOf('=');
+			return at < 0 ? [v, true] : [v.slice(0, at), v.slice(at + 1)];
+		})
+	);
+	return Array.from({ length: Math.max(3, fact.count) }, () => ({
+		slug: slide,
+		values: slideValues
+	}));
 }
 
 /**
@@ -224,14 +360,38 @@ export function fillPlan(plan, fill) {
 
 /** Aussehen der Matrix in der Vorschau (Komponenten-Modus). */
 const MATRIX_CSS = `
-body.zds-stage{background:var(--z-ds-color-background-0);color:var(--z-ds-color-text-100);transition:background-color .3s,color .3s}
-.zds-matrix{padding:40px 20px 20px;overflow-x:auto}
+body.zds-stage{background:var(--z-ds-color-background-0);color:var(--z-ds-color-text-100)}
+html.zds-on-card,html.zds-on-card body.zds-stage{background:transparent!important}
+html:has(.zds-piece),body:has(.zds-piece){background:transparent!important}
+/* Einzelne Komponente: mittig, oben und unten je 56 (Platz für den schwebenden Chip, 8 + 32 + 16), ohne eigene Außenabstände */
+.zds-solo{display:flex;justify-content:center;align-items:center;box-sizing:border-box;padding:56px 24px}
+.zds-solo>*{margin-block:0}
+.zds-solo--fill>*{flex:1 1 auto;min-width:0}
+.zds-solo{justify-content:safe center}
+.zds-solo>:has(.z-carousel,[class*="scroll-container"]){flex:1 1 auto;min-width:0}
+.zds-solo .z-notification{position:relative;inset:auto;margin:0 auto}
+[data-zds-panel][hidden]{display:none!important}
+.z-notification[popover]:popover-open{top:calc(var(--zds-vp-top,0px) + var(--zds-vp-h,100vh) - var(--z-ds-space-16));bottom:auto;translate:0 -100%}
+.z-notification--top[popover]:popover-open,.z-notification--top-right[popover]:popover-open{top:calc(var(--zds-vp-top,0px) + var(--z-ds-space-16));translate:none}
+.zds-piece{box-sizing:border-box;max-width:720px;margin:16px auto 0;padding:24px;border-radius:12px;background:var(--z-ds-color-background-0);color:var(--z-ds-color-text-100)}
+@media (max-width:760px){.zds-piece{margin:12px 12px 0}}
+.zds-piece__tag{display:inline-block;margin:0 0 20px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--z-ds-color-text-100) 7%,transparent);color:var(--z-ds-color-text-70);font:500 12px/16px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.zds-piece--draft [data-zds-draft]{outline:none}
+.zds-piece--draft [data-zds-draft]::before{content:none}
+.zds-matrix{padding:56px 20px 40px;overflow-x:auto}
 .zds-matrix table{border-collapse:separate;border-spacing:0;margin:0 auto}
-.zds-matrix th{font:500 10px/14px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--z-ds-color-text-55);text-align:left;padding:0 14px 14px 0;white-space:nowrap}
-.zds-matrix tbody th{padding:0 18px 0 0;vertical-align:middle}
-.zds-matrix td{padding:16px 14px 16px 0;border-top:1px solid var(--z-ds-color-border-70);vertical-align:middle}
-.zds-matrix .zds-matrix__missing{font:10px/14px ui-monospace,Menlo,monospace;color:var(--z-ds-color-text-55);border:1px dashed var(--z-ds-color-border-100);border-radius:2px;padding:9px 10px;white-space:nowrap}
-.zds-matrix caption{caption-side:bottom;padding-top:18px;font:11px/16px ui-monospace,Menlo,monospace;color:var(--z-ds-color-text-55);text-align:left}`;
+.zds-matrix th{font:400 14px/20px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--z-ds-color-text-55);text-align:left;padding:0 16px 16px 0;white-space:nowrap}
+.zds-matrix tbody th{padding:0 16px 0 0;vertical-align:middle}
+.zds-matrix td:has(>div,>section,>article,>details,>nav,>form,>ul,>figure,>aside){min-width:280px}
+.zds-matrix td{padding:16px 16px 16px 0;border-top:1px solid var(--z-ds-color-border-70);vertical-align:middle}
+.zds-matrix .zds-matrix__missing{font:400 14px/20px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--z-ds-color-text-55);border:1px dashed var(--z-ds-color-border-100);border-radius:2px;padding:8px 12px;white-space:nowrap}
+.zds-matrix--blocks{padding:56px 24px 56px;overflow:visible}
+.zds-matrix__group+.zds-matrix__group{margin-top:40px;padding-top:32px;border-top:1px solid var(--z-ds-color-border-70)}
+.zds-matrix__title{margin:0 0 24px;font:600 15px/20px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--z-ds-color-text-100)}
+.zds-matrix__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:32px 40px;align-items:start}
+.zds-matrix__cell{margin:0;min-width:0}
+.zds-matrix__cell figcaption{margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--z-ds-color-border-70);font:400 13px/18px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--z-ds-color-text-55)}
+.zds-matrix__note{max-width:560px;margin:16px auto 0;font:400 14px/20px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--z-ds-color-text-55)}`;
 
 /**
  * Varianten und Zustände einer Komponente als Tabelle: Zeilen sind die Varianten, Spalten die
@@ -251,10 +411,32 @@ export function statesMarkup(slug, values = {}) {
 				`<tr><th scope="row">${esc(r.label)}</th>${r.cells.map((c) => `<td>${c}</td>`).join('')}</tr>`
 		)
 		.join('\n');
-	const cells = m.rows.flatMap((r) => r.cells).join('\n');
+	const cellList = m.rows.flatMap((r) => r.cells);
+	const cells = cellList.join('\n');
+	const wide = cellList.some((c) =>
+		/^\s*<(div|section|article|details|nav|form|ul|figure|aside)\b/.test(c)
+	);
+	const noteHtml = missing.length
+		? `<p class="zds-matrix__note">Nicht umgesetzt: ${missing.map((x) => esc(`${x.label}${x.note ? ` (${x.note})` : ''}`)).join(' / ')}</p>`
+		: '';
 	return {
-		html: `<div class="zds-matrix"><table><thead><tr><th></th>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>${missing.length ? `<caption>Nicht umgesetzt: ${missing.map((x) => esc(`${x.label}${x.note ? ` (${x.note})` : ''}`)).join(' · ')}</caption>` : ''}</table></div>`,
+		// Breite Bausteine (Accordion, Teaser …) stehen je Zustand als eigener Block und brechen um;
+		// kleine (Button, Tag) bleiben eine Tabelle, weil man sie dort auf einen Blick vergleicht.
+		html: wide
+			? `<div class="zds-matrix zds-matrix--blocks">${m.rows
+					.map(
+						(r) =>
+							`<section class="zds-matrix__group">${m.rows.length > 1 ? `<h3 class="zds-matrix__title">${esc(r.label)}</h3>` : ''}<div class="zds-matrix__grid">${r.cells
+								.map(
+									(c, i) =>
+										`<figure class="zds-matrix__cell"><figcaption>${esc(head[i] ?? '')}</figcaption>${c}</figure>`
+								)
+								.join('')}</div></section>`
+					)
+					.join('\n')}${noteHtml}</div>`
+			: `<div class="zds-matrix"><table><thead><tr><th></th>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>${noteHtml}</div>`,
 		cells,
+		cellList,
 		matrix: {
 			columns: m.columns.map((c) => c.label),
 			rows: m.rows.map((r) => r.label),
@@ -363,7 +545,8 @@ export function figmaPreview(args) {
 					selector: t.selector,
 					label: String(t.label ?? t.selector),
 					values: t.values && typeof t.values === 'object' ? t.values : {},
-					tokens: t.tokens && typeof t.tokens === 'object' ? t.tokens : {}
+					tokens: t.tokens && typeof t.tokens === 'object' ? t.tokens : {},
+					...(pictureFrom(t.image) ? { picture: pictureFrom(t.image) } : {})
 				})),
 			structure: []
 		};
@@ -413,7 +596,36 @@ export function figmaPreview(args) {
 	if (variant) {
 		const fill = variant.fill;
 		const label = variant.label;
+		// Bild der Figma-Fassung für den Vergleich: das PNG aus figma:pull, sonst aus den Figma-Daten
+		// nachgestellt (Größe, Innenabstand, Rundung, Farben, Schrift); die Vorschau zeigt es neben
+		// oder über dem gerenderten Element.
+		const snapVariant = info.snapshot?.variants?.find(
+			(/** @type {any} */ v) => v.name === variant.name
+		);
+		let png = '';
+		try {
+			if (snapVariant?.image)
+				png = `data:image/png;base64,${readFileSync(new URL(snapVariant.image, `file://${api.entry(args.slug).dir}/`)).toString('base64')}`;
+		} catch {}
+		const text = String(values.label ?? defaults.label ?? e.def.name);
+		const picture = {
+			kind: png ? 'png' : 'drawn',
+			...(png ? { src: png } : {}),
+			w: variant.w,
+			h: variant.h,
+			draw: {
+				pad: variant.pad ?? [0, 0, 0, 0],
+				gap: variant.gap ?? 0,
+				radius: variant.radius ?? 0,
+				bg: fill?.hex ?? 'transparent',
+				color: label?.hex ?? '#252525',
+				size: label?.size ?? 16,
+				weight: label?.weight ?? 400,
+				text
+			}
+		};
 		targets.push({
+			picture,
 			selector: `.${e.def.root}`,
 			label: `${e.def.name} · ${variant.name}`,
 			values: {
@@ -454,7 +666,10 @@ export function figmaPreview(args) {
 			.filter((/** @type {any} */ p) => ['fehlt', 'abweichend', 'nur-figma'].includes(p.status))
 			.map((/** @type {any} */ p) => ({
 				kind: 'prop',
-				label: p.figma ?? p.code,
+				// Emoji und Pfeile aus Figma-Namen („↪️ Trail Icon“) lesen sich im Bedienfeld wie Symbole
+				label: String(p.figma ?? p.code)
+					.replace(/[\u2190-\u21ff\u2b00-\u2bff\ufe0f]|[\u{1f000}-\u{1faff}]/gu, '')
+					.trim(),
 				figma: p.status === 'fehlt' ? 'fehlt' : 'vorhanden',
 				code: p.code ? 'vorhanden' : 'fehlt',
 				status: label(p.status),
@@ -477,23 +692,98 @@ export function figmaPreview(args) {
 	};
 }
 
+/**
+ * Bild aus dem Figma-MCP (get_screenshot), als data:-Adresse mitgegeben. Nur Bilder, höchstens 600 KB.
+ * @param {unknown} src
+ */
+function pictureFrom(src) {
+	if (typeof src !== 'string') return null;
+	if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(src) || src.length > 800000)
+		return null;
+	return { kind: 'mcp', src };
+}
+
 /** Werkzeuge der Vorschau, im Format von server.js (run liefert text und data). */
 export const PREVIEW_TOOLS = [
 	{
 		name: 'zds_preview',
 		title: 'Vorschau im Chat',
 		description:
-			'Zeigt im Chat, was entsteht: Seite (template + fill, oder plan), Komponente (slug; states true: Varianten × Zustände) oder Fassungen zum Durchklicken (variants). Ohne echte Adressen. Prüft selbst wie zds_check und zeigt 320/768/1280 px: Für eine Vorschau sind zds_render, zds_check und zds_inspect nicht nötig. In der Vorschau: Befunde am Element, Maße, Stresstest; mit figma ein Abgleich mit Figma.',
+			'Zeigt im Chat, was entsteht: Seite (template + fill, oder plan), Komponente (slug; states: Varianten × Zustände), Fassungen (variants) oder Prototyp (flow). Prüft selbst wie zds_check, zeigt 320/768/1280 px: zds_render, zds_check und zds_inspect sind dafür nicht nötig. Für Prototypen: width 320, examples (Beispieltexte), im html <details> und data-zds-show/-panel/-count. Wege zur Wahl: options.',
 		inputSchema: INPUT,
 		_meta: { ui: { resourceUri: UI_URI } },
 		run: (/** @type {any} */ args) => {
+			// Auskunftskarten: erkannt, abgeglichen, Texte, Lücken (cards.js)
+			const card = args.identify
+				? identifyCard({ ...args.identify, title: args.title })
+				: args.review
+					? reviewCard({ ...args.review, title: args.title })
+					: Array.isArray(args.texts)
+						? textsCard(args.texts, { title: args.title })
+						: Array.isArray(args.options)
+							? optionsCard(args.options, { title: args.title, lead: args.lead, note: args.note })
+							: args.gaps === true
+								? gapsCard(
+										existsSync('zds-luecken.md') ? readFileSync('zds-luecken.md', 'utf8') : '',
+										{
+											title: args.title
+										}
+									)
+								: null;
+			if (card) {
+				const names = [
+					...new Set([...card.data.html.matchAll(/href="#svg-([\w-]+)"/g)].map((m) => m[1]))
+				];
+				return {
+					text: card.text,
+					data: {
+						...card.data,
+						html: card.data.html ? prototypeOnly(card.data.html).html : '',
+						sprite: names.length ? api.iconSprite({ names }) : ''
+					}
+				};
+			}
+			if (typeof args.ask === 'string' && args.ask.trim()) {
+				const a = answerFor(args.ask.trim());
+				// Gibt es nichts Passendes, ist das eine Auskunft in Worten: keine Karte, nur Text für Claude
+				if (a.verdict === 'nein')
+					return {
+						text: [
+							`Keine Karte gezeigt: ${a.headline}`,
+							a.items.length ? `Am nächsten: ${a.items.map((i) => i.name).join(', ')}.` : '',
+							'Der Person in ein, zwei Sätzen Alltagssprache sagen, dass es das noch nicht gibt, was am nächsten kommt, und anbieten, die Lücke zu melden (zds_gap).'
+						]
+							.filter(Boolean)
+							.join('\n'),
+						data: {
+							title: args.title ?? 'Antwort',
+							html: '',
+							findings: [],
+							ok: true,
+							answer: { verdict: a.verdict, count: a.items.length, textOnly: true }
+						}
+					};
+				const html = answerMarkup(a);
+				const names = [...new Set([...html.matchAll(/href="#svg-([\w-]+)"/g)].map((m) => m[1]))];
+				return {
+					text: answerText(a),
+					data: {
+						title: args.title ?? 'Antwort',
+						html: prototypeOnly(html).html,
+						sprite: names.length ? api.iconSprite({ names }) : '',
+						findings: [],
+						ok: true,
+						answer: { verdict: a.verdict, count: a.items.length }
+					}
+				};
+			}
 			if (args.slug && args.states) {
-				const { html, cells, matrix } = statesMarkup(args.slug, args.values ?? {});
+				const { html, cells, cellList, matrix } = statesMarkup(args.slug, args.values ?? {});
 				const names = [...new Set([...cells.matchAll(/href="#svg-([\w-]+)"/g)].map((m) => m[1]))];
 				// Jede Zelle für sich prüfen: Fünf Primary-Knöpfe nebeneinander sind hier Absicht, kein Befund
 				const seen = new Set();
-				const findings = cells
-					.split('\n')
+				// Zelle für Zelle, nicht Zeile für Zeile: Bausteine mit mehreren Zeilen Markup galten sonst als kaputt
+				const findings = cellList
 					.flatMap((c) => api.check(c).findings ?? [])
 					.filter((f) => !seen.has(f.rule + f.message) && seen.add(f.rule + f.message));
 				const result = { ok: !findings.some((f) => f.level === 'error') };
@@ -535,6 +825,9 @@ export const PREVIEW_TOOLS = [
 					replaced: prototypeNote(shown),
 					name: String(v.name ?? (list.length > 1 ? `Fassung ${i + 1}` : '')),
 					note: String(v.note ?? ''),
+					links: (Array.isArray(v.links) ? v.links : [])
+						.filter((/** @type {any} */ l) => l && l.text && l.to)
+						.map((/** @type {any} */ l) => ({ text: String(l.text), to: String(l.to) })),
 					html: markFindings(html, result.findings ?? []),
 					sprite,
 					findings: result.findings ?? [],
@@ -552,6 +845,26 @@ export const PREVIEW_TOOLS = [
 							.join(' · ')}`
 					: 'zds_check: keine Befunde.';
 			};
+			// Einzelteile ohne Seitenrahmen (Datengrafik, Entwurf als html): mit Luft und in Lesebreite, nicht randlos
+			for (const v of variants)
+				if (
+					!/class="[^"]*\bz-page\b/.test(v.html) &&
+					(args.chart || list.some((/** @type {any} */ x) => x.chart || x.html))
+				)
+					// Ein Entwurf als eigene Karte: Etikett statt gestrichelter Linie im zweiten Rahmen
+					v.html = /data-zds-draft/.test(v.html)
+						? `<div class="zds-piece zds-piece--draft"><p class="zds-piece__tag">Entwurf / nicht im Designsystem</p>${v.html}</div>`
+						: `<div class="zds-piece">${v.html}</div>`;
+			// Nur Komponenten (je ein slug, auch als Fassungen): mittig auf der Bühne, nicht als Seite oben links
+			const solo = list.every(
+				(/** @type {any} */ v) => !!v.slug && !v.template && !v.plan && !v.html && !v.chart
+			);
+			if (solo)
+				variants.forEach((v, i) => {
+					// Blockbausteine (preview: fill, etwa das Karussell) behalten die volle Breite
+					const fill = COMPONENTS.get(list[i].slug)?.def.preview === 'fill';
+					v.html = `<div class="zds-solo${fill ? ' zds-solo--fill' : ''}">${v.html}</div>`;
+				});
 			const [first] = variants;
 			const figma = variants.length === 1 ? figmaPreview(args) : null;
 			return {
@@ -559,7 +872,9 @@ export const PREVIEW_TOOLS = [
 					`Vorschau gezeigt${args.title ? `: ${args.title}` : ''}.`,
 					...(variants.length > 1
 						? [
-								`${variants.length} Fassungen zum Durchklicken. Die Person wählt mit „Diese nehmen“; ihre Wahl kommt als Nachricht.`,
+								args.flow === true
+									? `Strecke aus ${variants.length} Seiten: ${variants.map((v) => `${v.name}${v.links.length ? ` (${v.links.map((/** @type {any} */ l) => `„${l.text}“ → ${l.to}`).join(', ')})` : ''}`).join(' / ')}. Die Person klickt sich in der Vorschau durch.`
+									: `${variants.length} Fassungen zum Durchklicken. Die Person wählt mit „Damit weiterarbeiten“; ihre Wahl kommt als Nachricht.`,
 								...variants.map((v, i) => `${i + 1} ${v.name}: ${summary(v)}`)
 							]
 						: [summary(first)]),
@@ -585,8 +900,11 @@ export const PREVIEW_TOOLS = [
 					findings: first.findings,
 					ok: first.ok,
 					usage: first.usage,
+					...(solo ? { single: true } : {}),
 					...(figma ? { figma } : {}),
-					...(variants.length > 1 ? { variants } : {})
+					...(variants.length > 1 ? { variants } : {}),
+					...(args.flow === true && variants.length > 1 ? { flow: true } : {}),
+					...([320, 768, 1280].includes(args.width) ? { width: args.width } : {})
 				}
 			};
 		}
