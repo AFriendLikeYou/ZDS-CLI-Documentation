@@ -3143,7 +3143,11 @@
 				async function pickVariant(i) {
 					// Schon gewählt: nicht noch einmal schicken
 					if (chosen === i) return;
-					const text = pickText(i);
+					const v = variants[i];
+					const text = await withTask(pickText(i), {
+						aktion: 'fassung-waehlen',
+						gewaehlt: { fassung: i + 1, name: v.name }
+					});
 					try {
 						// MCP Apps: ui/message legt eine Nachricht der Person in den Chat
 						await hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text }] });
@@ -3706,7 +3710,20 @@
 					}
 					for (const m of ED.moves.values())
 						lines.push(`– Reihenfolge .${m.key}: ${m.order.join(', ')}`);
-					const text = `Übernimm diese Änderungen in ${where} (nur ZDS-Tokens, aus dem Bearbeiten der Vorschau):\n${lines.join('\n')}`;
+					const text = await withTask(
+						`Übernimm diese Änderungen in ${where} (nur ZDS-Tokens, aus dem Bearbeiten der Vorschau):\n${lines.join('\n')}`,
+						{
+							aktion: 'stil-uebernehmen',
+							aenderungen: [...ED.changes.values()].map((c) => ({
+								element: c.label || `.${c.key}`,
+								werte: c.props
+							})),
+							reihenfolge: [...ED.moves.values()].map((m) => ({
+								element: `.${m.key}`,
+								neu: m.order
+							}))
+						}
+					);
 					try {
 						await hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text }] });
 						ED.changes.clear();
@@ -3797,8 +3814,40 @@
 						? `Fassung ${current + 1} „${v.name}“${resultTitle ? ` für ${resultTitle}` : ''}`
 						: resultTitle || 'die Vorschau';
 				};
+				// Wo die Aktion spielt, als Daten (Fassung, Titel, Breite)
+				const whereData = () => {
+					const v = variants[current];
+					return {
+						...(v ? { fassung: current + 1, name: v.name } : {}),
+						...(resultTitle ? { titel: resultTitle } : {}),
+						...(mode === 'page' ? { breite: width } : {})
+					};
+				};
+				// Zum lesbaren Satz ein maschinenlesbarer Auftrag (Idee aus A2UI: Aktion mit Name und Kontext
+				// statt Freitext). Bevorzugt unsichtbar über ui/update-model-context; lehnt der Host das ab, hängt
+				// er als Block an der Nachricht.
+				const taskData = (task) => ({ ...task, ...whereData() });
+				const taskBlock = (task) =>
+					`\`\`\`zds-aktion\n${JSON.stringify(taskData(task), null, 1)}\n\`\`\``;
+				async function withTask(text, task) {
+					if (!task) return text;
+					try {
+						// Antwortet der Host nicht (kennt die Methode nicht), nach kurzer Zeit wie abgelehnt
+						await Promise.race([
+							new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 1500)),
+							hostRequest('ui/update-model-context', {
+								structuredContent: { zdsAktion: taskData(task) },
+								content: [{ type: 'text', text: taskBlock(task) }]
+							})
+						]);
+						return text;
+					} catch {
+						return `${text}\n\n${taskBlock(task)}`;
+					}
+				}
 				// button: der geklickte Knopf; dort steht ein Fehler, nicht am (oft gesperrten) Fußknopf
-				async function sendToClaude(text, okText, button = $('pnlApply')) {
+				async function sendToClaude(text, okText, button = $('pnlApply'), task = null) {
+					text = await withTask(text, task);
 					try {
 						await hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text }] });
 						closeTool();
@@ -4319,7 +4368,18 @@
 											`– ${f.rule} (Zeile ${f.line}): ${f.message}${f.suggestion ? ` → ${f.suggestion}` : ''}`
 									)
 									.join('\n')}`,
-								'Befunde an Claude geschickt'
+								'Befunde an Claude geschickt',
+								undefined,
+								{
+									aktion: 'befunde-beheben',
+									stellen: findings.map((f, i) => ({
+										befund: i + 1,
+										regel: f.rule,
+										zeile: f.line,
+										stufe: f.level,
+										...(f.suggestion ? { vorschlag: f.suggestion } : {})
+									}))
+								}
 							)
 						);
 					}
@@ -4384,7 +4444,12 @@
 								`Behebe diese Punkte zur Barrierefreiheit in ${whereText()} (aus der Vorschau gemessen):\n${issues
 									.map((x) => `– ${x.label}: ${x.text} → ${x.fix}`)
 									.join('\n')}`,
-								'A11y-Punkte an Claude geschickt'
+								'A11y-Punkte an Claude geschickt',
+								undefined,
+								{
+									aktion: 'a11y-beheben',
+									stellen: issues.map((x) => ({ was: x.label, befund: x.text, vorschlag: x.fix }))
+								}
 							)
 						);
 					}
@@ -4408,14 +4473,16 @@
 							sendToClaude(
 								`Speichere ${whereText()} als eigenständige HTML-Datei und nenn mir den Pfad.`,
 								'An Claude geschickt',
-								b
+								b,
+								{ aktion: 'als-html-sichern' }
 							)
 						);
 						act('Nach Figma', (b) =>
 							sendToClaude(
 								`Leg ${whereText()} in Figma an, als Frames mit den echten Komponenten aus der Library. Sag mir vorher, falls dir der Schreibzugriff auf Figma fehlt.`,
 								'An Claude geschickt',
-								b
+								b,
+								{ aktion: 'nach-figma' }
 							)
 						);
 						body.append(acts);
@@ -4451,7 +4518,10 @@
 								b.textContent = c.count > 1 ? `${c.name} / ${c.count}` : c.name;
 								b.title = `Nach ${c.name} fragen`;
 								b.onclick = () =>
-									sendToClaude(`Zeig mir ${c.name} mit allen Varianten`, 'An Claude geschickt', b);
+									sendToClaude(`Zeig mir ${c.name} mit allen Varianten`, 'An Claude geschickt', b, {
+										aktion: 'varianten-zeigen',
+										baustein: c.slug
+									});
 								chips.append(b);
 							}
 							body.append(chips);
@@ -4542,7 +4612,12 @@
 								`Bring diese Werte in ${whereText()} auf ZDS-Tokens (aus den Maßen der Vorschau; nur Entwürfe und eigenes HTML):\n${TL.off.list
 									.map((o) => `– ${o.where}: ${o.what.join(', ')}`)
 									.join('\n')}`,
-								'Maße an Claude geschickt'
+								'Maße an Claude geschickt',
+								undefined,
+								{
+									aktion: 'auf-tokens-bringen',
+									stellen: TL.off.list.map((o) => ({ stelle: o.where, werte: o.what }))
+								}
 							)
 						);
 					}
@@ -4606,7 +4681,14 @@
 										return `– ${k.label} (${[...new Set(all.map((x) => x.where))].join(', ')}): ${FIX[k.kind]}`;
 									})
 									.join('\n')}`,
-								'Stresstest an Claude geschickt'
+								'Stresstest an Claude geschickt',
+								undefined,
+								{
+									aktion: 'robust-machen',
+									faelle: [...s.cases],
+									gemessen_bei: s.width,
+									stellen: s.issues.map((x) => ({ art: x.kind, stelle: x.where }))
+								}
 							);
 						});
 					}
@@ -4758,7 +4840,18 @@
 									...d.structure.map((x) => `– ${x.label}: ${x.status}`),
 									'Nichts ändern, bevor ich sage, was gilt. In Figma wird nichts geschrieben.'
 								].join('\n'),
-								'Unterschiede an Claude geschickt'
+								'Unterschiede an Claude geschickt',
+								undefined,
+								{
+									aktion: 'figma-unterschiede',
+									figma: { name: d.name, ...(d.node ? { node: d.node } : {}) },
+									stellen: diffs.map((r) => ({
+										wert: r.key,
+										figma: r.figma.tok || r.figma.text,
+										code: r.code.tok || r.code.text
+									})),
+									aendern: false
+								}
 							)
 						);
 					}
