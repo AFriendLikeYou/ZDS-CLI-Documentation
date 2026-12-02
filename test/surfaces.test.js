@@ -125,7 +125,8 @@ test('MCP: handle() — initialize, tools/list, tools/call, Fehler als isError',
 			'zds_inspect',
 			'zds_imagine',
 			'zds_gap',
-			'zds_preview'
+			'zds_preview',
+			'zds_preview_app'
 		]
 	);
 	const call = handle({
@@ -457,7 +458,10 @@ test('CLI und MCP deckungsgleich: jeder Befehl ist ein Werkzeug, außer denen, d
 test('Befehlsliste und Werkzeuge stimmen überein (nach Astryx: eine Stelle, ein Test)', async () => {
 	const { COMMANDS } = await import('../src/cli/commands.js');
 	const { TOOLS, TITLES } = await import('../src/mcp/server.js');
-	const tools = TOOLS.map((t) => t.name);
+	// Werkzeuge nur für die Oberfläche (visibility app) haben keinen Befehl: Die Karte ruft sie selbst
+	const tools = TOOLS.filter((t) => !t._meta?.ui?.visibility?.every((v) => v === 'app')).map(
+		(t) => t.name
+	);
 	for (const c of /** @type {any[]} */ (COMMANDS)) {
 		// Jeder Befehl sagt genau eins: welches Werkzeug ihm entspricht, oder warum es keins gibt.
 		assert.ok(Boolean(c.mcp) !== Boolean(c.cliOnly), `zds ${c.name}: mcp oder cliOnly`);

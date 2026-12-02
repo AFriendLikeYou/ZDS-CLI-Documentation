@@ -171,7 +171,7 @@ export function guideText({
 		'   3. Bausteine in `children` einfügen oder löschen (Form unten). Rahmen, Reihenfolge und Abstände behalten.',
 		`   4. Bauen: \`${run} render --from-plan plan.json --document --out seite.html --title "…"\`.`,
 		'',
-		'   Form: `{"allowed":{…},"nodes":[…]}`, ein Baustein `{"slug":"section","values":{"title":"…"},"children":{"Inhalt":[{"slug":"teaser","values":{…}}]}}`. `page` hat `Kopf`, `Inhalt`, `Fuß`; feste Stellen nennt `allowed` unter `children`, Atome nehmen keine Kinder; ohne Komponente rohes HTML als Text.',
+		'   Form: `{"allowed":{…},"nodes":[…]}`, ein Baustein `{"slug":"section","values":{"title":"…"},"children":{"Inhalt":[{"slug":"teaser","values":{…}}]}}`. `page` hat `Kopf`, `Inhalt`, `Fuß`; ohne Komponente rohes HTML als Text.',
 		`3. **Einzelteile:** Zweck in einem Satz → \`${run} suggest "<Zweck>"\`, nur daraus wählen („mehrere“: Person wählen lassen, „unsicher“: fragen, „keine“: Lücke). Dann \`component <slug> --detail brief\`: „Wann verwenden“ und „Wann nicht“ prüfen.`,
 		`4. **Markup:** nur aus Plan, Vorlage oder \`${run} render <slug> --set key=value\`. Bei einer neuen Seite im Plan ändern und neu bauen, nicht im HTML; keine Teile weglassen.`,
 		`5. **Prüfen:** \`${run} check <datei>\`. Fehler beheben; Warnungen nur mit Grund: \`<!-- zds-ignore <regel> – Grund -->\` (direkt vor dem Element, im Plan als Text; in CSS \`/* … */\` vor der Regel; Grund in Worten). check sieht das Markup, nicht ob die Komponente passt.`,
