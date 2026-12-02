@@ -76,7 +76,7 @@ const INPUT = {
 		html: {
 			type: 'string',
 			description:
-				'Statt plan oder slug: fertiges Markup, etwa ein Entwurf aus zds_imagine (mit data-zds-draft). Für echte Interaktion: <details> klappt auf, data-zds-show="x" an Knopf oder Radio zeigt das Geschwister mit data-zds-panel="x" (Tabs, Filter)'
+				'Statt plan oder slug: fertiges Markup, etwa ein Entwurf aus zds_imagine (mit data-zds-draft). Für echte Interaktion: <details> klappt auf, data-zds-show="x" an Knopf oder Radio zeigt das Geschwister mit data-zds-panel="x" (Tabs, Filter). Formulare prüfen beim Absenden wie echt (required, type="email", minlength, pattern) und zeigen den Fehlerzustand der Bausteine; eigener Fehlertext per data-zds-error am Feld. Gesendet wird nie.'
 		},
 		variants: {
 			type: 'array',
@@ -145,7 +145,7 @@ const INPUT = {
 		flow: {
 			type: 'boolean',
 			description:
-				'Mit variants: die Fassungen sind Seiten einer Strecke (Prototyp). Je Seite links: [{ text: sichtbarer Text des Links oder Knopfs, to: Name der Zielseite }]; ein Klick darauf wechselt die Seite.'
+				'Mit variants: die Fassungen sind Seiten einer Strecke (Prototyp). Je Seite links: [{ text: sichtbarer Text des Links oder Knopfs, to: Name der Zielseite }]; ein Klick darauf wechselt die Seite. Ein Absende-Knopf wechselt erst, wenn sein Formular die Prüfung besteht.'
 		},
 		examples: {
 			type: 'boolean',

@@ -1988,6 +1988,187 @@ html.zds-tool #root a,html.zds-tool #root button{pointer-events:auto}`;
 		if (e.target.matches?.('input[data-zds-show]')) showPanel(e.target);
 	});
 
+	// ---- Formulare im Prototyp: prüfen wie echt (Idee aus A2UI), nichts senden
+	// Regeln nur aus HTML (required, type=email, minlength, pattern, min/max) über el.validity.
+	// Fehler im Markup der Bausteine: .z-input/.z-textarea/.z-select mit --error, __error und
+	// aria-invalid; Checkbox mit --error, aria-describedby und <p class="z-checkbox__error"> darunter;
+	// Newsletter Signup schreibt in sein Fehlerfeld (aria-live). Eigener Text: data-zds-error am Feld.
+	// Der Klick auf den Absende-Knopf wird auf window geprüft, also vor dem Strecken-Klick
+	// (data-zds-go, document/capture): Erst wenn alles stimmt, darf der Knopf die Seite wechseln.
+	const FIELD_KINDS = ['z-input', 'z-textarea', 'z-select'];
+	const formUndo = new Map(); // Feld → stellt den Zustand vor dem Fehler wieder her
+	let formErrorId = 0;
+	const inForm = (el) => root.contains(el) && !el.closest('[hidden]');
+	function fieldMessage(el) {
+		const own = el.getAttribute('data-zds-error');
+		if (own) return own;
+		// Ein Text, den der Baustein schon mitbringt (errorText), ist für dieses Feld geschrieben: Er
+		// gilt für ein leeres Feld; ein Tippfehler bekommt den genaueren Text dazu
+		const kind = FIELD_KINDS.find((k) => el.classList.contains(`${k}__field`));
+		const box = kind && el.closest(`.${kind}`);
+		const preset = box && squash(box.querySelector(`.${kind}__error`)?.textContent);
+		const v = el.validity;
+		if (v.valueMissing) {
+			if (preset) return preset;
+			if (el.type === 'checkbox') return 'Bitte bestätigen.';
+			if (el.type === 'radio') return 'Bitte eine Möglichkeit wählen.';
+			if (el.tagName === 'SELECT') return 'Bitte auswählen.';
+			return 'Bitte ausfüllen.';
+		}
+		if (v.typeMismatch && el.type === 'email')
+			return 'Bitte eine vollständige E-Mail-Adresse eingeben.';
+		if (v.typeMismatch && el.type === 'url')
+			return 'Bitte eine vollständige Adresse eingeben, etwa https://www.zeit.de.';
+		if (v.tooShort || tooShort(el)) return `Bitte mindestens ${el.minLength} Zeichen eingeben.`;
+		if (v.tooLong) return `Bitte höchstens ${el.maxLength} Zeichen eingeben.`;
+		if (v.rangeUnderflow) return `Bitte mindestens ${el.min} eingeben.`;
+		if (v.rangeOverflow) return `Bitte höchstens ${el.max} eingeben.`;
+		if (v.patternMismatch) return el.title || preset || 'Bitte im angegebenen Format eingeben.';
+		return preset || el.validationMessage || 'Bitte prüfen.';
+	}
+	// minlength meldet der Browser nur nach einer Eingabe von Hand, nicht für vorbefüllte Werte
+	const tooShort = (el) =>
+		el.minLength > 0 && el.value.length > 0 && el.value.length < el.minLength;
+	const fieldValid = (el) => el.validity.valid && !tooShort(el);
+	function showFieldError(el, text, form) {
+		formUndo.get(el)?.();
+		const undo = [];
+		const attr = (node, name, value) => {
+			const old = node.getAttribute(name);
+			node.setAttribute(name, value);
+			undo.push(() => (old === null ? node.removeAttribute(name) : node.setAttribute(name, old)));
+		};
+		const addClass = (node, cls) => {
+			if (node.classList.contains(cls)) return;
+			node.classList.add(cls);
+			undo.push(() => node.classList.remove(cls));
+		};
+		const errorText = (node) => {
+			const old = { text: node.textContent, hidden: node.hidden };
+			node.textContent = text;
+			node.hidden = false;
+			undo.push(() => {
+				node.textContent = old.text;
+				node.hidden = old.hidden;
+			});
+		};
+		const describe = (node, id) => {
+			const ids = (node.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+			if (!ids.includes(id)) attr(node, 'aria-describedby', [...ids, id].join(' '));
+		};
+		const newError = (cls, after, inside) => {
+			const p = document.createElement('p');
+			p.className = cls;
+			p.id = el.id ? `${el.id}-error` : `zds-form-error-${++formErrorId}`;
+			p.textContent = text;
+			if (inside) inside.append(p);
+			else after.after(p);
+			undo.push(() => p.remove());
+			return p;
+		};
+		attr(el, 'aria-invalid', 'true');
+		const kind = FIELD_KINDS.find((k) => el.classList.contains(`${k}__field`));
+		const box = kind && el.closest(`.${kind}`);
+		const check = el.type === 'checkbox' && el.closest('.z-checkbox');
+		if (box) {
+			addClass(box, `${kind}--error`);
+			const err = box.querySelector(`.${kind}__error`) ?? newError(`${kind}__error`, null, box);
+			if (!err.id) attr(err, 'id', `zds-form-error-${++formErrorId}`);
+			errorText(err);
+			describe(el, err.id);
+		} else if (check) {
+			addClass(check, 'z-checkbox--error');
+			const next = check.nextElementSibling;
+			const err = next?.classList.contains('z-checkbox__error')
+				? next
+				: newError('z-checkbox__error', check);
+			errorText(err);
+			describe(el, err.id);
+		} else {
+			// Ohne eigenes Fehlerfeld (Radio, Newsletter Signup): Fehlerfeld des Formulars, falls da
+			const live = form?.querySelector('.z-newsletter-signup__error');
+			if (live && !live.textContent.trim()) errorText(live);
+		}
+		formUndo.set(el, () => undo.reverse().forEach((f) => f()));
+	}
+	function clearFieldError(el) {
+		formUndo.get(el)?.();
+		formUndo.delete(el);
+	}
+	/** Prüft ein Formular; zeigt Fehler und fokussiert das erste fehlerhafte Feld. */
+	function checkForm(form) {
+		const fields = [...form.elements].filter((el) => el.willValidate && inForm(el));
+		for (const el of fields) clearFieldError(el);
+		const bad = fields.filter((el) => !fieldValid(el));
+		const seen = new Set();
+		for (const el of bad) {
+			// Eine Radio-Gruppe meldet einmal, am ersten Radio
+			if (el.type === 'radio' && el.name) {
+				if (seen.has(el.name)) {
+					el.setAttribute('aria-invalid', 'true');
+					formUndo.set(el, () => el.removeAttribute('aria-invalid'));
+					continue;
+				}
+				seen.add(el.name);
+			}
+			showFieldError(el, fieldMessage(el), form);
+		}
+		bad[0]?.focus();
+		return !bad.length;
+	}
+	// Fehler verschwinden beim Korrigieren; solange es noch nicht stimmt, passt der Text sich an
+	function recheck(el) {
+		if (!formUndo.has(el)) return;
+		const group =
+			el.type === 'radio' && el.name && el.form
+				? [...el.form.elements].filter((r) => r.type === 'radio' && r.name === el.name)
+				: [el];
+		// Erst zurücksetzen: fieldMessage liest sonst den eigenen alten Text als Vorgabe des Bausteins
+		group.forEach(clearFieldError);
+		if (!fieldValid(el)) showFieldError(el, fieldMessage(el), el.form);
+	}
+	document.addEventListener('input', (e) => recheck(e.target), true);
+	document.addEventListener('change', (e) => recheck(e.target), true);
+	const isSubmit = (el) =>
+		el?.form && (el.matches('button') ? el.type === 'submit' : /^(submit|image)$/.test(el.type));
+	addEventListener(
+		'click',
+		(e) => {
+			if (tl.mode || ed.on) return;
+			const btn = e.target.closest?.('button,input');
+			if (!isSubmit(btn) || !inForm(btn) || btn.formNoValidate || btn.form.noValidate) return;
+			if (checkForm(btn.form)) return; // weiter: data-zds-go, data-zds-show oder submit (unten abgefangen)
+			e.preventDefault();
+			e.stopImmediatePropagation();
+		},
+		true
+	);
+	// Absenden ohne Knopf (Enter in einem Formular ohne Absende-Knopf) und der Rest nach der Prüfung
+	document.addEventListener(
+		'submit',
+		(e) => {
+			if (!root.contains(e.target)) return;
+			e.preventDefault(); // Der Prototyp sendet nie etwas
+			if (tl.mode || ed.on || e.submitter) return;
+			const form = e.target;
+			if (!checkForm(form)) return;
+			if (form.hasAttribute('data-zds-go'))
+				toApp({ type: 'goto', to: form.getAttribute('data-zds-go') });
+			else if (form.hasAttribute('data-zds-show')) showPanel(form);
+		},
+		true
+	);
+	// Der Browser zeigt sonst seine eigenen Blasen (etwa bei Enter ohne Absende-Knopf)
+	document.addEventListener(
+		'invalid',
+		(e) => {
+			if (!root.contains(e.target)) return;
+			e.preventDefault();
+			if (!tl.mode && !ed.on && e.target.form) queueMicrotask(() => checkForm(e.target.form));
+		},
+		true
+	);
+
 	// Beispielbilder der Antwortkarte: ganz zeigen und mittig setzen; bei einem markierten Teil auf den Teil
 	function fitSamples() {
 		for (const fit of root.querySelectorAll('.zds-ans__fit')) {
