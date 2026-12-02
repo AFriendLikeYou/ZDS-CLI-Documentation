@@ -147,6 +147,26 @@ const INPUT = {
 			description:
 				'Mit variants: die Fassungen sind Seiten einer Strecke (Prototyp). Je Seite links: [{ text: sichtbarer Text des Links oder Knopfs, to: Name der Zielseite }]; ein Klick darauf wechselt die Seite. Ein Absende-Knopf wechselt erst, wenn sein Formular die Prüfung besteht.'
 		},
+		draft: {
+			type: 'string',
+			description:
+				'Name eines neuen Musters, das es im Designsystem nicht gibt (etwa „Liveblog-Zusammenfassung“), auch wenn es aus vorhandenen Bausteinen gebaut ist: Die Vorschau zeigt es mit dem Etikett „Entwurf“, die Prüfung meldet es als Entwurf.'
+		},
+		context: {
+			description:
+				'Wo das Element steht: "article" zeigt es oben im Artikeltext, in Breite und Abständen des Artikels; mit { page: "article", kicker, title } passend überschrieben. Für alles, was „im Artikel“, „über dem Text“ o. ä. stehen soll.',
+			anyOf: [
+				{ type: 'string', enum: ['article'] },
+				{
+					type: 'object',
+					properties: {
+						page: { type: 'string', enum: ['article'] },
+						kicker: { type: 'string' },
+						title: { type: 'string' }
+					}
+				}
+			]
+		},
 		examples: {
 			type: 'boolean',
 			description:
@@ -262,6 +282,7 @@ export function previewMarkup(args, { tolerant = false } = {}) {
 			'ERR_NO_INPUT',
 			'zds_preview braucht template mit fill, plan (Bauplan), slug (Komponente), html (Entwurf) oder variants.'
 		);
+	html = inContext(asDraft(html, args.draft), args.context);
 	const names = [...new Set([...html.matchAll(/href="#svg-([\w-]+)"/g)].map((m) => m[1]))];
 	return {
 		html,
@@ -275,6 +296,60 @@ export function previewMarkup(args, { tolerant = false } = {}) {
 			suggestion
 		}))
 	};
+}
+
+/**
+ * Neues Muster, auch aus vorhandenen Bausteinen: in eine Hülle mit data-zds-draft (englischer Name in
+ * Kleinbuchstaben mit Bindestrich und class z-<name>), damit Prüfung und Vorschau es als Entwurf führen.
+ * @param {string} html @param {unknown} name
+ */
+function asDraft(html, name) {
+	if (typeof name !== 'string' || !name.trim() || /data-zds-draft/.test(html)) return html;
+	const slug =
+		name
+			.toLowerCase()
+			.replace(/ä/g, 'ae')
+			.replace(/ö/g, 'oe')
+			.replace(/ü/g, 'ue')
+			.replace(/ß/g, 'ss')
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-|-$/g, '') || 'entwurf';
+	return `<div class="z-${slug}" data-zds-draft="${slug}" aria-label="${name.replace(/"/g, '&quot;')}">${html}</div>`;
+}
+
+/**
+ * Element an seinem Platz zeigen: context "article" setzt es oben in den Artikeltext einer Artikelseite
+ * (Vorlage article, Kopf ohne Aufmacherbild, Beispieltexte für den Rest).
+ * @param {string} html @param {unknown} context
+ */
+function inContext(html, context) {
+	const ctx = typeof context === 'string' ? { page: context } : /** @type {any} */ (context);
+	if (!ctx || ctx.page !== 'article' || /class="[^"]*\bz-page\b/.test(html)) return html;
+	const walk = (/** @type {any} */ n) => {
+		if (!n || typeof n !== 'object') return n;
+		if (Array.isArray(n)) return n.filter((c) => c?.slug !== 'topicbox').map(walk);
+		const out = { ...n, values: { ...(n.values ?? {}) } };
+		if (out.slug === 'header') out.values.transparent = false;
+		if (out.slug === 'article-header')
+			Object.assign(out.values, {
+				layout: 'default',
+				image: false,
+				date: 'Heute, 9:42 Uhr',
+				...(ctx.kicker ? { kicker: String(ctx.kicker) } : {}),
+				...(ctx.title ? { title: String(ctx.title) } : {})
+			});
+		if (out.children)
+			out.children = Array.isArray(out.children)
+				? walk(out.children)
+				: Object.fromEntries(Object.entries(out.children).map(([k, v]) => [k, walk(v)]));
+		return out;
+	};
+	let plan = walk(api.templatePlan('article'));
+	plan = fillPlan(plan, exampleFill(plan));
+	const page = api.renderPlan(plan);
+	const body = '<div class="z-article__body">';
+	const at = page.indexOf(body);
+	return at < 0 ? html : page.slice(0, at + body.length) + html + page.slice(at + body.length);
 }
 
 /**
@@ -850,18 +925,22 @@ export const PREVIEW_TOOLS = [
 			const list = (
 				Array.isArray(args.variants) && args.variants.length ? args.variants : [args]
 			).map((/** @type {any} */ v) =>
-				v === args || structure(v)
+				v === args
 					? v
-					: {
-							...v,
-							template: args.template,
-							plan: args.plan,
-							slug: args.slug,
-							examples: v.examples ?? args.examples,
-							fill: { ...(args.fill ?? {}), ...(v.fill ?? {}) },
-							values: { ...(args.values ?? {}), ...(v.values ?? {}) },
-							children: v.children ?? args.children
-						}
+					: structure(v)
+						? { ...v, draft: v.draft ?? args.draft, context: v.context ?? args.context }
+						: {
+								draft: args.draft,
+								context: args.context,
+								...v,
+								template: args.template,
+								plan: args.plan,
+								slug: args.slug,
+								examples: v.examples ?? args.examples,
+								fill: { ...(args.fill ?? {}), ...(v.fill ?? {}) },
+								values: { ...(args.values ?? {}), ...(v.values ?? {}) },
+								children: v.children ?? args.children
+							}
 			);
 			// Gemeinsames CSS der Fassungen einmal geschrieben, jeder html-Fassung vorangestellt
 			const shared =
@@ -924,9 +1003,12 @@ export const PREVIEW_TOOLS = [
 						? `<div class="zds-piece zds-piece--draft"><p class="zds-piece__tag">Entwurf / nicht im Designsystem</p>${v.html}</div>`
 						: `<div class="zds-piece">${v.html}</div>`;
 			// Nur Komponenten (je ein slug, auch als Fassungen): mittig auf der Bühne, nicht als Seite oben links
-			const solo = list.every(
-				(/** @type {any} */ v) => !!v.slug && !v.template && !v.plan && !v.html && !v.chart
-			);
+			// Mit context steht die Komponente in einer Seite: dann keine Bühne für Einzelteile
+			const solo =
+				!args.context &&
+				list.every(
+					(/** @type {any} */ v) => !!v.slug && !v.template && !v.plan && !v.html && !v.chart
+				);
 			if (solo)
 				variants.forEach((v, i) => {
 					// Blockbausteine (preview: fill, etwa das Karussell) behalten die volle Breite
