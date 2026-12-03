@@ -137,5 +137,9 @@ export default {
 	provenance: {
 		source:
 			'zeit.de-Stylesheet (base.css, .follow-button) und gespeicherte Startseite, alles vom 2026-11-28'
+	},
+	// Figma: Komponenten-Set „Folgen-Button / Web“ in der ZDS-Library
+	figma: {
+		url: 'https://www.figma.com/design/noSbKhOFRaqQh8eyCEqgim/%E2%9D%96-ZDS?node-id=22662-1522'
 	}
 };

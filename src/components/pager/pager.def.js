@@ -174,5 +174,9 @@ export default {
 	provenance: {
 		source:
 			'zeit.de-Stylesheet (centerpage.css, Klasse .pager) und gespeicherte Suchseite, beides vom 2026-11-27'
+	},
+	// Figma: Komponenten-Set „Pagination“ in der ZDS-Library
+	figma: {
+		url: 'https://www.figma.com/design/noSbKhOFRaqQh8eyCEqgim/%E2%9D%96-ZDS?node-id=4439-19505'
 	}
 };

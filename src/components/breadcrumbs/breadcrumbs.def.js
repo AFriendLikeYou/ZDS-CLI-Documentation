@@ -141,5 +141,9 @@ export default {
 	provenance: {
 		source:
 			'zeit.de-Stylesheet (breadcrumbs.css) und gespeicherte Artikelseite, beides vom 2026-11-28'
+	},
+	// Figma: Komponenten-Set „Breadcrumb“ in der ZDS-Library
+	figma: {
+		url: 'https://www.figma.com/design/noSbKhOFRaqQh8eyCEqgim/%E2%9D%96-ZDS?node-id=776-1203'
 	}
 };

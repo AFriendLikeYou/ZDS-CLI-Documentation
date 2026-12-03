@@ -18,6 +18,11 @@
 		row-gap: var(--z-ds-space-xl);
 	}
 }
+/* Wie .headed-grid:has(.zon-teaser--tile, .zon-teaser--cell) auf zeit.de (centerpage.css, margin-bottom
+   --z-ds-space-xxl): Luft zwischen den Kacheln und dem Link zur ganzen Liste darunter, sonst klebt er an. */
+.z-grid:has(.z-teaser--tile, .z-teaser--cell):has(+ .z-text-button) {
+	margin-bottom: var(--z-ds-space-xxl);
+}
 .z-grid--auto {
 	grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
 }

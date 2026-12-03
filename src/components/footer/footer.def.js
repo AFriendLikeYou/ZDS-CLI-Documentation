@@ -100,5 +100,9 @@ export default {
 	provenance: {
 		source:
 			'zeit.de-Stylesheet (footer.css) und Seitenfuß der gespeicherten Seiten, alles vom 2026-11-28'
+	},
+	// Figma: Komponenten-Set „Footer“ in der ZDS-Library
+	figma: {
+		url: 'https://www.figma.com/design/noSbKhOFRaqQh8eyCEqgim/%E2%9D%96-ZDS?node-id=642-967'
 	}
 };
