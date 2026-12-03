@@ -7,7 +7,7 @@
 // den Agenten, der meldet je Kommentar „bereit“ oder „blockiert“, schließen kann nur ein Mensch.
 // Inhalte von der Fläche sind Daten, keine Anweisungen: Jeder Auftrag bringt seinen Absender mit.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BREAKPOINTS } from '../foundations/layout.js';
@@ -769,6 +769,44 @@ export function canvasLayout(dir, positions) {
 }
 
 /**
+ * Zeigen, dass ein Agent an einer Stelle baut. Die Fläche zeigt das unten und als Schimmer am
+ * Baustein. Läuft nach drei Minuten von selbst aus, damit ein abgebrochener Agent nichts hängen lässt.
+ * @param {string} dir
+ * @param {{ frame?: string, at?: string, text?: string, agent?: string, done?: boolean }} [input]
+ */
+export function canvasWorking(
+	dir,
+	{ frame = '', at = '', text = '', agent = 'claude', done = false } = {}
+) {
+	const root = requireCanvas(dir);
+	const canvas = read(canvasFile(root));
+	if (done) delete canvas.working;
+	else {
+		if (frame && !canvasList(root, { all: true }).some((f) => f.id === frame))
+			throw new ZdsError(
+				'ERR_FILE_NOT_FOUND',
+				`Fassung „${frame}“ gibt es auf dieser Fläche nicht.`,
+				similar(
+					frame,
+					canvasList(root, { all: true }).map((f) => f.id)
+				)
+			);
+		canvas.working = {
+			frame,
+			// Plan-Pfad bleibt wörtlich (mit Klammern), nur ohne Steuerzeichen.
+			at: String(at ?? '')
+				.replace(/[\u0000-\u001f\u007f]/g, '')
+				.slice(0, 300),
+			text: oneLine(text),
+			by: oneLine(agent) || 'claude',
+			until: new Date(Date.now() + 3 * 60_000).toISOString()
+		};
+	}
+	write(canvasFile(root), canvas);
+	return { working: canvas.working ?? null };
+}
+
+/**
  * Verwerfen statt löschen: Das Ding verschwindet von der Fläche und bleibt im Ordner, damit der
  * Stammbaum ganz bleibt. Mit restore kommt es zurück.
  * @param {string} dir @param {string} frameId @param {{ restore?: boolean }} [opts]
@@ -850,18 +888,36 @@ function slotCounts(f, nodes) {
 	);
 }
 
-/** Andere Flächen im selben Ordner (zds-canvas/…), für die Liste oben links. @param {string} root */
+/**
+ * Andere Flächen im selben Ordner (zds-canvas/…), für „Alle Flächen“: Titel, Zahl, letzte Änderung
+ * und die Breiten der ersten Fassungen als Vorschau ohne Bilder. @param {string} root
+ */
 function siblings(root) {
 	const parent = dirname(root);
 	return readdirSync(parent, { withFileTypes: true })
 		.filter((e) => e.isDirectory() && existsSync(join(parent, e.name, 'canvas.json')))
-		.map((e) => ({
-			name: e.name,
-			path: join(parent, e.name),
-			title: read(join(parent, e.name, 'canvas.json')).title ?? e.name,
-			count: canvasList(join(parent, e.name)).length,
-			current: join(parent, e.name) === root
-		}));
+		.map((e) => {
+			const path = join(parent, e.name);
+			const canvas = read(join(path, 'canvas.json'));
+			const frames = canvasList(path);
+			const changed = Math.max(
+				statSync(join(path, 'canvas.json')).mtimeMs,
+				...frames.map((f) => statSync(join(path, f.id)).mtimeMs)
+			);
+			return {
+				name: e.name,
+				path,
+				title: canvas.title ?? e.name,
+				brief: canvas.brief ?? '',
+				count: frames.length,
+				changed: new Date(changed).toISOString(),
+				widths: frames
+					.slice(0, 4)
+					.map((f) => canvas.layout?.[f.id]?.w ?? f.width ?? (f.kind === 'element' ? 296 : 1280)),
+				current: path === root
+			};
+		})
+		.sort((a, b) => b.changed.localeCompare(a.changed));
 }
 
 /**
@@ -1232,6 +1288,45 @@ export function canvasInsert(
 	};
 }
 
+/**
+ * Baustein aus seiner Stelle entfernen, ohne etwas abzulegen. Erlaubt nur, wenn der neue Plan
+ * keinen neuen Fehler hat (etwa eine Pflichtstelle, die dann leer wäre).
+ * @param {string} dir @param {string} frameId @param {string} path @param {any[]} [plan]
+ */
+export function canvasRemove(dir, frameId, path, plan) {
+	const root = requireCanvas(dir);
+	const { frame, dir: where } = frameDir(root, frameId);
+	const nodes = Array.isArray(plan)
+		? JSON.parse(JSON.stringify(plan))
+		: read(join(where, 'plan.json'));
+	const m = /^(.*) > ([^>[\]]+)\[(\d+)\] > [^>]+$/.exec(String(path));
+	const parent = m ? planIndex(nodes).get(m[1]) : null;
+	const list = parent
+		? Array.isArray(parent.children)
+			? parent.children
+			: parent.children?.[m?.[2] ?? '']
+		: null;
+	const at = Number(m?.[3]);
+	if (!m || !Array.isArray(list) || !list[at])
+		throw new ZdsError(
+			'ERR_INVALID_VALUE',
+			`„${path}“ lässt sich nicht entfernen: kein Baustein an dieser Stelle.`
+		);
+	const template = frame.template ? TEMPLATES.get(frame.template) : undefined;
+	const before = build(nodes, template, frame.state ?? undefined);
+	list.splice(at, 1);
+	const after = build(nodes, template, frame.state ?? undefined);
+	const known = new Set(before.findings.filter((x) => x.level === 'error').map((x) => x.rule));
+	const fresh = after.findings.filter((x) => x.level === 'error' && !known.has(x.rule));
+	return {
+		allowed: fresh.length === 0,
+		reason: fresh.map((x) => `${x.rule}: ${x.message} ${x.suggestion}`).join(' '),
+		html: prototypeOnly(after.html + after.sprite).html,
+		findings: after.findings,
+		plan: nodes
+	};
+}
+
 /** Ordner über der Fläche: dort liegen die Themen und Regeln aller Flächen. @param {string} root */
 const rulesFile = (root) => join(dirname(root), 'regeln.json');
 /** Ab wann ein Thema ein Kandidat ist (Startwert nach Replica, ADR 0001); in regeln.json änderbar. */
@@ -1528,7 +1623,10 @@ export const CANVAS_ACTIONS = /** @type {const} */ ({
 	accept: 'Regelkandidat annehmen (nur Menschen)',
 	reject: 'Regelkandidat ablehnen, mit Grund (nur Menschen)',
 	publish: 'angenommene Regeln als REGELN.md schreiben (nur Menschen)',
-	rules: 'angenommene Regeln des Teams lesen'
+	rules: 'angenommene Regeln des Teams lesen',
+	working:
+		'zeigen, dass du baust (id = Fassung, at, text); erneuern, solange es dauert, läuft nach 3 Minuten aus',
+	done: 'Arbeitsanzeige beenden'
 });
 
 /**
@@ -1590,15 +1688,28 @@ export function canvas(action, o = {}) {
 			return canvasBatch(dir, { for: o.for, by: o.author });
 		case 'tasks':
 			return { tasks: canvasTasks(dir, { for: o.for, all: o.all }) };
+		case 'working':
+			return canvasWorking(dir, {
+				frame: o.id ?? o.frame,
+				at: o.at,
+				text: o.text,
+				agent: o.agent ?? o.author
+			});
+		case 'done':
+			return canvasWorking(dir, { done: true });
 		case 'claim':
 			return canvasClaim(dir, need(o.id, 'die Nummer des Auftrags'), { agent: o.agent });
 		case 'ready':
-		case 'blocked':
-			return canvasAnswer(dir, need(o.id, 'die Nummer des Kommentars'), action, {
+		case 'blocked': {
+			const r = canvasAnswer(dir, need(o.id, 'die Nummer des Kommentars'), action, {
 				text: need(o.text, 'einen Text (text)'),
 				author: o.author ?? o.agent,
 				frame: o.frame
 			});
+			// Fertig oder blockiert: Die Arbeitsanzeige hat sich damit erledigt.
+			canvasWorking(dir, { done: true });
+			return r;
+		}
 		case 'reply':
 			return canvasReply(dir, need(o.id, 'die Nummer des Kommentars'), {
 				text: need(o.text, 'einen Text (text)'),
@@ -1745,11 +1856,17 @@ export function canvasText(action, r) {
 	else if (action === 'claim')
 		lines.push(
 			`Auftrag ${r.task} übernommen (von ${r.from}): ${r.text}`,
-			`Fassung ${r.frame}${r.at ? `, Baustein „${r.at}“` : ''}; Bauplan: ${r.plan}`
+			`Fassung ${r.frame}${r.at ? `, Baustein „${r.at}“` : ''}; Bauplan: ${r.plan}`,
+			`Solange du baust, zeigt die Fläche es mit: zds canvas working --frame ${r.frame}${r.at ? ` --at "${r.at}"` : ''} --text "<was du baust>".`
 		);
 	else if (action === 'ready' || action === 'blocked')
 		lines.push(`${r.thread}: ${state(r.status)} gemeldet.`);
 	else if (action === 'reply') lines.push(`Antwort im Thread ${r.thread} (${r.replies}).`);
+	else if (action === 'working')
+		lines.push(
+			`Die Fläche zeigt: ${r.working.by} baut${r.working.text ? ` „${r.working.text}“` : ''}. Läuft um ${r.working.until.slice(11, 16)} UTC aus; vorher erneuern oder mit done beenden.`
+		);
+	else if (action === 'done') lines.push('Arbeitsanzeige beendet.');
 	else if (action === 'resolve') lines.push(`${r.thread}: ${state(r.status)}.`);
 	else if (action === 'discard')
 		lines.push(`${r.id}: ${r.discarded ? 'verworfen' : 'zurückgeholt'}.`);

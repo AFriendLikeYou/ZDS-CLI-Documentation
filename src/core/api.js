@@ -90,6 +90,8 @@ export {
 	canvasVariants,
 	canvasLayout,
 	canvasMove,
+	canvasRemove,
+	canvasWorking,
 	canvasPage,
 	canvasRender,
 	canvasState,

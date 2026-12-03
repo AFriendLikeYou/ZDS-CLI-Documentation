@@ -693,13 +693,17 @@ export const TOOLS = [
 			if (action === 'serve') {
 				// Die Fläche im Browser der Person: ein lokaler Server je Ordner, solange dieser MCP-Server läuft.
 				const dir = canvasDir(rest.dir);
-				if (!canvasServers.has(dir)) {
-					const { serveCanvas } = await import('../canvas/serve.js');
-					canvasServers.set(dir, await serveCanvas(dir, { port: Number(rest.port) || 5345 }));
-				}
+				const { ensureCanvasServer, openLocal } = await import('../canvas/serve.js');
+				const { url, fresh } = await ensureCanvasServer(dir, { port: Number(rest.port) || 5345 });
+				// Der MCP-Server läuft auf dem Rechner der Person: Er kann die Fläche selbst im Browser öffnen,
+				// groß und neben dem Chat, ohne dass die Person einen Link anklickt.
+				const opened = fresh && openLocal(url);
 				const r = {
-					url: canvasServers.get(dir).url,
-					next: 'Der Person die Adresse nennen: Dort kommentiert, verschiebt und entscheidet sie. Aufträge danach mit tasks holen.'
+					url,
+					opened,
+					next: opened
+						? 'Die Fläche ist im Browser der Person offen. Dort kommentiert, verschiebt und entscheidet sie. Aufträge danach mit tasks holen.'
+						: 'Der Person die Adresse nennen: Dort kommentiert, verschiebt und entscheidet sie. Aufträge danach mit tasks holen.'
 				};
 				return { text: api.canvasText(action, r), data: { action, ...r } };
 			}
@@ -1194,7 +1198,7 @@ const WRITE_ANNOTATIONS = {
 	openWorldHint: false
 };
 /** Laufende Flächen-Server dieses Prozesses, je Ordner einer. @type {Map<string, { url: string }>} */
-const canvasServers = new Map();
+
 const SIDE_EFFECTS = new Set([
 	'zds_inspect',
 	'zds_preview',

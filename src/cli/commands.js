@@ -826,6 +826,11 @@ export const COMMANDS = [
 			{ flag: '--port', type: 'number', default: 5345, description: 'serve: Port' },
 			{ flag: '--no-open', type: 'boolean', description: 'serve: Browser nicht öffnen' },
 			{
+				flag: '--share',
+				type: 'boolean',
+				description: 'serve: im lokalen Netz teilen, Link mit Schlüssel'
+			},
+			{
 				flag: '--minutes',
 				type: 'string',
 				description: 'watch: wie lange höchstens warten, Vorgabe 30'
@@ -849,7 +854,12 @@ export const COMMANDS = [
 		options: [
 			{ flag: '--folder', type: 'string', default: 'zds-canvas', description: 'Ordner der Fläche' },
 			{ flag: '--port', type: 'number', default: 5345, description: 'Port' },
-			{ flag: '--no-open', type: 'boolean', description: 'Browser nicht öffnen' }
+			{ flag: '--no-open', type: 'boolean', description: 'Browser nicht öffnen' },
+			{
+				flag: '--share',
+				type: 'boolean',
+				description: 'im lokalen Netz teilen, Link mit Schlüssel'
+			}
 		],
 		responseType: 'canvas',
 		examples: []

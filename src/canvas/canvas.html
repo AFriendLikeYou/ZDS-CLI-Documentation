@@ -260,6 +260,34 @@
 			.obj__label .tag {
 				font: 11px var(--mono);
 			}
+			/* Breite direkt am Schild der gewählten Fassung. */
+			.widths {
+				display: inline-flex;
+				gap: 1px;
+				padding: 2px;
+				border-radius: 7px;
+				background: var(--surface);
+				box-shadow: 0 0 0 1px var(--line);
+				align-self: center;
+			}
+			.widths button {
+				padding: 1px 6px;
+				border: 0;
+				border-radius: 5px;
+				background: none;
+				color: var(--muted);
+				font: 11px/1.5 var(--body);
+				cursor: pointer;
+			}
+			.widths button[aria-pressed='true'] {
+				background: var(--ink);
+				color: var(--surface);
+			}
+			@media (hover: hover) {
+				.widths button:not([aria-pressed='true']):hover {
+					background: var(--sunken);
+				}
+			}
 			.obj__label .bad {
 				color: var(--bad);
 			}
@@ -532,6 +560,82 @@
 				border-radius: 12px;
 				box-shadow: var(--shadow);
 			}
+			/* Gemeinsam: Gesichter der Anwesenden und Teilen oben in der Mitte, Zeiger der anderen auf der Fläche */
+			.here {
+				top: 16px;
+				right: 16px;
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				padding: 4px 4px 4px 8px;
+			}
+			.here[hidden] {
+				display: none;
+			}
+			.here__faces {
+				display: flex;
+				padding-left: 6px;
+			}
+			.here__face {
+				display: grid;
+				place-items: center;
+				width: 26px;
+				height: 26px;
+				margin-left: -6px;
+				border-radius: 50%;
+				background: var(--peer);
+				color: #fff;
+				font: 600 10px/1 var(--body);
+				box-shadow: 0 0 0 2px var(--surface);
+			}
+			.here__alone {
+				color: var(--muted);
+				font-size: 12px;
+			}
+			.peer {
+				position: absolute;
+				z-index: 30;
+				pointer-events: none;
+				transform-origin: 0 0;
+				transform: scale(var(--inv, 1));
+				transition:
+					left 90ms linear,
+					top 90ms linear;
+			}
+			.peer svg {
+				display: block;
+				width: 18px;
+				height: 18px;
+				fill: var(--peer);
+				stroke: #fff;
+				stroke-width: 1.2;
+			}
+			.peer b {
+				position: absolute;
+				left: 14px;
+				top: 16px;
+				padding: 2px 7px;
+				border-radius: 6px;
+				background: var(--peer);
+				color: #fff;
+				font: 500 11px/1.4 var(--body);
+				white-space: nowrap;
+			}
+			.share-link {
+				display: flex;
+				gap: 8px;
+				align-items: center;
+			}
+			.share-link code {
+				flex: 1;
+				min-width: 0;
+				padding: 6px 8px;
+				border-radius: 8px;
+				background: var(--sunken);
+				font: 11px/1.5 var(--mono);
+				overflow-wrap: anywhere;
+				user-select: all;
+			}
 			.title {
 				top: 16px;
 				left: 16px;
@@ -567,9 +671,25 @@
 				margin: 7px 4px;
 				background: var(--line);
 			}
+			/* Werkzeuge oben mittig, Seitenleiste rechts darunter: wie in Figma und Twombly. */
 			.tools {
 				top: 16px;
-				right: 16px;
+				left: 50%;
+				translate: -50% 0;
+			}
+			.panel.panel--side {
+				top: 70px;
+				bottom: 72px;
+				max-height: none;
+			}
+			.panel.panel--menu {
+				left: 50%;
+				right: auto;
+				translate: -50% 0;
+			}
+			.btn[aria-pressed='true'] {
+				background: var(--ink);
+				color: var(--surface);
 			}
 			.zoom {
 				right: 16px;
@@ -643,8 +763,215 @@
 				align-items: center;
 				gap: 8px;
 			}
-			.status[hidden] {
+			.status[hidden],
+			.crumbs[hidden],
+			.pending[hidden] {
 				display: none;
+			}
+			.empty,
+			.ask {
+				position: absolute;
+				inset: 0;
+				display: grid;
+				place-content: center;
+				pointer-events: none;
+			}
+			.empty[hidden],
+			.ask[hidden] {
+				display: none;
+			}
+			.empty {
+				gap: 8px;
+				width: min(460px, calc(100% - 32px));
+				margin: auto;
+			}
+			.empty > * {
+				pointer-events: auto;
+			}
+			.empty__say {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				gap: 12px;
+				padding: 8px 8px 8px 14px;
+				border-radius: 10px;
+				background: var(--surface);
+				box-shadow:
+					var(--shadow),
+					0 0 0 1px var(--line);
+			}
+			.ask {
+				z-index: 50;
+				pointer-events: auto;
+				background: color-mix(in srgb, var(--ground) 70%, transparent);
+			}
+			.ask__box {
+				display: grid;
+				gap: 12px;
+				width: min(360px, calc(100vw - 32px));
+				padding: 20px;
+				border-radius: 14px;
+				background: var(--surface);
+				box-shadow:
+					0 0 0 1px var(--line),
+					0 12px 40px rgb(0 0 0 / 0.18);
+			}
+			.ask__box h3 {
+				margin: 0;
+			}
+			.ask__box input {
+				padding: 8px 10px;
+				border: 1px solid var(--line);
+				border-radius: 8px;
+				background: var(--surface);
+				color: var(--ink);
+				font: 16px var(--body);
+			}
+			/* Alle Flächen: deckt die Fläche ab, Karten im Raster. */
+			.folder {
+				position: absolute;
+				inset: 0;
+				z-index: 40;
+				display: grid;
+				align-content: start;
+				gap: 20px;
+				padding: 24px max(24px, 5vw);
+				overflow: auto;
+				overscroll-behavior: contain;
+				background: var(--ground);
+			}
+			.folder h2 {
+				margin: 0;
+				font-size: 20px;
+			}
+			.spaces {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+				gap: 16px;
+			}
+			.space {
+				display: grid;
+				align-content: start;
+				gap: 4px;
+				padding: 0 0 12px;
+				border: 0;
+				border-radius: 12px;
+				background: var(--surface);
+				box-shadow:
+					var(--shadow),
+					0 0 0 1px var(--line);
+				color: var(--ink);
+				font: inherit;
+				text-align: left;
+				overflow: hidden;
+				cursor: pointer;
+			}
+			.space > :not(.space__thumb) {
+				padding: 0 14px;
+			}
+			.space[aria-current='true'] {
+				box-shadow: 0 0 0 1.5px var(--accent);
+			}
+			.space:disabled {
+				cursor: default;
+			}
+			.space--new {
+				padding: 16px 0;
+				background: none;
+				box-shadow: inset 0 0 0 1px var(--line);
+				cursor: default;
+			}
+			.space__thumb {
+				display: flex;
+				gap: 6px;
+				align-items: flex-start;
+				height: 104px;
+				padding: 14px;
+				margin-bottom: 8px;
+				background: var(--sunken);
+			}
+			.space__thumb i {
+				height: 76px;
+				border-radius: 2px;
+				background: var(--surface);
+				box-shadow: var(--shadow);
+			}
+			@media (hover: hover) {
+				.space:not(:disabled, .space--new):hover {
+					box-shadow:
+						var(--shadow),
+						0 0 0 1px var(--muted);
+				}
+			}
+			.crumbs {
+				left: 16px;
+				bottom: 16px;
+				display: flex;
+				align-items: center;
+				gap: 2px;
+				padding: 4px 6px;
+				max-width: calc(50% - 140px);
+				overflow: hidden;
+				color: var(--muted);
+				font-size: 12px;
+				white-space: nowrap;
+			}
+			.crumbs button {
+				padding: 4px 6px;
+				border: 0;
+				border-radius: 6px;
+				background: none;
+				color: inherit;
+				cursor: pointer;
+			}
+			.crumbs button[aria-current='true'] {
+				color: var(--ink);
+				font-weight: 600;
+			}
+			@media (hover: hover) {
+				.crumbs button:hover {
+					background: var(--sunken);
+				}
+			}
+			/* Meldungen rücken über die Brotkrumen, statt sie zu verdecken. */
+			.crumbs:not([hidden]) ~ .status {
+				bottom: 64px;
+			}
+			.spinner {
+				width: 14px;
+				height: 14px;
+				border: 2px solid var(--accent);
+				border-right-color: transparent;
+				border-radius: 50%;
+				animation: spin 900ms linear infinite;
+			}
+			@keyframes spin {
+				to {
+					rotate: 360deg;
+				}
+			}
+			.pending.is-working {
+				padding: 8px 14px;
+			}
+			.obj.is-working .paper {
+				outline: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+				outline-offset: 6px;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.spinner {
+					animation: none;
+				}
+			}
+			.pending {
+				left: 50%;
+				bottom: 16px;
+				translate: -50% 0;
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				padding: 6px 6px 6px 14px;
+				font-size: 13px;
+				white-space: nowrap;
 			}
 			.status__close {
 				display: grid;
@@ -913,9 +1240,14 @@
 		<main class="app" id="app" aria-label="Fläche">
 			<div class="world" id="world"></div>
 			<button class="float title" type="button" id="title" aria-haspopup="true"></button>
+			<div class="float here" id="here" role="group" aria-label="Wer gerade da ist" hidden></div>
 			<div class="float icons tools" role="group" aria-label="Werkzeuge" id="tools"></div>
 			<div id="panel"></div>
+			<nav class="float crumbs" id="crumbs" aria-label="Wo der Baustein liegt" hidden></nav>
 			<div class="float status" id="status" role="status"></div>
+			<div class="float pending" id="pending" role="group" aria-label="Änderungen" hidden></div>
+			<div class="empty" id="empty" hidden></div>
+			<div class="ask" id="ask" hidden></div>
 			<div class="float icons zoom" role="group" aria-label="Zoom" id="zoom"></div>
 			<div class="float icons present" role="group" aria-label="Präsentieren" id="present"></div>
 			<button class="float open-large" type="button" id="open-large">Fläche öffnen</button>
@@ -985,10 +1317,17 @@
 			 * Im Verlauf des Chats ist die Fläche nur eine Karte: Übersicht und ein Knopf, der sie groß
 			 * öffnet. Die Werkzeuge kommen erst in der großen Ansicht.
 			 */
-			const HOST = { mode: '', modes: [], focus: '' };
-			const inline = () => APP && HOST.mode === 'inline';
+			const HOST = { mode: '', modes: [], focus: '', stuck: false };
+			// Kann der Chat die Fläche nicht groß öffnen (stuck), bleibt sie voll bedienbar im Verlauf:
+			// Eine Karte, deren einziger Knopf nichts tut, wäre schlechter als die Werkzeuge an Ort und Stelle.
+			const inline = () => APP && HOST.mode === 'inline' && !HOST.stuck;
 			function showMode() {
 				document.getElementById('app')?.classList.toggle('is-inline', inline());
+				if (hostReady)
+					hostNotify('ui/notifications/size-changed', {
+						width: document.documentElement.clientWidth,
+						height: inline() ? 420 : 760
+					});
 				// Nach dem Wechsel hat die Fläche eine neue Größe: neu einpassen oder das Neue zeigen.
 				setTimeout(() => {
 					if (typeof fitView !== 'function') return;
@@ -996,19 +1335,49 @@
 					else fitView();
 				}, 250);
 			}
-			/** Groß öffnen. Manche Chats erlauben das nur nach einem Klick; dann fragt der Klick erneut. */
-			async function openLarge() {
-				const want = ['fullscreen', 'pip'].find(
-					(k) => !HOST.modes.length || HOST.modes.includes(k)
-				);
-				if (!want) return;
-				try {
-					const r = await hostRequest('ui/request-display-mode', { mode: want });
-					if (r?.mode && r.mode !== HOST.mode) {
-						HOST.mode = r.mode;
+			/**
+			 * Groß öffnen. Manche Chats erlauben das nur nach einem Klick; dann fragt der Klick erneut.
+			 * @param {boolean} [asked] true, wenn die Person geklickt hat: dann gibt es danach nichts mehr zu
+			 *   versuchen, und die Fläche sagt, wie es von Hand geht.
+			 */
+			async function openLarge(asked = false) {
+				const offered = !HOST.modes.length || HOST.modes.includes('fullscreen');
+				let got = '';
+				if (offered)
+					try {
+						got =
+							(await hostRequest('ui/request-display-mode', { mode: 'fullscreen' }))?.mode ?? '';
+					} catch {}
+				if (got && got !== 'inline') {
+					if (got !== HOST.mode) {
+						HOST.mode = got;
 						showMode();
 					}
-				} catch {}
+					return;
+				}
+				// Nicht angeboten, oder nach einem Klick abgelehnt: hier bleiben und alles bedienbar zeigen.
+				if (!offered || asked) {
+					HOST.stuck = true;
+					S.message =
+						'Dieser Chat zeigt die Fläche hier nicht groß. Im Browser geht es, wie bei einer eigenen Seite; bedienen lässt sie sich auch hier.';
+					S.messageAction = {
+						label: 'Im Browser öffnen',
+						run: async () => {
+							S.messageAction = null;
+							try {
+								const r = await appCall('/api/browser', {});
+								S.message = r?.opened
+									? 'Im Browser geöffnet.'
+									: `Im Browser öffnen: ${r?.url ?? ''}`;
+							} catch (e) {
+								S.message = e.message;
+							}
+							drawChrome();
+						}
+					};
+					showMode();
+					if (typeof drawChrome === 'function') drawChrome();
+				}
 			}
 			/** Thema und Stil-Variablen des Chats übernehmen, auch wenn er sie später ändert. */
 			function applyHost(ctx) {
@@ -1017,6 +1386,7 @@
 				if (ctx?.availableDisplayModes) HOST.modes = ctx.availableDisplayModes;
 				if (ctx?.displayMode && ctx.displayMode !== HOST.mode) {
 					HOST.mode = ctx.displayMode;
+					if (ctx.displayMode !== 'inline') HOST.stuck = false;
 					showMode();
 				}
 				const cs = getComputedStyle(root);
@@ -1094,23 +1464,24 @@
 					'<path d="M9 6.5h10M9 12h10M9 17.5h10M4.5 6.5l1 1 1.8-2M4.5 12l1 1 1.8-2M4.5 17.5l1 1 1.8-2"/>',
 				grip: '<circle cx="9" cy="7" r="1.2"/><circle cx="15" cy="7" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="17" r="1.2"/><circle cx="15" cy="17" r="1.2"/>',
 				minus: '<path d="M6 12h12"/>',
-				plus: '<path d="M6 12h12M12 6v12"/>'
+				plus: '<path d="M6 12h12M12 6v12"/>',
+				select: '<path d="M6 4l12 7-5.5 1.5L11 18z"/>',
+				up: '<path d="M12 18V6M7 11l5-5 5 5"/>',
+				down: '<path d="M12 6v12M7 13l5 5 5-5"/>',
+				star: '<path d="M12 4l2.3 5 5.2.5-3.9 3.5 1.1 5.2L12 15.6 7.3 18.2l1.1-5.2L4.5 9.5 9.7 9z"/>',
+				x: '<path d="M7 7l10 10M17 7 7 17"/>',
+				view: '<path d="M3.5 12s3-6 8.5-6 8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z"/><circle cx="12" cy="12" r="2.5"/>',
+				side: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M14 5v14"/>'
 			};
 			const LAYERS = ['grid', 'spacing', 'type', 'roles'];
+			// Wenig Werkzeuge: Auswählen ist der Normalfall, alles Seltene steht unter „Ansicht“.
 			const TOOLS = [
-				['grid', 'Raster'],
-				['spacing', 'Abstände'],
-				['type', 'Typo'],
-				['roles', 'Rollen'],
-				null,
-				['size', 'Maße und Rastpunkte'],
-				['theme', 'Hell oder dunkel'],
-				null,
+				['select', 'Auswählen und anordnen (V)'],
 				['note', 'Kommentieren (C)'],
-				['move', 'Bausteine anordnen und einfügen (V)'],
 				['measure', 'Messen (M)'],
 				null,
-				['knobs', 'Fassung: Info und Regler (F)'],
+				['view', 'Ansicht: Ebenen, Breite, Hell oder dunkel'],
+				['side', 'Seitenleiste (S)'],
 				null,
 				['present', 'Präsentieren (P)']
 			];
@@ -1126,6 +1497,8 @@
 					(params.get('overlays') ?? '').split(',').filter((k) => LAYERS.includes(k))
 				),
 				panel: null,
+				// Seitenleiste rechts: zeigt, was zur Auswahl oder zum Werkzeug passt.
+				side: params.get('side') !== '0' && innerWidth > 720,
 				scope: 'all',
 				width: Math.min(1280, Math.max(320, Number(params.get('width')) || 320)),
 				selected: params.get('frame') ?? '',
@@ -1134,6 +1507,10 @@
 				draft: { text: '', type: 'fassung' },
 				// Regler: Vorschau je Fassung, noch nicht abgelegt.
 				preview: {},
+				// Je Fassung die früheren Vorschauen: „Zurück“ und Cmd + Z gehen einen Schritt.
+				history: {},
+				// Gewählter Baustein: Fassung und Pfad im Bauplan.
+				block: null,
 				// Varianten an einer Stelle: gezeigte Fassung je Ding.
 				variant: {},
 				layout: {},
@@ -1145,7 +1522,11 @@
 			const LIVE = () => DATA.live === true;
 			const frame = (id) => DATA.frames.find((f) => f.id === id);
 			const picking = () => S.panel === 'note';
-			const arranging = () => S.panel === 'move';
+			// Kein eigener Modus: Ohne Werkzeug lässt sich jeder Baustein wählen und ziehen.
+			const arranging = () =>
+				(!S.panel || S.panel === 'move' || S.panel === 'places' || S.panel === 'view') &&
+				!S.layers.has('spacing') &&
+				!S.layers.has('type');
 			const measuring = () => S.panel === 'measure';
 			/** Hell, dunkel oder wie das System: je Ding, gespeichert bei seiner Lage. */
 			const themeOf = (f) => S.layout[f.id]?.t ?? DATA.canvas.layout?.[f.id]?.t ?? 'auto';
@@ -1195,6 +1576,194 @@
 					);
 				return data.result;
 			}
+			// --- Gemeinsam arbeiten: Anwesenheit, Zeiger, Teilen ------------------------------------------
+			const ME = (() => {
+				const fresh = () => Math.random().toString(36).slice(2, 10);
+				try {
+					let id = sessionStorage.getItem('zds-canvas-me');
+					if (!id) sessionStorage.setItem('zds-canvas-me', (id = fresh()));
+					return id;
+				} catch {
+					return fresh();
+				}
+			})();
+			const PEER_COLORS = ['#c2410c', '#0f766e', '#7c3aed', '#be185d', '#15803d', '#1d4ed8'];
+			const colorOf = (id) =>
+				PEER_COLORS[[...String(id)].reduce((n, c) => n + c.charCodeAt(0), 0) % PEER_COLORS.length];
+			const initials = (name) =>
+				String(name)
+					.split(/\s+/)
+					.filter(Boolean)
+					.map((w) => w[0])
+					.join('')
+					.slice(0, 2)
+					.toUpperCase() || '?';
+			/** @type {Map<string, { id: string, name: string, x: number, y: number }>} */
+			const peers = new Map();
+			const POINTER =
+				'<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2.5 1.5 15 7.4l-5.3 1.6-1.9 5.3z" stroke-linejoin="round"/></svg>';
+			function drawPeers() {
+				const world = $('world');
+				for (const n of world.querySelectorAll(':scope > .peer'))
+					if (!peers.has(n.dataset.id) || n.dataset.id === ME) n.remove();
+				for (const p of peers.values()) {
+					if (p.id === ME) continue;
+					let n = [...world.querySelectorAll(':scope > .peer')].find((x) => x.dataset.id === p.id);
+					if (!n) {
+						n = el('div', { class: 'peer', 'data-id': p.id, html: POINTER }, el('b'));
+						n.style.setProperty('--peer', colorOf(p.id));
+						world.append(n);
+					}
+					n.querySelector('b').textContent = p.name;
+					n.style.left = `${p.x}px`;
+					n.style.top = `${p.y}px`;
+				}
+				drawHere();
+			}
+			/** Oben in der Mitte: wer da ist, und der Weg zum Teilen. Nur mit dem lokalen Server. */
+			function drawHere() {
+				const box = $('here');
+				if (!LIVE() || APP) return (box.hidden = true);
+				const others = [...peers.values()].filter((p) => p.id !== ME);
+				box.hidden = false;
+				box.replaceChildren(
+					others.length
+						? el(
+								'span',
+								{ class: 'here__faces' },
+								others.map((p) => {
+									const face = el('span', {
+										class: 'here__face',
+										title: p.name,
+										text: initials(p.name)
+									});
+									face.style.setProperty('--peer', colorOf(p.id));
+									return face;
+								})
+							)
+						: el('span', {
+								class: 'here__alone',
+								text: DATA.share ? 'Geteilt, noch niemand da' : 'Nur du'
+							}),
+					el('button', {
+						class: `btn${S.panel === 'share' ? ' btn--primary' : ''}`,
+						type: 'button',
+						text: 'Teilen',
+						'aria-expanded': String(S.panel === 'share'),
+						onclick: () => {
+							S.panel = S.panel === 'share' ? null : 'share';
+							drawChrome();
+						}
+					})
+				);
+			}
+			const copy = (text, node) =>
+				navigator.clipboard?.writeText(text).then(
+					() => {
+						S.message = 'Kopiert.';
+						drawChrome();
+					},
+					() => window.getSelection()?.selectAllChildren(node)
+				);
+			function panelShare() {
+				const name = el('input', {
+					class: 'field field--quiet',
+					type: 'text',
+					'aria-label': 'Dein Name',
+					placeholder: 'Dein Name, so sehen dich die anderen',
+					value: author(),
+					onchange: (e) => {
+						try {
+							localStorage.setItem('zds-canvas-author', e.target.value.trim());
+						} catch {}
+						sendPresence({ ...(S.lastPoint ?? { x: 0, y: 0 }) });
+					}
+				});
+				const links = DATA.share?.urls ?? [];
+				const line = (text) => {
+					const code = el('code', { text });
+					return el(
+						'div',
+						{ class: 'share-link' },
+						code,
+						el('button', {
+							class: 'btn',
+							type: 'button',
+							text: 'Kopieren',
+							onclick: () => copy(text, code)
+						})
+					);
+				};
+				return el(
+					'div',
+					{ class: 'float panel' },
+					head('Teilen'),
+					DATA.share
+						? [
+								el('p', {
+									class: 'hint',
+									text: 'Wer diesen Link hat, sieht die Fläche, kommentiert und sieht deinen Zeiger. Nur im selben Netz und solange dieser Rechner die Fläche zeigt.'
+								}),
+								links.length
+									? links.map(line)
+									: el('p', {
+											class: 'hint',
+											text: 'Keine Netzadresse gefunden. Ist der Rechner im WLAN oder per Kabel verbunden?'
+										})
+							]
+						: [
+								el('p', {
+									class: 'hint',
+									text: 'Die Fläche ist gerade nur auf diesem Rechner offen. Zum Teilen im lokalen Netz neu starten mit:'
+								}),
+								line('npx zds canvas serve --share')
+							],
+					name
+				);
+			}
+			const sendPresence = (body) =>
+				fetch(`/api/presence`, {
+					method: 'POST',
+					headers: { 'content-type': 'application/json', 'x-zds-canvas': '1' },
+					body: JSON.stringify({ id: ME, name: author() || 'Gast', ...body }),
+					keepalive: Boolean(body.leave)
+				}).catch(() => {});
+			function startTogether() {
+				if (!LIVE() || APP || typeof EventSource !== 'function') return;
+				const events = new EventSource(`/api/events?me=${encodeURIComponent(ME)}`);
+				events.onmessage = (ev) => {
+					let m;
+					try {
+						m = JSON.parse(ev.data);
+					} catch {
+						return;
+					}
+					if (m.t === 'changed' && m.stamp !== stamp && !S.picked && !S.insert && !S.tweak)
+						refresh();
+					if (m.t === 'peers') {
+						peers.clear();
+						for (const p of m.peers) peers.set(p.id, p);
+					}
+					if (m.t === 'presence') peers.set(m.peer.id, m.peer);
+					if (m.t === 'leave') peers.delete(m.id);
+					if (m.t !== 'changed') drawPeers();
+				};
+				let sentAt = 0;
+				$('app').addEventListener('pointermove', (e) => {
+					const now = performance.now();
+					if (now - sentAt < 60) return;
+					sentAt = now;
+					const r = $('app').getBoundingClientRect();
+					S.lastPoint = {
+						x: Math.round((e.clientX - r.left - S.view.x) / S.view.k),
+						y: Math.round((e.clientY - r.top - S.view.y) / S.view.k)
+					};
+					sendPresence(S.lastPoint);
+				});
+				addEventListener('pagehide', () => sendPresence({ leave: true }));
+				drawHere();
+			}
+
 			let stamp = 0;
 			async function refresh() {
 				if (APP) {
@@ -1218,6 +1787,7 @@
 					if (S.selected) p.set('frame', S.selected);
 					p.set('width', String(S.width));
 					if (S.layers.size) p.set('overlays', [...S.layers].join(','));
+					if (!S.side) p.set('side', '0');
 					p.set('zoom', String(S.view.k));
 					try {
 						history.replaceState(null, '', `${location.pathname}${location.search}#${p}`);
@@ -1251,12 +1821,29 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 [data-zds-variant]{outline:1.5px dashed rgba(11,107,255,.55);outline-offset:6px;border-radius:4px}
 .zc-picked{outline:1px solid rgba(11,107,255,.9)!important;outline-offset:4px;border-radius:4px}
 .zc-arranging *{user-select:none!important;-webkit-user-select:none!important}
-.zc-arranging [data-zds-path]{cursor:grab!important}
-.zc-arranging [data-zds-path]:hover{outline:1px solid rgba(11,107,255,.35);outline-offset:4px;border-radius:4px}
-.zc-arranging [data-zds-path]{transition:transform 180ms cubic-bezier(.2,0,0,1),box-shadow 180ms cubic-bezier(.2,0,0,1)}
+.zc-arranging [data-zds-path]:hover:not(:has([data-zds-path]:hover)):not(.zc-sel){outline:1px solid rgba(11,107,255,.35);outline-offset:4px;border-radius:4px}
+.zc-arranging .zc-sel{outline:1.5px solid #0b6bff;outline-offset:4px;border-radius:4px;cursor:grab!important}
+.zc-src{opacity:.4;transition:opacity 150ms ease-out}
+.zc-working{outline:1.5px dashed rgba(11,107,255,.6);outline-offset:4px;border-radius:4px;animation:zc-work 1.4s ease-in-out infinite}
+@keyframes zc-work{50%{outline-color:rgba(11,107,255,.15)}}
+@media (prefers-reduced-motion:reduce){.zc-working{animation:none}}
+.zc-line{position:absolute;z-index:2147483001;background:#0b6bff;border-radius:2px;pointer-events:none}
+.zc-line--soft{opacity:.55}
+.zc-line.is-no{background:#cf2e25}
+.zc-chip,.zc-why{position:absolute;z-index:2147483004;pointer-events:none;transform-origin:0 0;scale:var(--zc-inv,1);font:500 12px/1.35 ui-sans-serif,system-ui,sans-serif;white-space:nowrap;border-radius:8px}
+.zc-chip{translate:14px 10px;padding:5px 10px;background:#161616;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.zc-why{translate:14px 42px;max-width:260px;white-space:normal;padding:6px 10px;background:#cf2e25;color:#fff}
+.zc-grip{position:absolute;z-index:2147483005;display:flex;align-items:center;gap:1px;padding:2px;border-radius:9px;background:#fff;color:#161616;box-shadow:0 0 0 1px #dedede,0 2px 8px rgba(0,0,0,.08);transform-origin:0 0;transform:scale(var(--zc-inv,1)) translateY(calc(-100% - 8px));font:600 12px/1 ui-sans-serif,system-ui,sans-serif;white-space:nowrap}
+.zc-grip b{padding:0 8px 0 2px}
+.zc-grip button{display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:none;color:inherit;cursor:pointer}
+.zc-grip button[data-act=grab]{cursor:grab;color:#6c6c6c}
+.zc-grip button:disabled{opacity:.3;cursor:default}
+.zc-grip button:active:not(:disabled){scale:.96}
+@media (hover:hover){.zc-grip button:not(:disabled):hover{background:#ececec}}
+.zc-grip svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .zc-plus-layer{position:absolute;inset:0;pointer-events:none;z-index:2147483002}
-.zc-plus{position:absolute;width:18px;height:18px;border-radius:50%;background:#0b6bff;color:#fff;font:600 15px/17px ui-sans-serif,system-ui,sans-serif;text-align:center;cursor:pointer!important;pointer-events:auto;transform:translate(-50%,-50%) scale(.8);opacity:.5;transition:opacity 150ms ease-out,transform 150ms ease-out;box-shadow:0 0 0 2px var(--z-ds-color-background-0)}
-.zc-plus:hover{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.zc-plus{position:absolute;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:#0b6bff;color:#fff;font:600 15px/20px ui-sans-serif,system-ui,sans-serif;text-align:center;cursor:pointer!important;pointer-events:auto;transform-origin:0 0;transform:scale(var(--zc-inv,1)) translate(-50%,-50%);box-shadow:0 0 0 2px var(--z-ds-color-background-0)}
+.zc-plus:active{scale:.96}
 .zc-measuring *{cursor:crosshair!important}
 .zc-measure{position:absolute;inset:0;pointer-events:none;z-index:2147483003}
 .zc-measure div{position:absolute}
@@ -1271,7 +1858,7 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 @keyframes zc-thunk{0%{scale:1.02}55%{scale:.985}100%{scale:1}}
 .zc-no{animation:zc-no 260ms cubic-bezier(.2,0,0,1)}
 @keyframes zc-no{0%,100%{translate:0}25%{translate:-5px}50%{translate:4px}75%{translate:-2px}}
-@media (prefers-reduced-motion:reduce){.zc-arranging [data-zds-path],.zc-dragging,.zc-settle,.zc-slot{transition:none!important}.zc-no,.zc-thunk{animation:none}}
+@media (prefers-reduced-motion:reduce){.zc-src,.zc-dragging,.zc-settle,.zc-slot{transition:none!important}.zc-no,.zc-thunk{animation:none}}
 .zc-layer{position:absolute;inset:0;pointer-events:none;z-index:2147483000;overflow:hidden;--zc-gap:#e5399b;--zc-type:#0d99ff;--zc-role:#7b61ff;--zc-warn:#e8890c}
 .zc-layer div{position:absolute}
 .zc-chip{position:static!important;padding:0 4px;border-radius:3px;background:currentColor;font:600 10px/14px ui-sans-serif,system-ui,sans-serif;white-space:nowrap}
@@ -1453,6 +2040,12 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 			function applyView() {
 				$('world').style.transform = `translate(${S.view.x}px, ${S.view.y}px) scale(${S.view.k})`;
 				$('world').style.setProperty('--inv', String(1 / S.view.k));
+				// Griffleiste, Plus und Etikett im Rahmen bleiben beim Zoomen gleich groß.
+				for (const o of objs.values())
+					o.iframe.contentDocument?.documentElement?.style.setProperty(
+						'--zc-inv',
+						String(1 / S.view.k)
+					);
 				// 8er-Raster; bei kleinem Zoom jede zweite oder vierte Reihe, damit es nicht zuläuft.
 				let dot = 8 * S.view.k;
 				while (dot < 8) dot *= 2;
@@ -1697,16 +2290,38 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				draw();
 			}
 
-			/** „+“ in jeder Lücke einer Gruppe: dort kommt etwas Neues hin. */
+			const PATH_RE = /^(.*) > ([^>[\]]+)\[(\d+)\] > [^>]+$/;
+			/** Bausteine derselben Stelle wie der Pfad (gleicher Eltern-Pfad und Slot), in Reihenfolge. */
+			function siblingsOf(doc, m) {
+				const prefix = `${m[1]} > ${m[2]}[`;
+				return [...doc.querySelectorAll('[data-zds-path]')].filter(
+					(n) =>
+						n.dataset.zdsPath.startsWith(prefix) &&
+						/^\d+\] > [^>]+$/.test(n.dataset.zdsPath.slice(prefix.length))
+				);
+			}
+			const withIndex = (path, i) => path.replace(/\[\d+\] > ([^>]+)$/, `[${i}] > $1`);
+			/** Lesbarer Name eines Bausteins aus seinem Pfad: der Name der Komponente, sonst ihr Slug. */
+			function blockName(path) {
+				const slug = String(path).split(' > ').at(-1);
+				return DATA.components.find((c) => c.slug === slug)?.name ?? slug;
+			}
+			/** Erster Satz einer Absage, ohne Regelnamen: passt an den Zeiger. */
+			const shortReason = (reason) =>
+				String(reason ?? '')
+					.replace(/^[^:\s]+:\s*/, '')
+					.split(/(?<=\.)\s/)[0] || 'Hier nicht erlaubt.';
+
+			/** Lücken aller Gruppen merken; gezeigt wird nur die unter dem Zeiger (hoverPlus). */
 			function drawPlus(doc, f) {
 				doc.querySelector('.zc-plus-layer')?.remove();
-				if (!arranging() || !f) return;
+				doc.zcSlots = [];
+				if (!arranging() || !f || !LIVE()) return;
 				const layer = doc.createElement('div');
 				layer.className = 'zc-plus-layer';
-				const body = doc.body.getBoundingClientRect();
 				const groups = new Map();
 				for (const n of doc.querySelectorAll('[data-zds-path]')) {
-					const m = /^(.*) > ([^>[\]]+)\[(\d+)\] > [^>]+$/.exec(n.dataset.zdsPath);
+					const m = PATH_RE.exec(n.dataset.zdsPath);
 					if (!m || !n.getClientRects().length) continue;
 					const key = `${m[1]}|${m[2]}`;
 					groups.set(key, [
@@ -1717,49 +2332,358 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				for (const list of groups.values()) {
 					list.sort((a, b) => a.i - b.i);
 					const across = list[0].n.parentElement.matches('.z-stack--horizontal');
+					const box = list[0].n.parentElement.getBoundingClientRect();
 					const rects = list.map((x) => x.n.getBoundingClientRect());
 					for (let i = 0; i <= list.length; i++) {
 						const a = rects[i - 1];
 						const b = rects[i];
-						// Mitte der Lücke; am Anfang und Ende knapp außerhalb.
-						const x = across
+						const at = across
 							? a && b
 								? (a.right + b.left) / 2
 								: a
-									? a.right + 12
-									: b.left - 12
-							: (a ?? b).left + 9;
-						const y = across
-							? (a ?? b).top + (a ?? b).height / 2
+									? a.right + 6
+									: b.left - 6
 							: a && b
 								? (a.bottom + b.top) / 2
 								: a
-									? a.bottom + 10
-									: b.top - 10;
-						const plus = doc.createElement('div');
-						plus.className = 'zc-plus';
-						plus.textContent = '+';
-						plus.title = 'Hier etwas einfügen';
-						plus.style.cssText = `left:${x - body.left}px;top:${y - body.top}px`;
-						plus.addEventListener('click', (e) => {
-							e.preventDefault();
-							e.stopPropagation();
-							S.insert = {
-								frame: f.id,
-								parent: list[0].parent,
-								slot: list[0].slot,
-								index: i,
-								x,
-								y
-							};
-							S.selected = f.id;
-							drawPins();
-							$('insert-text')?.focus();
+									? a.bottom + 6
+									: b.top - 6;
+						doc.zcSlots.push({
+							across,
+							at,
+							box,
+							parent: list[0].parent,
+							slot: list[0].slot,
+							index: i
 						});
-						layer.append(plus);
 					}
 				}
 				doc.body.append(layer);
+			}
+
+			/** Linie über die Breite der Gruppe und ein Plus an ihrem Anfang, nur in der nächsten Lücke. */
+			function hoverPlus(doc, f, ev) {
+				const layer = doc.querySelector('.zc-plus-layer');
+				if (!layer || doc.zcDragging) return;
+				const near = 12 / S.view.k;
+				let best = null;
+				let dist = near;
+				for (const g of doc.zcSlots ?? []) {
+					const inside = g.across
+						? ev.clientY >= g.box.top && ev.clientY <= g.box.bottom
+						: ev.clientX >= g.box.left - near && ev.clientX <= g.box.right + near;
+					const d = inside ? Math.abs((g.across ? ev.clientX : ev.clientY) - g.at) : Infinity;
+					if (d < dist) {
+						dist = d;
+						best = g;
+					}
+				}
+				if (best === layer.zcAt) return;
+				layer.zcAt = best;
+				layer.replaceChildren();
+				if (!best) return;
+				const body = doc.body.getBoundingClientRect();
+				const line = doc.createElement('div');
+				line.className = 'zc-line zc-line--soft';
+				line.style.cssText = best.across
+					? `left:${best.at - body.left - 1}px;top:${best.box.top - body.top}px;width:2px;height:${best.box.height}px`
+					: `left:${best.box.left - body.left}px;top:${best.at - body.top - 1}px;width:${best.box.width}px;height:2px`;
+				const plus = doc.createElement('button');
+				plus.type = 'button';
+				plus.className = 'zc-plus';
+				plus.textContent = '+';
+				plus.title = 'Hier etwas einfügen';
+				const x = best.across ? best.at : best.box.left;
+				const y = best.across ? best.box.top : best.at;
+				plus.style.cssText = `left:${x - body.left}px;top:${y - body.top}px`;
+				plus.addEventListener('click', (e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					S.insert = { frame: f.id, parent: best.parent, slot: best.slot, index: best.index, x, y };
+					S.selected = f.id;
+					S.block = null;
+					drawPins();
+					$('insert-text')?.focus();
+				});
+				layer.append(line, plus);
+			}
+
+			/** Griffleiste über dem gewählten Baustein: ziehen, hoch, runter, Claude, einfügen, entfernen. */
+			function drawGrip(doc, f) {
+				doc.querySelector('.zc-grip')?.remove();
+				for (const n of doc.querySelectorAll('.zc-sel')) n.classList.remove('zc-sel');
+				doc.documentElement.style.setProperty('--zc-inv', String(1 / S.view.k));
+				if (S.block?.frame !== f.id || !arranging()) return;
+				const node = doc.querySelector(`[data-zds-path="${CSS.escape(S.block.path)}"]`);
+				if (!node) return;
+				node.classList.add('zc-sel');
+				if (!LIVE()) return;
+				const path = S.block.path;
+				const m = PATH_RE.exec(path);
+				const sibs = m ? siblingsOf(doc, m) : [];
+				const at = m ? Number(m[3]) : 0;
+				const r = node.getBoundingClientRect();
+				const body = doc.body.getBoundingClientRect();
+				const bar = doc.createElement('div');
+				bar.className = 'zc-grip';
+				bar.style.cssText = `left:${r.left - body.left}px;top:${r.top - body.top}px`;
+				const button = (act, label, svg, run, off) => {
+					const b = doc.createElement('button');
+					b.type = 'button';
+					b.dataset.act = act;
+					b.title = label;
+					b.setAttribute('aria-label', label);
+					b.innerHTML = `<svg viewBox="0 0 24 24">${svg}</svg>`;
+					b.disabled = Boolean(off);
+					if (run)
+						b.addEventListener('click', (e) => {
+							e.preventDefault();
+							e.stopPropagation();
+							run();
+						});
+					return b;
+				};
+				const name = doc.createElement('b');
+				name.textContent = blockName(path);
+				bar.append(
+					button('grab', 'Ziehen', IC.grip, null, sibs.length < 2),
+					name,
+					button(
+						'up',
+						'Nach oben (Alt + ↑)',
+						IC.up,
+						() => blockMove(f, path, at - 1),
+						!m || at === 0
+					),
+					button(
+						'down',
+						'Nach unten (Alt + ↓)',
+						IC.down,
+						() => blockMove(f, path, at + 1),
+						!m || at >= sibs.length - 1
+					),
+					button('claude', 'Claude dazu fragen', IC.star, () => askClaude(f, path)),
+					button('add', 'Darunter einfügen', IC.plus, () => insertAfter(f, node, m), !m),
+					button('remove', 'Entfernen', IC.x, () => blockRemove(f, path), !m)
+				);
+				doc.body.append(bar);
+			}
+
+			function selectBlock(f, node) {
+				S.block = node?.dataset.zdsPath ? { frame: f.id, path: node.dataset.zdsPath } : null;
+				S.selected = f.id;
+				S.insert = null;
+				S.tweak = null;
+				draw();
+				saveView();
+			}
+
+			/** Vorschau setzen und den vorigen Stand merken: „Zurück“ geht einen Schritt, nicht alles. */
+			function setPreview(f, r) {
+				(S.history[f.id] ??= []).push(S.preview[f.id] ?? null);
+				S.preview[f.id] = {
+					plan: r.plan,
+					state: S.preview[f.id]?.state ?? f.state,
+					knobs: S.preview[f.id]?.knobs ?? f.knobs,
+					html: r.html,
+					findings: r.findings
+				};
+			}
+			function undo(id) {
+				const stack = S.history[id];
+				if (!stack?.length) {
+					if (!S.preview[id]) return false;
+					delete S.preview[id];
+				} else {
+					const before = stack.pop();
+					if (before) S.preview[id] = before;
+					else delete S.preview[id];
+				}
+				S.block = null;
+				draw();
+				return true;
+			}
+			/** Arbeitet ein Agent gerade? Nur solange die Ablaufzeit nicht vorbei ist. */
+			const working = () => {
+				const w = DATA.canvas?.working;
+				return w && Date.parse(w.until) > Date.now() ? w : null;
+			};
+			const changeCount = () =>
+				Object.keys(S.preview).reduce((n, id) => n + Math.max(1, S.history[id]?.length ?? 0), 0);
+
+			async function blockMove(f, path, to) {
+				let r;
+				try {
+					r = await api('/api/move', { frame: f.id, path, to, plan: S.preview[f.id]?.plan });
+				} catch {
+					return;
+				}
+				if (!r.allowed) {
+					S.message = `Dieses Ziel ist nicht erlaubt. ${shortReason(r.reason)}`;
+					return drawChrome();
+				}
+				setPreview(f, r);
+				S.block = { frame: f.id, path: withIndex(path, to) };
+				draw();
+			}
+			async function blockRemove(f, path) {
+				let r;
+				try {
+					r = await api('/api/remove', { frame: f.id, path, plan: S.preview[f.id]?.plan });
+				} catch {
+					return;
+				}
+				if (!r.allowed) {
+					S.message = `Entfernen geht hier nicht. ${shortReason(r.reason)}`;
+					return drawChrome();
+				}
+				setPreview(f, r);
+				S.block = null;
+				draw();
+			}
+			/** Stern: ein Satz an Claude, genau an diesem Baustein. */
+			function askClaude(f, path) {
+				S.picked = { frame: f.id, at: path, fx: 0.5, fy: 0 };
+				if (!/@claude/.test(S.draft.text)) S.draft = { ...S.draft, text: '@claude ' };
+				draw();
+				$('draft-text')?.focus();
+			}
+			function insertAfter(f, node, m) {
+				const r = node.getBoundingClientRect();
+				S.insert = {
+					frame: f.id,
+					parent: m[1],
+					slot: m[2],
+					index: Number(m[3]) + 1,
+					x: r.left,
+					y: r.bottom
+				};
+				drawPins();
+				$('insert-text')?.focus();
+			}
+
+			/**
+			 * Ziehen: Der Baustein bleibt blass an seinem Platz, am Zeiger hängt ein Etikett, eine Linie zeigt
+			 * das Ziel. Jedes Ziel wird einmal geprüft; ist es nicht erlaubt, wird die Linie rot und der Grund
+			 * steht am Zeiger, noch bevor man loslässt.
+			 */
+			function startDrag(doc, f, node, m) {
+				const sibs = siblingsOf(doc, m);
+				if (sibs.length < 2) return null;
+				if (!LIVE()) {
+					S.message = 'Anordnen speichert nur mit npx zds canvas serve.';
+					drawChrome();
+					return null;
+				}
+				const from = Number(m[3]);
+				const path = node.dataset.zdsPath;
+				const across = node.parentElement.matches('.z-stack--horizontal');
+				const body = doc.body.getBoundingClientRect();
+				const rects = sibs.map((n) => n.getBoundingClientRect());
+				const box = node.parentElement.getBoundingClientRect();
+				doc.zcDragging = true;
+				doc.querySelector('.zc-plus-layer')?.replaceChildren();
+				doc.querySelector('.zc-grip')?.remove();
+				node.classList.add('zc-src');
+				const line = doc.createElement('div');
+				line.className = 'zc-line';
+				line.hidden = true;
+				const chip = doc.createElement('div');
+				chip.className = 'zc-chip';
+				chip.textContent = blockName(path);
+				const why = doc.createElement('div');
+				why.className = 'zc-why';
+				why.hidden = true;
+				doc.body.append(line, chip, why);
+				const answers = new Map();
+				const gapAt = (k) => {
+					const a = rects[k - 1];
+					const b = rects[k];
+					if (across) return a && b ? (a.right + b.left) / 2 : a ? a.right + 4 : b.left - 4;
+					return a && b ? (a.bottom + b.top) / 2 : a ? a.bottom + 4 : b.top - 4;
+				};
+				// Lücke k liegt vor Geschwister k; ohne den gezogenen Baustein zählt alles danach eins weniger.
+				const targetOf = (k) => (k > from ? k - 1 : k);
+				let gap = from;
+				const show = () => {
+					const g = gapAt(gap);
+					const to = targetOf(gap);
+					line.style.cssText = across
+						? `left:${g - body.left - 1}px;top:${box.top - body.top}px;width:2px;height:${box.height}px`
+						: `left:${box.left - body.left}px;top:${g - body.top - 1}px;width:${box.width}px;height:2px`;
+					line.hidden = to === from;
+					const known = answers.get(to);
+					const no = Boolean(known && !known.pending && !known.allowed);
+					line.classList.toggle('is-no', no);
+					why.hidden = !no || to === from;
+					if (no) why.textContent = shortReason(known.reason);
+					if (to !== from && !known) {
+						answers.set(to, { pending: true });
+						api('/api/move', { frame: f.id, path, to, plan: S.preview[f.id]?.plan })
+							.then((r) => answers.set(to, r))
+							.catch(() => answers.set(to, { allowed: false, reason: '' }))
+							.finally(() => doc.zcDragging && show());
+					}
+				};
+				const cleanup = () => {
+					doc.zcDragging = false;
+					line.remove();
+					chip.remove();
+					why.remove();
+					node.classList.remove('zc-src');
+					doc.removeEventListener('keydown', esc, true);
+				};
+				const esc = (e) => {
+					if (e.key !== 'Escape') return;
+					e.stopPropagation();
+					gap = from;
+					cleanup();
+					drawGrip(doc, f);
+				};
+				doc.addEventListener('keydown', esc, true);
+				return {
+					move(ev) {
+						if (!doc.zcDragging) return;
+						const at = `left:${ev.clientX - body.left}px;top:${ev.clientY - body.top}px`;
+						chip.style.cssText = at;
+						why.style.cssText = at;
+						const p = across ? ev.clientX : ev.clientY;
+						let best = Infinity;
+						for (let k = 0; k <= rects.length; k++) {
+							const d = Math.abs(gapAt(k) - p);
+							if (d < best) {
+								best = d;
+								gap = k;
+							}
+						}
+						show();
+					},
+					async drop() {
+						if (!doc.zcDragging) return;
+						const to = targetOf(gap);
+						cleanup();
+						if (to === from) return drawGrip(doc, f);
+						let r = answers.get(to);
+						if (!r || r.pending)
+							r = await api('/api/move', {
+								frame: f.id,
+								path,
+								to,
+								plan: S.preview[f.id]?.plan
+							}).catch(() => null);
+						if (!r?.allowed) {
+							node.classList.add('zc-no');
+							setTimeout(() => node.classList.remove('zc-no'), 280);
+							if (r?.reason) S.message = `Dieses Ziel ist nicht erlaubt. ${shortReason(r.reason)}`;
+							drawGrip(doc, f);
+							return drawChrome();
+						}
+						setPreview(f, r);
+						S.block = { frame: f.id, path: withIndex(path, to) };
+						S.selected = f.id;
+						draw();
+					}
+				};
 			}
 
 			/** Feld am „+“: ein Baustein kommt sofort als Vorschau, alles andere wird ein Auftrag an den Agenten. */
@@ -1786,13 +2710,7 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 							S.message = `Hier nicht erlaubt. ${r.reason}`;
 							return draw();
 						}
-						S.preview[f.id] = {
-							plan: r.plan,
-							state: f.state,
-							knobs: f.knobs,
-							html: r.html,
-							findings: r.findings
-						};
+						setPreview(f, r);
 						return draw();
 					}
 					// Kein Baustein mit diesem Namen: als Auftrag an den Agenten, mit der Stelle.
@@ -2266,6 +3184,16 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						if (!measuring()) doc.querySelector('.zc-measure')?.remove();
 						if (!arranging()) doc.querySelector('.zc-plus-layer')?.remove();
 						else if (!doc.querySelector('.zc-plus-layer')) drawPlus(doc, f);
+						if (!doc.zcDragging) drawGrip(doc, f);
+						// Wo ein Agent baut, schimmert der Baustein; ohne Stelle die ganze Fassung.
+						const busy = working();
+						for (const n of doc.querySelectorAll('.zc-working')) n.classList.remove('zc-working');
+						const spot =
+							busy?.frame === id && busy.at
+								? doc.querySelector(`[data-zds-path="${CSS.escape(busy.at)}"]`)
+								: null;
+						spot?.classList.add('zc-working');
+						o.el.classList.toggle('is-working', busy?.frame === id && !spot);
 						for (const n of doc.querySelectorAll('.zc-picked')) n.classList.remove('zc-picked');
 						if (S.picked?.frame === id && S.picked.at)
 							doc
@@ -2308,126 +3236,38 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				doc.addEventListener(
 					'pointerdown',
 					(e) => {
-						if (!arranging() || e.target.closest?.('.zc-plus')) return;
-						const node = e.target.closest?.('[data-zds-path]');
-						const m = node && /^(.*) > ([^>[\]]+)\[(\d+)\] > [^>]+$/.exec(node.dataset.zdsPath);
-						if (!m) return;
-						// Geschwister: die Bausteine derselben Stelle.
-						const prefix = `${m[1]} > ${m[2]}[`;
-						const sibs = [...doc.querySelectorAll('[data-zds-path]')].filter(
-							(n) =>
-								n.dataset.zdsPath.startsWith(prefix) &&
-								/^\d+\] > [^>]+$/.test(n.dataset.zdsPath.slice(prefix.length))
-						);
-						if (sibs.length < 2) return;
+						if (!arranging() || e.button !== 0) return;
+						if (e.target.closest?.('.zc-plus, .zc-grip button:not([data-act="grab"])')) return;
+						const grab = e.target.closest?.('.zc-grip [data-act="grab"]');
+						const node = grab
+							? doc.querySelector(`[data-zds-path="${CSS.escape(S.block?.path ?? '')}"]`)
+							: e.target.closest?.('[data-zds-path]');
+						if (!node) return;
 						e.preventDefault();
-						if (!LIVE()) {
-							S.message = 'Anordnen speichert nur mit npx zds canvas serve.';
-							return drawChrome();
-						}
-						const from = Number(m[3]);
-						const others = sibs.filter((n) => n !== node);
-						const across = node.parentElement.matches('.z-stack--horizontal');
-						const box = (n) => n.getBoundingClientRect();
+						const m = PATH_RE.exec(node.dataset.zdsPath);
 						const start = { x: e.clientX, y: e.clientY };
-						const own = box(node);
-						const rects = others.map(box);
-						// Abstand der Gruppe: zwischen den ersten beiden Geschwistern gemessen.
-						const all = sibs.map(box);
-						const gap = across ? all[1].left - all[0].right : all[1].top - all[0].bottom;
-						const step = (across ? own.width : own.height) + gap;
-						node.classList.add('zc-dragging');
-						// Landeplatz: zeigt, wo der Baustein aufsetzt.
-						const slotBox = doc.createElement('div');
-						slotBox.className = 'zc-slot';
-						const bodyBox = doc.body.getBoundingClientRect();
-						slotBox.style.cssText = `left:${own.left - bodyBox.left}px;top:${own.top - bodyBox.top}px;width:${own.width}px;height:${own.height}px`;
-						doc.body.append(slotBox);
-						const landing = (target) => {
-							const size = (r) => (across ? r.width : r.height) + gap;
-							return target > from
-								? rects.slice(from, target).reduce((sum, r) => sum + size(r), 0)
-								: -rects.slice(target, from).reduce((sum, r) => sum + size(r), 0);
-						};
-						let to = from;
+						let drag = null;
+						let tried = false;
 						const move = (ev) => {
-							const dx = ev.clientX - start.x;
-							const dy = ev.clientY - start.y;
-							// Der Baustein hängt am Zeiger, leicht angehoben.
-							// Leichte Neigung in Zugrichtung, wie ein Blatt, das man anhebt.
-							const lean = Math.max(-1.2, Math.min(1.2, (across ? dy : dx) * 0.03));
-							node.style.transform = `translate(${across ? dx : dx * 0.15}px, ${across ? dy * 0.15 : dy}px) rotate(${lean}deg) scale(1.02)`;
-							const p = across ? own.left + own.width / 2 + dx : own.top + own.height / 2 + dy;
-							to = rects.filter(
-								(r) => (across ? r.left + r.width / 2 : r.top + r.height / 2) < p
-							).length;
-							// Die Geschwister rücken zur Seite und machen den Platz frei.
-							slotBox.style.transform = `translate${across ? 'X' : 'Y'}(${landing(to)}px)`;
-							others.forEach((n, j) => {
-								const shift = j < from && j >= to ? step : j >= from && j < to ? -step : 0;
-								n.style.transform = shift ? `translate${across ? 'X' : 'Y'}(${shift}px)` : '';
-							});
+							if (!drag && !tried) {
+								if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return;
+								tried = true;
+								if (m) drag = startDrag(doc, f, node, m);
+							}
+							drag?.move(ev);
 						};
-						const reset = () => {
-							slotBox.remove();
-							for (const n of sibs) n.style.transform = '';
-							node.classList.remove('zc-dragging', 'zc-settle');
-						};
-						const up = async () => {
+						const up = () => {
 							doc.removeEventListener('pointermove', move);
-							node.classList.add('zc-settle');
-							if (to === from) {
-								node.style.transform = '';
-								return setTimeout(reset, 210);
-							}
-							// In die freie Stelle gleiten, während der Server prüft.
-							const size = (r) => (across ? r.width : r.height) + gap;
-							const slot =
-								to > from
-									? rects.slice(from, to).reduce((sum, r) => sum + size(r), 0)
-									: -rects.slice(to, from).reduce((sum, r) => sum + size(r), 0);
-							node.style.transform = `translate${across ? 'X' : 'Y'}(${slot}px) scale(1)`;
-							node.classList.add('zc-thunk');
-							let r;
-							try {
-								r = await api('/api/move', {
-									frame: f.id,
-									path: node.dataset.zdsPath,
-									to,
-									plan: S.preview[f.id]?.plan
-								});
-							} catch {
-								r = { allowed: false, reason: '' };
-							}
-							if (!r.allowed) {
-								// Nicht erlaubt: zurückfedern, kurz schütteln, Grund nennen.
-								for (const n of sibs) n.style.transform = '';
-								setTimeout(() => {
-									reset();
-									node.classList.add('zc-no');
-									setTimeout(() => node.classList.remove('zc-no'), 280);
-								}, 210);
-								if (r.reason) S.message = `Dieses Ziel ist nicht erlaubt. ${r.reason}`;
-								return drawChrome();
-							}
-							S.message = '';
-							setTimeout(() => {
-								S.preview[f.id] = {
-									plan: r.plan,
-									state: f.state,
-									knobs: f.knobs,
-									html: r.html,
-									findings: r.findings
-								};
-								S.selected = f.id;
-								draw();
-							}, 200);
+							if (drag) return drag.drop();
+							if (!tried) selectBlock(f, node);
 						};
 						doc.addEventListener('pointermove', move);
 						doc.addEventListener('pointerup', up, { once: true });
 					},
 					true
 				);
+				// Tasten im Rahmen gelten wie auf der Fläche (Alt + Pfeil, Cmd + Z, Escape).
+				doc.addEventListener('keydown', onKey);
 				doc.addEventListener(
 					'click',
 					(e) => {
@@ -2520,6 +3360,14 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				doc.addEventListener('mousemove', (e) => {
 					if (measuring() && S.measure?.frame === f.id)
 						drawMeasure(doc, e.target.closest('[data-zds-path]') ?? e.target);
+					else if (arranging() && !e.target.closest?.('.zc-grip')) hoverPlus(doc, f, e);
+				});
+				doc.addEventListener('mouseleave', () => {
+					const layer = doc.querySelector('.zc-plus-layer');
+					if (layer) {
+						layer.zcAt = null;
+						layer.replaceChildren();
+					}
 				});
 				// Mausrad über einer Fassung bewegt die Fläche, nicht die Fassung.
 				doc.addEventListener(
@@ -2647,38 +3495,31 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 					const errors = (S.preview[f.id]?.findings ?? f.findings).filter(
 						(x) => x.level === 'error'
 					).length;
+					// Ruhiges Schild: Name, gewählt dazu die Breite; Fehler nur, wenn es welche gibt.
+					const chosen = S.selected === f.id;
+					o.label.classList.toggle('is-on', chosen);
 					o.label.replaceChildren(
 						...[
-							el('span', { html: icon(IC.grip) }),
 							el('b', { text: f.name }),
-							el('span', { class: 'tag', text: f.kind === 'element' ? 'Element' : f.id }),
-							f.parent ? el('span', { text: `nach ${f.parent}` }) : null,
-							S.preview[f.id] ? el('span', { text: 'Vorschau, nicht abgelegt' }) : null,
-							S.preview[f.id] && LIVE()
-								? el('button', {
-										class: 'btn btn--primary',
-										type: 'button',
-										text: 'Ablegen',
-										onpointerdown: (e) => e.stopPropagation(),
-										onclick: () => commit(f)
-									})
+							chosen && f.kind !== 'element'
+								? el(
+										'span',
+										{ class: 'widths', role: 'group', 'aria-label': 'Breite' },
+										[320, 768, 1280].map((w) =>
+											el('button', {
+												type: 'button',
+												text: String(w),
+												'aria-pressed': String(widthOf(f) === w),
+												onpointerdown: (e) => e.stopPropagation(),
+												onclick: () => {
+													S.scope = 'own';
+													setWidth(w);
+												}
+											})
+										)
+									)
 								: null,
-							S.preview[f.id]
-								? el('button', {
-										class: 'btn',
-										type: 'button',
-										text: 'Zurück',
-										onpointerdown: (e) => e.stopPropagation(),
-										onclick: () => {
-											delete S.preview[f.id];
-											draw();
-										}
-									})
-								: null,
-							!f.template && f.kind !== 'element' ? el('span', { text: 'Entwurf' }) : null,
-							themeOf(f) === 'auto'
-								? null
-								: el('span', { text: themeOf(f) === 'dark' ? 'dunkel' : 'hell' }),
+							S.preview[f.id] ? el('span', { text: 'Vorschau' }) : null,
 							errors ? el('span', { class: 'bad', text: `${errors} Fehler` }) : null
 						].filter(Boolean)
 					);
@@ -2695,16 +3536,6 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						objs.delete(id);
 					}
 				if (DATA.frames.length) world.querySelector(':scope > .hint')?.remove();
-				if (!DATA.frames.length && !world.querySelector('.hint'))
-					world.append(
-						el('p', {
-							class: 'hint',
-							style: 'width:44ch',
-							text: APP
-								? 'Noch nichts auf der Fläche. Bitte Claude im Chat, etwas hierher zu bauen.'
-								: 'Noch nichts auf der Fläche. Im Terminal: npx zds canvas push --template contact-form --name "Leer"'
-						})
-					);
 				positionAll();
 				markSelected();
 				applyView();
@@ -2897,15 +3728,33 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						if (!tool) return el('i');
 						const [key, label] = tool;
 						const layer = LAYERS.includes(key);
+						const pressed =
+							key === 'select'
+								? !['note', 'measure'].includes(S.panel)
+								: key === 'side'
+									? S.side
+									: key === 'view'
+										? S.panel === 'view' || S.layers.size > 0
+										: S.panel === key;
 						return el('button', {
 							type: 'button',
 							title: label,
 							'aria-label': label,
-							'aria-pressed': String(layer ? S.layers.has(key) : S.panel === key),
+							'aria-pressed': String(layer ? S.layers.has(key) : pressed),
 							html: icon(IC[key]),
 							onclick: () => {
 								if (key === 'theme') return cycleTheme();
 								if (key === 'present') return present(0, true);
+								if (key === 'side') {
+									S.side = !S.side;
+									draw();
+									return saveView();
+								}
+								if (key === 'select') {
+									S.panel = null;
+									S.picked = S.measure = null;
+									return draw();
+								}
 								if (layer) S.layers.has(key) ? S.layers.delete(key) : S.layers.add(key);
 								else {
 									S.tweak = null;
@@ -2934,21 +3783,33 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						: 'Nur ansehen. Kommentieren, Verschieben und Regler: npx zds canvas serve');
 				$('status').hidden = !note;
 				$('status').replaceChildren(
-					el('span', { text: note }),
-					el('button', {
-						class: 'status__close',
-						type: 'button',
-						'aria-label': 'Meldung schließen',
-						html: icon('<path d="M7 7l10 10M17 7 7 17"/>'),
-						onclick: () => {
-							if (!S.message) S.readonlySeen = true;
-							S.message = '';
-							drawChrome();
-						}
-					})
+					...[
+						el('span', { text: note }),
+						S.message && S.messageAction
+							? el('button', {
+									class: 'btn btn--primary',
+									type: 'button',
+									text: S.messageAction.label,
+									onclick: S.messageAction.run
+								})
+							: null,
+						el('button', {
+							class: 'status__close',
+							type: 'button',
+							'aria-label': 'Meldung schließen',
+							html: icon('<path d="M7 7l10 10M17 7 7 17"/>'),
+							onclick: () => {
+								if (!S.message) S.readonlySeen = true;
+								S.message = '';
+								S.messageAction = null;
+								drawChrome();
+							}
+						})
+					].filter(Boolean)
 				);
 			}
 
+			// In der Seitenleiste schließt „Schließen“ die Auswahl, in einem Menü das Menü.
 			const head = (title) =>
 				el(
 					'div',
@@ -2959,81 +3820,104 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						type: 'button',
 						text: 'Schließen',
 						onclick: () => {
-							S.panel = null;
+							if (S.panel) S.panel = null;
+							else if (S.block) S.block = null;
+							else S.selected = '';
 							S.picked = null;
 							draw();
+							saveView();
 						}
 					})
 				);
 
+			/** Zu einer anderen Fläche im selben Ordner: im Chat ohne Neuladen, im Browser über die Adresse. */
+			function switchTo(s) {
+				if (!APP) return location.assign(`/?f=${encodeURIComponent(s.name)}`);
+				APPDIR = s.path;
+				for (const o of objs.values()) o.el.remove();
+				objs.clear();
+				S.layout = {};
+				S.preview = {};
+				S.history = {};
+				S.block = null;
+				S.selected = '';
+				S.fitted = false;
+				S.panel = null;
+				refresh();
+			}
+
+			/** Alle Flächen des Ordners als Karten: Vorschau aus den Breiten, Name, Zahl, letzte Änderung. */
 			function panelPlaces() {
+				const when = (iso) => {
+					const d = new Date(iso);
+					const today = new Date().toDateString() === d.toDateString();
+					return today
+						? `heute ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`
+						: d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+				};
+				const card = (s) =>
+					el(
+						'button',
+						{
+							class: 'space',
+							type: 'button',
+							'aria-current': s.current ? 'true' : null,
+							disabled: !s.current && !LIVE() ? '' : null,
+							onclick: () => {
+								if (s.current) {
+									S.panel = null;
+									return draw();
+								}
+								switchTo(s);
+							}
+						},
+						el(
+							'span',
+							{ class: 'space__thumb', 'aria-hidden': 'true' },
+							(s.widths ?? []).map((w) =>
+								el('i', { style: `width:${Math.round(12 + (w / 1280) * 40)}px` })
+							)
+						),
+						el('b', { text: s.title }),
+						el('span', {
+							class: 'hint',
+							text: `${s.count} ${s.count === 1 ? 'Fassung' : 'Fassungen'}${s.changed ? `, ${when(s.changed)}` : ''}`
+						})
+					);
 				return el(
 					'div',
-					{ class: 'float panel panel--left' },
-					DATA.canvas.brief ? el('p', { class: 'hint', text: DATA.canvas.brief }) : null,
+					{ class: 'folder', role: 'dialog', 'aria-label': 'Alle Flächen' },
 					el(
 						'div',
-						{ class: 'list' },
-						el('span', { class: 'hint', text: 'Flächen in diesem Ordner' }),
-						DATA.siblings.map((s) =>
-							LIVE() && !s.current
-								? el(
-										'a',
-										{
-											class: 'item',
-											href: APP ? '#' : `/?f=${encodeURIComponent(s.name)}`,
-											onclick: APP
-												? (e) => {
-														e.preventDefault();
-														APPDIR = s.path;
-														for (const o of objs.values()) o.el.remove();
-														objs.clear();
-														S.layout = {};
-														S.fitted = false;
-														S.panel = null;
-														refresh();
-													}
-												: null
-										},
-										el('span', { text: s.title }),
-										el('span', { text: String(s.count) })
-									)
-								: el(
-										'div',
-										{ class: 'item', 'aria-current': String(s.current) },
-										el('span', { text: s.title }),
-										el('span', { text: String(s.count) })
-									)
-						)
+						{ class: 'row row--split' },
+						el('h2', { text: 'Alle Flächen' }),
+						el('button', {
+							class: 'btn',
+							type: 'button',
+							text: 'Zurück zur Fläche',
+							onclick: () => {
+								S.panel = null;
+								draw();
+							}
+						})
 					),
-					el('hr'),
 					el(
 						'div',
-						{ class: 'list' },
-						el('span', { class: 'hint', text: 'Auf dieser Fläche' }),
-						DATA.frames.map((f) =>
-							el(
-								'button',
-								{
-									class: 'item',
-									type: 'button',
-									'aria-current': String(f.id === S.selected),
-									onclick: () => focusOn(f.id)
-								},
-								el('span', { text: f.name }),
-								el('span', { text: f.kind === 'element' ? 'Element' : f.id.slice(0, 2) })
-							)
-						)
-					),
-					DATA.discarded.length
-						? el('p', {
+						{ class: 'spaces' },
+						DATA.siblings.map(card),
+						el(
+							'div',
+							{ class: 'space space--new' },
+							el('b', { text: 'Neue Fläche' }),
+							el('span', {
 								class: 'hint',
-								text: `Verworfen, noch im Ordner: ${DATA.discarded.map((d) => d.id).join(', ')}`
+								text: 'Im Chat sagen, zum Beispiel: „Leg eine Fläche für die Podcast-Seite an.“'
 							})
-						: null,
+						)
+					),
 					el('p', {
 						class: 'hint',
-						text: 'Privat: Alles liegt in diesem Ordner auf deinem Rechner.'
+						text: 'Alle Flächen liegen als Ordner auf diesem Rechner, nebeneinander im selben Verzeichnis.'
 					})
 				);
 			}
@@ -3259,6 +4143,8 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 					name
 				});
 				delete S.preview[f.id];
+				delete S.history[f.id];
+				S.block = null;
 				S.selected = r.id;
 				await refresh();
 			}
@@ -3608,27 +4494,392 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				return info;
 			}
 
-			function drawPanel() {
-				const make = {
-					places: panelPlaces,
-					size: panelSize,
-					note: panelNotes,
-					knobs: panelFrame,
-					move: panelMove
-				}[S.panel];
-				$('panel').replaceChildren(...(make ? [make()] : []));
+			/** Ansicht: Ebenen, Breite, Hell oder dunkel. Selten gebraucht, darum hinter einem Knopf. */
+			function panelView() {
+				const names = { grid: 'Raster', spacing: 'Abstände', type: 'Typo', roles: 'Rollen' };
+				const size = panelSize();
+				return el(
+					'div',
+					{ class: 'float panel panel--menu' },
+					head('Ansicht'),
+					el('span', { class: 'hint', text: 'Ebenen' }),
+					el(
+						'div',
+						{ class: 'row' },
+						LAYERS.map((key, i) =>
+							el('button', {
+								class: 'btn',
+								type: 'button',
+								title: `${names[key]} (${i + 1})`,
+								'aria-pressed': String(S.layers.has(key)),
+								text: names[key],
+								onclick: () => {
+									S.layers.has(key) ? S.layers.delete(key) : S.layers.add(key);
+									draw();
+									saveView();
+								}
+							})
+						)
+					),
+					el('hr'),
+					...size.children,
+					el('hr'),
+					el(
+						'div',
+						{ class: 'row row--split' },
+						el('span', {
+							class: 'hint',
+							text: frame(S.selected)
+								? `Hell oder dunkel: ${frame(S.selected).name}`
+								: 'Hell oder dunkel: alle'
+						}),
+						el('button', {
+							class: 'btn',
+							type: 'button',
+							text: { auto: 'wie System', light: 'hell', dark: 'dunkel' }[
+								themeOf(frame(S.selected) ?? DATA.frames[0] ?? { id: '' })
+							],
+							onclick: cycleTheme
+						})
+					)
+				);
 			}
+
+			/** Ohne Auswahl: worum es geht, alle Fassungen als Ebenen, offene Kommentare, wo alles liegt. */
+			function panelOverview() {
+				const open = DATA.frames.flatMap((f) => f.comments).filter((c) => c.status === 'open');
+				return el(
+					'div',
+					{ class: 'float panel' },
+					el('h3', { text: DATA.canvas.title }),
+					DATA.canvas.brief ? el('p', { class: 'hint', text: DATA.canvas.brief }) : null,
+					el(
+						'div',
+						{ class: 'list' },
+						el('span', { class: 'hint', text: `Ebenen, ${DATA.frames.length}` }),
+						DATA.frames.map((f) =>
+							el(
+								'button',
+								{
+									class: 'item',
+									type: 'button',
+									onclick: () => {
+										S.selected = f.id;
+										focusOn(f.id);
+									}
+								},
+								el('span', { text: f.name }),
+								el('span', { text: f.kind === 'element' ? 'Element' : `${widthOf(f)}` })
+							)
+						)
+					),
+					el(
+						'div',
+						{ class: 'row row--split' },
+						el('span', {
+							class: 'hint',
+							text: open.length
+								? `${open.length} offene ${open.length === 1 ? 'Kommentar' : 'Kommentare'}`
+								: 'Keine offenen Kommentare'
+						}),
+						el('button', {
+							class: 'link',
+							type: 'button',
+							text: 'Kommentare',
+							onclick: () => {
+								S.panel = 'note';
+								draw();
+							}
+						})
+					),
+					rulesFold(),
+					DATA.discarded.length
+						? el('p', {
+								class: 'hint',
+								text: `Verworfen, noch im Ordner: ${DATA.discarded.map((d) => d.id).join(', ')}`
+							})
+						: null,
+					el('p', {
+						class: 'hint',
+						text: `Liegt in ${DATA.folder}, nur auf diesem Rechner${DATA.share ? ' und für alle mit dem geteilten Link' : ''}.`
+					})
+				);
+			}
+
+			/** Die Seitenleiste zeigt, was zur Lage passt: Werkzeug vor Baustein vor Fassung vor Überblick. */
+			function sideContent() {
+				if (S.panel === 'note') return panelNotes();
+				if (S.panel === 'measure')
+					return el(
+						'div',
+						{ class: 'float panel' },
+						head('Messen'),
+						el('p', {
+							class: 'hint',
+							text: 'Erst einen Baustein anklicken, dann über einen zweiten fahren: Die Fläche zeigt die Abstände und ob sie auf der Skala liegen.'
+						})
+					);
+				if (S.block && frame(S.block.frame) && typeof panelBlock === 'function')
+					return panelBlock();
+				if (frame(S.selected)) return panelFrame();
+				return panelOverview();
+			}
+
+			function drawPanel() {
+				const menu = { places: panelPlaces, view: panelView, share: panelShare }[S.panel];
+				$('app').classList.toggle('has-side', S.side && !menu);
+				if (menu) return $('panel').replaceChildren(menu());
+				if (!S.side) return $('panel').replaceChildren();
+				const side = sideContent();
+				side.classList.add('panel--side');
+				$('panel').replaceChildren(side);
+			}
+			/** Unten links: worin der gewählte Baustein liegt. Ein Klick wählt das Äußere. */
+			function drawCrumbs() {
+				const f = S.block && frame(S.block.frame);
+				$('crumbs').hidden = !f || S.present;
+				if (!f) return $('crumbs').replaceChildren();
+				const parts = S.block.path.split(' > ');
+				const paths = parts
+					.map((_, i) => parts.slice(0, i + 1).join(' > '))
+					.filter((_, i) => i % 2 === 0)
+					.slice(1);
+				const crumb = (text, path, current) =>
+					el('button', {
+						type: 'button',
+						text,
+						'aria-current': current ? 'true' : null,
+						onclick: () => {
+							S.block = path ? { frame: f.id, path } : null;
+							draw();
+						}
+					});
+				$('crumbs').replaceChildren(
+					crumb(f.name, null, false),
+					...paths.flatMap((p, i) => [
+						el('span', { text: '›', 'aria-hidden': 'true' }),
+						crumb(blockName(p), p, i === paths.length - 1)
+					])
+				);
+			}
+
+			/** Unten mittig: Änderungen sind eine Vorschau, bis man sie ablegt. */
+			function drawPending() {
+				const ids = Object.keys(S.preview).filter((id) => frame(id));
+				const busy = working();
+				$('pending').hidden = (!ids.length && !busy) || S.present;
+				$('pending').classList.toggle('is-working', !ids.length && Boolean(busy));
+				if (!ids.length && busy) {
+					const f = frame(busy.frame);
+					clearTimeout(drawPending.timer);
+					drawPending.timer = setTimeout(draw, Date.parse(busy.until) - Date.now() + 50);
+					return $('pending').replaceChildren(
+						el('span', { class: 'spinner', 'aria-hidden': 'true' }),
+						el('span', {
+							text: `${busy.by === 'claude' ? 'Claude' : busy.by} baut${busy.text ? ` „${busy.text}“` : ''}${f ? ` in ${f.name}` : ''}`
+						})
+					);
+				}
+				if (!ids.length) return $('pending').replaceChildren();
+				const n = changeCount();
+				const back = S.block?.frame ?? (S.preview[S.selected] ? S.selected : ids.at(-1));
+				$('pending').replaceChildren(
+					el('b', {
+						text: `${n} ${n === 1 ? 'Änderung' : 'Änderungen'}${ids.length > 1 ? ` in ${ids.length} Fassungen` : ''}`
+					}),
+					el('button', {
+						class: 'btn',
+						type: 'button',
+						text: 'Zurück',
+						title: 'Einen Schritt zurück (Cmd + Z)',
+						onclick: () => undo(back)
+					}),
+					LIVE()
+						? el('button', {
+								class: 'btn btn--primary',
+								type: 'button',
+								text: 'Ablegen',
+								title: 'Als Nachfolgerin ablegen, das Original bleibt',
+								onclick: async () => {
+									for (const id of ids) if (frame(id)) await commit(frame(id));
+								}
+							})
+						: null
+				);
+			}
+
+			/** Seitenleiste für einen Baustein: was er ist, wo er steht, was man mit ihm tun kann. */
+			function panelBlock() {
+				const f = frame(S.block.frame);
+				const path = S.block.path;
+				const m = PATH_RE.exec(path);
+				const slug = path.split(' > ').at(-1);
+				const c = DATA.components.find((x) => x.slug === slug);
+				const doc = objs.get(f.id)?.iframe.contentDocument;
+				const sibs = m && doc ? siblingsOf(doc, m) : [];
+				const at = m ? Number(m[3]) : 0;
+				const node = doc?.querySelector(`[data-zds-path="${CSS.escape(path)}"]`);
+				const act = (text, run, off) =>
+					el('button', {
+						class: 'btn',
+						type: 'button',
+						text,
+						disabled: off ? '' : null,
+						onclick: run
+					});
+				return el(
+					'div',
+					{ class: 'float panel' },
+					head(blockName(path)),
+					c?.summary || c?.description
+						? el('p', { class: 'hint', text: c.summary ?? c.description })
+						: null,
+					m
+						? el(
+								'div',
+								{ class: 'row row--split' },
+								el('span', { class: 'hint', text: 'Stelle' }),
+								el('span', { text: `${m[2]}, ${at + 1} von ${sibs.length || at + 1}` })
+							)
+						: null,
+					el(
+						'div',
+						{ class: 'row row--split' },
+						el('span', { class: 'hint', text: 'In der Fassung' }),
+						el('span', { text: f.name })
+					),
+					LIVE() && m
+						? el(
+								'div',
+								{ class: 'row' },
+								act('Nach oben', () => blockMove(f, path, at - 1), at === 0),
+								act('Nach unten', () => blockMove(f, path, at + 1), at >= sibs.length - 1),
+								act('Darunter einfügen', () => node && insertAfter(f, node, m)),
+								act('Entfernen', () => blockRemove(f, path)),
+								act('Claude fragen', () => askClaude(f, path))
+							)
+						: null,
+					el('p', {
+						class: 'hint',
+						text: 'Ziehen oder Alt + Pfeiltaste verschiebt. Jede Änderung ist eine Vorschau; Cmd + Z nimmt den letzten Schritt zurück.'
+					})
+				);
+			}
+
+			/** Leere Fläche: keine Tour, sondern Sätze, die man im Chat sagen kann. */
+			const EXAMPLES = [
+				'Zeig mir das Kontaktformular mit Fehlerzustand',
+				'Leg drei Fassungen einer Video-Centerpage nebeneinander',
+				'Bau den Teaser einmal hell und einmal dunkel'
+			];
+			function drawEmpty() {
+				const box = $('empty');
+				box.hidden = DATA.frames.length > 0 || S.present;
+				if (box.hidden) return box.replaceChildren();
+				box.replaceChildren(
+					el('b', { text: 'Noch leer. Sag im Chat zum Beispiel:' }),
+					...EXAMPLES.map((text) => {
+						const say = el('span', { text: `„${text}“` });
+						return el(
+							'div',
+							{ class: 'empty__say' },
+							say,
+							el('button', {
+								class: 'btn btn--quiet',
+								type: 'button',
+								text: 'Kopieren',
+								onclick: () => copy(text, say)
+							})
+						);
+					}),
+					APP
+						? null
+						: el('span', {
+								class: 'hint',
+								text: 'Ohne Chat: npx zds canvas push --template contact-form --name "Leer"'
+							})
+				);
+			}
+
+			/** Geteilte Fläche: beim ersten Öffnen nach dem Namen fragen, damit Zeiger und Kommentare stimmen. */
+			function drawAsk() {
+				const box = $('ask');
+				let asked = false;
+				try {
+					asked = sessionStorage.getItem('zds-canvas-asked') === '1';
+				} catch {}
+				box.hidden = !DATA.share || APP || !LIVE() || Boolean(author()) || asked;
+				if (box.hidden) return box.replaceChildren();
+				if (box.childElementCount) return;
+				const close = (name) => {
+					try {
+						if (name) localStorage.setItem('zds-canvas-author', name);
+						sessionStorage.setItem('zds-canvas-asked', '1');
+					} catch {}
+					box.hidden = true;
+					box.replaceChildren();
+					sendPresence({ ...(S.lastPoint ?? { x: 0, y: 0 }) });
+					drawChrome();
+				};
+				const input = el('input', {
+					id: 'ask-name',
+					type: 'text',
+					autocomplete: 'name',
+					maxlength: '40',
+					'aria-label': 'Dein Name',
+					onkeydown: (e) => {
+						if (e.key === 'Enter') close(e.target.value.trim());
+						if (e.key === 'Escape') close('');
+					}
+				});
+				box.replaceChildren(
+					el(
+						'form',
+						{
+							class: 'ask__box',
+							onsubmit: (e) => {
+								e.preventDefault();
+								close(input.value.trim());
+							}
+						},
+						el('h3', { text: 'Wie heißt du?' }),
+						el('p', {
+							class: 'hint',
+							text: 'Andere sehen den Namen an deinem Zeiger und bei deinen Kommentaren. Er bleibt in diesem Browser.'
+						}),
+						input,
+						el(
+							'div',
+							{ class: 'row', style: 'justify-content:flex-end' },
+							el('button', {
+								class: 'btn',
+								type: 'button',
+								text: 'Als Gast',
+								onclick: () => close('')
+							}),
+							el('button', { class: 'btn btn--primary', type: 'submit', text: 'Weiter' })
+						)
+					)
+				);
+				input.focus();
+			}
+
 			function drawChrome() {
+				drawEmpty();
+				drawAsk();
+				drawHere();
 				drawTools();
 				drawZoom();
 				drawPanel();
+				drawCrumbs();
+				drawPending();
 			}
 			function draw() {
 				drawWorld();
 				drawChrome();
 			}
 
-			$('open-large').addEventListener('click', openLarge);
+			$('open-large').addEventListener('click', () => openLarge(true));
 			// Als Karte ist die ganze Fläche der Knopf.
 			$('app').addEventListener(
 				'pointerdown',
@@ -3636,7 +4887,7 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 					if (!inline()) return;
 					e.stopPropagation();
 					e.preventDefault();
-					openLarge();
+					openLarge(true);
 				},
 				true
 			);
@@ -3678,7 +4929,26 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				},
 				{ passive: false }
 			);
-			addEventListener('keydown', (e) => {
+			function onKey(e) {
+				if (
+					(e.metaKey || e.ctrlKey) &&
+					e.key.toLowerCase() === 'z' &&
+					!e.target.closest?.('input, textarea')
+				) {
+					const id =
+						S.block?.frame ?? (S.preview[S.selected] ? S.selected : Object.keys(S.preview).at(-1));
+					if (id && undo(id)) e.preventDefault();
+					return;
+				}
+				if (e.altKey && S.block && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+					const m = PATH_RE.exec(S.block.path);
+					const f = frame(S.block.frame);
+					if (!m || !f) return;
+					e.preventDefault();
+					const to = Number(m[3]) + (e.key === 'ArrowUp' ? -1 : 1);
+					if (to >= 0) blockMove(f, S.block.path, to);
+					return;
+				}
 				if (S.present) {
 					if (e.key === 'ArrowRight' || e.key === ' ') return present(1);
 					if (e.key === 'ArrowLeft') return present(-1);
@@ -3691,7 +4961,8 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						S.measure = null;
 						S.picked = null;
 						S.openNote = null;
-					} else S.panel = null;
+					} else if (S.block) S.block = null;
+					else S.panel = null;
 					return draw();
 				}
 				// Kürzel nur, wenn niemand tippt.
@@ -3706,14 +4977,21 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				const layer = LAYERS[Number(key) - 1];
 				if (layer) S.layers.has(layer) ? S.layers.delete(layer) : S.layers.add(layer);
 				else {
-					const panel = { c: 'note', v: 'move', m: 'measure', f: 'knobs' }[key];
-					if (!panel) return;
+					if (key === 's') S.side = !S.side;
+					if (key === 'v') S.panel = null;
+					const panel = { c: 'note', m: 'measure' }[key];
+					if (!panel && key !== 's' && key !== 'v') return;
+					if (!panel) {
+						draw();
+						return saveView();
+					}
 					S.tweak = S.insert = S.measure = S.picked = S.openNote = null;
 					S.panel = S.panel === panel ? null : panel;
 				}
 				draw();
 				saveView();
-			});
+			}
+			addEventListener('keydown', onKey);
 
 			draw();
 			if (APP) {
@@ -3794,6 +5072,7 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						stamp = d.stamp;
 					} catch {}
 				}, 2000);
+				startTogether();
 			}
 		</script>
 	</body>

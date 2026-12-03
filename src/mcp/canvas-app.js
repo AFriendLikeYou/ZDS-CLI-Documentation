@@ -134,6 +134,15 @@ export const CANVAS_APP_TOOLS = [
 			required: ['dir', 'path']
 		},
 		_meta: { ui: { resourceUri: CANVAS_URI, visibility: ['app'] } },
+		// Kann der Chat die Karte nicht groß zeigen, öffnet sie die Fläche im Browser (wie Twombly seine
+		// Webseite). Alles andere beantwortet run.
+		runAsync: async (/** @type {any} */ args) => {
+			if (args.path !== '/api/browser') return CANVAS_APP_TOOLS[1].run(args);
+			const { ensureCanvasServer, openLocal } = await import('../canvas/serve.js');
+			const { url } = await ensureCanvasServer(canvasDir(args.dir));
+			const opened = openLocal(url);
+			return { text: opened ? `Im Browser geöffnet: ${url}` : url, data: { url, opened } };
+		},
 		run: (/** @type {any} */ { dir, path, body }) => {
 			const root = canvasDir(dir);
 			if (path === '/api/state') return { text: 'Stand', data: stateOf(root) };

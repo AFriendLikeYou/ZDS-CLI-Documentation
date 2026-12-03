@@ -40,6 +40,7 @@ const OPTIONS = /** @type {const} */ ({
 	theme: { type: 'string' },
 	out: { type: 'string' },
 	'no-open': { type: 'boolean', default: false },
+	share: { type: 'boolean', default: false },
 	'no-shot': { type: 'boolean', default: false },
 	state: { type: 'string' },
 	list: { type: 'boolean', default: false },
@@ -1711,11 +1712,14 @@ const commands = {
 		if (action === 'serve') {
 			const { serveCanvas } = await import('../canvas/serve.js');
 			const server = await serveCanvas(opts.folder ?? 'zds-canvas', {
-				port: Number(opts.port ?? 5345)
+				port: Number(opts.port ?? 5345),
+				share: Boolean(opts.share)
 			});
-			// Läuft, bis jemand ihn beendet (Strg+C): nur auf diesem Rechner erreichbar.
+			// Läuft, bis jemand ihn beendet (Strg+C). Ohne --share nur auf diesem Rechner erreichbar.
 			process.stderr.write(
-				`Fläche offen: ${server.url}\nNur auf diesem Rechner erreichbar. Beenden mit Strg+C.\n`
+				opts.share
+					? `Fläche offen: ${server.url}\nGeteilt im lokalen Netz, Link mit Schlüssel:\n${server.shareUrls.map((u) => `  ${u}`).join('\n') || '  (keine Netzadresse gefunden)'}\nWer den Link hat, kann sehen und kommentieren. Beenden mit Strg+C.\n`
+					: `Fläche offen: ${server.url}\nNur auf diesem Rechner erreichbar. Beenden mit Strg+C.\n`
 			);
 			if (!opts['no-open']) openInBrowser(server.url);
 			return;

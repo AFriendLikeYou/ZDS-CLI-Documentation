@@ -332,6 +332,18 @@ test('Bausteine anordnen: nur Ziele, die Vertrag und Regeln halten', () => {
 			() => api.canvasMove(dir, '01-leer', 'stack', 0),
 			(/** @type {any} */ e) => e.code === 'ERR_INVALID_VALUE'
 		);
+		// Entfernen: ebenfalls nur Vorschau; die Fassung bleibt unverändert.
+		const gone = api.canvasRemove(dir, '01-leer', field);
+		assert.equal(gone.allowed, true);
+		assert.ok(!gone.html.includes('E-Mail-Adresse'), 'Feld ist weg');
+		assert.equal(
+			json(join(dir, '01-leer', 'plan.json'))[1].children.Inhalt[0].children.Inhalt.length,
+			ok.plan[1].children.Inhalt[0].children.Inhalt.length
+		);
+		assert.throws(
+			() => api.canvasRemove(dir, '01-leer', 'stack > Inhalt[0] > stack > Inhalt[99] > input'),
+			(/** @type {any} */ e) => e.code === 'ERR_INVALID_VALUE'
+		);
 	} finally {
 		done(dir);
 	}
@@ -577,6 +589,63 @@ test('Im Chat zeigen: legt in einem Schritt ab und öffnet die Fläche, ohne Vor
 		});
 		assert.equal(draft.data.state.frames.length, 2);
 		assert.equal(show.run({ dir }).data.focus, null);
+	} finally {
+		done(dir);
+	}
+});
+
+test('Teilen: ohne Schlüssel nichts, mit Schlüssel Seite und Cookie, Schreiben nur von derselben Adresse', () => {
+	const dir = fresh();
+	try {
+		c('open', { dir });
+		const share = { token: 'abc123', urls: ['http://192.0.2.5:5345/?t=abc123'] };
+		const get = (
+			/** @type {string} */ path,
+			/** @type {Record<string, string>} */ q = {},
+			headers = {}
+		) =>
+			handleCanvas(dir, { method: 'GET', path, query: new URLSearchParams(q), headers }, { share });
+		assert.equal(get('/').status, 403);
+		assert.equal(get('/', { t: 'falsch' }).status, 403);
+		assert.equal(get('/api/state').status, 403);
+		const page = get('/', { t: 'abc123' });
+		assert.equal(page.status, 200);
+		assert.match(String(page.cookie), /^zds_t=abc123; HttpOnly; SameSite=Strict/);
+		// Die Seite kennt die Adressen zum Teilen, den Schlüssel nur als Teil davon.
+		const state = JSON.parse(String(get('/api/state', {}, { cookie: 'zds_t=abc123' }).body));
+		assert.deepEqual(state.share.urls, share.urls);
+		const post = (/** @type {Record<string, string>} */ headers) =>
+			handleCanvas(
+				dir,
+				{
+					method: 'POST',
+					path: '/api/view',
+					query: new URLSearchParams(),
+					body: { view: { zoom: 1 } },
+					headers: {
+						cookie: 'zds_t=abc123',
+						'x-zds-canvas': '1',
+						host: '192.0.2.5:5345',
+						...headers
+					}
+				},
+				{ share }
+			).status;
+		assert.equal(post({ origin: 'http://192.0.2.5:5345' }), 200);
+		assert.equal(post({ origin: 'http://evil.example' }), 403);
+		// Ohne Teilen bleibt es bei 127.0.0.1: Eine fremde Adresse, die auf den Rechner zeigt, darf nicht schreiben.
+		const local = handleCanvas(dir, {
+			method: 'POST',
+			path: '/api/view',
+			query: new URLSearchParams(),
+			body: { view: {} },
+			headers: {
+				'x-zds-canvas': '1',
+				host: 'evil.example:5345',
+				origin: 'http://evil.example:5345'
+			}
+		});
+		assert.equal(local.status, 403);
 	} finally {
 		done(dir);
 	}

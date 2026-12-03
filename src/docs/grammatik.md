@@ -126,22 +126,35 @@ npx zds canvas serve --folder zds-canvas/kontaktformular
 ### Was auf der Fläche geht
 
 - **Bewegen:** die Fläche am Grund ziehen oder mit dem Mausrad schieben, mit Strg oder Cmd und Mausrad zoomen. Ein Ding an seinem Namen verschieben; es rastet auf 8 px ein.
-- **Ebenen** (Symbole oben rechts, mischbar): Raster, Abstände, Typo, Rollen. Abstände zeigen die Stufe im Band und die Beziehung beim Darüberfahren. Was von der Abstandsmatrix abweicht, ist kräftiger.
-- **Maße:** Breite aller Fassungen von 320 bis 1280 px, mit Rastpunkten an den Umbrüchen von zeit.de und Schritten von 8 px. Ein Ding kann eine eigene Breite bekommen, etwa eine ganze Seite neben schmalen Formularen (`push --width 1280` oder „Nur diese“ in den Maßen).
-- **Anordnen:** einen Baustein innerhalb seiner Gruppe an eine neue Stelle ziehen. Die Fläche übernimmt nur Ziele, die Plan-Prüfung, Vertrag und Kompositionsregeln halten, und nennt sonst die Regel. Das Ergebnis ist eine Vorschau, bis man sie ablegt.
+- **Aufbau:** oben links der Name der Fläche (öffnet „Alle Flächen“), oben mittig wenige Werkzeuge (Auswählen, Kommentieren, Messen, Ansicht, Seitenleiste, Präsentieren), rechts die Seitenleiste. Sie zeigt, was zur Lage passt: ohne Auswahl den Überblick mit allen Fassungen als Ebenen, sonst die gewählte Fassung oder den gewählten Baustein, mit Kommentar-Werkzeug die Kommentare.
+- **Alle Flächen:** alle Flächen im selben Verzeichnis als Karten, mit Zahl der Fassungen und letzter Änderung. Ein Klick wechselt; eine neue Fläche entsteht im Chat.
+- **Ebenen** (unter „Ansicht“, mischbar): Raster, Abstände, Typo, Rollen. Abstände zeigen die Stufe im Band und die Beziehung beim Darüberfahren. Was von der Abstandsmatrix abweicht, ist kräftiger.
+- **Maße** (unter „Ansicht“, für die gewählte Fassung auch direkt an ihrem Namen: 320, 768, 1280): Breite aller Fassungen von 320 bis 1280 px, mit Rastpunkten an den Umbrüchen von zeit.de und Schritten von 8 px. Ein Ding kann eine eigene Breite bekommen, etwa eine ganze Seite neben schmalen Formularen (`push --width 1280` oder „Nur diese“ in den Maßen).
+- **Auswählen und Anordnen, ohne eigenen Modus:** Ein Klick wählt einen Baustein. Darüber steht die Griffleiste (Ziehen, hoch, runter, Claude fragen, darunter einfügen, entfernen), unten links die Brotkrumen, worin er liegt. Beim Ziehen bleibt der Baustein blass an seinem Platz, am Zeiger hängt sein Name, eine Linie zeigt das Ziel. Jedes Ziel wird geprüft (Plan-Prüfung, Vertrag, Kompositionsregeln); ist es nicht erlaubt, wird die Linie rot und der Grund steht am Zeiger, bevor man loslässt. Ohne Ziehen: Alt + Pfeiltaste.
+- **Änderungen:** Verschieben, Einfügen und Entfernen sind eine Vorschau. Unten mittig steht, wie viele es sind; „Zurück“ und Cmd + Z gehen einen Schritt zurück, „Ablegen“ macht daraus eine Nachfolgerin, das Original bleibt.
 - **Kommentieren:** Sprechblase wählen, eine Stelle im Layout anklicken, schreiben. Die Nadel merkt sich den Baustein (Plan-Pfad), die Stelle darin und seinen Stand.
-- **Einfügen:** Im Werkzeug „Anordnen“ sitzt in jeder Lücke ein „+“. Der Name eines Bausteins fügt ihn als Vorschau ein, wenn die Stelle es erlaubt. Jeder andere Text wird ein Auftrag an den Agenten, der die Stelle kennt („hier ein Slider mit Podcastfolgen“).
+- **Einfügen:** Über der Lücke unter dem Zeiger erscheint eine Linie mit „+“. Der Name eines Bausteins fügt ihn als Vorschau ein, wenn die Stelle es erlaubt. Jeder andere Text wird ein Auftrag an den Agenten, der die Stelle kennt („hier ein Slider mit Podcastfolgen“).
 - **Hell oder dunkel:** je Ding umschaltbar, sonst folgt es dem System.
 - **Messen:** ein Ding anklicken, über ein zweites fahren: Abstand in Pixeln und als Token-Stufe.
 - **Schrift und Abstand ausprobieren:** Mit der Typo-Ebene öffnet ein Klick auf einen Text Größe, Gewicht und Ton; mit der Abstands-Ebene ein Klick auf ein Band den Abstand der Gruppe, ein Klick auf ein Ding seinen Innenabstand. Immer nur Token-Stufen, immer nur Vorschau; „Als Kommentar festhalten“ gibt den Wunsch weiter.
 - **Präsentieren:** zeigt die Dinge der Reihe nach groß. Pfeiltasten blättern, Esc beendet.
 - **Fassung:** ein Bereich je Ding: Vorlage, Prüfung mit den Befunden aus `zds check`, Ordner. Bei Fassungen aus einer Vorlage mit Vertrag stehen dort auch die Regler: Anzahl je Stelle zwischen min und max, dazu der Zustand. Die Fassung zeigt eine Vorschau, bis man sie als Nachfolgerin ablegt.
 - **Varianten an einer Stelle:** Ein Agent legt zwei bis sechs Fassungen an eine Stelle (`zds canvas variants`), auch Entwürfe ohne Baustein. Ein Schalter an der Stelle blättert durch, „Nehmen“ legt die gewählte als Nachfolgerin ab und erledigt den Auftrag, ✕ verwirft alle. Wählen kann nur ein Mensch auf der Fläche.
-- **Tasten:** C Kommentieren, V Anordnen, M Messen, F Fassung, P Präsentieren, 1 bis 4 die Ebenen, 0 einpassen, Pfeile blättern durch Varianten, Esc schließt.
+- **Claude arbeitet:** Ein Agent meldet mit `zds canvas working` (Fassung, Stelle, ein Satz), woran er baut. Unten mittig steht dann „Claude baut …“, der Baustein ist umrandet. Die Anzeige endet mit `done`, mit `ready` oder `blocked`, spätestens nach drei Minuten ohne Erneuern.
+- **Leer und geteilt:** Eine leere Fläche zeigt Sätze, die man im Chat sagen kann. Wer einen geteilten Link zum ersten Mal öffnet, wird nach dem Namen gefragt; er bleibt im Browser.
+- **Tasten:** V Auswählen, C Kommentieren, M Messen, S Seitenleiste, P Präsentieren, 1 bis 4 die Ebenen, 0 einpassen, Alt + Pfeil verschiebt den gewählten Baustein, Cmd + Z nimmt den letzten Schritt zurück, Pfeile blättern durch Varianten, Esc schließt.
 
 ### Im Chat
 
 `zds_canvas_show` öffnet die Fläche als MCP App groß neben dem Chat und kann in demselben Schritt etwas ablegen (name mit template, plan, slug oder html). Sagt die Person Fläche, Canvas oder Board, nimmt der Agent dieses Werkzeug und zeigt keine Vorschau zusätzlich. Die Vorschau (`zds_preview`) hat dafür den Knopf „Im Canvas“: Er bittet den Agenten, dasselbe auf der Fläche zu öffnen.
+
+### Groß öffnen
+
+Die Karte im Chat kann den Chat nur bitten, sie groß zu zeigen; Claude Desktop entscheidet selbst und zeigt sie groß nur über den Pfeil an der Karte. Deshalb öffnet `zds_canvas` mit `serve` die Fläche selbst im Browser, und die Karte bietet „Im Browser öffnen“ an, wenn der Chat ablehnt. Abschalten mit der Umgebungsvariable `ZDS_NO_BROWSER`.
+
+### Teilen und gemeinsam arbeiten
+
+`npx zds canvas serve --share` zeigt die Fläche im lokalen Netz. Der Link trägt einen Schlüssel, ohne ihn gibt es nichts zu sehen; der Browser merkt ihn sich als Cookie. Wer den Link hat, kommentiert, verschiebt und sieht die Zeiger der anderen mit Namen; oben in der Mitte stehen die Kürzel der Anwesenden und „Teilen“ mit dem Link. Änderungen von anderen und von Agenten kommen sofort an. Alles bleibt auf diesem Rechner und in diesem Netz, kein fremder Dienst; die Fläche ist erreichbar, solange der Rechner sie zeigt.
 
 ### Kommentare und Stapel
 
