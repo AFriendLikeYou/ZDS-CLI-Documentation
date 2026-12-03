@@ -79,6 +79,7 @@ export {
 	compositionRulesFor
 } from './grammar.js';
 export { checkContract, roleOf } from './contract.js';
+export { FIGMA_LIBRARY, figmaProps, figmaScript, figmaSpec } from './figma-build.js';
 export {
 	CANVAS_ACTIONS,
 	COMMENT_TYPES,
@@ -92,6 +93,7 @@ export {
 	canvasMove,
 	canvasRemove,
 	canvasWorking,
+	canvasFigma,
 	canvasPage,
 	canvasRender,
 	canvasState,

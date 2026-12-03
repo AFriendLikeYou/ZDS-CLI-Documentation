@@ -235,6 +235,9 @@ export default {
 	related: ['button', 'input'],
 	figma: {
 		url: 'https://www.figma.com/design/noSbKhOFRaqQh8eyCEqgim/%E2%9D%96-ZDS?node-id=973-945',
+		// Für „Nach Figma ablegen“: In Figma ist die Checkbox nur das Kästchen, die Beschriftung steht daneben.
+		key: '6f3b39e18a525f22815d6c6e5dae65b17d10853c',
+		label: { prop: 'label', place: 'beside', link: 'linkText' },
 		stateProp: 'State'
 	},
 	anatomy: {

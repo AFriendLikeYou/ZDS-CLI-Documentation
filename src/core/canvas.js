@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { BREAKPOINTS } from '../foundations/layout.js';
 import { checkContract, contractKnobs, roleOf } from './contract.js';
 import { ZdsError, similar } from './errors.js';
+import { figmaScript, figmaSpec } from './figma-build.js';
 import { GRAMMAR_VERSION, ROLES, SPACING_RELATIONS } from './grammar.js';
 import { check } from './page-check.js';
 import { checkPlan } from './plan-check.js';
@@ -766,6 +767,22 @@ export function canvasLayout(dir, positions) {
 			};
 	write(canvasFile(root), canvas);
 	return { layout: canvas.layout };
+}
+
+/**
+ * „Nach Figma ablegen“: Bauplan einer Fassung als Figma-Aufbau, mit fertigem Skript für die Figma-Brücke
+ * (figma_execute). Gebaut wird nur in der Datei, die die Person nennt, nie in der ZDS-Library selbst.
+ * @param {string} dir @param {string} frameId
+ */
+export function canvasFigma(dir, frameId) {
+	const root = requireCanvas(dir);
+	const { frame, dir: where } = frameDir(root, frameId);
+	const canvas = read(canvasFile(root));
+	const spec = figmaSpec(read(join(where, 'plan.json')), {
+		name: frame.name,
+		width: canvas.layout?.[frame.id]?.w ?? frame.width ?? 560
+	});
+	return { frame: frame.id, missing: spec.missing, spec, script: figmaScript(spec) };
 }
 
 /**
@@ -1626,7 +1643,9 @@ export const CANVAS_ACTIONS = /** @type {const} */ ({
 	rules: 'angenommene Regeln des Teams lesen',
 	working:
 		'zeigen, dass du baust (id = Fassung, at, text); erneuern, solange es dauert, läuft nach 3 Minuten aus',
-	done: 'Arbeitsanzeige beenden'
+	done: 'Arbeitsanzeige beenden',
+	figma:
+		'Fassung nach Figma ablegen (id): liefert script für figma_execute in der Datei, die die Person nennt; nie in die ZDS-Library'
 });
 
 /**
@@ -1697,6 +1716,8 @@ export function canvas(action, o = {}) {
 			});
 		case 'done':
 			return canvasWorking(dir, { done: true });
+		case 'figma':
+			return canvasFigma(dir, need(o.id ?? o.frame, 'die Fassung'));
 		case 'claim':
 			return canvasClaim(dir, need(o.id, 'die Nummer des Auftrags'), { agent: o.agent });
 		case 'ready':
@@ -1867,6 +1888,11 @@ export function canvasText(action, r) {
 			`Die Fläche zeigt: ${r.working.by} baut${r.working.text ? ` „${r.working.text}“` : ''}. Läuft um ${r.working.until.slice(11, 16)} UTC aus; vorher erneuern oder mit done beenden.`
 		);
 	else if (action === 'done') lines.push('Arbeitsanzeige beendet.');
+	else if (action === 'figma')
+		lines.push(
+			`Figma-Aufbau für ${r.frame}${r.missing.length ? `; nicht in der Library, als Platzhalter: ${r.missing.join(', ')}` : ''}.`,
+			'Weiter: Die Person nennt die Ziel-Datei (nie die ZDS-Library). Dort mit der Figma-Brücke figma_execute ausführen (fileKey der Ziel-Datei, Zeitlimit 300000), code = script aus --json.'
+		);
 	else if (action === 'resolve') lines.push(`${r.thread}: ${state(r.status)}.`);
 	else if (action === 'discard')
 		lines.push(`${r.id}: ${r.discarded ? 'verworfen' : 'zurückgeholt'}.`);

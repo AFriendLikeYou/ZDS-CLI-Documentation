@@ -218,7 +218,9 @@ export default {
 	related: ['accordion'],
 	figma: {
 		url: 'https://www.figma.com/design/noSbKhOFRaqQh8eyCEqgim/%E2%9D%96-ZDS?node-id=298-106',
-		stateProp: 'State'
+		stateProp: 'State',
+		// Für „Nach Figma ablegen“: Schlüssel der Komponente (Set „Standard“).
+		key: 'cbffabf7642a5841f5c73c70fbc5ef8a15ae1f3e'
 	},
 	anatomy: {
 		parts: [

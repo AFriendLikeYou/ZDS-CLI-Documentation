@@ -119,7 +119,7 @@
  * @property {RuleDef[]} rules
  * @property {{ topic: string, text: string }[]} a11y
  * @property {string[]} related
- * @property {{ url: string, stateProp?: string }} [figma]  Ob die Verknüpfung stimmt, berechnet src/core/figma.js
+ * @property {{ url: string, stateProp?: string, key?: string, fill?: boolean, texts?: Record<string, string>, label?: { prop: string, place: 'above' | 'beside', link?: string } }} [figma]  Ob die Verknüpfung stimmt, berechnet src/core/figma.js; key und der Rest dienen „Nach Figma ablegen“ (src/core/figma-build.js)
  * @property {{ values?: Record<string, string|number|boolean>, parts: AnatomyPart[] }} [anatomy]
  * @property {{ source: string, measured?: string }} provenance
  * @property {string[]} [exampleTexts]  Beispieltexte, die fest im Markup stehen; check meldet sie auf fertigen Seiten

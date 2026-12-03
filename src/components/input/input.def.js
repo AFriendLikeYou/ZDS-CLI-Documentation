@@ -301,7 +301,12 @@ export default {
 	related: ['button', 'icon'],
 	figma: {
 		url: 'https://www.figma.com/design/noSbKhOFRaqQh8eyCEqgim/%E2%9D%96-ZDS?node-id=477-3021',
-		stateProp: 'State'
+		stateProp: 'State',
+		// Für „Nach Figma ablegen“: Schlüssel der Komponente; die Beschriftung steht in Figma außerhalb.
+		key: '6155ac0dff041baebec3b0dfb1d19c515b1e1284',
+		fill: true,
+		texts: { Placeholder: 'placeholder' },
+		label: { prop: 'label', place: 'above' }
 	},
 	provenance: {
 		source:

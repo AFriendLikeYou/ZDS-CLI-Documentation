@@ -4467,6 +4467,28 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						? el(
 								'div',
 								{ class: 'row' },
+								f.kind !== 'element'
+									? el('button', {
+											class: 'btn',
+											type: 'button',
+											text: 'Nach Figma ablegen',
+											title:
+												'Claude baut die Fassung aus Library-Komponenten in einer Figma-Datei nach, die du nennst',
+											onclick: async () => {
+												await api('/api/comment', {
+													frame: f.id,
+													at: '',
+													fx: 1,
+													fy: 0,
+													type: 'fassung',
+													text: `@claude Bitte nach Figma ablegen: zds canvas figma --frame ${f.id}. Vorher fragen, in welche Datei (nie in die ZDS-Library).`
+												});
+												S.message =
+													'Auftrag an Claude: nach Figma ablegen. Claude fragt nach der Ziel-Datei.';
+												refresh();
+											}
+										})
+									: null,
 								el('button', {
 									class: 'link',
 									type: 'button',
