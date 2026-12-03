@@ -9,6 +9,9 @@
  * Das Lesezeichen (sonst ein Linien-Icon) erscheint so gefüllt — passend zu „gemerkt“. */
 const ICON =
 	'<svg class="z-notification__icon" viewBox="0 0 18 18" aria-hidden="true"><use href="#svg-bookmark"></use></svg>';
+/** Linien-Icon vor der Nachricht, wie in Figma bei „Link kopiert“: als Linie gezeichnet, nicht gefüllt. */
+const ICON_LINK =
+	'<svg class="z-notification__icon z-notification__icon--stroke z-icon-stroke" viewBox="0 0 18 18" aria-hidden="true"><use href="#svg-link"></use></svg>';
 /** Umfang 2π · 12 ≈ 76 — passt zu --z-stroke-dasharray im CSS. */
 const RING =
 	'<svg class="z-notification__close-ring" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12"></circle></svg>';
@@ -26,6 +29,7 @@ export default {
 	extraClasses: [
 		'z-notification--paused',
 		'z-notification__icon',
+		'z-notification__icon--stroke',
 		'z-notification__message',
 		'z-notification__action-btn',
 		'z-notification__close-btn',
@@ -81,7 +85,17 @@ export default {
 			default: true,
 			description:
 				'Icon vor der Nachricht. Das CSS füllt die Form mit der Textfarbe: geschlossene Formen wie das Lesezeichen gehen, reine Linien (Häkchen, Kreuz) nicht.',
-			vars: { icon: ['', `\t${ICON}\n`] }
+			vars: { icon: ['', '\t{iconSvg}\n'] }
+		},
+		iconName: {
+			type: 'enum',
+			default: 'bookmark',
+			description:
+				'Welches Icon vor der Nachricht steht, passend zum Anlass: bookmark (gefüllt) für Gemerktes, link (Linie) für „Link kopiert“. Wirkt nur mit icon.',
+			options: {
+				bookmark: { label: 'Lesezeichen', vars: { iconSvg: ICON } },
+				link: { label: 'Link', vars: { iconSvg: ICON_LINK } }
+			}
 		},
 		withAction: {
 			type: 'boolean',

@@ -95,6 +95,11 @@ html.color-scheme-dark .z-notification--error {
 	stroke: none;
 	width: auto;
 }
+/* Linien-Icons (etwa Link) bleiben Linie: Die Füllung oben gilt nur für geschlossene Formen. */
+.z-notification__icon--stroke {
+	fill: none;
+	stroke: currentColor;
+}
 .z-notification__message {
 	flex: 1;
 	font-weight: 700;

@@ -256,6 +256,10 @@ export default {
 			}
 		]
 	},
+	// focus-id meint den Baustein, node-id die Seite drumherum; figma:pull liest focus-id zuerst.
+	figma: {
+		url: 'https://www.figma.com/design/noSbKhOFRaqQh8eyCEqgim/%E2%9D%96-ZDS?node-id=215-16&m=dev&focus-id=904-800'
+	},
 	provenance: {
 		source:
 			'zeit.de-Stylesheet (base.css, Klassen .buttongroup, .buttongroup-item, .buttongroup-button) und gespeicherte Seiten, beides vom 2026-11-27'

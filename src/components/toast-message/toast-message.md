@@ -206,7 +206,7 @@ Für alle Inhaltstypen gilt: Höchstens eine Action. Keine Action ist Pflicht. W
 - Dauer: verschwindet automatisch
 - Regel: Wenn das Ergebnis einer Aktion nicht oder nur schwer zu sehen ist. Beispiele: Ein kopierter Link liegt unsichtbar in der Zwischenablage. Ein gefülltes Bookmark-Icon übersieht man leicht. Kein Toast, wenn das Ergebnis unübersehbar ist, z. B. wenn sich eine neue Seite öffnet.
 
-`toast-message message="Link kopiert"`
+`toast-message message="Link kopiert" iconName="link"`
 
 ### Bestätigung mit Weg zum Ziel
 

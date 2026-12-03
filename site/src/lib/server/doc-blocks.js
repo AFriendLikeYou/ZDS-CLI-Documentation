@@ -101,7 +101,7 @@ function toastDemo(name) {
 			type: 'demo',
 			name,
 			enter: preview('message="Zur Merkliste hinzugefügt" action="Merkliste öffnen"'),
-			timer: preview('message="Link kopiert" countdown=true')
+			timer: preview('message="Link kopiert" iconName=link countdown=true')
 		};
 	return {
 		type: 'demo',
@@ -109,7 +109,7 @@ function toastDemo(name) {
 		items: [
 			{
 				label: 'Bestätigung',
-				html: preview('message="Link kopiert" countdown=true'),
+				html: preview('message="Link kopiert" iconName=link countdown=true'),
 				lasting: false
 			},
 			{
