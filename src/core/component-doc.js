@@ -9,6 +9,7 @@ import { COMPONENTS } from './registry.js';
 import { assertDetail, entry } from './entry.js';
 import { render } from './render.js';
 import { childrenText } from './slot-rules.js';
+import { compositionRulesFor } from './grammar.js';
 import { figmaInfo, zeitdeInfo } from './alignment.js';
 
 /**
@@ -59,6 +60,9 @@ export function component(slug, { detail = DEFAULT_DETAIL } = {}) {
 		text,
 		checkedBy: check ? 'zds check' : 'selbst beachten'
 	}));
+	// Regeln über den Baustein hinaus (Anzahl, Reihenfolge, Abhängigkeit) aus grammar.js.
+	const composition = compositionRulesFor(def.slug);
+	if (composition.length) data.composition = composition;
 	data.a11y = def.a11y;
 	data.states = def.states;
 	// Was Klick und Tasten bewirken (source: paket, zeit.de oder beides), belegt im Skript.

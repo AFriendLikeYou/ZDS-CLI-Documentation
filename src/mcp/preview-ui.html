@@ -1812,6 +1812,26 @@
 			.status__use:empty {
 				display: none;
 			}
+			/* „Im Canvas“ steht rechts, links neben „Prüfen und messen“, wenn es den Knopf gibt. */
+			.canvas-chip {
+				right: 8px;
+				padding: 0 12px;
+				font-weight: 500;
+				color: var(--muted);
+				box-shadow: none;
+				background: none;
+			}
+			.canvas-chip:has(+ .tools-chip:not([hidden])) {
+				right: 176px;
+			}
+			.shell--edit .canvas-chip {
+				display: none !important;
+			}
+			@media (max-width: 560px) {
+				.canvas-chip {
+					display: none !important;
+				}
+			}
 			.tools-chip {
 				right: 8px;
 				padding: 0 8px 0 12px;
@@ -2563,6 +2583,15 @@
 				hidden
 			>
 				<i aria-hidden="true"></i>Mit Figma vergleichen
+			</button>
+			<button
+				type="button"
+				class="chip canvas-chip"
+				id="canvasBtn"
+				title="Diese Vorschau auf die Fläche legen und dort weiterarbeiten"
+				hidden
+			>
+				Im Canvas
 			</button>
 			<button type="button" class="chip tools-chip" id="toolsBtn" hidden>
 				<span>Prüfen und messen</span>
@@ -4471,6 +4500,10 @@
 							r.onclick = () => pickRow(i);
 							body.append(r);
 						});
+						if (TL.a11y.texts?.count)
+							note(
+								`Kontrast an ${TL.a11y.texts.count} ${TL.a11y.texts.count === 1 ? 'Text' : 'Texten'} gemessen, ${TL.a11y.texts.low} unter dem Soll (WCAG AA: 4,5:1, große Schrift 3:1). Die Zahl steht an jeder Zeile.`
+							);
 						if (order.length) {
 							group('Reihenfolge beim Vorlesen');
 						}
@@ -4966,6 +4999,18 @@
 						return;
 					}
 					finalShown = true;
+					// Im Canvas öffnen: Die Karte kann die Oberfläche nicht selbst wechseln, sie bittet Claude darum.
+					$('canvasBtn').hidden = false;
+					$('canvasBtn').onclick = () =>
+						hostRequest('ui/message', {
+							role: 'user',
+							content: [
+								{
+									type: 'text',
+									text: 'Bitte öffne genau diese Vorschau auf der Fläche (zds_canvas_show mit denselben Angaben und einem Namen), ohne eine weitere Vorschau.'
+								}
+							]
+						}).catch(() => setStatus('Nicht gesendet, bitte im Chat schreiben', { tone: 'warn' }));
 					ED.theme = '';
 					$('shell').classList.add('shell--done');
 					resultTitle = data.title ?? '';
@@ -5043,6 +5088,8 @@
 					if (anchor) setTimeout(() => toChild({ anchor }), 400);
 					// Mehrere Fassungen: zuerst alle nebeneinander, statt sie einzeln durchzublättern
 					if (boardable(data)) enterBoard();
+					// Gewünschtes Werkzeug gleich öffnen (tool), sobald die Seite steht
+					else if (data.tool) setTimeout(() => openTool(data.tool, true), 600);
 					requestAnimationFrame(placeEditChip);
 				}
 
@@ -5168,7 +5215,7 @@
 							renderTool();
 						}
 						if (m.zdsPreview === 'a11y' && TL.mode === 'a11y') {
-							TL.a11y = { order: m.order ?? [], issues: m.issues ?? [] };
+							TL.a11y = { order: m.order ?? [], issues: m.issues ?? [], texts: m.texts ?? null };
 							renderTool();
 						}
 						if (m.zdsPreview === 'off') {

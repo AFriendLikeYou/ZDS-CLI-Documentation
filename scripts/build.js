@@ -89,6 +89,8 @@ write(
 	join(out, 'theme-contract.json'),
 	`${JSON.stringify({ steps: contract.steps, groups: contract.groups, rules: contract.rules, gaps: contract.gaps }, null, '\t')}\n`
 );
+// Grammatik: Rollen, Abstandsmatrix, Kompositionsregeln, Verträge der Vorlagen, Lücken mit Fallback
+write(join(out, 'grammar.json'), `${JSON.stringify(api.grammar(), null, '\t')}\n`);
 const stageThemes = `${BANNER}.zds-stage--light {\n\t${light.body}\n}\n.zds-stage--dark {\n\t${light.body}\n\t${dark.body}\n}\n`;
 
 // ── Komponenten ─────────────────────────────────────────────

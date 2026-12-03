@@ -8,6 +8,7 @@ import { DEFAULT_DETAIL } from '../cli/commands.js';
 import { anatomy, componentTokens } from './anatomy.js';
 import { requiredParts } from './check.js';
 import { figmaDiff, normalizeSnapshot } from './figma.js';
+import { compositionRulesFor } from './grammar.js';
 import { examples, instantiate } from './instantiate.js';
 import { COMPONENTS, PACKAGE, TEMPLATES } from './registry.js';
 import { compareCss } from './zeitde.js';
@@ -400,6 +401,11 @@ export function componentMarkdown(entry, detail = /** @type {Detail} */ (DEFAULT
 	for (const r of def.rules)
 		lines.push(
 			`- **${r.level === 'error' ? 'Fehler' : 'Warnung'}** \`${r.id}\`: ${r.text}${r.fix ? ` Lösung: ${r.fix}` : ''}${r.check ? '' : ' (nicht automatisch geprüft, von Hand prüfen)'}`
+		);
+	// Regeln über den Baustein hinaus (grammar.js): mit Grund, damit klar ist, warum sie gelten.
+	for (const r of compositionRulesFor(def.slug))
+		lines.push(
+			`- **${r.severity === 'error' ? 'Fehler' : 'Warnung'}** \`${r.id}\` (im Zusammenspiel, \`${r.rule}\`): ${r.text} Warum: ${r.why} Lösung: ${r.fix}`
 		);
 	lines.push('');
 

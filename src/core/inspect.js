@@ -8,6 +8,7 @@
  * Die Arbeit macht inspect-runner.js in einem eigenen Prozess, damit der Aufruf hier synchron
  * bleibt (der MCP-Server antwortet synchron).
  */
+import { activeExperiments } from './experiments.js';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -207,7 +208,8 @@ export function inspectPage({
 				darkWidths: darkWidthsFor(widths, dark),
 				darkProbeWidths: darkProbeWidthsFor(widths, dark),
 				outDir,
-				chrome
+				chrome,
+				exp: activeExperiments()
 			}),
 			encoding: 'utf8',
 			timeout,
@@ -272,7 +274,8 @@ export function inspectPageAsync(
 				darkWidths: darkWidthsFor(widths, dark),
 				darkProbeWidths: darkProbeWidthsFor(widths, dark),
 				outDir,
-				chrome
+				chrome,
+				exp: activeExperiments()
 			})
 		);
 	});

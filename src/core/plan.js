@@ -143,9 +143,58 @@ export function withListPlaceholders(slug, values, count = 3) {
  * erzeugen. So kann er nicht von der Vorlage abweichen. Rohes Markup zwischen den Bausteinen bleibt als
  * Text im Plan stehen.
  * @param {string} name
+ * @param {{ state?: string, knobs?: Record<string, number> }} [opts]  state: Zustand einer Vorlage mit
+ *   Vertrag (contract.states); knobs: Anzahl je Stelle innerhalb von min und max (contractKnobs)
  * @returns {PlanItem[]}
  */
-export function templatePlan(name) {
+export function templatePlan(name, { state, knobs } = {}) {
+	return recordPlan(name, state, knobs);
+}
+
+/**
+ * Reglerwerte einer Vorlage auf ihren Vertrag begrenzen: je Stelle eine Zahl zwischen min und max,
+ * Unbekanntes fällt weg. So kann kein Regler den Vertrag brechen.
+ * @param {import('./types.js').TemplateDef} t @param {Record<string, unknown>} [knobs]
+ * @returns {Record<string, number>}
+ */
+export function templateKnobs(t, knobs = {}) {
+	/** @type {Record<string, number>} */
+	const out = {};
+	for (const [name, slot] of Object.entries(t.contract?.slots ?? {})) {
+		const value = Number(knobs?.[name]);
+		if (slot.count !== undefined || !Number.isFinite(value)) continue;
+		out[name] = Math.min(slot.max ?? value, Math.max(slot.min ?? 0, Math.round(value)));
+	}
+	return out;
+}
+
+/**
+ * Zustand einer Vorlage prüfen: ohne Angabe der erste aus dem Vertrag (oder keiner), ein unbekannter
+ * ist ein Fehler mit den gültigen Namen.
+ * @param {import('./types.js').TemplateDef} t @param {string | undefined} state
+ */
+export function templateState(t, state) {
+	const states = t.contract?.states ?? [];
+	if (state === undefined || state === null || state === '') return states[0];
+	if (!states.includes(state))
+		throw new ZdsError(
+			'ERR_INVALID_VALUE',
+			states.length
+				? `Vorlage „${t.name}“ hat keinen Zustand „${state}“.`
+				: `Vorlage „${t.name}“ hat keine Zustände.`,
+			states.map((name) => ({
+				name,
+				reason: t.contract?.stateInfo?.[name]?.note ?? 'Zustand der Vorlage'
+			}))
+		);
+	return state;
+}
+
+/**
+ * @param {string} name @param {string} [state] @param {Record<string, number>} [knobs]
+ * @returns {PlanItem[]}
+ */
+function recordPlan(name, state, knobs) {
 	const t = TEMPLATES.get(String(name ?? ''));
 	if (!t)
 		throw new ZdsError(
@@ -189,7 +238,9 @@ export function templatePlan(name) {
 			return b.build(recorder);
 		}
 	};
-	return items(t.build(recorder));
+	return items(
+		t.build(recorder, { state: templateState(t, state), knobs: templateKnobs(t, knobs) })
+	);
 }
 
 /**

@@ -108,7 +108,7 @@ test('INVARIANTE: Jedes abgeleitete Beispiel und jedes Template besteht den eige
 	for (const t of api.listTemplates()) {
 		const rest = api
 			.check(api.template(t.name).html)
-			.findings.filter((f) => f.rule !== 'zds/placeholder-text');
+			.findings.filter((f) => !['zds/placeholder-text', 'zds/proposal'].includes(f.rule));
 		assert.equal(rest.length, 0, `${t.name}: ${JSON.stringify(rest)}`);
 	}
 });
@@ -129,7 +129,8 @@ test('check findet die typischen Fehler — mit Zeile und Vorschlag', () => {
 	for (const r of [
 		'button/unknown-class',
 		'button/type',
-		'button/one-primary',
+		// Im Formular meldet die strengere Regel aus grammar.js, nicht button/one-primary.
+		'form/one-primary',
 		'button/link-disabled',
 		'accordion/expanded-sync',
 		'accordion/controls-target',
@@ -542,7 +543,10 @@ test('Hook: einmal eintragen, andere Einstellungen bleiben; Prüfung nur für le
 test('Ebenen: Templates nutzen nur Komponenten, die sie nennen, und bestehen die Prüfung', () => {
 	const owner = new Map([...COMPONENTS.values()].flatMap(({ def }) => [[def.root, def.slug]]));
 	for (const t of TEMPLATES.values()) {
-		const { html } = api.template(t.name);
+		// Vorlagen mit Zuständen (Vertrag v2): alle Zustände zusammen, die Bestätigung nutzt eigene Bausteine.
+		const html = (t.contract?.states ?? [undefined])
+			.map((state) => api.template(t.name, { state }).html)
+			.join('\n');
 		for (const [, cls] of html.matchAll(/class="([^"]*)"/g))
 			for (const c of cls.split(/\s+/))
 				if (owner.has(c)) assert.ok(t.uses.includes(owner.get(c)), `${t.name} nutzt ${c}`);
@@ -554,7 +558,7 @@ test('Ebenen: Templates nutzen nur Komponenten, die sie nennen, und bestehen die
 				`${t.name} nennt ${slug}, nutzt es aber nicht`
 			);
 		}
-		assert.ok(api.check(html).ok, `${t.name} besteht zds check`);
+		assert.ok(api.check(api.template(t.name).html).ok, `${t.name} besteht zds check`);
 	}
 });
 
@@ -676,6 +680,13 @@ test('Prüfregeln nach outtrue: nachgebaut, Icon ohne Namen, !important, Ausnahm
 	const rules = (/** @type {string} */ html) => api.check(html).findings.map((f) => f.rule);
 	assert.ok(rules('<button>Speichern</button>').includes('zds/rebuilt-element'));
 	assert.ok(rules('<input type="checkbox">').includes('zds/rebuilt-element'));
+	// Kontaktformular vom 02.12.2026: nacktes mehrzeiliges Feld und Beispiel im fremden Feld.
+	for (const raw of ['<textarea></textarea>', '<select></select>', '<input type="radio">'])
+		assert.ok(rules(raw).includes('zds/rebuilt-element'), raw);
+	for (const slug of ['textarea', 'select', 'radio'])
+		assert.ok(!rules(api.render(slug)).includes('zds/rebuilt-element'), slug);
+	assert.ok(rules(api.render('input', { label: 'Betreff' })).includes('zds/default-text'));
+	assert.ok(!rules(api.render('input')).includes('zds/default-text'));
 	assert.ok(
 		rules('<button class="z-button"><svg aria-hidden="true"></svg></button>').includes(
 			'zds/icon-button-label'

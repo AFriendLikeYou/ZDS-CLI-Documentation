@@ -424,6 +424,12 @@ export const COMMANDS = [
 					'nur das Gerüst: je Baustein eine Zeile mit Varianten, Stellen und Zählern (höchstens etwa 35 Zeilen)'
 			},
 			{
+				flag: '--state',
+				type: 'string',
+				description:
+					'Zustand einer Vorlage mit Vertrag, etwa contact-form --state error (empty, error, sending, success); ohne Angabe der erste'
+			},
+			{
 				flag: '--plan',
 				type: 'boolean',
 				description:
@@ -758,6 +764,95 @@ export const COMMANDS = [
 			'zds gap "Auswahlfeld" --category component --page "Leserbrief"',
 			'zds gap --summary'
 		]
+	},
+	{
+		name: 'canvas',
+		mcp: 'zds_canvas',
+		summary:
+			'Fläche für Fassungen: ein Ordner, jedes Ding darin ein Unterordner mit plan.json, render.html, check.json, meta.json und comments.json. serve öffnet die Fläche im Browser (nur auf diesem Rechner): Prototypen und Elemente liegen bedienbar darauf, Kommentare heften an einer Stelle im Layout, dazu Ebenen (Raster, Abstände, Typo, Rollen), Maße und Regler aus dem Vertrag der Vorlage. Aktionen: open, serve, watch (wartet, bis ein Auftrag da ist), push, list, comment, batch, tasks, claim, ready, blocked, reply, resolve, discard, context, label, candidates, propose, accept, reject, publish, rules. Offene Kommentare gehen mit batch als fester Stapel an den Agenten; der meldet ready oder blocked, schließen (resolve) kann nur ein Mensch.',
+		args: [
+			{ name: 'action', required: true },
+			{ name: 'id', required: false }
+		],
+		options: [
+			{ flag: '--folder', type: 'string', default: 'zds-canvas', description: 'Ordner der Fläche' },
+			{ flag: '--title', type: 'string', description: 'open: Titel der Fläche' },
+			{ flag: '--goal', type: 'string', description: 'open: Auftrag der Fläche in einem Satz' },
+			{ flag: '--name', type: 'string', description: 'push: Name der Fassung' },
+			{ flag: '--note', type: 'string', description: 'push: ein Satz, was sie anders macht' },
+			{ flag: '--template', type: 'string', description: 'push: Vorlage als Bauplan' },
+			{ flag: '--state', type: 'string', description: 'push: Zustand der Vorlage' },
+			{ flag: '--plan-file', type: 'string', description: 'push: Datei mit dem Bauplan (JSON)' },
+			{ flag: '--parent', type: 'string', description: 'push: Vorgängerin (Stammbaum)' },
+			{ flag: '--request', type: 'string', description: 'push: der Auftrag, aus dem sie entstand' },
+			{ flag: '--agent', type: 'string', description: 'push, claim: wer baut' },
+			{
+				flag: '--at',
+				type: 'string',
+				description: 'comment: Plan-Pfad des Bausteins, etwa "stack > Inhalt[1] > stack"'
+			},
+			{
+				flag: '--type',
+				type: 'string',
+				choices: ['regel', 'fassung', 'frage'],
+				description: 'comment: regel (fürs System), fassung (Vorgabe) oder frage'
+			},
+			{ flag: '--text', type: 'string', description: 'comment, ready, blocked, reply: der Text' },
+			{ flag: '--author', type: 'string', description: 'comment, reply: wer schreibt' },
+			{ flag: '--for', type: 'string', description: 'tasks, batch: Name oder Rolle, etwa claude' },
+			{ flag: '--all', type: 'boolean', description: 'tasks: auch erledigte' },
+			{ flag: '--frame', type: 'string', description: 'ready, reply: die Ergebnis-Fassung' },
+			{ flag: '--url', type: 'string', description: 'context: Link der Ansicht von der Fläche' },
+			{ flag: '--slug', type: 'string', description: 'push: einzelner Baustein als Element' },
+			{
+				flag: '--set',
+				type: 'string',
+				repeatable: true,
+				description: 'push mit --slug: Eigenschaft des Bausteins, key=value'
+			},
+			{ flag: '--reopen', type: 'boolean', description: 'resolve: wieder öffnen' },
+			{
+				flag: '--width',
+				type: 'string',
+				description: 'push: eigene Breite auf der Fläche, etwa 1280 für eine ganze Seite'
+			},
+			{
+				flag: '--theme',
+				type: 'string',
+				description: 'label, propose, accept, reject: Thema eines Regelkandidaten'
+			},
+			{ flag: '--against', type: 'boolean', description: 'label: der Kommentar spricht dagegen' },
+			{ flag: '--restore', type: 'boolean', description: 'discard: zurückholen' },
+			{ flag: '--port', type: 'number', default: 5345, description: 'serve: Port' },
+			{ flag: '--no-open', type: 'boolean', description: 'serve: Browser nicht öffnen' },
+			{
+				flag: '--minutes',
+				type: 'string',
+				description: 'watch: wie lange höchstens warten, Vorgabe 30'
+			}
+		],
+		responseType: 'canvas',
+		examples: [
+			'zds canvas open --title "Kontaktformular" --goal "Vier Zustände prüfen"',
+			'zds canvas push --template contact-form --state error --name "Fehler"',
+			'zds canvas comment 01-fehler --at "stack > Inhalt[1] > stack" --text "Abstand zu groß @claude"',
+			'zds canvas batch',
+			'zds canvas tasks --for claude'
+		]
+	},
+	{
+		name: 'board',
+		mcp: 'zds_canvas_show',
+		summary:
+			'Fläche zeigen: im Terminal dasselbe wie zds canvas serve (öffnet sie im Browser, nur auf diesem Rechner); als MCP-Werkzeug erscheint sie direkt im Chat.',
+		args: [],
+		options: [
+			{ flag: '--folder', type: 'string', default: 'zds-canvas', description: 'Ordner der Fläche' },
+			{ flag: '--port', type: 'number', default: 5345, description: 'Port' },
+			{ flag: '--no-open', type: 'boolean', description: 'Browser nicht öffnen' }
+		],
+		responseType: 'canvas',
+		examples: []
 	},
 	{
 		name: 'manifest',

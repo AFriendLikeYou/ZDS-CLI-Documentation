@@ -82,7 +82,7 @@ test('Vorlagen: neutrale Adressen statt Artikeladressen, Zeitstempel als Datum',
 		for (const document of [false, true]) {
 			const rest = api
 				.check(api.template(name, { document }).html)
-				.findings.filter((f) => f.rule !== 'zds/placeholder-text');
+				.findings.filter((f) => !['zds/placeholder-text', 'zds/proposal'].includes(f.rule));
 			assert.deepEqual(rest, [], `${name}${document ? ' --document' : ''}`);
 		}
 });

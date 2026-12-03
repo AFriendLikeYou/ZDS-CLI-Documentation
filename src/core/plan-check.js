@@ -3,6 +3,7 @@
 // fehlen oder gelten nicht. Die Regeln stehen nirgends von Hand, sie entstehen aus den Definitionen
 // (slot-rules.js). Idee aus Googles A2UI: Katalog mit erlaubten Kindern, Prüfung vor dem Rendern.
 import { ZdsError, similar } from './errors.js';
+import { valueFindings } from './grammar.js';
 import { instantiate, normalizeValues } from './instantiate.js';
 import { withPlaceholders } from './plan.js';
 import { COMPONENTS } from './registry.js';
@@ -231,6 +232,9 @@ export function checkPlan(plan) {
 					: `Erlaubte Werte: allowed im Plan (zds_template mit plan) oder zds_component ${slug} mit detail props.`
 			);
 		}
+		// Abhängigkeiten zwischen Eigenschaften (required ⇒ errorText, linkText ⇒ href), grammar.js.
+		for (const f of valueFindings(slug, values))
+			add(f.rule, f.level, here, slug, f.message, f.suggestion);
 		if (html) {
 			for (const w of renderWarnings(slug, values))
 				add(

@@ -110,6 +110,19 @@ const LEAN = {
 							text: r.text,
 							checkedBy: r.checkedBy
 						})),
+						// Regeln über den Baustein hinaus: mit Grund und nächstem Schritt.
+						...(d.composition?.length
+							? {
+									composition: d.composition.map((/** @type {any} */ r) => ({
+										id: r.id,
+										level: r.severity,
+										rule: r.rule,
+										text: r.text,
+										why: r.why,
+										fix: r.fix
+									}))
+								}
+							: {}),
 						a11y: (d.a11y ?? []).map((/** @type {any} */ a) => `${a.topic}: ${a.text}`),
 						examples: (d.examples ?? []).map((/** @type {any} */ e) => ({
 							title: e.title,
@@ -290,11 +303,21 @@ const LEAN = {
 					markup: d.markup,
 					next: d.next
 				},
-	zds_manifest: (d) => ({
-		tools: d.tools,
-		cliOnly: d.cliOnly,
-		errorCodes: Object.keys(d.errorCodes ?? {})
-	})
+	// Mit grammar true ist die Antwort schon die Grammatik selbst (version, roles, spacing, rules …).
+	zds_manifest: (d) =>
+		d.roles && d.rules
+			? d
+			: {
+					tools: d.tools,
+					cliOnly: d.cliOnly,
+					errorCodes: Object.keys(d.errorCodes ?? {}),
+					grammar: {
+						version: d.grammar?.version,
+						rules: (d.grammar?.rules ?? []).map((/** @type {any} */ r) => r.id),
+						contracts: (d.grammar?.contracts ?? []).map((/** @type {any} */ c) => c.template),
+						more: 'zds_manifest mit grammar true'
+					}
+				}
 };
 
 /**

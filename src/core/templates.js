@@ -9,7 +9,7 @@ import { nest } from './instantiate.js';
 import { COMPONENTS, TEMPLATES } from './registry.js';
 import { render } from './render.js';
 import { iconSprite, usedIcons } from './icon-lookup.js';
-import { withPlaceholders } from './plan.js';
+import { templateState, withPlaceholders } from './plan.js';
 
 /**
  * Steckbrief einer Vorlage, wie CLI, MCP und Kurzverzeichnis ihn zeigen.
@@ -23,7 +23,8 @@ const templateInfo = (t) => ({
 	status: t.status ?? 'draft',
 	keywords: t.keywords ?? [],
 	description: t.description,
-	uses: t.uses
+	uses: t.uses,
+	...(t.contract ? { contract: t.contract } : {})
 });
 
 /** Rezepte an (Vorgabe) oder aus: ZDS_RECIPES=off für Vergleichsläufe ohne Rezepte. */
@@ -148,10 +149,11 @@ export const layoutDecisions = () => skeletons().facts;
 
 /**
  * @param {string} name
- * @param {{ document?: boolean, skeleton?: boolean }} [opts]  skeleton: dazu das Gerüst als Zeilen
- *   (Bausteine mit Varianten, Stellen, Zähler; höchstens etwa 35 Zeilen)
+ * @param {{ document?: boolean, skeleton?: boolean, state?: string }} [opts]  skeleton: dazu das Gerüst als
+ *   Zeilen (Bausteine mit Varianten, Stellen, Zähler; höchstens etwa 35 Zeilen); state: Zustand einer
+ *   Vorlage mit Vertrag (contract.states), ohne Angabe der erste
  */
-export function template(name, { document: asDocument = false, skeleton = false } = {}) {
+export function template(name, { document: asDocument = false, skeleton = false, state } = {}) {
 	const t = TEMPLATES.get(String(name ?? ''));
 	if (!t)
 		throw new ZdsError(
@@ -167,11 +169,14 @@ export function template(name, { document: asDocument = false, skeleton = false 
 				: similar(String(name ?? ''), [...TEMPLATES.keys()])
 		);
 	// block(name): eine andere Vorlage (meist ein Block) einsetzen, damit es jede Kombination nur einmal gibt.
-	const html = t.build({
-		render: (slug, values) => render(slug, withPlaceholders(slug, values)),
-		nest,
-		block: (/** @type {string} */ other) => template(other).html
-	});
+	const html = t.build(
+		{
+			render: (slug, values) => render(slug, withPlaceholders(slug, values)),
+			nest,
+			block: (/** @type {string} */ other) => template(other).html
+		},
+		{ state: templateState(t, state) }
+	);
 	const rec = recipesOn() ? recipeForTemplate(t.name) : undefined;
 	return {
 		...templateInfo(t),

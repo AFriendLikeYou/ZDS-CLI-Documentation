@@ -8,6 +8,7 @@
  * fremde Schriften (style/foreign-font) und ein entfernter Fokusrahmen ohne Ersatz (style/outline-none,
  * WCAG 2.4.7).
  */
+import { exp } from './experiments.js';
 import postcss from 'postcss';
 import { similar } from './errors.js';
 import { HOUSE_FAMILIES } from './fonts.js';
@@ -17,6 +18,11 @@ import { HOUSE_FAMILIES } from './fonts.js';
  * Agenten die Ausnahmen, statt sie zu erraten.
  */
 export const STYLE_RULES = [
+	{
+		id: 'style/component-margin',
+		level: /** @type {const} */ ('warn'),
+		text: 'Bausteine bringen keinen Abstand nach außen mit: kein margin an z-Klassen. Abstände zwischen Bausteinen setzen stack (gap), section und grid. Nur mit Schalter ZDS_EXP=no-margin (Braid-Prinzip, in Messung).'
+	},
 	{
 		id: 'style/restyle-component',
 		level: /** @type {const} */ ('warn'),
@@ -776,6 +782,22 @@ export function checkStyles(
 			const parent = /** @type {any} */ (decl.parent);
 			const targets =
 				owner ?? (parent?.type === 'rule' ? componentsIn(String(parent.selector)) : []);
+			// Schalter no-margin (Braid): Abstand gehört dem Layout, nicht dem Baustein. margin: auto zum
+			// Zentrieren bleibt erlaubt.
+			if (
+				targets.length &&
+				/^margin/.test(prop) &&
+				exp('no-margin') &&
+				!/^(?:0|0px|auto|0 auto|auto 0)$/.test(decl.value.trim())
+			)
+				findings.push({
+					rule: 'style/component-margin',
+					level: 'warn',
+					line: at,
+					message: `margin an .${targets[0]} (${prop}: ${decl.value.trim()}): Der Baustein schiebt sich selbst weg.`,
+					suggestion:
+						'Abstand über das Layout geben: Bausteine in einen stack mit gap setzen (zds render stack --set gap=…) oder in eigene Sections; margin am Baustein entfernen.'
+				});
 			if (targets.length && !LAYOUT.test(prop))
 				findings.push({
 					rule: 'style/restyle-component',

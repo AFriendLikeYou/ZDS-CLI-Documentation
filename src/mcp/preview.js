@@ -88,6 +88,7 @@ const INPUT = {
 					name: { type: 'string', description: 'Kurzer Name, z. B. „Band“' },
 					note: { type: 'string', description: 'Ein Satz: was diese Fassung anders macht' },
 					template: { type: 'string' },
+					state: { type: 'string', description: 'Zustand der Vorlage' },
 					fill: { type: 'object' },
 					chart: { type: 'object' },
 					plan: { type: 'array' },
@@ -102,7 +103,17 @@ const INPUT = {
 		states: {
 			type: 'boolean',
 			description:
-				'Mit slug: alle Varianten und Zustände der Komponente als Matrix (Ruhe, Hover, Fokus, Disabled …), umschaltbar hell und dunkel. Nimm das, wenn die Person nach Zuständen oder Varianten fragt, nicht variants.'
+				'Mit slug: alle Varianten und Zustände der Komponente als Matrix (Ruhe, Hover, Fokus, Disabled …), umschaltbar hell und dunkel. Nimm das, wenn die Person nach Zuständen oder Varianten fragt, nicht variants. Mit template: alle Zustände einer Vorlage mit Vertrag als Fassungen (contact-form: leer, Fehler, wird gesendet, gesendet).'
+		},
+		contract: {
+			type: 'string',
+			description:
+				'Mit plan: Name der Vorlage, deren Vertrag der geänderte Plan halten muss (Stellen, Anzahl, Reihenfolge), z. B. contact-form. Mit template gilt ihr Vertrag von selbst.'
+		},
+		state: {
+			type: 'string',
+			description:
+				'Mit template: ein Zustand der Vorlage (contract.states aus zds_template), z. B. error. Auch je Fassung in variants.'
 		},
 		figma: {
 			description:
@@ -166,6 +177,12 @@ const INPUT = {
 					}
 				}
 			]
+		},
+		tool: {
+			type: 'string',
+			enum: ['check', 'a11y', 'stress', 'measure'],
+			description:
+				'Öffnet die Vorschau gleich mit einem Werkzeug, etwa a11y: Lesereihenfolge und gemessener Kontrast an jedem Text.'
 		},
 		overview: {
 			type: 'boolean',
@@ -240,10 +257,17 @@ export function previewMarkup(args, { tolerant = false } = {}) {
 	let planFindings = [];
 	let plan =
 		typeof args.template === 'string' && args.template
-			? fillPlan(api.templatePlan(args.template), args.fill)
+			? fillPlan(api.templatePlan(args.template, { state: args.state }), args.fill)
 			: Array.isArray(args.plan) && args.fill
 				? fillPlan(args.plan, args.fill)
 				: args.plan;
+	// Vorlage im Format v2: Der Bauplan muss ihren Vertrag halten (Stellen, Anzahl, Reihenfolge).
+	// Mit eigenem plan nennt contract die Vorlage, deren Vertrag gilt.
+	const contractName = typeof args.contract === 'string' ? args.contract : args.template;
+	const contract =
+		typeof contractName === 'string'
+			? api.listTemplates().find((t) => t.name === contractName)?.contract
+			: undefined;
 	if (Array.isArray(plan)) {
 		// Beispieltexte für alles, was noch Platzhalter ist (eigene Texte aus fill bleiben)
 		if (args.examples === true) plan = fillPlan(plan, exampleFill(plan));
@@ -287,6 +311,13 @@ export function previewMarkup(args, { tolerant = false } = {}) {
 			'ERR_NO_INPUT',
 			'zds_preview braucht template mit fill, plan (Bauplan), slug (Komponente), html (Entwurf) oder variants.'
 		);
+	if (contract && Array.isArray(plan))
+		planFindings = [
+			...planFindings,
+			.../** @type {any[]} */ (
+				api.checkContract(contract, plan, { state: args.state, template: contractName })
+			)
+		];
 	html = inContext(asDraft(html, args.draft), args.context);
 	const names = [...new Set([...html.matchAll(/href="#svg-([\w-]+)"/g)].map((m) => m[1]))];
 	return {
@@ -491,8 +522,8 @@ html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 @media (prefers-reduced-motion:no-preference){[data-zds-changed]{animation:zds-changed 1.4s ease-out both}@keyframes zds-changed{0%,60%{outline-color:#0d99ff}100%{outline-color:transparent}}}
 .z-notification[popover]:popover-open{top:calc(var(--zds-vp-top,0px) + var(--zds-vp-h,100vh) - var(--z-ds-space-16));bottom:auto;translate:0 -100%}
 .z-notification--top[popover]:popover-open,.z-notification--top-right[popover]:popover-open{top:calc(var(--zds-vp-top,0px) + var(--z-ds-space-16));translate:none}
-.zds-piece{box-sizing:border-box;max-width:720px;margin:16px auto 0;padding:24px;border-radius:12px;background:var(--z-ds-color-background-0);color:var(--z-ds-color-text-100)}
-@media (max-width:760px){.zds-piece{margin:12px 12px 0}}
+.zds-piece{box-sizing:border-box;max-width:720px;margin:16px auto 0;padding:24px;color:var(--z-ds-color-text-100)}
+@media (max-width:760px){.zds-piece{margin:0;padding:16px}}
 .zds-piece__tag{display:inline-block;margin:0 0 20px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--z-ds-color-text-100) 7%,transparent);color:var(--z-ds-color-text-70);font:500 12px/16px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
 .zds-piece--draft [data-zds-draft]{outline:none}
 .zds-piece--draft [data-zds-draft]::before{content:none}
@@ -924,6 +955,20 @@ export const PREVIEW_TOOLS = [
 					}
 				};
 			}
+			// Vorlage mit Zuständen (Vertrag v2): states true zeigt jeden Zustand als Fassung.
+			const stateList =
+				args.template && args.states === true && !Array.isArray(args.variants)
+					? api.listTemplates().find((t) => t.name === args.template)?.contract
+					: undefined;
+			if (stateList?.states?.length)
+				args = {
+					...args,
+					variants: stateList.states.map((/** @type {string} */ state) => ({
+						name: stateList.stateInfo?.[state]?.label ?? state,
+						note: stateList.stateInfo?.[state]?.note ?? '',
+						state
+					}))
+				};
 			// Fassungen ohne eigenen Aufbau übernehmen template/plan/slug von oben und bringen nur ihre Daten
 			// (fill, values) mit: ein Aufbau, mehrere Datensätze (Idee aus A2UI: Daten getrennt von Struktur)
 			const structure = (/** @type {any} */ v) =>
@@ -1063,6 +1108,9 @@ export const PREVIEW_TOOLS = [
 					...([320, 768, 1280].includes(args.width) ? { width: args.width } : {}),
 					// Element in einer Seite: einzeln starten und gleich dorthin rollen, nicht die Seitenköpfe nebeneinander
 					...(args.context || args.overview === false ? { overview: false } : {}),
+					...(['check', 'a11y', 'stress', 'measure'].includes(args.tool)
+						? { tool: args.tool }
+						: {}),
 					...(args.context ? { anchor: '[data-zds-draft]' } : {})
 				}
 			};

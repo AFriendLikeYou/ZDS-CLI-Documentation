@@ -84,6 +84,27 @@ const OPTIONS = /** @type {const} */ ({
 	slot: { type: 'string' },
 	'dry-run': { type: 'boolean', default: false },
 	skip: { type: 'string' },
+	// zds canvas
+	folder: { type: 'string' },
+	goal: { type: 'string' },
+	note: { type: 'string' },
+	template: { type: 'string' },
+	'plan-file': { type: 'string' },
+	parent: { type: 'string' },
+	request: { type: 'string' },
+	agent: { type: 'string' },
+	text: { type: 'string' },
+	author: { type: 'string' },
+	for: { type: 'string' },
+	all: { type: 'boolean', default: false },
+	frame: { type: 'string' },
+	url: { type: 'string' },
+	minutes: { type: 'string' },
+	slug: { type: 'string' },
+	reopen: { type: 'boolean', default: false },
+	against: { type: 'boolean', default: false },
+	width: { type: 'string' },
+	restore: { type: 'boolean', default: false },
 	help: { type: 'boolean', short: 'h', default: false }
 });
 
@@ -246,6 +267,20 @@ function help() {
 		`Global: --json (Umschlag { type, data }), --detail ${DETAILS.join('|')} (Vorgabe ${DEFAULT_DETAIL})`,
 		'Maschinenlesbar: zds manifest --json'
 	].join('\n');
+}
+
+/** Adresse oder Datei im Standardbrowser öffnen. @param {string} target */
+function openInBrowser(target) {
+	const [cmd, cmdArgs] =
+		process.platform === 'darwin'
+			? ['open', [target]]
+			: process.platform === 'win32'
+				? ['cmd', ['/c', 'start', '', target]]
+				: ['xdg-open', [target]];
+	spawn(String(cmd), /** @type {string[]} */ (cmdArgs), {
+		detached: true,
+		stdio: 'ignore'
+	}).unref();
 }
 
 /** @param {string[]} pairs */
@@ -1198,7 +1233,7 @@ const commands = {
 			);
 		}
 		if (opts.plan) {
-			const plan = api.templatePlan(args[0]);
+			const plan = api.templatePlan(args[0], { state: opts.state });
 			// --repeat teaser=9: Anzahl gleicher Bausteine anpassen, statt den Plan von Hand zu kopieren.
 			for (const entry of [opts.repeat ?? []].flat()) {
 				const [slug, n] = String(entry).split('=');
@@ -1236,7 +1271,8 @@ const commands = {
 		}
 		const t = api.template(args[0], {
 			document: Boolean(opts.document),
-			skeleton: Boolean(opts.skeleton)
+			skeleton: Boolean(opts.skeleton),
+			state: opts.state
 		});
 		// Ganze Seite hier bauen, damit die Pfade zum Paket zum Ordner der Ausgabedatei passen.
 		const page = opts.document
@@ -1664,6 +1700,65 @@ const commands = {
 				data.next
 			].join('\n')
 		);
+	},
+	// Fläche zeigen: der kurze Weg zu canvas serve.
+	board() {
+		args.unshift('serve');
+		return this.canvas();
+	},
+	async canvas() {
+		const [action, id] = args;
+		if (action === 'serve') {
+			const { serveCanvas } = await import('../canvas/serve.js');
+			const server = await serveCanvas(opts.folder ?? 'zds-canvas', {
+				port: Number(opts.port ?? 5345)
+			});
+			// Läuft, bis jemand ihn beendet (Strg+C): nur auf diesem Rechner erreichbar.
+			process.stderr.write(
+				`Fläche offen: ${server.url}\nNur auf diesem Rechner erreichbar. Beenden mit Strg+C.\n`
+			);
+			if (!opts['no-open']) openInBrowser(server.url);
+			return;
+		}
+		if (action === 'watch') {
+			// Für Agenten ohne Chat-Oberfläche: wartet, bis ein Auftrag da ist, und endet dann. Im
+			// Hintergrund gestartet, weckt das den Agenten genau dann, wenn ihn jemand anspricht.
+			const dir = opts.folder ?? 'zds-canvas';
+			const until = Date.now() + Number(opts.minutes ?? 30) * 60_000;
+			const waiting = () =>
+				/** @type {any} */ (api.canvas('tasks', { dir, for: opts.for })).tasks.filter(
+					(/** @type {any} */ x) => x.status !== 'claimed'
+				);
+			let tasks = waiting();
+			while (!tasks.length && Date.now() < until) {
+				await new Promise((r) => setTimeout(r, 2000));
+				tasks = waiting();
+			}
+			return out(
+				'canvas',
+				{ action, tasks },
+				tasks.length
+					? api.canvasText('tasks', { tasks })
+					: 'Kein Auftrag in dieser Zeit. Weiter warten: zds canvas watch erneut starten.'
+			);
+		}
+		const plan = opts['plan-file']
+			? JSON.parse(readFileSync(resolve(opts['plan-file']), 'utf8'))
+			: undefined;
+		const r = /** @type {any} */ (
+			api.canvas(action, {
+				...opts,
+				dir: opts.folder ?? 'zds-canvas',
+				brief: opts.goal,
+				id,
+				plan,
+				values: opts.set?.length ? parseSet(opts.set) : undefined,
+				// Im Terminal sitzt ein Mensch: Schließen ist hier erlaubt, über MCP nicht.
+				human: true,
+				all: Boolean(opts.all)
+			})
+		);
+		out('canvas', { action, ...r }, api.canvasText(action, r));
 	},
 	manifest() {
 		const m = api.manifest();

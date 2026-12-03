@@ -40,7 +40,11 @@ Pilot: ZEIT-Designsystem als Paket nach dem Astryx-Prinzip. Überblick und Begr�
 - `src/core/` — die Logik, alles über `api.js` erreichbar:
   - `api.js` ist nur die Fassade (Re-Exporte, wenige kleine Hüllen). Die Logik liegt in Modulen daneben:
     `build.js` und `build-parts.js` (Seite planen), `plan.js` (Bauplan, Platzhalter, erlaubte Werte),
-    `plan-check.js` (Bauplan vor dem Rendern prüfen), `slot-rules.js` (erlaubte Kinder je Stelle, aus den
+    `plan-check.js` (Bauplan vor dem Rendern prüfen), `grammar.js` (Rollen, Abstände nach Beziehung,
+    Kompositionsregeln; eine Quelle für check, Plan-Prüfung, component und `dist/grammar.json`),
+    `contract.js` (Vertrag einer Vorlage im Format v2 am Bauplan prüfen), `canvas.js` (Fläche für Fassungen:
+    Ordnerformat, Kommentare, Stapel, Regler; die Seite liegt in `src/canvas/canvas.html`, der lokale Server
+    in `src/canvas/serve.js`), `slot-rules.js` (erlaubte Kinder je Stelle, aus den
     Stellen-Kommentaren der Definitionen abgeleitet, nicht von Hand),
     `templates.js` (Vorlagen, Rezepte, Dokument), `render.js`, `component-doc.js`, `page-edit.js`
     (bestehende Seite ändern), `page-check.js` (check, usage, inspect), `search.js`, `tokens.js`,

@@ -10,10 +10,15 @@ import { HOOK_FILES, hookCommand, mergeHook, setupPromptText, skillText } from '
 import { agentFile, agentSpecs } from './agents.js';
 import { ZdsError } from './errors.js';
 import { nest } from './instantiate.js';
-import { COMPONENTS, PACKAGE } from './registry.js';
+import { COMPONENTS, PACKAGE, TEMPLATES } from './registry.js';
+import { grammar as grammarData } from './grammar.js';
 import { scaffold } from './scaffold.js';
 
+import { RULE_EXAMPLES } from './rule-examples.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { gapSummary } from './gap.js';
 export { ZdsError };
+export { RULE_EXAMPLES, examplesFor } from './rule-examples.js';
 
 export { entry, listComponents } from './entry.js';
 export {
@@ -66,6 +71,32 @@ export { build, buildPlan } from './build.js';
 export { insertInto, setText } from './page-edit.js';
 export { search, suggest } from './search.js';
 export { GAP_CATEGORIES, GAP_CHANNEL, gapEntry, gapSummary, imagine } from './gap.js';
+export {
+	COMPOSITION_RULES,
+	GRAMMAR_VERSION,
+	ROLES,
+	SPACING_RELATIONS,
+	compositionRulesFor
+} from './grammar.js';
+export { checkContract, roleOf } from './contract.js';
+export {
+	CANVAS_ACTIONS,
+	COMMENT_TYPES,
+	FRAME_FILES,
+	COMMENT_STATES,
+	canvas,
+	canvasChoose,
+	canvasInsert,
+	canvasVariants,
+	canvasLayout,
+	canvasMove,
+	canvasPage,
+	canvasRender,
+	canvasState,
+	canvasText,
+	planPaths,
+	renderWithPaths
+} from './canvas.js';
 export {
 	check,
 	usage,
@@ -135,6 +166,57 @@ export const skill = ({ run = 'npx zds' } = {}) => skillText({ run });
 /** Auftrag zum Kopieren, mit dem ein Assistent das Designsystem einrichtet (Startseite der Doku). */
 export const setupPrompt = () => setupPromptText({ name: PACKAGE.name });
 
+/**
+ * Grammatik als Daten (dist/grammar.json, Feld grammar im Manifest): Rollen, Abstände nach Beziehung,
+ * Kompositionsregeln, dazu die Verträge der Vorlagen im Format v2 und die Lücken mit Fallback
+ * (Entwürfe ohne Figma-Vorlage, die das Paket bis zur Freigabe als Ersatz mitbringt).
+ */
+/** Lückenliste im Arbeitsordner (zds gap schreibt sie), leer, wenn es keine gibt. */
+function gapListText() {
+	try {
+		return existsSync('zds-luecken.md') ? readFileSync('zds-luecken.md', 'utf8') : '';
+	} catch {
+		return '';
+	}
+}
+
+/** Wie oft eine Lücke gemeldet wurde, nach Slug oder Name im Titel. @param {string} slug @param {string} name */
+function reportedGaps(slug, name) {
+	const hit = (/** @type {string} */ t) =>
+		t.toLowerCase().includes(slug) || t.toLowerCase().includes(name.toLowerCase());
+	return gapSummary(gapListText())
+		.filter((g) => hit(g.element))
+		.reduce((n, g) => n + g.count, 0);
+}
+
+export function grammar() {
+	return {
+		...grammarData(),
+		contracts: [...TEMPLATES.values()]
+			.filter((t) => t.contract)
+			.map((t) => ({
+				template: t.name,
+				title: t.title,
+				status: t.status ?? 'draft',
+				...t.contract
+			})),
+		gaps: [...COMPONENTS.values()]
+			.filter(({ def }) => def.proposal)
+			.map(({ def }) => ({
+				slug: def.slug,
+				name: def.name,
+				status: 'gap',
+				reason: def.proposal?.reason,
+				figma: def.proposal?.figma,
+				fallback: `zds render ${def.slug} (Entwurf im Paket, nur Tokens; zds check meldet ihn als zds/proposal)`,
+				reported: reportedGaps(def.slug, def.name)
+			}))
+			// Reihenfolge zum Bauen wie BELLAs „Build order“: am häufigsten gemeldet zuerst.
+			.sort((a, b) => b.reported - a.reported || a.slug.localeCompare(b.slug)),
+		openGaps: gapSummary(gapListText())
+	};
+}
+
 export function manifest() {
 	return {
 		apiVersion: 1,
@@ -146,6 +228,8 @@ export function manifest() {
 		globalOptions: GLOBAL_OPTIONS,
 		commands: COMMANDS,
 		errorCodes: ERROR_CODES,
+		grammar: grammar(),
+		ruleExamples: RULE_EXAMPLES,
 		responseTypes: [
 			...new Set(
 				COMMANDS.flatMap((c) => [

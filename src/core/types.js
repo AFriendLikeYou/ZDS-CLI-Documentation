@@ -161,7 +161,9 @@
  * @property {'ready' | 'draft'} [status]
  * @property {string} description  Strukturelle Absicht: was wo steht und warum, nicht wie es aussieht
  * @property {string[]} uses
- * @property {(api: { render: (slug: string, values?: Record<string, string|number|boolean>) => string, nest: (outer: string, inner: string | string[]) => string, block: (name: string) => string }) => string} build
+ * @property {import('./contract.js').TemplateContract} [contract]  Vorlagenformat v2: typisierte Stellen,
+ *   Reihenfolge, Textregeln, Zustände; checkContract prüft jeden Bauplan dagegen
+ * @property {(api: { render: (slug: string, values?: Record<string, string|number|boolean>) => string, nest: (outer: string, inner: string | string[]) => string, block: (name: string) => string }, opts?: { state?: string, knobs?: Record<string, number> }) => string} build
  */
 
 export {};

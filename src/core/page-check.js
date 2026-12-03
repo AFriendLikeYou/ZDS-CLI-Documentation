@@ -1,6 +1,8 @@
 // @ts-check
 // Hüllen um Prüfen und Ansehen: check, usage, hookCheck, inspect (auch async und in ein Verzeichnis).
 // Die Regeln selbst stehen in check.js und style-check.js, der Browserlauf in inspect.js.
+import { examplesFor } from './rule-examples.js';
+import { exp } from './experiments.js';
 import { missingAssets } from './assets-check.js';
 import { checkMarkup, pathKey } from './check.js';
 import { HOOK_FILES } from './guide.js';
@@ -26,7 +28,7 @@ export function check(html, { type, file } = {}) {
 	const input = css ? `<style>${text}</style>` : text;
 	// Fehlende Dateien laufen durch dieselben Ausnahmen wie alle Befunde (mit Grund, sichtbar in ignored).
 	const assetsChecked = Boolean(file && !css);
-	return checkMarkup(
+	const result = checkMarkup(
 		input,
 		[...COMPONENTS.values()].map((e) => e.def),
 		TOKENS,
@@ -35,6 +37,17 @@ export function check(html, { type, file } = {}) {
 		iconPaths(),
 		{ extra: assetsChecked ? missingAssets(text, String(file)) : [], assetsChecked }
 	);
+	// Zu jedem Befund mit Gegenbeispiel ein BAD/GOOD-Paar (rule-examples.js): zeigt, wie es richtig geht.
+	// Schalter examples (src/core/experiments.js): erst nach der A/B-Messung immer an.
+	if (exp('examples'))
+		for (const f of result.findings) {
+			const ex = examplesFor(f.rule)[0];
+			if (!ex) continue;
+			f.example = { bad: ex.bad, good: ex.good };
+			// In den Vorschlag, weil Text und knappe MCP-Daten nur message und suggestion zeigen.
+			f.suggestion = `${f.suggestion ?? ''} Falsch: ${ex.bad} Richtig: ${ex.good}`.trim();
+		}
+	return result;
 }
 
 /**

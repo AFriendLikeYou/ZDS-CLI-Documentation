@@ -7,6 +7,7 @@
  * Chrome rendert ohne Fenster nie schmaler als 500 px. Schmalere Breiten laufen deshalb in einem
  * Iframe genau dieser Breite.
  */
+import { layoutProbe2 } from './inspect-layout2.js';
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
@@ -18,6 +19,8 @@ import { extname, join, normalize } from 'node:path';
 const input = JSON.parse(readFileSync(0, 'utf8'));
 /** @type {{ html: string, baseDir: string, dist: string, widths: number[], darkWidths?: number[], darkProbeWidths?: number[], outDir: string, chrome: string }} */
 const { html, baseDir, dist, widths, darkWidths, darkProbeWidths, outDir, chrome } = input;
+/** Eingeschaltete Ideen (experiments.js), vom Aufrufer mitgegeben. @type {string[]} */
+const exp = Array.isArray(input.exp) ? input.exp : [];
 
 const TYPES = {
 	'.html': 'text/html; charset=utf-8',
@@ -760,6 +763,7 @@ overflow:leaves.slice(0,6).map(e=>({element:name(e),width:Math.round(e.getBoundi
 start:wide.filter(e=>!wide.includes(e.parentElement)).slice(0,3).map(e=>({element:name(e),width:Math.round(e.getBoundingClientRect().width),parent:name(e.parentElement),display:getComputedStyle(e.parentElement).display})),
 fontsLoaded:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family).filter((v,i,a)=>a.indexOf(v)===i)};
 try{Object.assign(res,(${layoutProbe})())}catch(err){res.layoutError=String(err)}
+${exp.includes('layout2') ? `try{res.layout=(res.layout||[]).concat((${layoutProbe2})())}catch(err){res.layout2Error=String(err)}` : ''}
 res.dark=matchMedia('(prefers-color-scheme: dark)').matches;try{res.contrast=(${contrastProbe})()}catch(err){res.contrastError=String(err)}
 const host=window.parent!==window?window.parent.document.body:document.body;host.setAttribute('data-probe',JSON.stringify(res));
 },400))</script>`;

@@ -1,4 +1,5 @@
 // @ts-check
+import { exp } from './experiments.js';
 /**
  * Texte für KI-Assistenten, in zwei Stufen:
  *
@@ -110,6 +111,25 @@ const CORE_RULES = [
 	'10. Bei 320 px läuft nichts seitlich über. Je Abschnitt höchstens ein Primary-Knopf; die Hauptaktion ist auf beiden Breiten sofort zu sehen.'
 ];
 
+/**
+ * Kernregeln mit den eingeschalteten Ideen (experiments.js, ZDS_EXP). Ohne Schalter genau CORE_RULES:
+ * Die Basis der A/B-Messung bleibt unverändert.
+ */
+function coreRules() {
+	const rules = [...CORE_RULES];
+	if (exp('no-margin'))
+		rules[2] =
+			'3. Platzieren, nicht umgestalten: Eigenes CSS ändert an z-Klassen nur Breite, Position und den Platz in Flex und Grid, kein margin (`style/component-margin`): Abstände zwischen Bausteinen setzen `stack` (gap), `section` und `grid` (`style/restyle-component`). Kein `!important` (`style/important`), keine internen Variablen (`style/private-property`).';
+	if (exp('strict-layout'))
+		rules[4] =
+			'5. Layout nur aus Vorlage, Block und `section`: Starte mit `build`, übernimm Gerüst und Blocks, setz keine eigenen `grid` oder `stack` dazu, außer innerhalb eines Formulars oder einer Knopfreihe (`style/own-layout`). Passt kein Block, Lücke melden statt ein Raster zu bauen. Genau ein `<main>` (`page/one-main`), genau eine h1. Skip Link und Seitenkopf vor `<main>`, Footer danach (`page/site-header`, `page/site-footer`).';
+	if (exp('examples'))
+		rules.push(
+			'Gegenbeispiele (falsch → richtig): `<button>Speichern</button>` → `<button type="button" class="z-button">Speichern</button>` (`zds/rebuilt-element`) · `<div role="button" onclick>` → `<button class="z-button">` (`zds/fake-control`) · `.hinweis { color: #444444 }` → `color: var(--z-ds-color-text-70)` (`style/fixed-color`) · `padding: 13px` → `var(--z-ds-space-m)` (`style/fixed-spacing`) · `.z-button { background: … }` → Variante statt Umfärben (`style/restyle-component`) · `<h2>[TITEL]</h2>` → echter Text (`zds/placeholder-text`).'
+		);
+	return rules;
+}
+
 /** Der zweite Blick vor der Abgabe (Astryx: senkt Nachbauten etwa auf ein Viertel). Steht nur im Kern. */
 const SELF_CHECK = `Lies die Datei noch einmal ganz. Ersetze style-Attribute, feste Werte, eigene Layout-Hüllen, nachgebaute Elemente und erfundene z-Klassen durch Komponenten und Tokens. Danach \`check\` und \`inspect\` noch einmal.`;
 
@@ -182,7 +202,7 @@ export function guideText({
 		'',
 		'## Regeln',
 		'',
-		...CORE_RULES,
+		...coreRules(),
 		'',
 		'## Selbstkontrolle vor der Abgabe',
 		'',
@@ -222,7 +242,7 @@ export function guideText({
 			`- \`docs <slug>\`: ${Object.entries(docsByCategory)
 				// Lange Reihen (Accessibility) nur anreißen: Die ganze Liste zeigt docs --list.
 				.map(([category, list]) =>
-					list.length > 6
+					list.length > 7
 						? `${category} ${list[0]} und ${list.length - 1} weitere (\`docs --list\`)`
 						: `${category} ${list.join(', ')}`
 				)

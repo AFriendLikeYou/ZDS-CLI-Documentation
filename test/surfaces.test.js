@@ -119,6 +119,7 @@ test('MCP: handle() — initialize, tools/list, tools/call, Fehler als isError',
 			'zds_build',
 			'zds_template',
 			'zds_guide',
+			'zds_canvas',
 			'zds_manifest',
 			'zds_check',
 			'zds_usage',
@@ -126,7 +127,9 @@ test('MCP: handle() — initialize, tools/list, tools/call, Fehler als isError',
 			'zds_imagine',
 			'zds_gap',
 			'zds_preview',
-			'zds_preview_app'
+			'zds_preview_app',
+			'zds_canvas_show',
+			'zds_canvas_app'
 		]
 	);
 	const call = handle({
@@ -302,7 +305,15 @@ test('MCP: Anleitung ohne Namensliste, Resources, Prompts, Version in Ergebnisse
 	const tools = handle({ jsonrpc: '2.0', id: 2, method: 'tools/list' }).result.tools;
 	// render und template schreiben (mit file eine .html-Datei im Projekt), inspect startet Chrome und
 	// schreibt Bilder, preview zeigt eine Oberfläche; alle anderen lesen nur.
-	const acting = ['zds_render', 'zds_template', 'zds_inspect', 'zds_preview'];
+	const acting = [
+		'zds_render',
+		'zds_template',
+		'zds_inspect',
+		'zds_preview',
+		'zds_canvas',
+		'zds_canvas_show',
+		'zds_canvas_app'
+	];
 	assert.ok(tools.every((t) => t.annotations.readOnlyHint === !acting.includes(t.name)));
 	assert.ok(
 		tools.every(

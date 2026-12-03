@@ -162,9 +162,12 @@ export default {
 			fix: 'Eine Aktion bleibt Primary, die übrigen werden Default.',
 			level: 'warn',
 			text: 'Pro Aktionsgruppe nur eine Primary-Aktion.',
-			check: ({ byClass, line }) => {
+			check: ({ byClass, line, ancestor }) => {
 				const parents = new Map();
-				for (const el of byClass('z-button--primary')) {
+				// Im Formular gilt die strengere Regel form/one-primary (grammar.js); nicht doppelt melden.
+				const inForm = (/** @type {any} */ el) =>
+					ancestor(el, (n) => n.tagName.toLowerCase() === 'form');
+				for (const el of byClass('z-button--primary').filter((el) => !inForm(el))) {
 					const p = el.parentNode;
 					parents.set(p, [...(parents.get(p) ?? []), el]);
 				}

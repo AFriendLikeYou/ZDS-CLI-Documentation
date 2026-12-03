@@ -681,6 +681,12 @@ html.zds-edit #root .zds-twin{outline:1px solid rgba(111,108,243,.5)!important;o
 #zds-tl .tp.dot:hover{transform:translate(-50%,-50%) scale(calc(var(--inv)*1.35));opacity:1}
 #zds-tl .tp.dot.e{background:#e5484d}
 #zds-tl .tp.dot.on{width:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#6f6cf3;opacity:1;font-size:10.5px}
+#zds-tl .tk{position:absolute;padding:2px 5px;border-radius:4px;background:#1a7f4b;color:#fff;font:600 10px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;transform-origin:0 50%;transform:translateY(-50%) scale(var(--inv));pointer-events:auto;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+#zds-tl .tk.low{background:#d5303a}
+@keyframes zds-tk-in{from{opacity:0;transform:translate(-6px,-50%) scale(calc(var(--inv)*.8))}}
+@keyframes zds-tu-in{from{transform:scaleX(0)}}
+#zds-tl .tu{transform-origin:0 50%}
+#zds-tl .tu{position:absolute;height:calc(2px*var(--inv));background:#d5303a;border-radius:1px}
 #zds-tl .tb{border-radius:2px;outline:calc(2px*var(--inv)) solid #f2555a;outline-offset:calc(1px*var(--inv))}
 #zds-tl .tb.w{outline-color:#f0b35a}#zds-tl .tb.sel{outline:calc(2px*var(--inv)) solid #6f6cf3}
 #zds-tl .tb.dash{outline-style:dashed;outline-width:calc(1.5px*var(--inv))}
@@ -1754,12 +1760,15 @@ html.zds-tool #root a,html.zds-tool #root button{pointer-events:auto}`;
 				level = heading;
 			}
 		}
-		// Kontraste: je Paar aus Schrift und Grund nur die erste Stelle, sonst zählt jede Zeile einzeln
+		// Kontraste: je Paar aus Schrift und Grund nur die erste Stelle, sonst zählt jede Zeile einzeln.
+		// Alle gemessenen Texte merkt sich die Ansicht für die Etiketten an der Seite.
 		const seen = new Set();
+		const texts = [];
 		for (const el of root.querySelectorAll('*')) {
 			if (!ownText(el) || !visible(el) || el.closest('.zds-piece__tag,[aria-hidden="true"]'))
 				continue;
 			const c = contrastOf(el);
+			if (c && texts.length < 80) texts.push({ el, ratio: c.ratio, need: c.need });
 			if (!c || c.ratio >= c.need - 0.05) continue;
 			const key = `${nameOf(el)}|${Math.round(c.ratio * 10)}`;
 			if (seen.has(key)) continue;
@@ -1774,11 +1783,13 @@ html.zds-tool #root a,html.zds-tool #root button{pointer-events:auto}`;
 				fix: 'dunklere Textfarbe aus den Tokens (text-100 oder text-70) oder einen anderen Grund'
 			});
 		}
-		tl.a11y = { order, issues: issues.slice(0, 40) };
+		// fresh: Die Etiketten erscheinen nach einer neuen Messung nacheinander, beim bloßen Neuzeichnen nicht.
+		tl.a11y = { order, issues: issues.slice(0, 40), texts, fresh: !reduce };
 		toApp({
 			type: 'a11y',
 			order: order.map(({ kind, name, stop }) => ({ kind, name, stop })),
-			issues: tl.a11y.issues.map(({ el, ...x }) => x)
+			issues: tl.a11y.issues.map(({ el, ...x }) => x),
+			texts: { count: texts.length, low: texts.filter((t) => t.ratio < t.need - 0.05).length }
 		});
 	}
 	// Gewählt wird über eine Nummer: erst die Reihenfolge, danach die Auffälligkeiten
@@ -1797,6 +1808,42 @@ html.zds-tool #root a,html.zds-tool #root button{pointer-events:auto}`;
 		});
 		const sel = tl.sel >= order.length ? issues[tl.sel - order.length] : null;
 		if (sel?.el.isConnected) put('tb sel', boxCss(docRect(sel.el)));
+		// Gemessener Kontrast als Etikett am Ende der letzten Textzeile: grün reicht, rot reicht nicht.
+		const right = docRect(root).x + docRect(root).w;
+		const fresh = tl.a11y.fresh;
+		tl.a11y.fresh = false;
+		let step = 0;
+		for (const t of tl.a11y.texts ?? []) {
+			if (!t.el.isConnected) continue;
+			const node = [...t.el.childNodes].find((n) => n.nodeType === 3 && n.data.trim());
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			const line = [...range.getClientRects()].at(-1);
+			if (!line) continue;
+			const box = docRect(t.el);
+			const own = t.el.getBoundingClientRect();
+			const x = box.x + (line.right - own.left);
+			const y = box.y + (line.top - own.top) + line.height / 2;
+			const low = t.ratio < t.need - 0.05;
+			const chip = put(
+				`tk${low ? ' low' : ''}`,
+				{},
+				`${t.ratio.toFixed(t.ratio < 10 ? 2 : 1).replace('.', ',')}:1`
+			);
+			chip.title = `Gemessen ${t.ratio.toFixed(2).replace('.', ',')}:1, verlangt ${String(t.need).replace('.', ',')}:1`;
+			// Passt das Etikett nicht mehr neben den Text, sitzt es am rechten Rand über dem Zeilenende.
+			const w = chip.offsetWidth / (viewScale || 1) + 6;
+			Object.assign(chip.style, { left: `${Math.min(x + 6, right - w)}px`, top: `${y}px` });
+			const delay = `${120 + step++ * 140}ms`;
+			if (fresh) chip.style.animation = `zds-tk-in 260ms cubic-bezier(.2,0,0,1) ${delay} both`;
+			if (low)
+				put('tu', {
+					...(fresh ? { animation: `zds-tu-in 320ms cubic-bezier(.2,0,0,1) ${delay} both` } : {}),
+					left: `${box.x + (line.left - own.left)}px`,
+					top: `${box.y + (line.bottom - own.top)}px`,
+					width: `${line.width}px`
+				});
+		}
 	}
 
 	function drawTool() {

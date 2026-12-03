@@ -6,6 +6,7 @@
  */
 import { parse } from 'node-html-parser';
 import { similar } from './errors.js';
+import { COMPOSITION_RULES, compositionFindings } from './grammar.js';
 import { instantiate } from './instantiate.js';
 import { checkStyles, colorTokenFor, STYLE_RULES } from './style-check.js';
 import { FORMATS } from '../foundations/layout.js';
@@ -23,7 +24,7 @@ export const MARKUP_RULES = [
 	{
 		id: 'zds/rebuilt-element',
 		level: /** @type {const} */ ('warn'),
-		text: 'Ein nacktes <button>, <input type="checkbox"> oder Textfeld baut nach, was das Paket als Komponente hat. Markup aus zds render nehmen; bewusste Ausnahmen mit zds-ignore und Grund.'
+		text: 'Ein nacktes <button>, <input type="checkbox">, <input type="radio">, <textarea>, <select> oder Textfeld baut nach, was das Paket als Komponente hat. Markup aus zds render nehmen; bewusste Ausnahmen mit zds-ignore und Grund.'
 	},
 	{
 		id: 'zds/fake-control',
@@ -591,6 +592,8 @@ export function checkMarkup(
 			}
 
 	findings.push(...rebuiltElements(root, line, defs));
+	// Regeln über mehrere Bausteine hinweg: Anzahl, Reihenfolge, Abhängigkeit (grammar.js).
+	findings.push(...compositionFindings(ctx));
 	findings.push(...fakeControls(root, line));
 	findings.push(...imagesAndIcons(root, line));
 	findings.push(...foreignAssets(root, line, iconPaths));
@@ -671,6 +674,7 @@ export function knownRules(defs) {
 	if (hit) return hit;
 	const ids = new Set([
 		...MARKUP_RULES.map((r) => r.id),
+		...COMPOSITION_RULES.map((r) => r.id),
 		...STYLE_RULES.map((r) => r.id),
 		...Object.keys(RULE_ALIASES),
 		...RETIRED_RULES,
@@ -1033,7 +1037,12 @@ function rebuiltElements(root, line, defs) {
 				),
 			'input',
 			'Input'
-		]
+		],
+		['input', (el) => (el.getAttribute('type') ?? '').toLowerCase() === 'radio', 'radio', 'Radio'],
+		// Mehrzeiliges Feld und Auswahl: Im Kontaktformular vom 02.12.2026 stand ein nacktes <textarea>
+		// weiß und schmal zwischen ZDS-Feldern, und niemand meldete es.
+		['textarea', () => true, 'textarea', 'Textarea'],
+		['select', () => true, 'select', 'Select']
 	];
 	/** @type {import('./types.js').Finding[]} */
 	const out = [];
@@ -1382,6 +1391,38 @@ function partOf(text, v) {
 }
 
 /**
+ * Beispiel im Feld unter fremder Beschriftung, auch im einzelnen Element ohne <main>: Das Feld
+ * „Betreff“ mit „Zum Beispiel Hamburg“ ist nie gemeint (Kontaktformular vom 02.12.2026). Trägt das
+ * Feld noch seine eigene Vorgabe-Beschriftung, ist es ein Beispiel der Komponente und bleibt still.
+ * @param {any} root @param {(el: any) => number | undefined} line
+ * @param {import('./types.js').ComponentDef[]} defs
+ * @returns {import('./types.js').Finding[]}
+ */
+function strayPlaceholders(root, line, defs) {
+	/** @type {import('./types.js').Finding[]} */
+	const out = [];
+	for (const def of defs) {
+		const example = def.props?.placeholder?.default;
+		const label = def.props?.label?.default;
+		if (typeof example !== 'string' || !example.trim() || typeof label !== 'string') continue;
+		for (const instance of root.querySelectorAll(`.${def.root}`)) {
+			const field = instance.querySelector('[placeholder]');
+			if (field?.getAttribute('placeholder')?.replace(/\s+/g, ' ').trim() !== example) continue;
+			const own = instance.querySelector('label')?.text.replace(/\s+/g, ' ').trim();
+			if (!own || own === label) continue;
+			out.push({
+				rule: 'zds/default-text',
+				level: 'warn',
+				line: line(field),
+				message: `Beispiel aus ${def.name} (placeholder) steht noch im Feld „${own}“: „${example}“.`,
+				suggestion: `Ein passendes Beispiel setzen oder leer lassen (zds render ${def.slug} --set placeholder="").`
+			});
+		}
+	}
+	return out;
+}
+
+/**
  * Stehen gebliebene Beispieltexte auf einer ganzen Seite: Text gleich einer Vorgabe aus zds render
  * oder dieselbe Kommentarzahl an drei oder mehr Teasern. Erst wenn keine
  * Platzhalter in eckigen Klammern mehr stehen: Vorlagen tragen beides, und solange meldet
@@ -1392,7 +1433,7 @@ function partOf(text, v) {
  * @returns {import('./types.js').Finding[]}
  */
 function defaultTexts(root, line, defs, pending) {
-	if (!pageMain(root)) return [];
+	if (!pageMain(root)) return strayPlaceholders(root, line, defs);
 	// Stehen noch Platzhalter, meldet zds/placeholder-text sie. Die Beispielthemen des Seitenkopfs
 	// (Liveblog, Personen) gelten trotzdem: Wer den Kopf mit zds render header holt statt aus einer
 	// Vorlage, hat dort keine Platzhalter, und echte Themen von zeit.de blieben sonst stehen (A/B-Test
