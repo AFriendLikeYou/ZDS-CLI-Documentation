@@ -1,0 +1,28 @@
+{
+	"description": "Aufträge von der ZDS-Fläche (Kommentare mit @claude) kommen in die laufende Claude-Code-Sitzung.",
+	"hooks": {
+		"UserPromptSubmit": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/canvas-hook.mjs\" check",
+						"timeout": 5
+					}
+				]
+			}
+		],
+		"Stop": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/canvas-hook.mjs\" wait",
+						"timeout": 3600,
+						"asyncRewake": true
+					}
+				]
+			}
+		]
+	}
+}

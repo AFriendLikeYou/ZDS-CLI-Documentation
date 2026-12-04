@@ -82,6 +82,8 @@ export { checkContract, roleOf } from './contract.js';
 export { FIGMA_LIBRARY, figmaProps, figmaScript, figmaSpec } from './figma-build.js';
 export {
 	CANVAS_ACTIONS,
+	NOTE_COLORS,
+	canvasNote,
 	COMMENT_TYPES,
 	FRAME_FILES,
 	COMMENT_STATES,

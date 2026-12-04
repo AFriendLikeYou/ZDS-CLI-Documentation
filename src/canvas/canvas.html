@@ -131,6 +131,9 @@
 				font: 11px/1.5 var(--mono);
 				overflow-wrap: anywhere;
 			}
+			/* Die Fläche läuft bis an den Rand, auch hinter das Eingabefeld des Hosts (wie bei Figma). Nur
+			   die Bedienelemente weichen den Insets aus: Margins verschieben absolut gesetzte Elemente von
+			   der Kante weg, an der sie hängen. */
 			.app {
 				position: fixed;
 				inset: 0;
@@ -154,6 +157,108 @@
 				left: 0;
 				top: 0;
 				transform-origin: 0 0;
+			}
+			/* Notizzettel: frei auf der Fläche, wie in Miro. Farben fest, unabhängig vom Thema. */
+			/* Über den Fassungen; nur die Zettel selbst nehmen Klicks an. */
+			.notes {
+				position: absolute;
+				inset: 0;
+				z-index: 20;
+				pointer-events: none;
+			}
+			.sticky {
+				position: absolute;
+				display: grid;
+				grid-template-rows: auto 1fr auto;
+				padding: 10px 12px 8px;
+				border-radius: 4px;
+				color: #252525;
+				box-shadow:
+					0 1px 2px rgba(0, 0, 0, 0.08),
+					0 6px 16px rgba(0, 0, 0, 0.08);
+				cursor: grab;
+				touch-action: none;
+				pointer-events: auto;
+			}
+			.sticky.is-dragging {
+				cursor: grabbing;
+				box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+			}
+			.sticky__text {
+				grid-row: 2;
+				width: 100%;
+				height: 100%;
+				padding: 0;
+				border: 0;
+				background: none;
+				color: inherit;
+				font: 15px/1.35 var(--body);
+				resize: none;
+				outline: none;
+				cursor: text;
+			}
+			.sticky__by {
+				grid-row: 3;
+				font-size: 11px;
+				color: rgba(37, 37, 37, 0.55);
+			}
+			.sticky__bar {
+				grid-row: 1;
+				display: flex;
+				gap: 4px;
+				align-items: center;
+				height: 18px;
+				margin-bottom: 4px;
+				opacity: 0;
+				transition: opacity 120ms ease-out;
+			}
+			.sticky:hover .sticky__bar,
+			.sticky:focus-within .sticky__bar {
+				opacity: 1;
+			}
+			.sticky__dot {
+				width: 14px;
+				height: 14px;
+				padding: 0;
+				border: 1px solid rgba(0, 0, 0, 0.15);
+				border-radius: 50%;
+				cursor: pointer;
+			}
+			.sticky__dot[aria-pressed='true'] {
+				box-shadow: 0 0 0 2px #252525;
+			}
+			.sticky__del {
+				margin-left: auto;
+				width: 18px;
+				height: 18px;
+				padding: 0;
+				border: 0;
+				background: none;
+				color: rgba(37, 37, 37, 0.6);
+				cursor: pointer;
+			}
+			.sticky__del svg {
+				width: 16px;
+				height: 16px;
+			}
+			.sticky__size {
+				position: absolute;
+				right: 0;
+				bottom: 0;
+				width: 14px;
+				height: 14px;
+				cursor: nwse-resize;
+				background: linear-gradient(135deg, transparent 50%, rgba(0, 0, 0, 0.18) 50%);
+				border-bottom-right-radius: 4px;
+			}
+			.app.is-sticky,
+			.app.is-sticky .world {
+				cursor: crosshair;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.sticky__bar {
+					transition: none;
+				}
 			}
 			.obj {
 				position: absolute;
@@ -556,6 +661,7 @@
 			.float {
 				position: absolute;
 				z-index: 6;
+				margin: var(--safe-top, 0) var(--safe-right, 0) var(--safe-bottom, 0) var(--safe-left, 0);
 				background: var(--surface);
 				border-radius: 12px;
 				box-shadow: var(--shadow);
@@ -666,6 +772,114 @@
 				background: var(--ink);
 				color: var(--surface);
 			}
+			.icons button[data-toggle][aria-pressed='true'] {
+				background: var(--sunken);
+				color: var(--ink);
+			}
+			/* Symbolknopf wie in Figma: 32 px, ohne Fläche, Hover leise. */
+			.icon-btn {
+				display: grid;
+				place-items: center;
+				width: 32px;
+				height: 32px;
+				padding: 0;
+				border: 0;
+				border-radius: 8px;
+				background: transparent;
+				color: var(--ink);
+				cursor: pointer;
+			}
+			.icon-btn:disabled {
+				opacity: 0.32;
+				cursor: default;
+			}
+			.icon-btn--primary {
+				background: var(--ink);
+				color: var(--surface);
+			}
+			@media (hover: hover) {
+				.icon-btn:not(:disabled, .icon-btn--primary):hover {
+					background: var(--sunken);
+				}
+				.icon-btn--danger:not(:disabled):hover {
+					color: var(--bad);
+				}
+			}
+			.iconbar {
+				display: flex;
+				align-items: center;
+				gap: 2px;
+				margin: 0 -6px;
+			}
+			.iconbar i {
+				width: 1px;
+				height: 18px;
+				margin: 0 4px;
+				background: var(--line);
+			}
+			.iconbar__end {
+				margin-left: auto;
+			}
+			/* Tooltips sofort statt nach einer Sekunde wie beim title-Attribut. */
+			[data-tip] {
+				position: relative;
+			}
+			@media (hover: hover) {
+				[data-tip]:hover::after {
+					content: attr(data-tip);
+					position: absolute;
+					top: calc(100% + 6px);
+					left: 50%;
+					translate: -50% 0;
+					z-index: 30;
+					padding: 4px 7px;
+					border-radius: 6px;
+					background: var(--ink);
+					color: var(--surface);
+					font: 500 11px/1.3 var(--body);
+					white-space: nowrap;
+					pointer-events: none;
+				}
+				.iconbar > [data-tip]:first-child:hover::after {
+					left: 0;
+					translate: none;
+				}
+				:is(.zoom, .pending, .panel) [data-tip]:hover::after {
+					top: auto;
+					bottom: calc(100% + 8px);
+				}
+				.zoom > [data-tip]:last-child:hover::after,
+				.iconbar > [data-tip]:last-child:hover::after {
+					left: auto;
+					right: 0;
+					translate: none;
+				}
+			}
+			.panel__meta {
+				margin-top: -8px;
+				color: var(--muted);
+				font-size: 12px;
+			}
+			.section-title {
+				color: var(--muted);
+				font-size: 11px;
+				font-weight: 600;
+			}
+			.status-dot {
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+			}
+			.status-dot::before {
+				content: '';
+				width: 7px;
+				height: 7px;
+				border-radius: 50%;
+				background: var(--good);
+			}
+			.status-dot--bad::before {
+				background: var(--bad);
+			}
 			.icons i {
 				width: 1px;
 				margin: 7px 4px;
@@ -679,8 +893,7 @@
 			}
 			.panel.panel--side {
 				top: 70px;
-				bottom: 72px;
-				max-height: none;
+				max-height: calc(100% - 142px);
 			}
 			.panel.panel--menu {
 				left: 50%;
@@ -722,6 +935,59 @@
 			}
 			.app.is-inline .open-large {
 				display: block;
+			}
+			/* Typo beim Darüberfahren: Spec-Karte neben der Fassung, gestrichelte Linie zum Text. */
+			.type-card {
+				position: fixed;
+				z-index: 7;
+				width: 248px;
+				display: grid;
+				gap: 6px;
+				padding: 12px 14px;
+				border-radius: 12px;
+				background: #161616;
+				color: #fff;
+				font: 12px/1.35 var(--body);
+				box-shadow:
+					0 0 0 1px rgba(255, 255, 255, 0.12),
+					0 10px 30px rgba(0, 0, 0, 0.25);
+				pointer-events: none;
+			}
+			.type-card b {
+				font-size: 13px;
+				font-weight: 600;
+			}
+			.type-card__row {
+				display: grid;
+				grid-template-columns: 76px 1fr;
+				gap: 8px;
+			}
+			.type-card__row > span:first-child,
+			.type-card__foot {
+				color: #9a9a9a;
+			}
+			.type-card code {
+				font: 10px var(--mono);
+				color: #7fb8ff;
+			}
+			.type-card__foot {
+				padding-top: 6px;
+				border-top: 1px solid #333;
+			}
+			.type-lead {
+				position: fixed;
+				inset: 0;
+				z-index: 6;
+				pointer-events: none;
+			}
+			.app.is-inline::after {
+				content: '';
+				position: absolute;
+				inset: auto 0 0;
+				z-index: 5;
+				height: 140px;
+				background: linear-gradient(transparent, var(--ground) 75%);
+				pointer-events: none;
 			}
 			.app.is-inline :is(.tools, .zoom, .status, #panel, .title),
 			.app.is-inline .pins {
@@ -1234,6 +1500,53 @@
 			.finding .error {
 				color: var(--bad);
 			}
+			/*
+			 * Schmal (Seitenpanel neben dem Chat öffnet etwa halb so breit wie der Chat, mindestens um
+			 * 320 px): Titel und Werkzeuge in zwei Reihen, Seitenleiste als Blatt von unten, Brotkrumen
+			 * nur mit dem gewählten Baustein.
+			 */
+			@media (max-width: 599px) {
+				.title {
+					max-width: calc(100% - 32px);
+					overflow: hidden;
+					white-space: nowrap;
+					text-overflow: ellipsis;
+				}
+				.tools {
+					top: 66px;
+				}
+				.panel {
+					top: 120px;
+					max-height: calc(100% - 190px);
+				}
+				.panel.panel--side {
+					top: auto;
+					right: 8px;
+					bottom: 8px;
+					left: 8px;
+					width: auto;
+					max-height: min(45%, 420px);
+				}
+				.panel.panel--menu {
+					left: 16px;
+					right: 16px;
+					width: auto;
+					translate: none;
+				}
+				.app.has-side :is(.zoom, .crumbs, .status) {
+					display: none;
+				}
+				.crumbs {
+					max-width: calc(100% - 248px);
+				}
+				.crumbs > :not(:nth-last-child(-n + 2)) {
+					display: none;
+				}
+				.crumbs::before {
+					content: '…';
+					padding: 0 4px;
+				}
+			}
 		</style>
 	</head>
 	<body>
@@ -1317,7 +1630,18 @@
 			 * Im Verlauf des Chats ist die Fläche nur eine Karte: Übersicht und ein Knopf, der sie groß
 			 * öffnet. Die Werkzeuge kommen erst in der großen Ansicht.
 			 */
-			const HOST = { mode: '', modes: [], focus: '', stuck: false };
+			const HOST = { mode: '', modes: [], focus: '', stuck: false, size: null };
+			/** Höhe für size-changed: als Karte flach (höchstens maxHeight), groß so hoch wie der Container. */
+			/** Insets des Hosts (Eingabefeld unten, Kopf oben) in Pixeln. */
+			const safe = (side) =>
+				parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--safe-${side}`)) ||
+				0;
+			/** Höhe, die frei sichtbar ist: ohne den Teil hinter dem Eingabefeld des Hosts. */
+			const viewH = () => $('app').clientHeight - safe('top') - safe('bottom');
+			const hostHeight = () =>
+				inline()
+					? Math.min(420, HOST.size?.maxHeight ?? 420)
+					: (HOST.size?.height ?? HOST.size?.maxHeight ?? 760);
 			// Kann der Chat die Fläche nicht groß öffnen (stuck), bleibt sie voll bedienbar im Verlauf:
 			// Eine Karte, deren einziger Knopf nichts tut, wäre schlechter als die Werkzeuge an Ort und Stelle.
 			const inline = () => APP && HOST.mode === 'inline' && !HOST.stuck;
@@ -1326,7 +1650,7 @@
 				if (hostReady)
 					hostNotify('ui/notifications/size-changed', {
 						width: document.documentElement.clientWidth,
-						height: inline() ? 420 : 760
+						height: hostHeight()
 					});
 				// Nach dem Wechsel hat die Fläche eine neue Größe: neu einpassen oder das Neue zeigen.
 				setTimeout(() => {
@@ -1384,11 +1708,21 @@
 				const root = document.documentElement;
 				if (ctx?.theme === 'dark' || ctx?.theme === 'light') root.dataset.theme = ctx.theme;
 				if (ctx?.availableDisplayModes) HOST.modes = ctx.availableDisplayModes;
+				if (ctx?.containerDimensions) HOST.size = ctx.containerDimensions;
+				// Sicherer Bereich: im Seitenpanel die Kante zum Gespräch, sonst der Composer unten.
+				for (const side of ['top', 'right', 'bottom', 'left'])
+					if (typeof ctx?.safeAreaInsets?.[side] === 'number')
+						root.style.setProperty(`--safe-${side}`, `${ctx.safeAreaInsets[side]}px`);
 				if (ctx?.displayMode && ctx.displayMode !== HOST.mode) {
 					HOST.mode = ctx.displayMode;
 					if (ctx.displayMode !== 'inline') HOST.stuck = false;
 					showMode();
-				}
+				} else if (ctx?.containerDimensions && hostReady)
+					// Nur die Größe hat sich geändert (Panelkante gezogen): Höhe melden, Ansicht nicht neu einpassen.
+					hostNotify('ui/notifications/size-changed', {
+						width: document.documentElement.clientWidth,
+						height: hostHeight()
+					});
 				const cs = getComputedStyle(root);
 				// Eigene Werte als Rückfall merken, bevor die des Hosts sie überlagern.
 				for (const k of ['ground', 'surface', 'ink', 'muted', 'line'])
@@ -1397,32 +1731,204 @@
 					if (/^--[\w-]+$/.test(k) && typeof v === 'string') root.style.setProperty(k, v);
 				root.dataset.host = '1';
 			}
-			/** Der Agent sieht, was die Person sieht: gewähltes Ding, Breite, Ebenen. */
+			/** Was die Person gewählt hat: Fassung und, wenn angeklickt, der Baustein darin. */
+			function selectionInfo() {
+				const f = frame(S.selected);
+				const path = !f
+					? ''
+					: S.block?.frame === f.id
+						? S.block.path
+						: S.picked?.frame === f.id
+							? S.picked.at
+							: '';
+				const node = path
+					? objs
+							.get(f.id)
+							?.iframe.contentDocument?.querySelector(`[data-zds-path="${CSS.escape(path)}"]`)
+					: null;
+				return {
+					dir: APPDIR,
+					canvas: DATA.canvas.title,
+					frame: f ? { id: f.id, name: f.name } : null,
+					block: path
+						? {
+								path,
+								slug: String(path).split(' > ').at(-1),
+								name: blockName(path),
+								role: node?.dataset.zdsRole ?? null
+							}
+						: null,
+					width: f ? widthOf(f) : S.width,
+					layers: [...S.layers]
+				};
+			}
+			/** Die Auswahl in einem Satz, für den Agenten. */
+			function selectionText(sel = selectionInfo()) {
+				const what = !sel.frame
+					? 'nichts gewählt'
+					: sel.block
+						? `in „${sel.frame.name}“ (${sel.frame.id}) den Baustein „${sel.block.name}“ (${sel.block.slug}, Pfad ${sel.block.path}${sel.block.role ? `, Rolle ${sel.block.role}` : ''}) gewählt`
+						: `„${sel.frame.name}“ (${sel.frame.id}) gewählt`;
+				return `Fläche „${sel.canvas}“ (dir: ${sel.dir}). Die Person hat ${what}, Breite ${sel.width} px, Ebenen: ${sel.layers.join(', ') || 'keine'}.`;
+			}
+			/** Der Agent sieht, was die Person sieht: gewähltes Ding und Baustein, Breite, Ebenen. */
 			const tellContext = (() => {
 				let timer = 0;
 				return () => {
 					if (!APP || !hostReady) return;
 					clearTimeout(timer);
 					timer = setTimeout(() => {
-						const f = frame(S.selected);
+						const sel = selectionInfo();
 						hostRequest('ui/update-model-context', {
-							content: [
-								{
-									type: 'text',
-									text: `Fläche „${DATA.canvas.title}“ (dir: ${APPDIR}). Die Person hat ${f ? `„${f.name}“ (${f.id}) gewählt` : 'nichts gewählt'}, Breite ${f ? widthOf(f) : S.width} px, Ebenen: ${[...S.layers].join(', ') || 'keine'}.`
-								}
-							]
+							content: [{ type: 'text', text: selectionText(sel) }],
+							structuredContent: sel
 						}).catch(() => {});
 					}, 1200);
 				};
 			})();
-			/** Dem Agenten im Chat sagen, dass auf der Fläche etwas für ihn liegt. */
-			const tellAgent = (text) =>
-				APP
-					? hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text }] }).catch(
-							() => {}
-						)
-					: null;
+			/**
+			 * Werkzeuge der Oberfläche: Damit arbeitet Claude in der offenen Fläche (wählen, heranholen),
+			 * statt nur über den Server. Chats ohne diese Möglichkeit fragen nie danach.
+			 */
+			const VIEW_TOOLS = [
+				{
+					name: 'canvas_selection',
+					description:
+						'Zeigt, was die Person auf der offenen Fläche gewählt hat: Fassung und Baustein mit Pfad.',
+					inputSchema: { type: 'object', properties: {} },
+					run: () => {
+						const sel = selectionInfo();
+						return { text: selectionText(sel), data: sel };
+					}
+				},
+				{
+					name: 'canvas_select',
+					description:
+						'Wählt auf der offenen Fläche eine Fassung und optional einen Baustein darin und holt sie nah heran.',
+					inputSchema: {
+						type: 'object',
+						properties: {
+							frame: { type: 'string', description: 'ID der Fassung' },
+							path: {
+								type: 'string',
+								description:
+									'Pfad des Bausteins wie in canvas_selection; leer für die ganze Fassung'
+							}
+						},
+						required: ['frame']
+					},
+					run: ({ frame: id, path }) => {
+						const f = frame(id);
+						if (!f) throw new Error(`Die Fassung ${id} gibt es auf dieser Fläche nicht.`);
+						const node = path
+							? objs
+									.get(f.id)
+									?.iframe.contentDocument?.querySelector(`[data-zds-path="${CSS.escape(path)}"]`)
+							: null;
+						if (path && !node) throw new Error(`In „${f.name}“ gibt es keinen Baustein ${path}.`);
+						selectBlock(f, node);
+						focusOn(f.id, true);
+						const sel = selectionInfo();
+						return { text: selectionText(sel), data: sel };
+					}
+				},
+				{
+					name: 'canvas_show',
+					description:
+						'Passt die Ansicht der offenen Fläche an: eine Fassung nah heranholen oder ohne Angabe alles einpassen.',
+					inputSchema: {
+						type: 'object',
+						properties: { frame: { type: 'string', description: 'ID der Fassung' } }
+					},
+					run: ({ frame: id } = {}) => {
+						if (id && !frame(id))
+							throw new Error(`Die Fassung ${id} gibt es auf dieser Fläche nicht.`);
+						if (id) focusOn(id, true);
+						else fitView();
+						return {
+							text: id ? `${id} herangeholt.` : 'Alles eingepasst.',
+							data: { frame: id ?? null }
+						};
+					}
+				}
+			];
+			/** Anfragen des Chats an die Werkzeuge der Oberfläche beantworten. */
+			function answerTool(m) {
+				const send = (msg) => parent.postMessage({ jsonrpc: '2.0', id: m.id, ...msg }, '*');
+				if (m.method === 'tools/list')
+					return send({
+						result: {
+							tools: VIEW_TOOLS.map(({ name, description, inputSchema }) => ({
+								name,
+								description,
+								inputSchema
+							}))
+						}
+					});
+				const tool = VIEW_TOOLS.find((t) => t.name === m.params?.name);
+				if (!tool)
+					return send({
+						error: { code: -32602, message: `Unbekanntes Werkzeug: ${m.params?.name}` }
+					});
+				try {
+					const out = tool.run(m.params?.arguments ?? {});
+					send({
+						result: { content: [{ type: 'text', text: out.text }], structuredContent: out.data }
+					});
+				} catch (e) {
+					send({ result: { isError: true, content: [{ type: 'text', text: e.message }] } });
+				}
+			}
+			/**
+			 * Dem Agenten im Chat einen Auftrag geben. Claude startet damit nie selbst einen Turn: Es fragt
+			 * einmal nach Erlaubnis oder legt den Text ins Eingabefeld, die Person bestätigt. Darum steht
+			 * in der Nachricht nur, was die Person lesen und abnicken kann; Befehle und Ordner gehen vorher
+			 * still als Kontext an Claude. Die Fläche sagt, was passiert ist, und bietet bei Ablehnung
+			 * erneutes Senden an.
+			 * @param {string} text  die Nachricht, so wie sie im Eingabefeld stehen soll
+			 * @param {string} [how]  Hinweis für Claude, wie der Auftrag zu holen ist (nur Kontext)
+			 */
+			async function tellAgent(text, how = '') {
+				if (!APP) return;
+				const send = async () => {
+					if (how)
+						await hostRequest('ui/update-model-context', {
+							content: [{ type: 'text', text: `${how} (dir: ${APPDIR})` }],
+							structuredContent: { dir: APPDIR, how }
+						}).catch(() => {});
+					let res = null;
+					try {
+						res = await hostRequest('ui/message', {
+							role: 'user',
+							content: [{ type: 'text', text }]
+						});
+					} catch {
+						res = { isError: true };
+					}
+					if (res?.isError) {
+						S.message = 'Claude hat den Auftrag gerade nicht angenommen.';
+						S.messageAction = {
+							label: 'Nochmal senden',
+							run: () => {
+								S.messageAction = null;
+								send();
+							}
+						};
+					} else {
+						S.message = 'An Claude geschickt. Fragt der Chat nach, dort bestätigen.';
+						S.messageAction = null;
+						clearTimeout(tellAgent.timer);
+						tellAgent.timer = setTimeout(() => {
+							if (S.message.startsWith('An Claude geschickt')) {
+								S.message = '';
+								drawChrome();
+							}
+						}, 6000);
+					}
+					drawChrome();
+				};
+				return send();
+			}
 
 			const $ = (id) => document.getElementById(id);
 			const el = (tag, attrs = {}, ...kids) => {
@@ -1449,6 +1955,7 @@
 					'<rect x="4" y="5" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="8" height="5" rx="1.5"/><path d="M15.5 16.5H20"/>',
 				size: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M9.5 14.5l5-5M11 9.5h3.5V13"/>',
 				note: '<path d="M5 5.5h14v10h-6l-4 3.5v-3.5H5z"/><path d="M9 9.5h6M9 12.5h3.5"/>',
+				sticky: '<path d="M5 5h14v9l-5 5H5z"/><path d="M14 19v-5h5"/>',
 				knobs:
 					'<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
 				folder: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.4"/>',
@@ -1470,6 +1977,13 @@
 				down: '<path d="M12 6v12M7 13l5 5 5-5"/>',
 				star: '<path d="M12 4l2.3 5 5.2.5-3.9 3.5 1.1 5.2L12 15.6 7.3 18.2l1.1-5.2L4.5 9.5 9.7 9z"/>',
 				x: '<path d="M7 7l10 10M17 7 7 17"/>',
+				trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 10.5v5M13.5 10.5v5"/>',
+				copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
+				undo: '<path d="M9 7 5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/>',
+				fit: '<path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15"/>',
+				box: '<path d="M4.5 9.5h15M12 9.5v10M5 4.5h14a.5.5 0 0 1 .5.5v14a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V5a.5.5 0 0 1 .5-.5z"/>',
+				dir: '<path d="M4.5 7.5a1.5 1.5 0 0 1 1.5-1.5h3.8l1.7 2H18a1.5 1.5 0 0 1 1.5 1.5v7.5A1.5 1.5 0 0 1 18 18.5H6a1.5 1.5 0 0 1-1.5-1.5z"/>',
+				send: '<path d="M5 12h12M13 7l5 5-5 5"/>',
 				view: '<path d="M3.5 12s3-6 8.5-6 8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z"/><circle cx="12" cy="12" r="2.5"/>',
 				side: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M14 5v14"/>'
 			};
@@ -1478,6 +1992,7 @@
 			const TOOLS = [
 				['select', 'Auswählen und anordnen (V)'],
 				['note', 'Kommentieren (C)'],
+				['sticky', 'Notizzettel (N)'],
 				['measure', 'Messen (M)'],
 				null,
 				['view', 'Ansicht: Ebenen, Breite, Hell oder dunkel'],
@@ -1503,6 +2018,8 @@
 				width: Math.min(1280, Math.max(320, Number(params.get('width')) || 320)),
 				selected: params.get('frame') ?? '',
 				picked: null,
+				// Abstände eines Elements, festgehalten per Klick (Ebene Abstände): { frame, node, gap }
+				inspect: null,
 				openNote: null,
 				draft: { text: '', type: 'fassung' },
 				// Regler: Vorschau je Fassung, noch nicht abgelegt.
@@ -1566,13 +2083,24 @@
 				}
 				S.message = '';
 				// Im Chat erfährt der Agent sofort, wenn ihn jemand anspricht oder ein Stapel bereitliegt.
-				if (path === '/api/comment' && data.result?.for?.length)
+				if (path === '/api/comment' && data.result?.for?.length) {
+					const r = data.result;
+					const where = [r.at ? blockName(r.at) : '', frame(body.frame)?.name]
+						.filter(Boolean)
+						.join(' in ');
 					tellAgent(
-						`Auf der Fläche „${DATA.canvas.title}“ liegt ein Auftrag für @${data.result.for.join(', @')} (Kommentar ${data.result.id}${data.result.at ? ` an „${data.result.at}“` : ''}): ${data.result.text}\nBitte mit zds_canvas claim ${data.result.id} übernehmen (dir: ${APPDIR}).`
+						`${r.text.trim()}\n(Fläche „${DATA.canvas.title}“${where ? `, ${where}` : ''} · Auftrag ${r.id})`,
+						`Auftrag ${r.id} auf der Fläche übernehmen: zds_canvas claim ${r.id}`
 					);
+				}
+				// Im Browser (zds canvas serve): Claude Code holt den Auftrag über den Hook des ZDS-Plugins.
+				if (!APP && path === '/api/comment' && data.result?.for?.includes('claude'))
+					S.message =
+						'Liegt für Claude bereit: Claude Code mit ZDS-Plugin übernimmt, sobald die Sitzung frei ist.';
 				if (path === '/api/batch')
 					tellAgent(
-						`Auf der Fläche „${DATA.canvas.title}“ liegt Stapel ${data.result.id} mit ${data.result.items.length} Kommentaren bereit. Bitte mit zds_canvas tasks holen und abarbeiten (dir: ${APPDIR}).`
+						`@claude Bitte die ${data.result.items.length} offenen Kommentare auf der Fläche „${DATA.canvas.title}“ abarbeiten (Stapel ${data.result.id}).`,
+						`Stapel ${data.result.id} holen: zds_canvas tasks`
 					);
 				return data.result;
 			}
@@ -1861,17 +2389,32 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 @media (prefers-reduced-motion:reduce){.zc-src,.zc-dragging,.zc-settle,.zc-slot{transition:none!important}.zc-no,.zc-thunk{animation:none}}
 .zc-layer{position:absolute;inset:0;pointer-events:none;z-index:2147483000;overflow:hidden;--zc-gap:#e5399b;--zc-type:#0d99ff;--zc-role:#7b61ff;--zc-warn:#e8890c}
 .zc-layer div{position:absolute}
-.zc-chip{position:static!important;padding:0 4px;border-radius:3px;background:currentColor;font:600 10px/14px ui-sans-serif,system-ui,sans-serif;white-space:nowrap}
-.zc-chip span{color:#fff}
-.zc-gap{color:var(--zc-gap);background:repeating-linear-gradient(135deg,rgba(229,57,155,.3) 0 1px,rgba(229,57,155,.08) 1px 5px);box-shadow:inset 0 1px 0 var(--zc-gap),inset 0 -1px 0 var(--zc-gap);display:grid;place-items:center;pointer-events:auto}
+/* Labels der Ebenen: eigene Klasse (zc-chip gehört dem Ziehen), feste Farben unabhängig vom Seitenthema. */
+.zc-layer .zc-tag{position:absolute;display:block;z-index:1;margin:0;padding:0 4px;border:0;border-radius:3px;background:var(--zc-c);color:#fff;font:600 10px/14px ui-sans-serif,system-ui,sans-serif;letter-spacing:0;text-transform:none;text-decoration:none;white-space:nowrap;box-shadow:none;translate:none;scale:none;pointer-events:none}
+.zc-layer .is-crowded>.zc-tag{display:none}
+.zc-layer .is-crowded.is-hover>.zc-tag,.zc-layer .zc-gap.is-crowded:hover>.zc-tag{display:block;z-index:3}
+.zc-gap{--zc-c:var(--zc-gap);color:var(--zc-gap);background:repeating-linear-gradient(135deg,rgba(229,57,155,.3) 0 1px,rgba(229,57,155,.08) 1px 5px);box-shadow:inset 0 1px 0 var(--zc-gap),inset 0 -1px 0 var(--zc-gap);display:grid;place-items:center;pointer-events:auto}
 .zc-gap.is-wide{box-shadow:inset 1px 0 0 var(--zc-gap),inset -1px 0 0 var(--zc-gap)}
-.zc-gap.is-off{color:var(--zc-warn);background:repeating-linear-gradient(135deg,rgba(232,137,12,.4) 0 1px,rgba(232,137,12,.12) 1px 5px);box-shadow:inset 0 1px 0 var(--zc-warn),inset 0 -1px 0 var(--zc-warn)}
-.zc-type{color:var(--zc-type);box-shadow:0 0 0 1px var(--zc-type)}
-.zc-type .zc-chip{position:absolute!important;right:-1px;bottom:100%;border-radius:3px 3px 0 0}
-.zc-type.is-inside .zc-chip{right:-1px;bottom:auto;top:-1px;border-radius:0 0 0 3px}
-.zc-type.is-below .zc-chip{right:auto;left:-1px;bottom:auto;top:100%;border-radius:0 0 3px 3px}
-.zc-role{color:var(--zc-role);border-radius:2px;box-shadow:0 0 0 1px var(--zc-role)}
-.zc-role .zc-chip{position:absolute!important;left:-1px;bottom:100%;border-radius:3px 3px 0 0}
+.zc-gap.is-off{--zc-c:var(--zc-warn);color:var(--zc-warn);background:repeating-linear-gradient(135deg,rgba(232,137,12,.4) 0 1px,rgba(232,137,12,.12) 1px 5px);box-shadow:inset 0 1px 0 var(--zc-warn),inset 0 -1px 0 var(--zc-warn)}
+.zc-gap>.zc-tag{position:static}
+/* Details eines Elements (Ebene Abstände, beim Überfahren oder festgehalten): Innenabstand, Gap, Radius. */
+.zc-insp{position:absolute;inset:0;pointer-events:none;z-index:2147483001;overflow:hidden;--zc-gap:#e5399b;--zc-radius:#0e9f6e;--zc-warn:#e8890c}
+.zc-insp div{position:absolute}
+.zc-insp .zc-tag{position:absolute;display:block;z-index:2;margin:0;padding:0 4px;border:0;border-radius:3px;background:var(--zc-c,var(--zc-gap));color:#fff;font:600 10px/14px ui-sans-serif,system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;box-shadow:none;translate:-50% -50%;scale:none}
+.zc-insp .zc-tag.is-off{--zc-c:var(--zc-warn)}
+.zc-insp__box{outline:1px dashed var(--zc-gap);outline-offset:0}
+.zc-insp__pad{background:repeating-linear-gradient(135deg,rgba(229,57,155,.22) 0 1px,rgba(229,57,155,.06) 1px 5px)}
+.zc-insp__space{background:rgba(229,57,155,.13);box-shadow:inset 0 0 0 1px rgba(229,57,155,.45)}
+.zc-insp .zc-tag--end{translate:-100% -50%}
+.zc-insp__gap{background:repeating-linear-gradient(45deg,rgba(229,57,155,.4) 0 1px,rgba(229,57,155,.12) 1px 4px);box-shadow:inset 0 0 0 1px rgba(229,57,155,.6)}
+.zc-insp .zc-tag--radius{--zc-c:var(--zc-radius);translate:none}
+.zc-type{--zc-c:var(--zc-type);color:var(--zc-type);outline:1px dashed rgba(13,153,255,.38);outline-offset:1px}
+.zc-type.is-same{outline:none;background:rgba(13,153,255,.12);box-shadow:0 0 0 1.5px var(--zc-type);border-radius:2px}
+.zc-type>.zc-tag{right:-1px;bottom:100%;border-radius:3px 3px 0 0}
+.zc-type.is-inside>.zc-tag{right:-1px;bottom:auto;top:-1px;border-radius:0 0 0 3px}
+.zc-type.is-below>.zc-tag{right:auto;left:-1px;bottom:auto;top:100%;border-radius:0 0 3px 3px}
+.zc-role{--zc-c:var(--zc-role);color:var(--zc-role);border-radius:2px;box-shadow:0 0 0 1px var(--zc-role)}
+.zc-role>.zc-tag{left:-1px;bottom:100%;border-radius:3px 3px 0 0}
 .zc-grid{inset:0;background-image:linear-gradient(rgba(255,0,0,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(255,0,0,.22) 1px,transparent 1px),linear-gradient(rgba(255,0,0,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,0,0,.09) 1px,transparent 1px);background-size:32px 32px,32px 32px,8px 8px,8px 8px}
 </style></head><body${/class="[^"]*\bz-page\b/.test(html) ? ' style="padding:0"' : ''}>${html}</body></html>`;
 
@@ -1889,11 +2432,39 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 			const isActions = (n) =>
 				n.matches('.z-stack--horizontal') && n.querySelector('[data-zds-role$="-action"]');
 
+			/**
+			 * Bausteine, die eine Seite gliedern: Ihre Lücken zeigt die Ebene dauerhaft. Lücken innerhalb
+			 * einer Komponente (Karussell, Artikel, Teaser) gibt es nur beim Darüberfahren.
+			 */
+			const STRUCTURE = ['page', 'section', 'grid', 'stack'];
+			const inStructure = (n) => {
+				const owner = n.closest('[data-zds-path]');
+				return !owner || STRUCTURE.includes(owner.dataset.zdsPath.split(' > ').at(-1));
+			};
+			/** Liegt die Lücke sichtbar in der Fassung, nicht in einem weggescrollten Teil (Karussell)? */
+			function visibleGap(doc, node, r) {
+				const W = doc.documentElement.clientWidth;
+				if (r.x < -1 || r.x + r.w > W + 1) return false;
+				for (let n = node; n && n !== doc.body; n = n.parentElement) {
+					const cs = doc.defaultView.getComputedStyle(n);
+					if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+					const c = n.getBoundingClientRect();
+					if (
+						r.x < c.left - 1 ||
+						r.x + r.w > c.right + 1 ||
+						r.y < c.top - 1 ||
+						r.y + r.h > c.bottom + 1
+					)
+						return false;
+				}
+				return true;
+			}
 			/** Lücken einer Fassung: zwischen Geschwistern im stack und zwischen Label und Feld. */
 			function gaps(doc) {
 				const out = [];
 				const shown = (n) => n.getClientRects().length > 0 && !n.classList.contains('zc-layer');
 				for (const stack of doc.querySelectorAll('.z-stack')) {
+					if (!inStructure(stack.parentElement ?? stack)) continue;
 					const kids = [...stack.children].filter(shown);
 					const across = stack.matches('.z-stack--horizontal');
 					for (let i = 1; i < kids.length; i++) {
@@ -1925,6 +2496,45 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						});
 					}
 				}
+				// Seiten aus Bausteinen (Vorlagen wie article, ressort) haben oft keinen z-stack: dann die
+				// Lücken zwischen benachbarten Bausteinen derselben Stelle messen.
+				const parents = new Set(
+					[...doc.querySelectorAll('[data-zds-path]')].map((n) => n.parentElement)
+				);
+				for (const parent of parents) {
+					if (!parent || parent.matches('.z-stack') || !inStructure(parent)) continue;
+					// Nur direkte Nachbarn: liegt Fließtext oder anderes Markup dazwischen, ist es keine Lücke.
+					const kids = [...parent.children].filter(
+						(n) => shown(n) && ![...n.classList].some((c) => c.startsWith('zc-'))
+					);
+					for (let i = 1; i < kids.length; i++) {
+						if (!kids[i - 1].matches('[data-zds-path]') || !kids[i].matches('[data-zds-path]'))
+							continue;
+						const a = kids[i - 1].getBoundingClientRect();
+						const b = kids[i].getBoundingClientRect();
+						const across = b.top < a.bottom && b.left >= a.right;
+						const size = across ? b.left - a.right : b.top - a.bottom;
+						if (size <= 0) continue;
+						out.push({
+							node: parent,
+							kind: across ? 'side-by-side' : 'blocks',
+							size,
+							rect: across
+								? {
+										x: a.right,
+										y: Math.min(a.top, b.top),
+										w: size,
+										h: Math.max(a.height, b.height)
+									}
+								: {
+										x: Math.min(a.left, b.left),
+										y: a.bottom,
+										w: Math.max(a.width, b.width),
+										h: size
+									}
+						});
+					}
+				}
 				for (const block of doc.querySelectorAll('.z-input, .z-textarea, .z-select')) {
 					const label = block.querySelector('label');
 					const next = label?.nextElementSibling;
@@ -1939,11 +2549,18 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 							rect: { x: a.left, y: a.bottom, w: b.width, h: b.top - a.bottom }
 						});
 				}
-				return out;
+				const seen = new Set();
+				return out.filter((g) => {
+					const key = [g.rect.x, g.rect.y, g.rect.w, g.rect.h].map(Math.round).join();
+					if (seen.has(key) || !visibleGap(doc, g.node, g.rect)) return false;
+					seen.add(key);
+					return true;
+				});
 			}
 
 			function drawLayers(doc) {
 				doc.querySelector('.zc-layer')?.remove();
+				drawInspect(doc, S.inspect?.node?.ownerDocument === doc ? S.inspect.node : null);
 				if (!S.layers.size) return;
 				const layer = doc.createElement('div');
 				layer.className = 'zc-layer';
@@ -1956,15 +2573,16 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 					if (title) d.title = title;
 					d.style.cssText = `left:${r.x - body.left}px;top:${r.y - body.top}px;width:${r.w}px;height:${r.h}px`;
 					if (chip) {
-						const c = doc.createElement('div');
-						c.className = 'zc-chip';
 						const t = doc.createElement('span');
+						t.className = 'zc-tag';
 						t.textContent = chip;
-						c.append(t);
-						d.append(c);
+						d.append(t);
 					}
 					layer.append(d);
+					return d;
 				};
+				/** Welche Markierung zu welchem Element gehört: für Labels, die nur beim Darüberfahren erscheinen. */
+				const boxes = new Map();
 				if (S.layers.has('grid')) {
 					const d = doc.createElement('div');
 					d.className = 'zc-grid';
@@ -1972,15 +2590,16 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				}
 				if (S.layers.has('spacing'))
 					for (const gap of (doc.zcGaps = gaps(doc))) {
+						// Zwischen Bausteinen ohne z-stack gibt es keine Regel der Matrix: nur messen, nicht bewerten.
 						const rule = DATA.spacing.find((s) => s.id === gap.kind);
 						const step = stepOf(doc, gap.size);
-						const off = Math.abs(tokenPx(doc, rule.token) - gap.size) >= 0.75;
+						const off = rule ? Math.abs(tokenPx(doc, rule.token) - gap.size) >= 0.75 : false;
 						// Stufe im Band, Beziehung beim Darüberfahren; weicht die Lücke von der Matrix ab, ist sie kräftiger.
 						put(
 							`zc-gap${off ? ' is-off' : ''}${gap.rect.h > gap.rect.w ? ' is-wide' : ''}`,
 							gap.rect,
 							step ?? String(Math.round(gap.size)),
-							`${step ?? `${Math.round(gap.size)} px, keine Stufe`} / ${rule.relation}${off ? ` / Matrix: ${rule.step}` : ''}`
+							`${step ?? `${Math.round(gap.size)} px, keine Stufe`} / ${rule?.relation ?? 'zwischen Bausteinen'}${off ? ` / Matrix: ${rule.step}` : ''}`
 						);
 					}
 				if (S.layers.has('type'))
@@ -1991,25 +2610,496 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 							continue;
 						const r = n.getBoundingClientRect();
 						if (!r.height) continue;
-						const cs = doc.defaultView.getComputedStyle(n);
-						put(
-							// Marke dort, wo sie nichts verdeckt: im Feld rechts, bei schmalen Dingen darunter, sonst darüber.
-							`zc-type${n.matches('input, textarea') ? ' is-inside' : r.width < 160 ? ' is-below' : ''}`,
-							{ x: r.left, y: r.top, w: r.width, h: r.height },
-							`fontsize-${Math.round(parseFloat(cs.fontSize))}${Number(cs.fontWeight) >= 600 ? ' bold' : ''}`
-						);
+						// Ruhig: nur gestrichelte Umrisse. Werte zeigt die Spec-Karte beim Darüberfahren.
+						const box = put('zc-type', { x: r.left, y: r.top, w: r.width, h: r.height });
+						box.zcType = typeOf(doc, n);
+						boxes.set(n, box);
 					}
 				if (S.layers.has('roles'))
 					for (const n of doc.querySelectorAll('[data-zds-role]')) {
 						const r = n.getBoundingClientRect();
-						put(
+						if (!r.height) continue;
+						const box = put(
 							'zc-role',
 							{ x: r.left, y: r.top, w: r.width, h: r.height },
 							n.dataset.zdsRole,
 							n.dataset.zdsPath
 						);
+						if (!boxes.has(n)) boxes.set(n, box);
 					}
 				doc.body.append(layer);
+				placeTags(doc, layer);
+				doc.zcBoxes = boxes;
+				// Einmal je Seite: verdeckte Labels erscheinen, wenn man über ihr Element fährt.
+				if (!doc.zcTagHover) {
+					doc.zcTagHover = true;
+					let last = null;
+					doc.addEventListener('mouseleave', () => {
+						if (S.inspect?.node?.ownerDocument !== doc) drawInspect(doc, null);
+						showTypeCard(doc, null);
+					});
+					doc.addEventListener('mousemove', (e) => {
+						// Abstände: Details des Elements unter dem Zeiger, solange keins festgehalten ist.
+						if (S.layers.has('spacing') && S.inspect?.node?.ownerDocument !== doc && !picking())
+							drawInspect(doc, inspectable(doc, e.target));
+						let n = e.target;
+						let box = null;
+						if (S.layers.has('type')) {
+							const t = textAt(doc, e.clientX, e.clientY);
+							box = t ? doc.zcBoxes.get(t) : null;
+						} else
+							for (let i = 0; n && i < 4 && !box; i++, n = n.parentElement)
+								box = doc.zcBoxes?.get(n);
+						if (box === last) return;
+						// Typo: Spec-Karte zum Text unter dem Zeiger (oder weg, wenn keiner da ist).
+						if (S.layers.has('type'))
+							showTypeCard(
+								doc,
+								box?.zcType ? box : null,
+								box ? [...doc.zcBoxes].find(([, b]) => b === box)?.[0] : null
+							);
+						last?.classList.remove('is-hover');
+						box?.classList.add('is-hover');
+						last = box;
+					});
+				}
+			}
+			/**
+			 * Text unter dem Zeiger, gemessen an den Zeilen des Textes selbst statt am Element unter dem
+			 * Zeiger: Unsichtbare Klickflächen (faux-link über dem ganzen Teaser) und Rahmen fangen so
+			 * nichts mehr ab. Bei mehreren Treffern gewinnt die kleinste Zeile.
+			 */
+			function textAt(doc, x, y) {
+				let best = null;
+				let area = Infinity;
+				const range = doc.createRange();
+				for (const [n, box] of doc.zcBoxes ?? []) {
+					if (!box.zcType || !n.isConnected) continue;
+					const rects = [];
+					if (n.matches('input, textarea')) rects.push(n.getBoundingClientRect());
+					else
+						for (const c of n.childNodes) {
+							if (c.nodeType !== 3 || !c.textContent.trim()) continue;
+							range.selectNodeContents(c);
+							rects.push(...range.getClientRects());
+						}
+					for (const r of rects) {
+						if (r.width <= 1 || r.height <= 1) continue;
+						if (x < r.left - 2 || x > r.right + 2 || y < r.top - 1 || y > r.bottom + 1) continue;
+						const a = r.width * r.height;
+						if (a < area) {
+							area = a;
+							best = n;
+						}
+					}
+				}
+				return best;
+			}
+			/** Typo eines Textes: Werte, passende Tokens und ein Schlüssel für „gleicher Stil“. */
+			function typeOf(doc, n) {
+				const cs = doc.defaultView.getComputedStyle(n);
+				const fs = Math.round(parseFloat(cs.fontSize));
+				const lh =
+					cs.lineHeight === 'normal' ? Math.round(fs * 1.2) : Math.round(parseFloat(cs.lineHeight));
+				const weight = Number(cs.fontWeight) || 400;
+				const root = doc.defaultView.getComputedStyle(doc.documentElement);
+				const fsToken =
+					Math.abs(tokenPx(doc, `--z-ds-fontsize-${fs}`) - fs) < 0.5 ? `fontsize-${fs}` : '';
+				const lhToken =
+					['10', '11', '12', '15'].find(
+						(k) =>
+							Math.abs(parseFloat(root.getPropertyValue(`--z-ds-lineheight-${k}`)) * fs - lh) < 0.6
+					) ?? '';
+				// Farbe: welcher Text-Token ergibt dieselbe Farbe?
+				const probe = doc.createElement('i');
+				doc.body.append(probe);
+				const color = ['100', '70', '55', '40'].find((k) => {
+					probe.style.color = `var(--z-ds-color-text-${k})`;
+					return doc.defaultView.getComputedStyle(probe).color === cs.color;
+				});
+				probe.remove();
+				return {
+					fs,
+					lh,
+					weight,
+					family: cs.fontFamily.split(',')[0].replace(/["']/g, ''),
+					fsToken,
+					lhToken: lhToken ? `lineheight-${lhToken}` : '',
+					color: color ? `color-text-${color}` : '',
+					key: `${cs.fontFamily}|${fs}|${lh}|${weight}|${cs.fontStyle}`
+				};
+			}
+			const ROLE_OF = {
+				H1: 'Überschrift',
+				H2: 'Überschrift',
+				H3: 'Überschrift',
+				H4: 'Überschrift',
+				P: 'Absatz',
+				A: 'Link',
+				BUTTON: 'Knopf',
+				LABEL: 'Label',
+				LI: 'Listeneintrag',
+				INPUT: 'Feld',
+				TEXTAREA: 'Feld'
+			};
+			/**
+			 * Spec-Karte neben der Fassung mit gestrichelter Linie zum Text; alle Texte im gleichen Stil
+			 * leuchten mit auf. Ohne box: Karte und Hervorhebung weg.
+			 */
+			function showTypeCard(doc, box, node) {
+				for (const b of doc.querySelectorAll('.zc-type.is-same')) b.classList.remove('is-same');
+				document.querySelector('.type-card')?.remove();
+				document.querySelector('.type-lead')?.remove();
+				if (!box || !node || !S.layers.has('type')) return;
+				const t = box.zcType;
+				const same = [...doc.querySelectorAll('.zc-type')].filter((b) => b.zcType?.key === t.key);
+				for (const b of same) b.classList.add('is-same');
+				const ifr = doc.defaultView.frameElement?.getBoundingClientRect();
+				if (!ifr) return;
+				const k = ifr.width / doc.documentElement.clientWidth;
+				const r = node.getBoundingClientRect();
+				const spot = {
+					x: ifr.left + r.left * k,
+					y: ifr.top + r.top * k,
+					w: r.width * k,
+					h: r.height * k
+				};
+				const owner = node.closest('[data-zds-path]');
+				// Teil der Komponente (Rubrik, Datum, Autor …), sonst die Rolle des Tags.
+				const bem = [...node.classList].some((c) => c.includes('__'));
+				const role = bem ? partName(node) : (ROLE_OF[node.tagName] ?? 'Text');
+				const row = (label, value, token) =>
+					el(
+						'div',
+						{ class: 'type-card__row' },
+						el('span', { text: label }),
+						el(
+							'span',
+							{},
+							el('b', { text: value }),
+							token ? ' ' : null,
+							token ? el('code', { text: token }) : null
+						)
+					);
+				const card = el(
+					'div',
+					{ class: 'type-card' },
+					el('b', { text: `${role}${owner ? ` · ${blockName(owner.dataset.zdsPath)}` : ''}` }),
+					row('Schrift', t.family),
+					row('Größe', `${t.fs} px`, t.fsToken || 'kein Token'),
+					row('Zeilenhöhe', `${t.lh} px`, t.lhToken),
+					row('Gewicht', t.weight >= 600 ? 'Bold' : 'Regular', String(t.weight)),
+					t.color ? row('Farbe', '', t.color) : null,
+					el('div', {
+						class: 'type-card__foot',
+						text: `${same.length}× dieser Stil auf der Fassung`
+					})
+				);
+				document.body.append(card);
+				// Rechts neben der Fassung, sonst links; vertikal am Text, im Fenster gehalten.
+				const W = card.offsetWidth;
+				const H = card.offsetHeight;
+				const right = ifr.right + 32 + W < innerWidth - 8;
+				const x = right ? ifr.right + 32 : Math.max(8, ifr.left - 32 - W);
+				const y = Math.min(Math.max(8, spot.y - 10), innerHeight - H - 8);
+				card.style.left = `${x}px`;
+				card.style.top = `${y}px`;
+				const ax = right ? spot.x + spot.w + 2 : spot.x - 2;
+				const ay = spot.y + spot.h / 2;
+				const bx = right ? x : x + W;
+				const by = y + 18;
+				const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+				svg.setAttribute('class', 'type-lead');
+				svg.setAttribute('width', String(innerWidth));
+				svg.setAttribute('height', String(innerHeight));
+				svg.innerHTML = `<path d="M${ax} ${ay} H${(ax + bx) / 2} V${by} H${bx}" fill="none" stroke="#0d99ff" stroke-width="1" stroke-dasharray="3 3"/><circle cx="${ax}" cy="${ay}" r="2.5" fill="#0d99ff"/>`;
+				document.body.append(svg);
+			}
+			/** Innenabstand, Gap und Radius eines Elements, gemessen in der gerenderten Fassung. */
+			function boxInfo(doc, n) {
+				const cs = doc.defaultView.getComputedStyle(n);
+				const px = (v) => Math.round(parseFloat(v) || 0);
+				const pad = ['Top', 'Right', 'Bottom', 'Left'].map((k) => px(cs[`padding${k}`]));
+				const flow = /flex|grid/.test(cs.display);
+				const gap = flow ? { row: px(cs.rowGap), column: px(cs.columnGap) } : { row: 0, column: 0 };
+				const radius = Math.max(
+					...['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map((k) =>
+						px(cs[`border${k}Radius`])
+					)
+				);
+				const border = ['Top', 'Right', 'Bottom', 'Left'].map((k) => px(cs[`border${k}Width`]));
+				return {
+					pad,
+					gap,
+					radius,
+					border,
+					any: pad.some(Boolean) || gap.row || gap.column || radius
+				};
+			}
+			/** Wert mit Stufe: „m 16“, ohne passende Stufe nur die Pixel (orange markiert). */
+			const spaceLabel = (doc, v) => {
+				const step = stepOf(doc, v);
+				return { text: step ? `${step} ${v}` : String(v), off: !step };
+			};
+			/** Deutsche Namen für Teile einer Komponente, abgeleitet aus der BEM-Klasse. */
+			const PART_NAMES = {
+				kicker: 'Rubrik',
+				title: 'Titel',
+				heading: 'Überschrift',
+				summary: 'Text',
+				text: 'Text',
+				lead: 'Text',
+				teaser: 'Text',
+				byline: 'Meta',
+				author: 'Autor',
+				authors: 'Autor',
+				meta: 'Meta',
+				metadata: 'Meta',
+				time: 'Datum',
+				date: 'Datum',
+				datetime: 'Datum',
+				actions: 'Aktionen',
+				action: 'Aktion',
+				media: 'Bild',
+				image: 'Bild',
+				figure: 'Bild',
+				img: 'Bild',
+				container: 'Inhalt',
+				content: 'Inhalt',
+				body: 'Inhalt',
+				link: 'Link',
+				label: 'Label',
+				p: 'Absatz',
+				h2: 'Überschrift',
+				h3: 'Überschrift'
+			};
+			function partName(n) {
+				if (n.matches('[data-zds-path]')) return blockName(n.dataset.zdsPath);
+				if (n.matches('a') && n.querySelector('h1, h2, h3, h4, h5, h6')) return 'Titel';
+				const bem = [...n.classList].map((c) => c.split('__')[1]).find(Boolean);
+				if (bem) {
+					const base = bem.split('--')[0];
+					return PART_NAMES[base] ?? PART_NAMES[base.split('-').at(-1)] ?? base;
+				}
+				const tag = n.tagName.toLowerCase();
+				return PART_NAMES[tag] ?? [...n.classList].find((c) => !c.startsWith('zc-')) ?? tag;
+			}
+			/**
+			 * Abstände zwischen den Teilen eines Elements, gemessen statt aus dem CSS gelesen: So zählen
+			 * Margins genauso wie gap. Bis vier Ebenen tief, damit der Teaser seine Rubrik, Titel, Text und
+			 * Meta zeigt. `source` sagt, ob der Wert aus gap kommt.
+			 */
+			function innerSpaces(doc, node, maxDepth = 4) {
+				const win = doc.defaultView;
+				const out = [];
+				const seen = new Set();
+				const blocky = (k) => {
+					if (!k.getClientRects().length || k.closest('.zc-layer, .zc-insp')) return false;
+					// Nur für Screenreader (visually-hidden): kein sichtbarer Teil.
+					const r = k.getBoundingClientRect();
+					if (r.width <= 1 || r.height <= 1) return false;
+					const d = win.getComputedStyle(k).display;
+					return d !== 'inline' && d !== 'contents' && d !== 'none';
+				};
+				const walk = (p, depth) => {
+					const kids = [...p.children].filter(blocky);
+					const pcs = win.getComputedStyle(p);
+					const flow = /flex|grid/.test(pcs.display);
+					for (let i = 1; i < kids.length; i++) {
+						const a = kids[i - 1].getBoundingClientRect();
+						const b = kids[i].getBoundingClientRect();
+						const across = b.top < a.bottom - 0.5 && b.left >= a.right - 0.5;
+						if (!across && b.top < a.bottom - 0.5) continue;
+						const size = across ? b.left - a.right : b.top - a.bottom;
+						if (size < 1) continue;
+						const rect = across
+							? {
+									x: a.right,
+									y: Math.min(a.top, b.top),
+									w: size,
+									h: Math.max(a.bottom, b.bottom) - Math.min(a.top, b.top)
+								}
+							: {
+									x: Math.min(a.left, b.left),
+									y: a.bottom,
+									w: Math.max(a.right, b.right) - Math.min(a.left, b.left),
+									h: size
+								};
+						const key = [rect.x, rect.y, rect.w, rect.h].map(Math.round).join();
+						if (seen.has(key) || !visibleGap(doc, p, rect)) continue;
+						seen.add(key);
+						const css = flow ? parseFloat(across ? pcs.columnGap : pcs.rowGap) || 0 : 0;
+						// Ans Ende geschoben (margin auto): Der Abstand wächst mit dem Platz, keine Stufe.
+						const pr = p.getBoundingClientRect();
+						const pushed =
+							flow &&
+							!across &&
+							/column/.test(pcs.flexDirection) &&
+							i === kids.length - 1 &&
+							Math.abs(pr.bottom - parseFloat(pcs.paddingBottom) - b.bottom) < 1 &&
+							Math.abs(css - size) >= 1 &&
+							size > css + parseFloat(win.getComputedStyle(kids[i]).marginTop) - 1 &&
+							win.getComputedStyle(kids[i]).marginTop !== '0px';
+						out.push({
+							a: kids[i - 1],
+							b: kids[i],
+							across,
+							depth,
+							size: Math.round(size),
+							rect,
+							source: pushed ? 'auto' : css && Math.abs(css - size) < 1 ? 'gap' : 'abstand'
+						});
+					}
+					if (depth < maxDepth) for (const k of kids) walk(k, depth + 1);
+				};
+				walk(node, 0);
+				return out.slice(0, 40);
+			}
+			/** Element unter dem Zeiger, das etwas zu zeigen hat: Innenabstand, Gap oder Radius. */
+			function inspectable(doc, target) {
+				let n = target;
+				for (let i = 0; n && n !== doc.body && i < 6; i++, n = n.parentElement) {
+					if (n.closest('.zc-layer, .zc-insp, .zc-grip, .zc-plus-layer')) return null;
+					if (boxInfo(doc, n).any) return n;
+				}
+				// Sonst die Komponente selbst (Teaser ohne eigenes gap): Ihre Abstände misst innerSpaces.
+				const owner = target.closest?.('[data-zds-path]');
+				return owner && !STRUCTURE.includes(owner.dataset.zdsPath.split(' > ').at(-1))
+					? owner
+					: null;
+			}
+			/** Zeichnet die Details eines Elements; ohne Element nur aufräumen. */
+			function drawInspect(doc, node) {
+				doc.querySelector('.zc-insp')?.remove();
+				if (!node?.isConnected || !S.layers.has('spacing')) return;
+				const info = boxInfo(doc, node);
+				const body = doc.body.getBoundingClientRect();
+				const r = node.getBoundingClientRect();
+				const layer = doc.createElement('div');
+				layer.className = 'zc-insp';
+				const rect = (cls, x, y, w, h) => {
+					if (w <= 0 || h <= 0) return null;
+					const d = doc.createElement('div');
+					d.className = cls;
+					d.style.cssText = `left:${x - body.left}px;top:${y - body.top}px;width:${w}px;height:${h}px`;
+					layer.append(d);
+					return d;
+				};
+				const tag = (text, x, y, extra = '') => {
+					const t = doc.createElement('span');
+					t.className = `zc-tag${extra}`;
+					t.textContent = text;
+					t.style.left = `${x - body.left}px`;
+					t.style.top = `${y - body.top}px`;
+					layer.append(t);
+				};
+				rect('zc-insp__box', r.left, r.top, r.width, r.height);
+				// Innenabstand: vier Ränder innerhalb des Rahmens; gleiche Werte nur einmal beschriften.
+				const [bt, br, bb, bl] = info.border;
+				const [pt, pr, pb, pl] = info.pad;
+				const inner = {
+					x: r.left + bl,
+					y: r.top + bt,
+					w: r.width - bl - br,
+					h: r.height - bt - bb
+				};
+				rect('zc-insp__pad', inner.x, inner.y, inner.w, pt);
+				rect('zc-insp__pad', inner.x, inner.y + inner.h - pb, inner.w, pb);
+				rect('zc-insp__pad', inner.x, inner.y + pt, pl, inner.h - pt - pb);
+				rect('zc-insp__pad', inner.x + inner.w - pr, inner.y + pt, pr, inner.h - pt - pb);
+				const sides = [
+					[pt, inner.x + inner.w / 2, inner.y + pt / 2],
+					[pr, inner.x + inner.w - pr / 2, inner.y + inner.h / 2],
+					[pb, inner.x + inner.w / 2, inner.y + inner.h - pb / 2],
+					[pl, inner.x + pl / 2, inner.y + inner.h / 2]
+				];
+				const same = info.pad.every((v) => v === pt);
+				for (const [v, x, y] of same ? sides.slice(0, 1) : sides)
+					if (v) {
+						const l = spaceLabel(doc, v);
+						tag(l.text, x, y, l.off ? ' is-off' : '');
+					}
+				// Abstände zwischen den Teilen: direkte Kinder als gap-Band, tiefere heller. Beschriftet wird,
+				// was Platz hat; den Rest listet die Seitenleiste.
+				const taken = [];
+				const labelled = new Set();
+				for (const g of innerSpaces(doc, node)) {
+					const own = g.depth === 0 && g.source === 'gap';
+					const band = rect(
+						own ? 'zc-insp__gap' : 'zc-insp__space',
+						g.rect.x,
+						g.rect.y,
+						g.rect.w,
+						g.rect.h
+					);
+					if (!band) continue;
+					const l = spaceLabel(doc, g.size);
+					const flex = g.source === 'auto';
+					const text = own ? `gap ${l.text}` : flex ? `↕ ${g.size}` : l.text;
+					if (own && labelled.has(g.across)) continue;
+					const x = own || g.across ? g.rect.x + g.rect.w / 2 : g.rect.x + g.rect.w - 2;
+					const y = g.rect.y + g.rect.h / 2;
+					tag(
+						text,
+						x,
+						y,
+						(l.off && !flex ? ' is-off' : '') + (own || g.across ? '' : ' zc-tag--end')
+					);
+					const t = layer.lastElementChild;
+					doc.body.append(layer);
+					const tr = t.getBoundingClientRect();
+					if (
+						taken.some(
+							(o) =>
+								tr.left < o.right && tr.right > o.left && tr.top < o.bottom && tr.bottom > o.top
+						)
+					)
+						t.remove();
+					else {
+						taken.push(tr);
+						if (own) labelled.add(g.across);
+					}
+				}
+				if (info.radius) tag(`r ${info.radius}`, r.left + 2, r.top + 2, ' zc-tag--radius');
+				doc.body.append(layer);
+			}
+			/**
+			 * Labels der Ebenen in der Fassung halten und Überlappungen vermeiden: Abstände zuerst (sie
+			 * stehen in ihrem Band), dann Typo und Rollen in Leserichtung. Wer keinen freien Platz findet,
+			 * zeigt sein Label nur beim Darüberfahren.
+			 */
+			function placeTags(doc, layer) {
+				const W = doc.documentElement.clientWidth;
+				const top = doc.body.getBoundingClientRect().top;
+				const taken = [];
+				const hits = (r) =>
+					taken.some(
+						(t) => r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top
+					);
+				const tags = [
+					...layer.querySelectorAll('.zc-gap > .zc-tag'),
+					...layer.querySelectorAll('.zc-type > .zc-tag, .zc-role > .zc-tag')
+				];
+				for (const tag of tags) {
+					const box = tag.parentElement;
+					let r = tag.getBoundingClientRect();
+					// Oben aus der Fassung: ins Element hinein statt darüber.
+					if (r.top < top && box.classList.contains('zc-type')) {
+						box.classList.remove('is-below');
+						box.classList.add('is-inside');
+						r = tag.getBoundingClientRect();
+					}
+					const dx = r.right > W ? W - r.right : r.left < 0 ? -r.left : 0;
+					if (dx) {
+						tag.style.translate = `${dx}px 0`;
+						r = tag.getBoundingClientRect();
+					}
+					if (hits(r)) {
+						box.classList.add('is-crowded');
+						continue;
+					}
+					taken.push(r);
+				}
 			}
 
 			const objs = new Map();
@@ -2038,6 +3128,8 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 			const widthOf = (f) => ownWidth(f) ?? (f.kind === 'element' ? 296 : S.width);
 
 			function applyView() {
+				document.querySelector('.type-card')?.remove();
+				document.querySelector('.type-lead')?.remove();
 				$('world').style.transform = `translate(${S.view.x}px, ${S.view.y}px) scale(${S.view.k})`;
 				$('world').style.setProperty('--inv', String(1 / S.view.k));
 				// Griffleiste, Plus und Etikett im Rahmen bleiben beim Zoomen gleich groß.
@@ -2467,6 +3559,15 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 					button('remove', 'Entfernen', IC.x, () => blockRemove(f, path), !m)
 				);
 				doc.body.append(bar);
+				// In der Fassung halten: Die Leiste liegt im Rahmen der Fassung und wäre sonst oben oder rechts
+				// abgeschnitten, besonders weit herausgezoomt (dann ist sie per --zc-inv groß). Oben kein Platz:
+				// an die Oberkante ins Element. Breiter als die Fassung: so weit verkleinern, dass sie passt.
+				const W = doc.documentElement.clientWidth;
+				const k = Math.min(1 / S.view.k, (W - 8) / bar.offsetWidth);
+				const above = r.top >= bar.offsetHeight * k + 8 * k;
+				bar.style.transform = `scale(${k}) translateY(${above ? 'calc(-100% - 8px)' : '8px'})`;
+				const left = Math.min(Math.max(4, r.left), W - 4 - bar.offsetWidth * k);
+				bar.style.left = `${left - body.left}px`;
 			}
 
 			function selectBlock(f, node) {
@@ -2875,15 +3976,16 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 					1.5,
 					(app.clientWidth - 160) / w,
 					Math.max(
-						(app.clientHeight - 200) / h,
-						Math.min(1, (app.clientWidth - 160) / w) * (h > app.clientHeight ? 1 : 0)
+						(viewH() - 200) / h,
+						Math.min(1, (app.clientWidth - 160) / w) * (h > viewH() ? 1 : 0)
 					)
 				);
 				S.view = {
 					k,
 					x: (app.clientWidth - w * k) / 2 - o.el.offsetLeft * k,
 					y:
-						Math.max(72, (app.clientHeight - 80 - h * k) / 2) -
+						safe('top') +
+						Math.max(72, (viewH() - 80 - h * k) / 2) -
 						(o.el.offsetTop + o.label.offsetHeight + 8) * k
 				};
 				applyView();
@@ -3288,36 +4390,23 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 							// Klick auf ein Band ändert den Abstand der Gruppe, Klick auf ein Ding seinen Innenabstand.
 							const band = e.target.closest?.('.zc-gap');
 							const gap = band ? doc.zcGaps?.[Number(band.dataset.gap)] : null;
-							let pad = band ? null : e.target;
-							while (
-								pad &&
-								pad !== doc.body &&
-								parseFloat(doc.defaultView.getComputedStyle(pad).paddingTop) +
-									parseFloat(doc.defaultView.getComputedStyle(pad).paddingLeft) <
-									4
-							)
-								pad = pad.parentElement;
-							const node =
-								gap?.node ?? (pad && pad !== doc.body && !pad.closest('.zc-layer') ? pad : null);
+							// Klick misst, Ändern geht über die Seitenleiste: das Element mit Innenabstand, Gap
+							// oder Radius festhalten, ein Band mit seinem Abstand.
+							const node = gap?.node ?? inspectable(doc, e.target);
 							if (node && !(S.layers.has('type') && !band)) {
 								e.preventDefault();
 								e.stopPropagation();
-								S.tweak = {
-									frame: f.id,
-									node,
-									kind: gap ? 'gap' : 'pad',
-									label: gap ? DATA.spacing.find((x) => x.id === gap.kind)?.relation : ''
-								};
+								S.inspect = { frame: f.id, node, gap };
+								S.tweak = null;
 								S.selected = f.id;
 								S.openNote = null;
 								markSelected();
-								return drawPins();
+								drawInspect(doc, gap ? null : node);
+								return draw();
 							}
 						}
 						if (S.layers.has('type') && !picking()) {
-							const t = e.target.closest?.(
-								'label, p, span, a, button, h1, h2, h3, h4, li, input, textarea'
-							);
+							const t = textAt(doc, e.clientX, e.clientY) ?? e.target.closest?.('input, textarea');
 							if (t && !t.closest('.zc-layer')) {
 								e.preventDefault();
 								e.stopPropagation();
@@ -3353,6 +4442,7 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						S.openNote = null;
 						S.selected = f.id;
 						draw();
+						tellContext();
 						$('draft-text')?.focus();
 					},
 					true
@@ -3381,7 +4471,10 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				// Nur wenn sich die Höhe wirklich ändert und erst im nächsten Bild: sonst meldet der Browser eine Schleife.
 				new ResizeObserver(() => {
 					const h = Math.ceil(doc.body.getBoundingClientRect().height);
-					if (h === S.heights[f.id]) return;
+					// Auch die Breite zählt: Die Ebenen messen in der gerenderten Fassung.
+					const w = doc.documentElement.clientWidth;
+					if (h === S.heights[f.id] && w === o.width) return;
+					o.width = w;
 					clearTimeout(o.timer);
 					o.timer = setTimeout(() => fit(f.id), 60);
 				}).observe(doc.body);
@@ -3665,6 +4758,8 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				S.view.y -= e.deltaY;
 				applyView();
 			}
+			/** Platz über den Dingen: schmal stehen Titel und Werkzeuge in zwei Reihen. */
+			const topGap = () => (matchMedia('(max-width: 599px)').matches ? 150 : 100);
 			function fitView() {
 				const boxes = [...objs.values()].map((o) => ({
 					x: o.el.offsetLeft,
@@ -3681,9 +4776,9 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				// Nach der Breite einpassen: Ganze Seiten sind sehr hoch, die Höhe würde alles winzig machen.
 				const k = Math.min(
 					1,
-					Math.max(0.3, (app.clientWidth - 96) / w, Math.min(0.5, (app.clientHeight - 180) / h))
+					Math.max(0.3, (app.clientWidth - 96) / w, Math.min(0.5, (viewH() - 180) / h))
 				);
-				S.view = { k: Math.round(k * 100) / 100, x: 48 - x * k, y: 90 - y * k };
+				S.view = { k: Math.round(k * 100) / 100, x: 48 - x * k, y: topGap() - 10 - y * k };
 				S.fitted = true;
 				applyView();
 				drawZoom();
@@ -3699,7 +4794,7 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 					S.view.k = Math.round(k * 100) / 100;
 				}
 				S.view.x = app.clientWidth / 2 - (o.el.offsetLeft + o.el.offsetWidth / 2) * S.view.k;
-				S.view.y = 100 - o.el.offsetTop * S.view.k;
+				S.view.y = topGap() - o.el.offsetTop * S.view.k;
 				draw();
 			}
 
@@ -3718,7 +4813,13 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						html: icon(IC.plus),
 						onclick: () => zoomTo(S.view.k + 0.1)
 					}),
-					el('button', { class: 'fit', type: 'button', text: 'Einpassen', onclick: fitView })
+					el('button', {
+						type: 'button',
+						'aria-label': 'Alles einpassen',
+						'data-tip': 'Alles einpassen',
+						html: icon(IC.fit),
+						onclick: fitView
+					})
 				);
 			}
 
@@ -3738,9 +4839,11 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 										: S.panel === key;
 						return el('button', {
 							type: 'button',
-							title: label,
 							'aria-label': label,
 							'aria-pressed': String(layer ? S.layers.has(key) : pressed),
+							'data-tip': label,
+							// Schalter (Seitenleiste, Ebenen) leiser als das gewählte Werkzeug: nur eins ist schwarz.
+							'data-toggle': key === 'side' || key === 'view' || layer ? '' : null,
 							html: icon(IC[key]),
 							onclick: () => {
 								if (key === 'theme') return cycleTheme();
@@ -3809,18 +4912,32 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				);
 			}
 
-			// In der Seitenleiste schließt „Schließen“ die Auswahl, in einem Menü das Menü.
+			/** Symbolknopf mit sofortigem Tooltip; label ist zugleich der Name für Screenreader. */
+			const iconBtn = (key, label, run, { off = false, kind = '' } = {}) =>
+				el('button', {
+					class: `icon-btn${kind ? ` icon-btn--${kind}` : ''}`,
+					type: 'button',
+					'aria-label': label,
+					'data-tip': label,
+					disabled: off ? '' : null,
+					html: icon(IC[key]),
+					onclick: run
+				});
+			// In der Seitenleiste schließt das Kreuz die Auswahl, in einem Menü das Menü.
 			const head = (title) =>
 				el(
 					'div',
-					{ class: 'row row--split' },
+					{ class: 'row row--split', style: 'align-items:center;margin-right:-8px' },
 					el('h3', { text: title }),
 					el('button', {
-						class: 'btn btn--quiet',
+						class: 'icon-btn',
 						type: 'button',
-						text: 'Schließen',
+						'aria-label': 'Schließen (Esc)',
+						'data-tip': 'Schließen (Esc)',
+						html: icon(IC.x),
 						onclick: () => {
 							if (S.panel) S.panel = null;
+							else if (S.inspect) S.inspect = null;
 							else if (S.block) S.block = null;
 							else S.selected = '';
 							S.picked = null;
@@ -4436,13 +5553,18 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 					head(f.name),
 					row('Vorlage', f.template ?? (f.kind === 'element' ? f.slug : 'frei gebaut')),
 					row('Entstanden aus', f.parent),
-					row(
-						'Prüfung',
-						errors.length
-							? `${errors.length} Fehler`
-							: f.findings.length
-								? `in Ordnung, ${f.findings.length} ${f.findings.length === 1 ? 'Hinweis' : 'Hinweise'}`
-								: 'in Ordnung'
+					el(
+						'div',
+						{ class: 'row row--split' },
+						el('span', { class: 'hint', text: 'Prüfung' }),
+						el('span', {
+							class: `status-dot${errors.length ? ' status-dot--bad' : ''}`,
+							text: errors.length
+								? `${errors.length} Fehler`
+								: f.findings.length
+									? `OK · ${f.findings.length} ${f.findings.length === 1 ? 'Hinweis' : 'Hinweise'}`
+									: 'OK'
+						})
 					),
 					// Fehler stehen da, Hinweise nur auf Wunsch.
 					errors.map((x) =>
@@ -4452,7 +5574,7 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						? el(
 								'details',
 								{},
-								el('summary', { class: 'hint', text: 'Hinweise zeigen' }),
+								el('summary', { class: 'hint', text: 'Hinweise' }),
 								el(
 									'div',
 									{ style: 'display:grid;gap:6px;padding-top:8px' },
@@ -4462,19 +5584,70 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 								)
 							)
 						: null,
-					row('Ordner', `${DATA.folder}/${f.id}`),
 					LIVE()
 						? el(
 								'div',
-								{ class: 'row' },
+								{ class: 'iconbar' },
+								f.kind !== 'element'
+									? el(
+											'button',
+											{
+												class: 'btn btn--primary',
+												type: 'button',
+												'data-tip': 'Für das Plugin „ZDS-Fläche einsetzen“',
+												style: 'display:inline-flex;align-items:center;gap:6px;margin-left:6px',
+												onclick: async () => {
+													const spec = await api('/api/figma', { frame: f.id });
+													const text = JSON.stringify(spec);
+													const done = () => {
+														S.message =
+															'Kopiert. In Figma: Plugins → ZDS-Fläche einsetzen, einfügen, Bauen.';
+														drawChrome();
+													};
+													// Ist die Zwischenablage gesperrt (etwa in der Chat-Karte), steht der Text zum Markieren da.
+													const fallback = () => {
+														S.figmaText = text;
+														drawChrome();
+														const area = $('figma-text');
+														area?.select();
+														if (area && document.execCommand?.('copy')) done();
+													};
+													if (navigator.clipboard)
+														navigator.clipboard.writeText(text).then(done, fallback);
+													else fallback();
+												}
+											},
+											el('span', { html: icon(IC.copy), style: 'display:contents' }),
+											'Figma'
+										)
+									: null,
+								S.figmaText && f.kind !== 'element'
+									? el('textarea', {
+											id: 'figma-text',
+											class: 'field',
+											rows: '3',
+											readonly: '',
+											'aria-label': 'Aufbau für Figma, markieren und kopieren',
+											value: S.figmaText
+										})
+									: null,
 								f.kind !== 'element'
 									? el('button', {
-											class: 'btn',
+											class: 'icon-btn',
 											type: 'button',
-											text: 'Nach Figma ablegen',
-											title:
-												'Claude baut die Fassung aus Library-Komponenten in einer Figma-Datei nach, die du nennst',
+											'aria-label': 'Claude legt es in Figma ab',
+											'data-tip': 'Claude legt es in Figma ab',
+											html: icon(IC.star),
 											onclick: async () => {
+												// Schon ein offener Auftrag dafür: nicht noch einen anlegen.
+												if (
+													f.comments.some(
+														(c) => c.status === 'open' && /Bitte nach Figma ablegen/.test(c.text)
+													)
+												) {
+													S.message = 'Der Auftrag liegt schon bei Claude.';
+													return drawChrome();
+												}
 												await api('/api/comment', {
 													frame: f.id,
 													at: '',
@@ -4489,17 +5662,20 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 											}
 										})
 									: null,
-								el('button', {
-									class: 'link',
-									type: 'button',
-									text: 'Von der Fläche nehmen',
-									title: 'Der Ordner bleibt',
-									onclick: async () => {
+								iconBtn('dir', `Ordner kopieren: ${DATA.folder}/${f.id}`, () =>
+									copy(`${DATA.folder}/${f.id}`, document.body)
+								),
+								el('span', { class: 'iconbar__end' }),
+								iconBtn(
+									'trash',
+									'Von der Fläche nehmen (Ordner bleibt)',
+									async () => {
 										await api('/api/discard', { id: f.id });
 										S.selected = '';
 										refresh();
-									}
-								})
+									},
+									{ kind: 'danger' }
+								)
 							)
 						: null
 				);
@@ -4578,7 +5754,7 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 					el(
 						'div',
 						{ class: 'list' },
-						el('span', { class: 'hint', text: `Ebenen, ${DATA.frames.length}` }),
+						el('span', { class: 'section-title', text: `Ebenen · ${DATA.frames.length}` }),
 						DATA.frames.map((f) =>
 							el(
 								'button',
@@ -4623,7 +5799,10 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						: null,
 					el('p', {
 						class: 'hint',
-						text: `Liegt in ${DATA.folder}, nur auf diesem Rechner${DATA.share ? ' und für alle mit dem geteilten Link' : ''}.`
+						'data-tip': DATA.share
+							? 'Auch für alle mit dem geteilten Link'
+							: 'Nur auf diesem Rechner',
+						text: DATA.folder
 					})
 				);
 			}
@@ -4631,6 +5810,16 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 			/** Die Seitenleiste zeigt, was zur Lage passt: Werkzeug vor Baustein vor Fassung vor Überblick. */
 			function sideContent() {
 				if (S.panel === 'note') return panelNotes();
+				if (S.panel === 'sticky')
+					return el(
+						'div',
+						{ class: 'float panel' },
+						head('Notizzettel'),
+						el('p', {
+							class: 'hint',
+							text: 'Auf eine freie Stelle klicken. Doppelklick auf den Grund geht immer.'
+						})
+					);
 				if (S.panel === 'measure')
 					return el(
 						'div',
@@ -4641,6 +5830,13 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 							text: 'Erst einen Baustein anklicken, dann über einen zweiten fahren: Die Fläche zeigt die Abstände und ob sie auf der Skala liegen.'
 						})
 					);
+				if (
+					S.inspect &&
+					frame(S.inspect.frame) &&
+					S.layers.has('spacing') &&
+					S.inspect.node.isConnected
+				)
+					return panelInspect();
 				if (S.block && frame(S.block.frame) && typeof panelBlock === 'function')
 					return panelBlock();
 				if (frame(S.selected)) return panelFrame();
@@ -4710,10 +5906,11 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						text: `${n} ${n === 1 ? 'Änderung' : 'Änderungen'}${ids.length > 1 ? ` in ${ids.length} Fassungen` : ''}`
 					}),
 					el('button', {
-						class: 'btn',
+						class: 'icon-btn',
 						type: 'button',
-						text: 'Zurück',
-						title: 'Einen Schritt zurück (Cmd + Z)',
+						'aria-label': 'Einen Schritt zurück (Cmd Z)',
+						'data-tip': 'Einen Schritt zurück (Cmd Z)',
+						html: icon(IC.undo),
 						onclick: () => undo(back)
 					}),
 					LIVE()
@@ -4730,6 +5927,103 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				);
 			}
 
+			/** Seitenleiste für festgehaltene Abstände: Werte mit Stufe, Ändern als eigener Schritt. */
+			/** Liste der Abstände zwischen den Teilen für die Seitenleiste: „Rubrik ↓ Titel  8 px · xs“. */
+			function spaceRows(doc, node, row, value) {
+				const list = innerSpaces(doc, node);
+				if (!list.length) return [];
+				const shown = list.slice(0, 14);
+				return [
+					el('span', { class: 'panel__meta', text: 'Abstände zwischen den Teilen' }),
+					...shown.map((g) =>
+						row(
+							`${partName(g.a)} ${g.across ? '→' : '↓'} ${partName(g.b)}`,
+							g.source === 'auto'
+								? `${g.size} px · flexibel`
+								: `${value(g.size)}${g.source === 'gap' ? ' · gap' : ''}`,
+							g.source !== 'auto' && !stepOf(doc, g.size)
+						)
+					),
+					list.length > shown.length
+						? el('span', { class: 'hint', text: `+ ${list.length - shown.length} weitere` })
+						: null
+				];
+			}
+			function panelInspect() {
+				const { frame: id, node, gap } = S.inspect;
+				const f = frame(id);
+				const doc = node.ownerDocument;
+				const info = boxInfo(doc, node);
+				const owner = node.closest('[data-zds-path]');
+				const cls = [...node.classList].find((c) => !c.startsWith('zc-'));
+				const name = gap
+					? 'Abstand'
+					: owner === node
+						? blockName(owner.dataset.zdsPath)
+						: `${owner ? `${blockName(owner.dataset.zdsPath)} › ` : ''}${cls ?? node.tagName.toLowerCase()}`;
+				const value = (v) => {
+					if (!v) return '0';
+					const step = stepOf(doc, v);
+					return step ? `${v} px · ${step}` : `${v} px · keine Stufe`;
+				};
+				const row = (label, text, off = false) =>
+					el(
+						'div',
+						{ class: 'row row--split' },
+						el('span', { class: 'hint', text: label }),
+						el('span', { class: off ? 'status-dot status-dot--bad' : '', text })
+					);
+				const [pt, pr, pb, pl] = info.pad;
+				const uniform = info.pad.every((v) => v === pt);
+				const rule = gap ? DATA.spacing.find((x) => x.id === gap.kind) : null;
+				return el(
+					'div',
+					{ class: 'float panel' },
+					head(name),
+					el('span', { class: 'panel__meta', text: f.name }),
+					gap
+						? row(
+								rule?.relation ?? 'Zwischen Bausteinen',
+								value(Math.round(gap.size)),
+								!stepOf(doc, gap.size)
+							)
+						: null,
+					!gap && info.pad.some(Boolean)
+						? uniform
+							? row('Innenabstand', value(pt), !stepOf(doc, pt))
+							: [
+									row('Innen oben', value(pt), pt > 0 && !stepOf(doc, pt)),
+									row('Innen rechts', value(pr), pr > 0 && !stepOf(doc, pr)),
+									row('Innen unten', value(pb), pb > 0 && !stepOf(doc, pb)),
+									row('Innen links', value(pl), pl > 0 && !stepOf(doc, pl))
+								]
+						: null,
+					!gap && info.gap.row
+						? row('Gap Zeilen', value(info.gap.row), !stepOf(doc, info.gap.row))
+						: null,
+					!gap && info.gap.column && info.gap.column !== info.gap.row
+						? row('Gap Spalten', value(info.gap.column), !stepOf(doc, info.gap.column))
+						: null,
+					!gap && info.radius ? row('Radius', `${info.radius} px`) : null,
+					...(gap ? [] : spaceRows(doc, node, row, value)),
+					LIVE()
+						? el(
+								'div',
+								{ class: 'iconbar' },
+								iconBtn('spacing', gap ? 'Abstand ändern' : 'Innenabstand ändern', () => {
+									S.tweak = {
+										frame: id,
+										node,
+										kind: gap ? 'gap' : 'pad',
+										label: rule?.relation ?? ''
+									};
+									draw();
+								})
+							)
+						: null
+				);
+			}
+
 			/** Seitenleiste für einen Baustein: was er ist, wo er steht, was man mit ihm tun kann. */
 			function panelBlock() {
 				const f = frame(S.block.frame);
@@ -4741,50 +6035,44 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				const sibs = m && doc ? siblingsOf(doc, m) : [];
 				const at = m ? Number(m[3]) : 0;
 				const node = doc?.querySelector(`[data-zds-path="${CSS.escape(path)}"]`);
-				const act = (text, run, off) =>
-					el('button', {
-						class: 'btn',
-						type: 'button',
-						text,
-						disabled: off ? '' : null,
-						onclick: run
-					});
 				return el(
 					'div',
 					{ class: 'float panel' },
 					head(blockName(path)),
-					c?.summary || c?.description
-						? el('p', { class: 'hint', text: c.summary ?? c.description })
-						: null,
+					// Eine Zeile statt Tabelle: wo er steht. Die Fassung zeigen die Brotkrumen.
 					m
-						? el(
-								'div',
-								{ class: 'row row--split' },
-								el('span', { class: 'hint', text: 'Stelle' }),
-								el('span', { text: `${m[2]}, ${at + 1} von ${sibs.length || at + 1}` })
-							)
+						? el('span', {
+								class: 'panel__meta',
+								text: `${m[2]} · ${at + 1} von ${sibs.length || at + 1}`
+							})
 						: null,
-					el(
-						'div',
-						{ class: 'row row--split' },
-						el('span', { class: 'hint', text: 'In der Fassung' }),
-						el('span', { text: f.name })
-					),
 					LIVE() && m
 						? el(
 								'div',
-								{ class: 'row' },
-								act('Nach oben', () => blockMove(f, path, at - 1), at === 0),
-								act('Nach unten', () => blockMove(f, path, at + 1), at >= sibs.length - 1),
-								act('Darunter einfügen', () => node && insertAfter(f, node, m)),
-								act('Entfernen', () => blockRemove(f, path)),
-								act('Claude fragen', () => askClaude(f, path))
+								{ class: 'iconbar' },
+								iconBtn('up', 'Nach oben (Alt ↑)', () => blockMove(f, path, at - 1), {
+									off: at === 0
+								}),
+								iconBtn('down', 'Nach unten (Alt ↓)', () => blockMove(f, path, at + 1), {
+									off: at >= sibs.length - 1
+								}),
+								el('i'),
+								iconBtn('plus', 'Darunter einfügen', () => node && insertAfter(f, node, m)),
+								iconBtn('star', 'Claude fragen', () => askClaude(f, path)),
+								el('span', { class: 'iconbar__end' }),
+								iconBtn('trash', 'Entfernen', () => blockRemove(f, path), { kind: 'danger' })
 							)
 						: null,
-					el('p', {
-						class: 'hint',
-						text: 'Ziehen oder Alt + Pfeiltaste verschiebt. Jede Änderung ist eine Vorschau; Cmd + Z nimmt den letzten Schritt zurück.'
-					})
+					c?.summary || c?.description
+						? el('p', { class: 'hint', text: c.summary ?? c.description })
+						: null,
+					// Im Chat der schnellste Weg: Claude sieht die Auswahl schon, ein Satz im Chat genügt.
+					APP
+						? el('p', {
+								class: 'hint',
+								text: 'Im Chat einfach sagen, was hier passieren soll: Claude sieht, was du gewählt hast.'
+							})
+						: null
 				);
 			}
 
@@ -4898,7 +6186,155 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 			}
 			function draw() {
 				drawWorld();
+				drawNotes();
 				drawChrome();
+				$('app').classList.toggle('is-sticky', S.panel === 'sticky');
+			}
+
+			// --- Notizzettel -------------------------------------------------------------------------
+			const NOTE_BG = {
+				yellow: '#fff1a6',
+				pink: '#ffd3e4',
+				blue: '#d2e7ff',
+				green: '#d6f1d2',
+				gray: '#e8e8e6'
+			};
+			/** Speichern und den Stand der Zettel aus der Antwort übernehmen. */
+			async function saveNote(body) {
+				if (!LIVE()) return null;
+				const r = await api('/api/note', body);
+				DATA.canvas.notes = r.notes;
+				return r.note ?? null;
+			}
+			/** Neuer Zettel unter dem Zeiger, gleich zum Schreiben bereit. */
+			async function addNote(clientX, clientY) {
+				const box = $('app').getBoundingClientRect();
+				const x = (clientX - box.left - S.view.x) / S.view.k - 100;
+				const y = (clientY - box.top - S.view.y) / S.view.k - 24;
+				const note = await saveNote({ x, y });
+				drawNotes();
+				if (note) document.querySelector(`[data-note="${note.id}"] textarea`)?.focus();
+			}
+			/** Ziehen am Zettel oder an seiner Ecke; Lage in Flächen-Einheiten, gespeichert beim Loslassen. */
+			function dragNote(node, n, e, resize) {
+				e.preventDefault();
+				e.stopPropagation();
+				node.setPointerCapture(e.pointerId);
+				node.zcDragging = true;
+				node.classList.add('is-dragging');
+				const from = { px: e.clientX, py: e.clientY, x: n.x, y: n.y, w: n.w, h: n.h };
+				let moved = false;
+				const move = (m) => {
+					if (Math.abs(m.clientX - from.px) + Math.abs(m.clientY - from.py) > 3) moved = true;
+					const dx = (m.clientX - from.px) / S.view.k;
+					const dy = (m.clientY - from.py) / S.view.k;
+					if (resize) {
+						n.w = Math.min(800, Math.max(120, from.w + dx));
+						n.h = Math.min(800, Math.max(80, from.h + dy));
+						node.style.width = `${n.w}px`;
+						node.style.height = `${n.h}px`;
+					} else {
+						n.x = from.x + dx;
+						n.y = from.y + dy;
+						node.style.left = `${n.x}px`;
+						node.style.top = `${n.y}px`;
+					}
+				};
+				const up = () => {
+					node.removeEventListener('pointermove', move);
+					node.removeEventListener('pointerup', up);
+					node.zcDragging = false;
+					node.classList.remove('is-dragging');
+					// Nur geklickt: zum Schreiben öffnen statt zu speichern.
+					if (!moved) return resize ? null : node.querySelector('textarea')?.focus();
+					saveNote(resize ? { id: n.id, w: n.w, h: n.h } : { id: n.id, x: n.x, y: n.y });
+				};
+				node.addEventListener('pointermove', move);
+				node.addEventListener('pointerup', up);
+			}
+			function makeNote(n) {
+				const text = el('textarea', {
+					class: 'sticky__text',
+					'aria-label': 'Notiz',
+					placeholder: 'Notiz'
+				});
+				let timer = 0;
+				text.addEventListener('input', () => {
+					clearTimeout(timer);
+					const value = text.value;
+					timer = setTimeout(() => saveNote({ id: n.id, text: value }), 500);
+				});
+				text.addEventListener('keydown', (e) => {
+					if (e.key === 'Escape') text.blur();
+					e.stopPropagation();
+				});
+				const node = el(
+					'div',
+					{ class: 'sticky', 'data-note': n.id },
+					el(
+						'div',
+						{ class: 'sticky__bar' },
+						Object.entries(NOTE_BG).map(([color, bg]) =>
+							el('button', {
+								class: 'sticky__dot',
+								type: 'button',
+								'data-color': color,
+								'aria-label': `Farbe ${color}`,
+								style: `background:${bg}`,
+								onclick: (e) => {
+									e.stopPropagation();
+									saveNote({ id: n.id, color }).then(drawNotes);
+								}
+							})
+						),
+						el('button', {
+							class: 'sticky__del',
+							type: 'button',
+							'aria-label': 'Zettel entfernen',
+							html: icon(IC.trash),
+							onclick: (e) => {
+								e.stopPropagation();
+								saveNote({ id: n.id, remove: true }).then(drawNotes);
+							}
+						})
+					),
+					text,
+					el('span', { class: 'sticky__by' }),
+					el('span', { class: 'sticky__size', 'aria-hidden': 'true' })
+				);
+				node.addEventListener('pointerdown', (e) => {
+					// Überall greifbar wie in Miro; nur wer schon schreibt, markiert Text statt zu ziehen.
+					if (!LIVE() || e.target.closest('button')) return;
+					if (e.target.closest('textarea') && document.activeElement === text) return;
+					const cur = (DATA.canvas.notes ?? []).find((x) => x.id === n.id) ?? n;
+					dragNote(node, cur, e, Boolean(e.target.closest('.sticky__size')));
+				});
+				return node;
+			}
+			/** Zettel zeichnen: bestehende behalten, Text beim Tippen nicht überschreiben. */
+			function drawNotes() {
+				let wrap = $('notes');
+				if (!wrap) {
+					wrap = el('div', { id: 'notes', class: 'notes' });
+					$('world').append(wrap);
+				}
+				wrap.hidden = Boolean(S.present);
+				const notes = DATA.canvas?.notes ?? [];
+				const ids = new Set(notes.map((n) => n.id));
+				for (const node of [...wrap.children]) if (!ids.has(node.dataset.note)) node.remove();
+				for (const n of notes) {
+					let node = wrap.querySelector(`[data-note="${CSS.escape(n.id)}"]`);
+					if (!node) wrap.append((node = makeNote(n)));
+					if (node.zcDragging) continue;
+					node.style.cssText = `left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px;background:${NOTE_BG[n.color] ?? NOTE_BG.yellow}`;
+					const text = node.querySelector('textarea');
+					text.readOnly = !LIVE();
+					if (document.activeElement !== text && text.value !== n.text) text.value = n.text;
+					for (const dot of node.querySelectorAll('.sticky__dot'))
+						dot.setAttribute('aria-pressed', String(dot.dataset.color === n.color));
+					node.querySelector('.sticky__by').textContent =
+						n.author && n.author !== 'person' ? n.author : '';
+				}
 			}
 
 			$('open-large').addEventListener('click', () => openLarge(true));
@@ -4924,8 +6360,18 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 
 			// Fläche am Grund ziehen, mit dem Mausrad bewegen, mit Strg oder Cmd und Mausrad zoomen.
 			const app = $('app');
+			app.addEventListener('dblclick', (e) => {
+				if ((e.target === app || e.target === $('world')) && LIVE() && !inline())
+					addNote(e.clientX, e.clientY);
+			});
 			app.addEventListener('pointerdown', (e) => {
 				if (e.target !== app && e.target !== $('world')) return;
+				if (S.panel === 'sticky' && LIVE()) {
+					e.preventDefault();
+					S.panel = null;
+					addNote(e.clientX, e.clientY).then(draw);
+					return;
+				}
 				app.setPointerCapture(e.pointerId);
 				app.classList.add('is-panning');
 				const from = { px: e.clientX, py: e.clientY, x: S.view.x, y: S.view.y };
@@ -4983,7 +6429,8 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						S.measure = null;
 						S.picked = null;
 						S.openNote = null;
-					} else if (S.block) S.block = null;
+					} else if (S.inspect) S.inspect = null;
+					else if (S.block) S.block = null;
 					else S.panel = null;
 					return draw();
 				}
@@ -5001,7 +6448,7 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 				else {
 					if (key === 's') S.side = !S.side;
 					if (key === 'v') S.panel = null;
-					const panel = { c: 'note', m: 'measure' }[key];
+					const panel = { c: 'note', m: 'measure', n: 'sticky' }[key];
 					if (!panel && key !== 's' && key !== 'v') return;
 					if (!panel) {
 						draw();
@@ -5040,6 +6487,8 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						return;
 					}
 					if (m.method === 'ui/notifications/host-context-changed') return applyHost(m.params);
+					if (m.id !== undefined && (m.method === 'tools/list' || m.method === 'tools/call'))
+						return answerTool(m);
 					// Anfragen des Hosts (etwa ui/resource-teardown) bekommen eine leere Antwort.
 					if (m.id !== undefined) parent.postMessage({ jsonrpc: '2.0', id: m.id, result: {} }, '*');
 				});
@@ -5047,7 +6496,10 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 					protocolVersion: '2026-01-26',
 					appInfo: { name: 'zds-canvas', version: '1' },
 					clientInfo: { name: 'zds-canvas', version: '1' },
-					appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] },
+					appCapabilities: {
+						availableDisplayModes: ['inline', 'fullscreen'],
+						tools: { listChanged: true }
+					},
 					capabilities: {}
 				})
 					.then((res) => {
@@ -5058,7 +6510,7 @@ body{margin:0;padding:16px;background:var(--z-ds-color-background-0);position:re
 						// Als Karte im Verlauf reicht eine flache Übersicht.
 						hostNotify('ui/notifications/size-changed', {
 							width: document.documentElement.clientWidth,
-							height: inline() ? 420 : 760
+							height: hostHeight()
 						});
 						// Die Fläche gehört groß neben den Chat, nicht als Karte in den Verlauf.
 						if (HOST.mode !== 'fullscreen') openLarge();

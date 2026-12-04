@@ -769,6 +769,62 @@ export function canvasLayout(dir, positions) {
 	return { layout: canvas.layout };
 }
 
+export const NOTE_COLORS = /** @type {const} */ (['yellow', 'pink', 'blue', 'green', 'gray']);
+
+/**
+ * Notizzettel auf der Fläche (wie in Miro): frei liegend, nicht an eine Fassung geheftet. Ohne id neu,
+ * mit id ändern, mit remove entfernen. Liegen in canvas.json unter notes.
+ * @param {string} dir
+ * @param {{ id?: string, x?: number, y?: number, w?: number, h?: number, color?: string, text?: string, remove?: boolean }} o
+ * @param {{ author?: string }} [by]
+ */
+export function canvasNote(dir, o = {}, { author = 'person' } = {}) {
+	const root = requireCanvas(dir);
+	const canvas = read(canvasFile(root));
+	canvas.notes ??= [];
+	let note = o.id ? canvas.notes.find((/** @type {any} */ n) => n.id === o.id) : null;
+	if (o.id && !note)
+		throw new ZdsError(
+			'ERR_INVALID_VALUE',
+			`Den Notizzettel „${o.id}“ gibt es auf dieser Fläche nicht.`
+		);
+	if (o.remove) {
+		canvas.notes = canvas.notes.filter((/** @type {any} */ n) => n !== note);
+		write(canvasFile(root), canvas);
+		return { removed: o.id, notes: canvas.notes };
+	}
+	if (!note) {
+		const next =
+			canvas.notes.reduce(
+				(/** @type {number} */ m, /** @type {any} */ n) =>
+					Math.max(m, Number(String(n.id).slice(1)) || 0),
+				0
+			) + 1;
+		note = {
+			id: `n${next}`,
+			x: 0,
+			y: 0,
+			w: 200,
+			h: 160,
+			color: 'yellow',
+			text: '',
+			author,
+			created: now()
+		};
+		canvas.notes.push(note);
+	}
+	const num = (/** @type {unknown} */ v) => Number.isFinite(Number(v)) && v !== null && v !== '';
+	if (num(o.x)) note.x = Math.round(Number(o.x));
+	if (num(o.y)) note.y = Math.round(Number(o.y));
+	if (num(o.w)) note.w = Math.min(800, Math.max(120, Math.round(Number(o.w))));
+	if (num(o.h)) note.h = Math.min(800, Math.max(80, Math.round(Number(o.h))));
+	if (o.color && NOTE_COLORS.includes(/** @type {any} */ (o.color))) note.color = o.color;
+	if (typeof o.text === 'string') note.text = o.text.slice(0, 2000);
+	note.updated = now();
+	write(canvasFile(root), canvas);
+	return { note, notes: canvas.notes };
+}
+
 /**
  * „Nach Figma ablegen“: Bauplan einer Fassung als Figma-Aufbau, mit fertigem Skript für die Figma-Brücke
  * (figma_execute). Gebaut wird nur in der Datei, die die Person nennt, nie in der ZDS-Library selbst.
@@ -1645,7 +1701,8 @@ export const CANVAS_ACTIONS = /** @type {const} */ ({
 		'zeigen, dass du baust (id = Fassung, at, text); erneuern, solange es dauert, läuft nach 3 Minuten aus',
 	done: 'Arbeitsanzeige beenden',
 	figma:
-		'Fassung nach Figma ablegen (id): liefert script für figma_execute in der Datei, die die Person nennt; nie in die ZDS-Library'
+		'Fassung nach Figma ablegen (id): liefert script für figma_execute in der Datei, die die Person nennt; nie in die ZDS-Library',
+	note: 'Notizzettel frei auf die Fläche legen oder ändern (id, x, y, w, h, color, text), mit remove entfernen'
 });
 
 /**
@@ -1718,6 +1775,21 @@ export function canvas(action, o = {}) {
 			return canvasWorking(dir, { done: true });
 		case 'figma':
 			return canvasFigma(dir, need(o.id ?? o.frame, 'die Fassung'));
+		case 'note':
+			return canvasNote(
+				dir,
+				{
+					id: o.id,
+					x: o.x,
+					y: o.y,
+					w: o.w,
+					h: o.h,
+					color: o.color,
+					text: o.text,
+					remove: Boolean(o.remove)
+				},
+				{ author: o.author ?? o.agent }
+			);
 		case 'claim':
 			return canvasClaim(dir, need(o.id, 'die Nummer des Auftrags'), { agent: o.agent });
 		case 'ready':

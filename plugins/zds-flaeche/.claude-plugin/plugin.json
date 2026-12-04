@@ -1,0 +1,5 @@
+{
+	"name": "zds-flaeche",
+	"version": "0.1.0",
+	"description": "ZDS-Fläche in Claude Code: Kommentare mit @claude auf der Fläche wecken die laufende Sitzung (Hooks). Braucht das ZDS-Repo unter ~/zds oder ZDS_ROOT."
+}

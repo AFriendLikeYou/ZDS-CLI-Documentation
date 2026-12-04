@@ -672,7 +672,17 @@ export const TOOLS = [
 					type: 'boolean',
 					description: 'variants: den Baustein an der Stelle ersetzen statt davor einfügen'
 				},
-				port: { type: 'number', description: 'serve: Port, Vorgabe 5345' }
+				port: { type: 'number', description: 'serve: Port, Vorgabe 5345' },
+				x: { type: 'number', description: 'note: Lage auf der Fläche (links)' },
+				y: { type: 'number', description: 'note: Lage auf der Fläche (oben)' },
+				w: { type: 'number', description: 'note: Breite, 120 bis 800' },
+				h: { type: 'number', description: 'note: Höhe, 80 bis 800' },
+				color: {
+					type: 'string',
+					enum: [...api.NOTE_COLORS],
+					description: 'note: Farbe des Zettels'
+				},
+				remove: { type: 'boolean', description: 'note: Zettel entfernen' }
 			},
 			required: ['action']
 		},

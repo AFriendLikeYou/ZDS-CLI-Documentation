@@ -56,7 +56,9 @@ export const CANVAS_RESOURCE = {
 	name: 'ZDS-Fläche (MCP App)',
 	mimeType: 'text/html;profile=mcp-app',
 	text: canvasApp,
-	_meta: { ui: { prefersBorder: true } }
+	// preferredDisplayMode: Claude öffnet die Fläche nach dem Werkzeugaufruf selbst im Seitenpanel, ohne
+	// Klick (Erweiterung von Claude, andere Chats lesen das Feld nicht und zeigen die Karte).
+	_meta: { ui: { prefersBorder: true, preferredDisplayMode: 'fullscreen' } }
 };
 
 /** Stand der Fläche für die App. @param {string} dir */

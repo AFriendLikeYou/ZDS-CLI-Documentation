@@ -1,0 +1,12 @@
+{
+	"name": "zeit-zds",
+	"owner": { "name": "ZEIT ONLINE UX/UI" },
+	"description": "Plugins aus dem ZDS-Repo.",
+	"plugins": [
+		{
+			"name": "zds-flaeche",
+			"source": "./plugins/zds-flaeche",
+			"description": "Aufträge von der ZDS-Fläche wecken Claude Code."
+		}
+	]
+}

@@ -25,8 +25,10 @@ import {
 	canvasInsert,
 	canvasLabel,
 	canvasLayout,
+	canvasNote,
 	canvasMove,
 	canvasRemove,
+	canvasFigma,
 	canvasPropose,
 	canvasPublish,
 	canvasPage,
@@ -152,6 +154,7 @@ export function handleCanvas(
 				canvasResolve(root, body.id, { human: true, reopen: Boolean(body.reopen) }),
 			'/api/batch': () => canvasBatch(root, { for: body.for, by: author }),
 			'/api/layout': () => canvasLayout(root, body.positions),
+			'/api/note': () => canvasNote(root, body, { author }),
 			'/api/discard': () => canvasDiscard(root, body.id, { restore: Boolean(body.restore) }),
 			'/api/view': () => canvasContext(root, { view: body.view }).view,
 			'/api/render': () => {
@@ -184,6 +187,8 @@ export function handleCanvas(
 					plan: r.plan
 				};
 			},
+			// Aufbau für das Figma-Plugin: nur lesen, schreibt nichts.
+			'/api/figma': () => canvasFigma(root, body.frame).spec,
 			'/api/remove': () => {
 				const r = canvasRemove(root, body.frame, body.path, body.plan);
 				return {
