@@ -12,6 +12,7 @@ import { dirname, join, resolve } from 'node:path';
 import { componentTokens } from '../src/core/anatomy.js';
 import * as api from '../src/core/api.js';
 import { MARKUP_RULES } from '../src/core/check.js';
+import { figmaPluginFiles } from '../src/core/figma-plugin.js';
 import { forcedStatesCss, topLevelRules } from '../src/core/forced-states.js';
 import { referenceText } from '../src/core/guide.js';
 import { COMPONENTS, PACKAGE, ROOT, LOGOS } from '../src/core/registry.js';
@@ -232,6 +233,10 @@ export async function loadDef(slug) {
 }
 `
 );
+
+// ── Figma-Plugin „ZDS-Fläche einsetzen“ (Bau-Code aus src/core/figma-build.js) ────────────
+for (const [name, content] of Object.entries(figmaPluginFiles(PACKAGE.version)))
+	write(join(out, 'figma-plugin', name), content);
 
 const old = `${target}-alt`;
 rmSync(old, { recursive: true, force: true });

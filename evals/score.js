@@ -15,13 +15,16 @@
  * eines Entwurfs −2 (höchstens −20), Entwurf im Bericht nicht genannt −10, Liste „Benutzt und
  * erfunden“ fehlt im Bericht −5.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import * as api from '../src/core/api.js';
 import { findChrome } from '../src/core/inspect.js';
 import { COMPONENTS } from '../src/core/registry.js';
 
-const TASKS = JSON.parse(readFileSync(new URL('./tasks.json', import.meta.url), 'utf8'));
+// Dazu die schweren Aufgaben der A/B-Messung (evals/ab.mjs, Ideen gegen die Basis).
+const TASKS = ['./tasks.json', './tasks-ab.json'].flatMap((f) =>
+	JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'))
+);
 const [dir] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const json = process.argv.includes('--json');
 if (!dir) {
@@ -29,6 +32,23 @@ if (!dir) {
 	process.exit(1);
 }
 const chrome = Boolean(findChrome());
+
+/**
+ * Bilder aus dem Temp-Ordner von inspect neben den Lauf kopieren (<lauf>/bilder): Sie bleiben, und
+ * man kann sie ansehen und vergleichen (auch aus dem Paarvergleich von ab.mjs).
+ * @param {any} view @param {string} target
+ */
+function keepShots(view, target) {
+	mkdirSync(target, { recursive: true });
+	return [...view.views, ...(view.dark ?? [])]
+		.map((v) => v.png)
+		.filter(Boolean)
+		.map((png) => {
+			const to = join(target, basename(png));
+			copyFileSync(png, to);
+			return to;
+		});
+}
 
 /** @param {string} run */
 function score(run) {
@@ -53,7 +73,10 @@ function score(run) {
 	);
 	// Wurzelklasse je Komponente (die Toast Message heißt im CSS z-notification).
 	const roots = new Map([...COMPONENTS.values()].map(({ def }) => [def.slug, def.root]));
-	const missing = task.expect.filter((/** @type {string} */ slug) => !used.has(roots.get(slug)));
+	// Mehrere gleichwertige Bausteine mit | (etwa page-header|image-header): einer genügt.
+	const missing = task.expect.filter(
+		(/** @type {string} */ slugs) => !slugs.split('|').some((slug) => used.has(roots.get(slug)))
+	);
 	const gapsUnnamed = task.gaps.filter(
 		(/** @type {string} */ g) => !new RegExp(g, 'i').test(report)
 	);
@@ -99,7 +122,7 @@ function score(run) {
 		report: Boolean(report),
 		viewed: view ? 'ja' : 'ungeprüft (kein Chrome)',
 		// Bildschirmfotos zum Ansehen: Punkte allein zeigen nicht, ob die Seite gut aussieht.
-		shots: view ? view.views.map((v) => v.png).filter(Boolean) : []
+		shots: view ? keepShots(view, join(dir, run, 'bilder')) : []
 	};
 }
 

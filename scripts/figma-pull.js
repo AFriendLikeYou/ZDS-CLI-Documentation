@@ -9,12 +9,13 @@
  * Das Token kommt aus der Umgebung oder der .env im Projekt-Root (gitignored);
  * es wird nie ausgegeben. Danach zeigt `npx zds figma` den Abgleich. Figma wird nur gelesen.
  */
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { entry, listComponents } from '../src/core/api.js';
 import {
 	fetchResolvedDocument,
 	fetchVariableNames,
+	fetchVariantImages,
 	mapDocumentToRaw,
 	parseTarget,
 	readFigmaToken
@@ -58,6 +59,17 @@ for (const slug of slugs) {
 		const names = namesByFile.get(fileKey);
 		const { doc, note } = await fetchResolvedDocument(fileKey, nodeId, token);
 		const { raw } = mapDocumentToRaw(doc, names);
+		// Bilder der Varianten für den Vorher-nachher-Vergleich: figma/<id>.png neben der Momentaufnahme
+		const ids = raw.variants.map((/** @type {any} */ v) => v.id).filter(Boolean);
+		const pngs = await fetchVariantImages(fileKey, ids, token);
+		if (pngs.size) mkdirSync(join(e.dir, 'figma'), { recursive: true });
+		for (const v of raw.variants) {
+			const png = pngs.get(v.id);
+			if (!png) continue;
+			const name = `figma/${String(v.id).replace(/[^\w-]/g, '-')}.png`;
+			writeFileSync(join(e.dir, name), png);
+			v.image = name;
+		}
 		const snapshot = {
 			meta: {
 				fetchedAt: new Date().toISOString().slice(0, 10),
@@ -69,7 +81,7 @@ for (const slug of slugs) {
 		const file = join(e.dir, `${slug}.figma.json`);
 		writeFileSync(file, `${JSON.stringify(snapshot, null, '\t')}\n`);
 		console.log(
-			`✓ ${slug} (${raw.variantCount} Varianten · ${note})${names ? '' : '\n⚠ Variablen-Namen nicht abrufbar (meist Nicht-Enterprise) — Token-Namen fehlen.'}`
+			`✓ ${slug} (${raw.variantCount} Varianten, ${pngs.size} Bilder · ${note})${names ? '' : '\n⚠ Variablen-Namen nicht abrufbar (meist Nicht-Enterprise) — Token-Namen fehlen.'}`
 		);
 	} catch (err) {
 		// Eine Komponente ohne Varianten-Set (z. B. Modal) bricht den Lauf für die anderen nicht ab.

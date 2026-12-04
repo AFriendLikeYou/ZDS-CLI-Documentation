@@ -19,3 +19,6 @@ plugin/evals/results/
 # Zwischenstände der Vorschau-Brücke und Bilder von zds inspect
 .tmp-preview/
 .zds/
+
+# Läufe der A/B-Messung (evals/ab.mjs): Seiten, Berichte, Agenten-Ausgaben
+evals/runs/

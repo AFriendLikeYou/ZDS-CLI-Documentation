@@ -60,8 +60,12 @@ export function figmaProps(def, values) {
 function toSpec(n, missing) {
 	if (!n || typeof n !== 'object') return null;
 	const values = n.values ?? {};
+	// Stellen in Lesereihenfolge: Kopf zuerst, Fuß zuletzt, egal wie sie im Bauplan stehen.
+	const rank = (/** @type {string} */ slot) => (slot === 'Kopf' ? 0 : slot === 'Fuß' ? 2 : 1);
 	const kids = () =>
-		Object.values(Array.isArray(n.children) ? { Inhalt: n.children } : (n.children ?? {}))
+		Object.entries(Array.isArray(n.children) ? { Inhalt: n.children } : (n.children ?? {}))
+			.sort(([a], [b]) => rank(a) - rank(b))
+			.map(([, list]) => list)
 			.flat()
 			.map((c) => toSpec(c, missing))
 			.filter(Boolean);

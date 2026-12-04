@@ -1,0 +1,30 @@
+[
+	{
+		"id": "ab-autorin",
+		"title": "Autorenseite mit ungerader Teaserzahl",
+		"prompt": "Baue die Autorenseite von „Dr. Johanna Wilhelmine Katharina von Oppenheim-Schwarzenberg“ (Redakteurin im Ressort Wissen) als eine HTML-Datei page.html:\n- Kopf mit Name, Funktion, Porträt und kurzer Biografie\n- ihre fünf neuesten Artikel als Teaser nebeneinander; der dritte Artikel hat kein Bild\n- ein Fragebogen mit drei Fragen und kurzen Antworten\n- ihre Themen als Links (Klima, Medizin, Raumfahrt, Ernährung)\n- unten Blättern zu älteren Artikeln",
+		"expect": ["author-header", "teaser", "author-questions", "topic", "pager"],
+		"gaps": []
+	},
+	{
+		"id": "ab-wahl",
+		"title": "Wahlergebnis mit langen Titeln",
+		"prompt": "Baue eine Ergebnisseite zur Landtagswahl in Sachsen-Anhalt als eine HTML-Datei page.html:\n- Titel „Landtagswahl in Sachsen-Anhalt: Alle Ergebnisse, Hochrechnungen und Reaktionen aus den Wahlkreisen im Überblick“\n- das Ergebnis der sechs Parteien als Balken mit Prozentzahlen\n- die Sitzverteilung als Tabelle\n- vier Analyse-Artikel als Teaser, zwei davon mit sehr langen Titeln\n- ein Hinweis auf den Liveblog\n- Newsletter-Anmeldung mit E-Mail-Feld und Datenschutz-Häkchen",
+		"expect": ["page-header|image-header", "teaser", "newsletter-signup"],
+		"gaps": ["balken|diagramm|grafik", "tabelle"]
+	},
+	{
+		"id": "ab-themenseite",
+		"title": "Themenseite mit gemischten Teasern",
+		"prompt": "Baue die Themenseite „Klimakrise“ als eine HTML-Datei page.html:\n- Überschrift und zwei Sätze Einleitung\n- ein großer Aufmacher-Artikel und darunter fünf weitere Artikel, zwei davon ohne Bild\n- ein Podcast-Teaser zu einer Folge über Hitzesommer\n- „Mehr zum Thema“ mit drei Links\n- ein Kasten mit drei Fakten zum CO₂-Ausstoß\n- unten Blättern zwischen den Seiten",
+		"expect": ["page-header|image-header", "teaser", "topicbox", "box", "pager"],
+		"gaps": []
+	},
+	{
+		"id": "ab-aboangebote",
+		"title": "Abo-Angebote nebeneinander",
+		"prompt": "Baue eine Seite „Unsere Abos“ als eine HTML-Datei page.html:\n- drei Abo-Angebote nebeneinander (Digital, Digital + Print, Studierende), jedes mit Preis, zwei bis sechs Vorteilen (unterschiedlich viele) und einem Knopf „Jetzt abonnieren“\n- das mittlere Angebot ist empfohlen\n- häufige Fragen mit drei aufklappbaren Fragen\n- ein Kontaktformular mit Name, E-Mail, Nachricht und Absenden-Knopf",
+		"expect": ["button", "accordion", "input", "textarea"],
+		"gaps": ["angebot|abo-karte|preis"]
+	}
+]

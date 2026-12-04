@@ -176,7 +176,7 @@ export function mapDocumentToRaw(doc, varNames) {
 		set: { id: doc.id, name: doc.name },
 		props: mapProps(doc.componentPropertyDefinitions),
 		variantCount: variantNodes.length,
-		variants: variantNodes.map((v) => mapNode(v, varNames, degraded)),
+		variants: variantNodes.map((v) => ({ id: v.id, ...mapNode(v, varNames, degraded) })),
 		unbound: [],
 		mutations: 'KEINE (read-only, REST fetch)'
 	};
@@ -228,6 +228,26 @@ export function readFigmaToken() {
 async function figmaGet(url, token) {
 	const res = await fetch(url, { headers: { 'X-Figma-Token': token } });
 	return { ok: res.ok, status: res.status, json: res.ok ? await res.json() : null };
+}
+
+/**
+ * Bilder der Varianten als PNG (für den Vorher-nachher-Vergleich in der Vorschau): GET /v1/images,
+ * dann jede Adresse laden. Rückgabe: Map id → Buffer; fehlende Bilder fehlen einfach.
+ */
+export async function fetchVariantImages(fileKey, ids, token, { scale = 2 } = {}) {
+	const out = new Map();
+	if (!ids.length) return out;
+	const { ok, json } = await figmaGet(
+		`https://api.figma.com/v1/images/${fileKey}?ids=${encodeURIComponent(ids.join(','))}&format=png&scale=${scale}`,
+		token
+	);
+	if (!ok) return out;
+	for (const [id, url] of Object.entries(json?.images ?? {})) {
+		if (!url) continue;
+		const res = await fetch(url);
+		if (res.ok) out.set(id, Buffer.from(await res.arrayBuffer()));
+	}
+	return out;
 }
 
 /** Variablen id→name laden; degradiert bei fehlendem Enterprise-Zugriff auf null. */

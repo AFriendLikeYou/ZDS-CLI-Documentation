@@ -8,6 +8,8 @@ Wie gut baut ein Agent mit dem Designsystem? Fest und wiederholbar, nach dem Vor
 - `mcp-client.js`: Damit spricht ein Agent nur über den MCP-Server mit dem Designsystem.
 - `score.js`: bewertet die gebauten Seiten mit `check`, `inspect` und den Erwartungen.
 
+Ideen gegen die Basis messen (Schalter ZDS_EXP, schwere Aufgaben, Paarvergleich): `evals/AB.md` und `node evals/ab.mjs`.
+
 ## Ablauf
 
 1. Je Aufgabe einen leeren Ordner `<läufe>/<aufgabe>-<nr>` anlegen.
